@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_FEE_RULES,
+  deliveryFeeWithRules,
+  formatPaise,
+  isAuthorisationExpired,
+  parseRupeesToPaise,
+  validateFeeRules,
+  validateMrpPaise,
+} from './lib';
+
+describe('deliveryFeeWithRules (defaults: base ₹100 + ₹20/km, rounded to ₹10)', () => {
+  it('charges just the base fee at 0 km', () => {
+    expect(deliveryFeeWithRules(0, DEFAULT_FEE_RULES)).toBe(100 * 100);
+  });
+
+  it('adds the per-km fee', () => {
+    // 100 + 20 * 2.5 = ₹150 exactly.
+    expect(deliveryFeeWithRules(2.5, DEFAULT_FEE_RULES)).toBe(150 * 100);
+    expect(deliveryFeeWithRules(10, DEFAULT_FEE_RULES)).toBe(300 * 100);
+  });
+
+  it('rounds to the nearest ₹10', () => {
+    // 100 + 20 * 3.4 = ₹168 -> ₹170.
+    expect(deliveryFeeWithRules(3.4, DEFAULT_FEE_RULES)).toBe(170 * 100);
+    // 100 + 20 * 1.2 = ₹124 -> ₹120.
+    expect(deliveryFeeWithRules(1.2, DEFAULT_FEE_RULES)).toBe(120 * 100);
+  });
+
+  it('clamps negative and non-finite distances to 0 km', () => {
+    expect(deliveryFeeWithRules(-5, DEFAULT_FEE_RULES)).toBe(100 * 100);
+    expect(deliveryFeeWithRules(Number.NaN, DEFAULT_FEE_RULES)).toBe(100 * 100);
+  });
+
+  it('honours custom rules', () => {
+    const rules = { baseFeePaise: 50 * 100, perKmPaise: 10 * 100, roundingPaise: 5 * 100 };
+    // 50 + 10 * 3.3 = ₹83 -> nearest ₹5 is ₹85.
+    expect(deliveryFeeWithRules(3.3, rules)).toBe(85 * 100);
+    // Zero rounding step must not divide by zero.
+    expect(deliveryFeeWithRules(1, { ...rules, roundingPaise: 0 })).toBe(60 * 100);
+  });
+});
+
+describe('validateFeeRules', () => {
+  it('accepts the defaults', () => {
+    expect(validateFeeRules(DEFAULT_FEE_RULES)).toBeNull();
+  });
+
+  it('rejects negative fees and zero rounding', () => {
+    expect(validateFeeRules({ ...DEFAULT_FEE_RULES, baseFeePaise: -1 })).toMatch(/Base fee/);
+    expect(validateFeeRules({ ...DEFAULT_FEE_RULES, perKmPaise: -100 })).toMatch(/Per-km/);
+    expect(validateFeeRules({ ...DEFAULT_FEE_RULES, roundingPaise: 0 })).toMatch(/Rounding/);
+  });
+
+  it('rejects fractional paise', () => {
+    expect(validateFeeRules({ ...DEFAULT_FEE_RULES, baseFeePaise: 100.5 })).toMatch(/whole number/);
+  });
+});
+
+describe('parseRupeesToPaise', () => {
+  it('parses plain, comma, rupee-sign and decimal amounts', () => {
+    expect(parseRupeesToPaise('1350')).toBe(135000);
+    expect(parseRupeesToPaise('1,350')).toBe(135000);
+    expect(parseRupeesToPaise('₹266')).toBe(26600);
+    expect(parseRupeesToPaise(' 1350.50 ')).toBe(135050);
+  });
+
+  it('rejects junk, negatives and empty input', () => {
+    expect(parseRupeesToPaise('')).toBeNull();
+    expect(parseRupeesToPaise('abc')).toBeNull();
+    expect(parseRupeesToPaise('-50')).toBeNull();
+    expect(parseRupeesToPaise('10.999')).toBeNull();
+  });
+});
+
+describe('validateMrpPaise', () => {
+  it('accepts a normal MRP and rejects zero / absurd values', () => {
+    expect(validateMrpPaise(26600)).toBeNull();
+    expect(validateMrpPaise(0)).toMatch(/more than/);
+    expect(validateMrpPaise(200_000 * 100)).toMatch(/too high/);
+  });
+});
+
+describe('isAuthorisationExpired', () => {
+  const today = new Date('2026-12-16T10:00:00');
+  it('flags the expired demo shop and passes a valid one', () => {
+    expect(isAuthorisationExpired('2024-01-01', today)).toBe(true);
+    expect(isAuthorisationExpired('2027-03-31', today)).toBe(false);
+    expect(isAuthorisationExpired('2026-12-16', today)).toBe(false); // valid through expiry day
+    expect(isAuthorisationExpired('not-a-date', today)).toBe(true);
+  });
+});
+
+describe('formatPaise', () => {
+  it('formats whole rupees and paise amounts', () => {
+    expect(formatPaise(135000)).toBe('₹1,350');
+    expect(formatPaise(135050)).toBe('₹1,350.50');
+    expect(formatPaise(0)).toBe('₹0');
+  });
+});

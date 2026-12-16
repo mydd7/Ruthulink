@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "RythuLink Delivery",
+    "slug": "rythulink-delivery",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "rythulink-delivery",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#B93A0A"
+    },
+    "android": {
+      "package": "in.rythulink.delivery",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#B93A0A"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "in.rythulink.delivery",
+      "buildNumber": "1",
+      "supportsTablet": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#B93A0A"
+        }
+      ],
+      "expo-location",
+      "expo-image-picker",
+      "expo-secure-store",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      },
+      "minSupportedVersion": "1.0.0"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Maestro flow — farmer places a pickup order (demo mode).
+# Run: maestro test maestro/farmer/order-pickup.yaml  (needs device/emulator + dev build)
+appId: in.rythulink.farmer
+---
+- launchApp
+- assertVisible: "Choose your language"
+- tapOn: "English (ఇంగ్లీష్)"
+- tapOn:
+    id: "phone"
+- inputText: "9000000020"
+- tapOn: "Send code"
+- tapOn:
+    id: "otp"
+- inputText: "123456"
+- tapOn: "Verify and continue"
+- assertVisible: "Your details"
+- tapOn: "Continue"
+- assertVisible: "Nearby shops"
+- tapOn: "DAP 50kg"
+- assertVisible: "Shops selling this"
+- tapOn: "Add to cart"
+- tapOn: "Continue"
+- assertVisible: "Order summary"
+- tapOn: "Send order request"
+- assertVisible: "Order status"

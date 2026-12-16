@@ -1,0 +1,106 @@
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { Stack, usePathname, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  AppHeader, Body, OfflineBanner, PrimaryButton, Screen, ThemeProvider,
+  TabBar, ToastHost, useAppFonts, tokens,
+} from '@rythulink/ui';
+import { useT } from '@rythulink/i18n';
+import { api, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
+import { useShop } from '../src/store';
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+const TAB_ROUTES = ['/home', '/orders', '/stock', '/profile', '/history'];
+
+function AppTabs() {
+  const { t } = useT();
+  const router = useRouter();
+  const pathname = usePathname();
+  const newCount = useShop((s) => s.orders.filter((o) => o.state === 'requested').length);
+  if (!TAB_ROUTES.includes(pathname)) return null;
+  return (
+    <TabBar
+      active={pathname}
+      onPress={(key) => router.replace(key as never)}
+      tabs={[
+        { key: '/home', label: t('home'), icon: 'home-outline' },
+        { key: '/orders', label: t('orders'), icon: 'receipt-text-outline', badge: newCount },
+        { key: '/stock', label: t('stock'), icon: 'package-variant-closed' },
+        { key: '/profile', label: t('profile'), icon: 'account-outline' },
+      ]}
+    />
+  );
+}
+
+function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
+  const { t } = useT();
+  const [blocked, setBlocked] = useState(false);
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    flushQueue().catch(() => undefined);
+    try {
+      const g = globalThis as {
+        navigator?: { onLine?: boolean };
+        addEventListener?: (type: string, fn: () => void) => void;
+        removeEventListener?: (type: string, fn: () => void) => void;
+      };
+      const update = () => setOffline(g.navigator?.onLine === false);
+      update();
+      g.addEventListener?.('online', update);
+      g.addEventListener?.('offline', update);
+      if (!DEMO_MODE) {
+        api<{ min_version: string }>('/app/version')
+          .then((v) => setBlocked(updateRequired(v.min_version)))
+          .catch(() => undefined);
+      }
+      return () => {
+        g.removeEventListener?.('online', update);
+        g.removeEventListener?.('offline', update);
+      };
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  if (blocked) {
+    return (
+      <Screen bottom={<PrimaryButton label={t('updateNow')} />}>
+        <AppHeader title={t('appShop')} />
+        <Body>{t('updateRequired')}</Body>
+      </Screen>
+    );
+  }
+  return (
+    <View style={{ flex: 1, backgroundColor: tokens.bg }}>
+      <View style={{ paddingHorizontal: 14, paddingTop: offline ? 10 : 0 }}>
+        <OfflineBanner offline={offline} />
+      </View>
+      <View style={{ flex: 1 }}>{children}</View>
+      <AppTabs />
+      <ToastHost />
+    </View>
+  );
+}
+
+export default function Layout() {
+  const { ready } = useAppFonts();
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+  if (!ready) return <View style={{ flex: 1, backgroundColor: tokens.bg }} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider accent="shop">
+        <StatusBar style="dark" />
+        <ForcedUpdateGate>
+          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 260 }} />
+        </ForcedUpdateGate>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}

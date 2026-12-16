@@ -1,0 +1,15 @@
+# Maestro flow — shop logs in, updates stock, accepts an order (demo mode).
+appId: in.rythulink.shop
+---
+- launchApp
+- assertVisible: "Choose your language"
+- tapOn: "English (ఇంగ్లీష్)"
+- tapOn: "Demo mode with sample data: 9000000000"
+- assertVisible: "New orders"
+- tapOn: "Update stock"
+- assertVisible: "Stock"
+- tapOn: "Save"
+- tapOn: "Orders"
+- tapOn: "Demo Farmer 2"
+- assertVisible: "Accept order"
+- tapOn: "Accept order"

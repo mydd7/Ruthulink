@@ -1,0 +1,119 @@
+import React, { useState } from 'react';
+import { Linking, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import {
+  AppHeader, Body, Card, LanguagePicker, Notice, PrimaryButton, Screen,
+  SecondaryButton, SectionTitle, Row, Caption, Icon, Title, useTheme, type IconName,
+} from '@rythulink/ui';
+import { useT, type TranslationKey } from '@rythulink/i18n';
+import { SUPPORT, useSession } from '@rythulink/api';
+import { syncAction } from './lib';
+
+function useGoBack(fallback: string) {
+  const router = useRouter();
+  return () => {
+    try {
+      if (router.canGoBack()) router.back();
+      else router.replace(fallback);
+    } catch { router.replace(fallback); }
+  };
+}
+
+export function ProfileScreen({ titleKey, displayName }: { titleKey: TranslationKey; displayName: string }) {
+  const { t } = useT();
+  const theme = useTheme();
+  const router = useRouter();
+  const session = useSession();
+  const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
+    { label: t('privacy'), icon: 'shield-lock-outline', go: () => router.push('/privacy') },
+    { label: t('terms'), icon: 'file-document-outline', go: () => router.push('/terms') },
+    { label: t('support'), icon: 'lifebuoy', go: () => router.push('/support') },
+    { label: t('deleteAccount'), icon: 'account-remove-outline', danger: true, go: () => router.push('/delete-account') },
+  ];
+  return (
+    <Screen bottom={(
+      <PrimaryButton label={t('logout')} icon="logout" onPress={() => { session.logout(); router.replace('/'); }} />
+    )}>
+      <AppHeader eyebrow={t('profile')} title={`${t('greeting')} 🙏`} subtitle={t(titleKey)} />
+      <Card index={1}>
+        <Row>
+          <View style={{
+            width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: theme.tint,
+          }}>
+            <Icon name="account-outline" size={32} color={theme.tintInk} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Title>{session.name || displayName}</Title>
+            {session.phone ? <Caption>{session.phone}</Caption> : null}
+          </View>
+        </Row>
+      </Card>
+      <LanguagePicker />
+      <SectionTitle>{t('settings')}</SectionTitle>
+      {menu.map((m) => (
+        <SecondaryButton key={m.label} label={m.label} icon={m.icon} danger={m.danger} onPress={m.go} />
+      ))}
+    </Screen>
+  );
+}
+
+export function InfoScreen({ kind }: { kind: 'privacy' | 'terms' }) {
+  const { t } = useT();
+  const goBack = useGoBack('/profile');
+  return (
+    <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
+      <AppHeader title={t(kind)} subtitle={t('promoSub')} />
+      <Card index={1}><Body>{kind === 'privacy' ? t('privacyBody') : t('termsBody')}</Body></Card>
+    </Screen>
+  );
+}
+
+export function SupportScreen() {
+  const { t } = useT();
+  const goBack = useGoBack('/profile');
+  const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
+  return (
+    <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
+      <AppHeader title={t('support')} subtitle={t('promoSub')} />
+      <Card index={1}>
+        <Body>{t('supportBody', { phone: SUPPORT.phone, officer: SUPPORT.officer, email: SUPPORT.email })}</Body>
+      </Card>
+      <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
+        onPress={() => open(`tel:${SUPPORT.phone}`)} />
+      <SecondaryButton label={SUPPORT.email} icon="email-outline" onPress={() => open(`mailto:${SUPPORT.email}`)} />
+    </Screen>
+  );
+}
+
+export function DeleteAccountScreen() {
+  const { t } = useT();
+  const router = useRouter();
+  const goBack = useGoBack('/profile');
+  const session = useSession();
+  const [deleted, setDeleted] = useState(false);
+
+  if (deleted) {
+    return (
+      <Screen bottom={<PrimaryButton label={t('continue')} icon="arrow-right" onPress={() => router.replace('/')} />}>
+        <AppHeader title={t('deleteAccount')} />
+        <Notice tone="ok" icon="check-circle-outline">{t('deleted')}</Notice>
+      </Screen>
+    );
+  }
+  return (
+    <Screen bottom={<PrimaryButton label={t('cancel')} icon="close" onPress={goBack} />}>
+      <AppHeader title={t('deleteAccount')} />
+      <Notice icon="alert-circle-outline">{t('deleteAccountHint')}</Notice>
+      <SecondaryButton
+        label={t('deleteConfirm')} icon="account-remove-outline"
+        danger
+        onPress={() => {
+          void syncAction('/me', 'DELETE');
+          session.logout();
+          setDeleted(true);
+        }}
+      />
+    </Screen>
+  );
+}

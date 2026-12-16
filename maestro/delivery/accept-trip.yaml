@@ -1,0 +1,10 @@
+# Maestro flow — driver goes online and accepts a trip (demo mode).
+appId: in.rythulink.delivery
+---
+- launchApp
+- assertVisible: "Choose your language"
+- tapOn: "English (ఇంగ్లీష్)"
+- tapOn: "Demo mode with sample data: 9000000011"
+- assertVisible: "Trip offers"
+- tapOn: "Accept trip"
+- assertVisible: "Navigate (Google Maps)"

@@ -1,0 +1,25 @@
+{
+  "name": "rythulink",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "farmer": "pnpm --filter @rythulink/farmer start",
+    "shop": "pnpm --filter @rythulink/shop start",
+    "delivery": "pnpm --filter @rythulink/delivery start",
+    "admin": "pnpm --filter @rythulink/admin dev"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.76.0",
+    "eslint": "^10.17.0",
+    "turbo": "^2.11.16",
+    "typescript": "~5.9.3"
+  },
+  "packageManager": "pnpm@10.34.10"
+}

@@ -1,0 +1,48 @@
+import pytest, pytest_asyncio
+import httpx
+from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
+from app.db import Base, get_session
+from app.main import app
+from app.seed import seed
+from app import models  # noqa
+
+@pytest_asyncio.fixture
+async def ctx(tmp_path):
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/test.db",
+                                 connect_args={"timeout": 30})
+    from sqlalchemy import event
+    @event.listens_for(engine.sync_engine, "connect")
+    def _p(dbapi_conn, _):
+        cur = dbapi_conn.cursor(); cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA busy_timeout=30000"); cur.close()
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    async with maker() as s:
+        await seed(s)
+    async def override():
+        async with maker() as s:
+            yield s
+    app.dependency_overrides[get_session] = override
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        yield {"client": client, "maker": maker, "engine": engine}
+    app.dependency_overrides.clear()
+    await engine.dispose()
+
+async def login(client, phone, role):
+    r = await client.post("/api/v1/auth/otp/request", json={"phone": phone})
+    assert r.status_code == 200, r.text
+    code = r.json().get("mock_otp", "123456")
+    r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": code, "role": role})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+@pytest_asyncio.fixture
+async def farmer(ctx): return await login(ctx["client"], "9000000020", "farmer")
+@pytest_asyncio.fixture
+async def shop(ctx): return await login(ctx["client"], "9000000000", "shop")
+@pytest_asyncio.fixture
+async def driver(ctx): return await login(ctx["client"], "9000000011", "driver")
+@pytest_asyncio.fixture
+async def admin(ctx): return await login(ctx["client"], "9000000099", "admin")

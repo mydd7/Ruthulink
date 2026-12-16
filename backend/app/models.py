@@ -1,0 +1,189 @@
+import uuid
+from datetime import datetime, date, timezone
+from sqlalchemy import String, Integer, Boolean, Float, DateTime, Date, ForeignKey, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from .db import Base
+
+def uid(): return str(uuid.uuid4())
+def now(): return datetime.now(timezone.utc)
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    phone: Mapped[str] = mapped_column(String, index=True)
+    role: Mapped[str] = mapped_column(String, index=True)  # farmer|shop|driver|admin
+    name: Mapped[str] = mapped_column(String, default="")
+    village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
+    push_token: Mapped[str|None] = mapped_column(String, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("phone", "role"),)
+
+class Village(Base):
+    __tablename__ = "villages"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    name: Mapped[str] = mapped_column(String)
+    name_te: Mapped[str] = mapped_column(String, default="")
+    mandal: Mapped[str] = mapped_column(String, default="")
+    lat: Mapped[float] = mapped_column(Float, default=0)
+    lng: Mapped[float] = mapped_column(Float, default=0)
+
+class Product(Base):
+    __tablename__ = "products"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    name: Mapped[str] = mapped_column(String)
+    name_te: Mapped[str] = mapped_column(String, default="")
+    category: Mapped[str] = mapped_column(String, default="fertiliser")
+    unit: Mapped[str] = mapped_column(String, default="bag")
+    weight_kg: Mapped[float] = mapped_column(Float, default=0)
+    mrp_paise: Mapped[int] = mapped_column(Integer)
+    subsidised: Mapped[bool] = mapped_column(Boolean, default=False)
+    availability_only: Mapped[bool] = mapped_column(Boolean, default=False)  # urea
+    description: Mapped[str] = mapped_column(Text, default="")
+
+class Shop(Base):
+    __tablename__ = "shops"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    owner_id: Mapped[str|None] = mapped_column(String, ForeignKey("users.id"), nullable=True, index=True)
+    name: Mapped[str] = mapped_column(String)
+    village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
+    authorisation_no: Mapped[str] = mapped_column(String, default="")
+    authorisation_expiry: Mapped[date|None] = mapped_column(Date, nullable=True)
+    upi_id: Mapped[str] = mapped_column(String, default="")
+    phone: Mapped[str] = mapped_column(String, default="")
+    opening_hours: Mapped[str] = mapped_column(String, default="8:00 AM – 8:00 PM")
+    open_hour: Mapped[int] = mapped_column(Integer, default=8)
+    close_hour: Mapped[int] = mapped_column(Integer, default=20)
+    is_open: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending|approved|suspended
+    document_url: Mapped[str|None] = mapped_column(String, nullable=True)
+    lat: Mapped[float] = mapped_column(Float, default=0)
+    lng: Mapped[float] = mapped_column(Float, default=0)
+    rating: Mapped[float] = mapped_column(Float, default=4.5)
+    subscription_status: Mapped[str] = mapped_column(String, default="inactive")  # field present, inactive v1
+    subscription_plan: Mapped[str|None] = mapped_column(String, nullable=True)
+
+class ShopStock(Base):
+    __tablename__ = "shop_stock"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    shop_id: Mapped[str] = mapped_column(String, ForeignKey("shops.id"), index=True)
+    product_id: Mapped[str] = mapped_column(String, ForeignKey("products.id"), index=True)
+    qty: Mapped[int] = mapped_column(Integer, default=0)
+    price_paise: Mapped[int] = mapped_column(Integer, default=0)
+    out_of_stock: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    __table_args__ = (UniqueConstraint("shop_id", "product_id"),)
+
+class Driver(Base):
+    __tablename__ = "drivers"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    user_id: Mapped[str|None] = mapped_column(String, ForeignKey("users.id"), nullable=True, index=True)
+    name: Mapped[str] = mapped_column(String, default="")
+    phone: Mapped[str] = mapped_column(String, default="")
+    vehicle_type: Mapped[str] = mapped_column(String, default="")
+    capacity_kg: Mapped[float] = mapped_column(Float, default=0)
+    licence_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
+    is_online: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String, default="pending")
+    village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    farmer_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
+    shop_id: Mapped[str] = mapped_column(String, ForeignKey("shops.id"), index=True)
+    driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True)
+    village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
+    fulfilment: Mapped[str] = mapped_column(String)  # pickup|delivery
+    state: Mapped[str] = mapped_column(String, default="requested", index=True)
+    address: Mapped[str|None] = mapped_column(Text, nullable=True)
+    item_total_paise: Mapped[int] = mapped_column(Integer, default=0)
+    delivery_fee_paise: Mapped[int] = mapped_column(Integer, default=0)
+    payment_method: Mapped[str|None] = mapped_column(String, nullable=True)
+    payment_declared: Mapped[bool] = mapped_column(Boolean, default=False)
+    pickup_code: Mapped[str] = mapped_column(String, default="")
+    delivery_otp: Mapped[str] = mapped_column(String, default="")
+    bill_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
+    reject_reason: Mapped[str|None] = mapped_column(Text, nullable=True)
+    dispute_reason: Mapped[str|None] = mapped_column(Text, nullable=True)
+    previous_state: Mapped[str|None] = mapped_column(String, nullable=True)
+    rating: Mapped[int|None] = mapped_column(Integer, nullable=True)
+    rating_comment: Mapped[str|None] = mapped_column(Text, nullable=True)
+    report_kind: Mapped[str|None] = mapped_column(String, nullable=True)
+    report_note: Mapped[str|None] = mapped_column(Text, nullable=True)
+    fee_received: Mapped[bool] = mapped_column(Boolean, default=False)
+    stock_reserved: Mapped[bool] = mapped_column(Boolean, default=False)
+    driver_timeout_offer: Mapped[bool] = mapped_column(Boolean, default=False)
+    shop_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    driver_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    payment_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    items = relationship("OrderItem", cascade="all, delete-orphan", lazy="selectin")
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    order_id: Mapped[str] = mapped_column(String, ForeignKey("orders.id"), index=True)
+    product_id: Mapped[str] = mapped_column(String, ForeignKey("products.id"))
+    product_name: Mapped[str] = mapped_column(String, default="")
+    qty: Mapped[int] = mapped_column(Integer)
+    price_paise: Mapped[int] = mapped_column(Integer)
+    weight_kg: Mapped[float] = mapped_column(Float, default=0)
+
+class OtpCode(Base):
+    __tablename__ = "otp_codes"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    phone: Mapped[str] = mapped_column(String, index=True)
+    code_hash: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    consumed: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Notification(Base):
+    __tablename__ = "notifications"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
+    title: Mapped[str] = mapped_column(String)
+    body: Mapped[str] = mapped_column(Text, default="")
+    order_id: Mapped[str|None] = mapped_column(String, nullable=True)
+    channel: Mapped[str] = mapped_column(String, default="mock")  # expo|mock
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    actor_id: Mapped[str|None] = mapped_column(String, nullable=True)
+    actor_role: Mapped[str|None] = mapped_column(String, nullable=True)
+    action: Mapped[str] = mapped_column(String, index=True)
+    entity: Mapped[str] = mapped_column(String, default="")
+    entity_id: Mapped[str] = mapped_column(String, default="")
+    detail: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class Dispute(Base):
+    __tablename__ = "disputes"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    order_id: Mapped[str] = mapped_column(String, ForeignKey("orders.id"), index=True)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String, default="open")
+    resolution: Mapped[str|None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class FeeRule(Base):
+    __tablename__ = "fee_rules"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    base_paise: Mapped[int] = mapped_column(Integer, default=10000)       # ₹100
+    per_km_paise: Mapped[int] = mapped_column(Integer, default=2000)      # ₹20/km
+    round_to_paise: Mapped[int] = mapped_column(Integer, default=1000)    # round ₹10
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+class Upload(Base):
+    __tablename__ = "uploads"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"))
+    filename: Mapped[str] = mapped_column(String)
+    content_type: Mapped[str] = mapped_column(String, default="application/octet-stream")
+    stored_path: Mapped[str|None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

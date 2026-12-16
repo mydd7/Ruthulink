@@ -1,0 +1,83 @@
+// Pure helpers for the admin panel. Kept side-effect free so they are unit
+// tested directly (src/lib.test.ts). Money is integer paise everywhere,
+// matching docs/API_CONTRACT.md.
+
+export interface FeeRules {
+  /** Flat fee charged for every delivery, in paise. */
+  baseFeePaise: number;
+  /** Extra fee per kilometre, in paise. */
+  perKmPaise: number;
+  /** Final fee is rounded to the nearest multiple of this, in paise. */
+  roundingPaise: number;
+}
+
+/** Matches the shared rule in @rythulink/api: base ₹100 + ₹20/km, rounded to ₹10. */
+export const DEFAULT_FEE_RULES: FeeRules = {
+  baseFeePaise: 100 * 100,
+  perKmPaise: 20 * 100,
+  roundingPaise: 10 * 100,
+};
+
+/**
+ * Delivery fee for a distance under the given rules, in paise.
+ * The fee is shown to the farmer before ordering and paid directly to the
+ * driver at handover; the platform never holds it.
+ */
+export function deliveryFeeWithRules(distanceKm: number, rules: FeeRules): number {
+  const distance = Number.isFinite(distanceKm) ? Math.max(0, distanceKm) : 0;
+  const raw = rules.baseFeePaise + rules.perKmPaise * distance;
+  const step = rules.roundingPaise > 0 ? rules.roundingPaise : 1;
+  return Math.round(raw / step) * step;
+}
+
+/** Returns an error message, or null when the rules are usable. */
+export function validateFeeRules(rules: FeeRules): string | null {
+  const fields: Array<[string, number]> = [
+    ['Base fee', rules.baseFeePaise],
+    ['Per-km fee', rules.perKmPaise],
+    ['Rounding', rules.roundingPaise],
+  ];
+  for (const [label, value] of fields) {
+    if (!Number.isFinite(value) || !Number.isInteger(value)) {
+      return `${label} must be a whole number of paise.`;
+    }
+  }
+  if (rules.baseFeePaise < 0) return 'Base fee cannot be negative.';
+  if (rules.perKmPaise < 0) return 'Per-km fee cannot be negative.';
+  if (rules.roundingPaise <= 0) return 'Rounding must be more than zero.';
+  return null;
+}
+
+/**
+ * Parses a rupee amount typed by an admin ("1350", "1,350", "₹1350.50")
+ * into integer paise. Returns null for anything unparseable or negative.
+ */
+export function parseRupeesToPaise(input: string): number | null {
+  const cleaned = input.trim().replace(/^₹/, '').replace(/,/g, '').trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const paise = Math.round(Number(cleaned) * 100);
+  return Number.isFinite(paise) && paise >= 0 ? paise : null;
+}
+
+/** MRP sanity check: positive, and below a generous ₹1,00,000 ceiling. */
+export function validateMrpPaise(paise: number): string | null {
+  if (!Number.isInteger(paise) || paise <= 0) return 'MRP must be more than ₹0.';
+  if (paise > 100_000 * 100) return 'MRP looks too high (over ₹1,00,000). Check the amount.';
+  return null;
+}
+
+/** True when a shop authorisation expiry date (YYYY-MM-DD) is in the past. */
+export function isAuthorisationExpired(expiry: string, today: Date = new Date()): boolean {
+  const end = new Date(`${expiry}T23:59:59`);
+  if (Number.isNaN(end.getTime())) return true; // unparseable expiry: treat as not valid
+  return end < today;
+}
+
+/** Formats integer paise as rupees, e.g. 135000 -> "₹1,350", 135050 -> "₹1,350.50". */
+export function formatPaise(paise: number): string {
+  const rupees = paise / 100;
+  const text = Number.isInteger(rupees)
+    ? rupees.toLocaleString('en-IN')
+    : rupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `₹${text}`;
+}

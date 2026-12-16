@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.expo
+**/web-build
+.git
+apps/farmer
+apps/shop
+apps/delivery
+backend
+screenshots
+maestro
+*.log

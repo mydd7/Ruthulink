@@ -1,0 +1,90 @@
+# RythuLink local/prod stack. NOTE: authored carefully but NOT run on the
+# build machine (no Docker available there). Verify on a Docker host.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rythulink}
+      POSTGRES_USER: ${POSTGRES_USER:-rythulink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rythulink-dev}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rythulink}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-rythulink}:${POSTGRES_PASSWORD:-rythulink-dev}@db:5432/${POSTGRES_DB:-rythulink}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+      UPLOAD_DIR: /app/uploads
+      ADMIN_PHONES: ${ADMIN_PHONES:-9000000099}
+      PAYMENT_ADAPTER: ${PAYMENT_ADAPTER:-off}
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["python", "-m", "app.worker"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-rythulink}:${POSTGRES_PASSWORD:-rythulink-dev}@db:5432/${POSTGRES_DB:-rythulink}
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  admin:
+    # React + Vite admin: build apps/admin, serve the static dist with nginx.
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM node:20-alpine AS build
+        RUN corepack enable
+        WORKDIR /repo
+        COPY . .
+        RUN pnpm install --frozen-lockfile || pnpm install
+        RUN pnpm --filter @rythulink/admin build || pnpm --filter admin build
+        FROM nginx:alpine
+        COPY --from=build /repo/apps/admin/dist /usr/share/nginx/html
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api/v1}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:
+  uploads:
