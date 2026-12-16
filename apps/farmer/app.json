@@ -62,6 +62,12 @@
         "projectId": "9cfb0e37-1cac-4031-8f0f-d034fc3c539d"
       }
     },
-    "owner": "satish_1299"
+    "owner": "satish_1299",
+    "updates": {
+      "url": "https://u.expo.dev/9cfb0e37-1cac-4031-8f0f-d034fc3c539d"
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    }
   }
 }
