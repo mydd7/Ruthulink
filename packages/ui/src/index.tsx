@@ -115,7 +115,7 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 47 : 24);
-  const contentStyle = [s.scrollContent, { paddingTop: topInset + 14 }];
+  const contentStyle = [s.scrollContent, { paddingTop: 14 }];
   const body = scroll
     ? (
       <ScrollView
@@ -126,6 +126,7 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
             colors={[theme.accent]} tintColor={theme.accent} progressBackgroundColor={tokens.surface} />
         ) : undefined}
       >
+        <View style={{ height: topInset }} />
         {children}
       </ScrollView>
     )
@@ -1187,12 +1188,12 @@ const s = StyleSheet.create({
   },
   chipText: { fontSize: 15.5, fontWeight: '700', color: tokens.ink, lineHeight: 22, textAlign: 'center' },
   catTile: {
-    width: 82, minHeight: 92, borderRadius: 24, borderWidth: 1.5, borderColor: tokens.border,
+    width: 84, height: 108, borderRadius: 24, borderWidth: 1.5, borderColor: tokens.border,
     backgroundColor: tokens.surface,
     alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4,
   },
   catWell: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  catLabel: { fontSize: 13.5, fontWeight: '700', color: tokens.ink, lineHeight: 18, textAlign: 'center' },
+  catLabel: { fontSize: 13.5, fontWeight: '700', color: tokens.ink, lineHeight: 18, textAlign: 'center', minHeight: 36 },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: tokens.surface,

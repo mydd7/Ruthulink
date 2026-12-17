@@ -10,7 +10,7 @@ import {
   Screen, AppHeader, Card, Body, SectionHeader, Badge,
   EmptyState, Row, SearchBar, CategoryTile, ProductCard, ShopCard,
   PromoCarousel, BottomActionBar, FadeInView, Icon, SkeletonProductGrid,
-  showToast, tokens, AppText,
+  showToast, tokens, AppText, AnimatedPressable,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
@@ -36,6 +36,7 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<string>('all');
   const [refreshing, setRefreshing] = useState(false);
+  const [bestFirst, setBestFirst] = useState(false);
   const reduced = useReducedMotion();
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
@@ -54,9 +55,12 @@ export default function Home() {
   });
   const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
   const village = demoVillages.find((v) => v.id === session.villageId) ?? demoVillages[0]!;
-  const filtered = useMemo(() => (products ?? []).filter((p) =>
-    (cat === 'all' || p.category === cat) &&
-    (p.name.toLowerCase().includes(query.toLowerCase()) || p.nameTe.includes(query))), [products, cat, query]);
+  const filtered = useMemo(() => {
+    const list = (products ?? []).filter((p) =>
+      (cat === 'all' || p.category === cat) &&
+      (p.name.toLowerCase().includes(query.toLowerCase()) || p.nameTe.includes(query)));
+    return bestFirst ? [...list].sort((a, b) => (b.mrpPaise) - (a.mrpPaise)) : list;
+  }, [products, cat, query, bestFirst]);
 
   const bestOffer = (productId: string) => {
     const offers = demoStock
@@ -101,8 +105,15 @@ export default function Home() {
           { icon: 'tag-outline' as const, text: t('bestPrices') },
           { icon: 'truck-delivery-outline' as const, text: t('doorDelivery') },
         ].map((chip, i) => (
-          <View key={chip.text} style={{
-            flex: 1, alignItems: 'center', gap: 7, paddingHorizontal: 8,
+          <AnimatedPressable key={chip.text} accessibilityLabel={chip.text} scaleTo={0.94}
+            style={{ flex: 1 }}
+            onPress={() => {
+              if (i === 0) router.push(`/shop/${visibleShops[0]!.id}`);
+              else if (i === 1) { setBestFirst((v) => !v); showToast(t('bestPrices'), 'tag-outline'); }
+              else showToast(t('driverBeforePay'), 'truck-delivery-outline');
+            }}>
+          <View style={{
+            alignItems: 'center', gap: 7, paddingHorizontal: 8,
             borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: tokens.border,
           }}>
             <View style={{
@@ -113,6 +124,7 @@ export default function Home() {
             </View>
             <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: tokens.ink, textAlign: 'center' }}>{chip.text}</AppText>
           </View>
+          </AnimatedPressable>
         ))}
       </View>
       <FadeInView index={1}>
