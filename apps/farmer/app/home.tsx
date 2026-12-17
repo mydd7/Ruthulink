@@ -10,7 +10,7 @@ import {
   Screen, AppHeader, Card, Body, SectionHeader, Badge,
   EmptyState, Row, SearchBar, CategoryTile, ProductCard, ShopCard,
   PromoCarousel, BottomActionBar, FadeInView, Icon, SkeletonProductGrid,
-  showToast, tokens,
+  showToast, tokens, AppText,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
@@ -92,23 +92,29 @@ export default function Home() {
             placeholder={t('searchPlaceholder')} />
         </View>
       </Animated.View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{
+        flexDirection: 'row', backgroundColor: tokens.surface, borderWidth: 1,
+        borderColor: tokens.border, borderRadius: 24, paddingVertical: 14,
+      }}>
         {[
           { icon: 'storefront-outline' as const, text: `${visibleShops.filter((x) => x.isOpen).length} ${t('shopsOpenNow')}` },
           { icon: 'tag-outline' as const, text: t('bestPrices') },
           { icon: 'truck-delivery-outline' as const, text: t('doorDelivery') },
-        ].map((chip) => (
+        ].map((chip, i) => (
           <View key={chip.text} style={{
-            flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-            backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
-            borderRadius: 999, paddingVertical: 10, paddingHorizontal: 6,
+            flex: 1, alignItems: 'center', gap: 7, paddingHorizontal: 8,
+            borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: tokens.border,
           }}>
-            <Icon name={chip.icon} size={18} color={tokens.okInk} />
-            <Body bold>{chip.text}</Body>
+            <View style={{
+              width: 40, height: 40, borderRadius: 14, backgroundColor: tokens.okBg,
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Icon name={chip.icon} size={21} color={tokens.okInk} />
+            </View>
+            <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: tokens.ink, textAlign: 'center' }}>{chip.text}</AppText>
           </View>
         ))}
       </View>
-
       <FadeInView index={1}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 4, paddingVertical: 2 }}>
