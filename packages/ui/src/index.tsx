@@ -114,7 +114,8 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const contentStyle = [s.scrollContent, { paddingTop: insets.top + 14 }];
+  const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 47 : 24);
+  const contentStyle = [s.scrollContent, { paddingTop: topInset + 14 }];
   const body = scroll
     ? (
       <ScrollView
