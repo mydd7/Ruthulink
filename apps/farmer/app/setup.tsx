@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Screen, AppHeader, PrimaryButton, SecondaryButton, TextField,
   SectionTitle, Notice, Body, FadeInView, Card, Row, Icon, tokens,
@@ -11,12 +11,13 @@ import { locationLabel } from '../src/location';
 export default function Setup() {
   const { t } = useT();
   const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const session = useSession();
-  const [name, setName] = useState('Demo Farmer 1');
+  const [name, setName] = useState(session.name || '');
 
   return (
     <Screen bottom={<PrimaryButton label={t('continue')} icon="arrow-right" disabled={!name.trim()}
-      onPress={() => { session.set({ name }); router.replace('/home'); }} />}>
+      onPress={() => { session.set({ name }); router.replace((typeof next === 'string' && next.startsWith('/') ? next : '/home') as never); }} />}>
       <AppHeader eyebrow={t('welcome')} title={t('profileTitle')} subtitle={t('farmerHomeSub')} />
       <FadeInView index={1}>
         <TextField label={t('yourName')} icon="account-outline" value={name} onChangeText={setName}

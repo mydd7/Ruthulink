@@ -1,0 +1,38 @@
+# Render blueprint — RythuLink backend (primary deploy target).
+# Create: Render dashboard -> New -> Blueprint -> connect GitHub repo Ruthulink.
+# Free tier notes: web service sleeps when idle; free Postgres expires after
+# 90 days — upgrade before real launch. Set secret env vars in dashboard.
+services:
+  - type: web
+    name: rythulink-api
+    runtime: docker
+    plan: free
+    dockerContext: .
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SEED_DEMO
+        value: "0"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rythulink-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PHONES
+        sync: false  # Sathish's real mobile, comma-separated
+      - key: CORS_ORIGINS
+        value: https://satishkodidela.github.io
+      - key: MSG91_AUTH_KEY
+        sync: false
+      - key: MSG91_TEMPLATE_ID
+        sync: false
+      - key: PAYMENT_ADAPTER
+        value: "off"
+databases:
+  - name: rythulink-db
+    plan: free
+    databaseName: rythulink
+    user: rythulink

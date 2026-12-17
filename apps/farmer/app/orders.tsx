@@ -6,7 +6,7 @@ import {
   Row, Caption, Icon, useTheme,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { rupees } from '@rythulink/api';
+import { rupees, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 
 export default function Orders() {
@@ -14,10 +14,17 @@ export default function Orders() {
   const theme = useTheme();
   const router = useRouter();
   const orders = useFarmer((s) => s.orders);
+  const loggedIn = useSession((s) => s.loggedIn);
   return (
     <Screen>
       <AppHeader title={t('orderHistory')} subtitle={t('farmerHomeSub')} />
-      {orders.length === 0 ? <EmptyState title={t('noOrders')} kind="basket" /> : orders.map((o, i) => (
+      {!loggedIn ? (
+        <>
+          <EmptyState title={t('loginToSeeOrders')} hint={t('ordersGuestHint')} kind="basket" />
+          <PrimaryButton label={t('login')} icon="login"
+            onPress={() => router.push('/login?next=/orders' as never)} />
+        </>
+      ) : orders.length === 0 ? <EmptyState title={t('noOrders')} kind="basket" /> : orders.map((o, i) => (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
           <Row>
             <View style={{

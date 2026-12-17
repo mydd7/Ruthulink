@@ -1,8 +1,12 @@
-"""Idempotent demo seed: 12 products, 6 shops (s6 expired), 5 villages,
-3 drivers, 10 farmers. Mirrors packages/api/src/demo.ts ids/names/phones.
+"""Seeds. Default (live): REAL data only — 272 Suryapet shops as
+unclaimed/pending listings, 23 mandals + 302 villages, generic fertiliser
+catalogue (MRP null = to be confirmed). Demo seed (fake farmers/shops/
+drivers/orders data) only with SEED_DEMO=1, never in production.
 Run: python -m app.seed"""
-import asyncio
+import asyncio, json, os, re
 from datetime import date
+from pathlib import Path
+from .config import settings
 from sqlalchemy import select
 from .db import SessionLocal, init_db
 from .models import User, Village, Product, Shop, ShopStock, Driver, FeeRule
@@ -101,10 +105,92 @@ async def seed(session):
     await session.commit()
     return {"villages": 5, "products": 12, "shops": 6, "drivers": 3, "farmers": 10}
 
+
+# ---- Real seed (live) ----
+# Generic catalogue; MRP null until confirmed from official price/MRP lists.
+# Urea availability-only; subsidised = pickup-only per product rules.
+REAL_PRODUCTS = [
+    ("urea-45", "Urea 45kg", "యూరియా 45 కిలోలు", "fertiliser", 45, True, True),
+    ("dap-50", "DAP 50kg", "DAP 50 కిలోలు", "fertiliser", 50, True, False),
+    ("mop-50", "MOP Potash 50kg", "MOP పొటాష్ 50 కిలోలు", "fertiliser", 50, True, False),
+    ("ssp-50", "SSP 50kg", "SSP 50 కిలోలు", "fertiliser", 50, True, False),
+    ("npk-20-20-0-50", "NPK 20:20:0 50kg", "NPK 20:20:0 50 కిలోలు", "fertiliser", 50, True, False),
+    ("npk-10-26-26-50", "NPK 10:26:26 50kg", "NPK 10:26:26 50 కిలోలు", "fertiliser", 50, True, False),
+    ("npk-12-32-16-50", "NPK 12:32:16 50kg", "NPK 12:32:16 50 కిలోలు", "fertiliser", 50, True, False),
+    ("zinc-sulphate-10", "Zinc Sulphate 10kg", "జింక్ సల్ఫేట్ 10 కిలోలు", "fertiliser", 10, False, False),
+    ("neem-cake-25", "Neem Cake 25kg", "వేప పిండి 25 కిలోలు", "organic", 25, False, False),
+    ("vermicompost-25", "Vermicompost 25kg", "వానపాము ఎరువు 25 కిలోలు", "organic", 25, False, False),
+]
+
+def _data_dir() -> Path:
+    candidates = [settings.seed_data_dir, os.getenv("SEED_DATA_DIR", ""),
+                  str(Path(__file__).resolve().parents[2] / "data"), "/app/data", "data"]
+    for c in candidates:
+        if c and (Path(c) / "suryapet-fertiliser-shops.json").exists():
+            return Path(c)
+    raise FileNotFoundError("Seed data not found; set SEED_DATA_DIR to the repo data/ folder")
+
+def _slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "x"
+
+async def seed_real(session):
+    data = _data_dir()
+    villages_doc = json.loads((data / "suryapet-villages.json").read_text())
+    shops_doc = json.loads((data / "suryapet-fertiliser-shops.json").read_text())
+    village_ids = {}
+    n_villages = 0
+    for mandal in villages_doc["mandals"]:
+        centre = mandal.get("centre") or {}
+        for name in mandal["villages"]:
+            vid = f"v-{_slug(mandal['name'])}-{_slug(name)}"[:64]
+            village_ids[(mandal["name"].lower(), name.lower())] = vid
+            if not await session.get(Village, vid):
+                session.add(Village(id=vid, name=name, name_te="", mandal=mandal["name"],
+                                    lat=centre.get("lat", 0), lng=centre.get("lng", 0)))
+                n_villages += 1
+    for pid, name, te, cat, wt, sub, avail in REAL_PRODUCTS:
+        if not await session.get(Product, pid):
+            session.add(Product(id=pid, name=name, name_te=te, category=cat, unit="bag",
+                                weight_kg=wt, mrp_paise=None, subsidised=sub,
+                                availability_only=avail,
+                                description="MRP to be confirmed; shop price must not exceed printed MRP."))
+    await session.flush()
+    n_shops = 0
+    for i, row in enumerate(shops_doc, 1):
+        sid = f"rl-{i:03d}"
+        if await session.get(Shop, sid):
+            continue
+        village = (row.get("village_or_town") or "").strip()
+        vid = village_ids.get((row["mandal"].lower(), village.lower())) if village else None
+        try:
+            lat, lng = float(row.get("latitude") or 0), float(row.get("longitude") or 0)
+        except ValueError:
+            lat, lng = 0.0, 0.0
+        session.add(Shop(
+            id=sid, owner_id=None, name=row["name"].title(), village_id=vid,
+            mandal=row["mandal"], address=row.get("address", ""),
+            authorisation_no=row.get("licence", "") or "", authorisation_expiry=None,
+            upi_id="", phone=row.get("phone", "") or "",
+            opening_hours=row.get("hours", "") or "", is_open=False,
+            status="pending", lat=lat, lng=lng, rating=0,
+            location_precision=row.get("location_precision", "mandal"),
+            claimed=False, source=row.get("source", ""), subscription_status="inactive"))
+        n_shops += 1
+    if not (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first():  # noqa
+        session.add(FeeRule(base_paise=10000, per_km_paise=2000, round_to_paise=1000, active=True))
+    await session.commit()
+    return {"mandals": len(villages_doc["mandals"]), "villages_added": n_villages,
+            "products": len(REAL_PRODUCTS), "shops_added": n_shops, "shops_total": len(shops_doc)}
+
 async def main():
     await init_db()
     async with SessionLocal() as session:
-        print("Seeded:", await seed(session))
+        if settings.seed_demo:
+            if not settings.is_dev:
+                raise SystemExit("SEED_DEMO=1 refused in production")
+            print("Seeded DEMO:", await seed(session))
+        else:
+            print("Seeded REAL:", await seed_real(session))
 
 if __name__ == "__main__":
     asyncio.run(main())

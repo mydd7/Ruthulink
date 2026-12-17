@@ -3,18 +3,18 @@ import type { Role } from './types';
 
 export type LocationSource = 'gps' | 'manual';
 interface Session {
-  phone: string; name: string; villageId: string; role: Role | null; loggedIn: boolean;
+  phone: string; name: string; villageId: string; role: Role | null; loggedIn: boolean; isGuest: boolean;
   district: string; mandal: string; villageName: string;
   latitude: number | null; longitude: number | null;
   locationSource: LocationSource | null;
   set: (p: Partial<Session>) => void; logout: () => void;
 }
 export const useSession = create<Session>((set) => ({
-  phone: '', name: '', villageId: 'v1', role: null, loggedIn: false,
+  phone: '', name: '', villageId: 'v1', role: null, loggedIn: false, isGuest: true,
   district: 'Suryapet', mandal: '', villageName: '',
   latitude: null, longitude: null, locationSource: null,
-  set: (p) => set(p),
-  logout: () => set({ loggedIn: false, phone: '', name: '' }),
+  set: (p) => set(p.loggedIn === undefined ? p : { ...p, isGuest: !p.loggedIn }),
+  logout: () => set({ loggedIn: false, isGuest: true, phone: '', name: '' }),
 }));
 export const MOCK_OTP = '123456';
 export const SUPPORT = { phone: '9000000099', officer: 'Demo Grievance Officer', email: 'support@rythulink.example' };

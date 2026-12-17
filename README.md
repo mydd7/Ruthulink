@@ -142,3 +142,5 @@ test with 12 testers for 14 days before going public. With three apps, start
 that early or register as an organisation. Also replace placeholder
 icons/splash, privacy/terms text, support contacts, and get the Telugu
 translations reviewed by a native speaker before launch.
+
+Live deployment: see `docs/DEPLOY.md` (Render blueprint `render.yaml`, real seed by default, demo seed only with `SEED_DEMO=1`).

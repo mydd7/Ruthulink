@@ -12,6 +12,7 @@ _hits = defaultdict(deque)
 
 @asynccontextmanager
 async def lifespan(app):
+    settings.validate()
     await init_db()
     yield
 

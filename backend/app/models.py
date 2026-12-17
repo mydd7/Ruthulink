@@ -36,7 +36,7 @@ class Product(Base):
     category: Mapped[str] = mapped_column(String, default="fertiliser")
     unit: Mapped[str] = mapped_column(String, default="bag")
     weight_kg: Mapped[float] = mapped_column(Float, default=0)
-    mrp_paise: Mapped[int] = mapped_column(Integer)
+    mrp_paise: Mapped[int|None] = mapped_column(Integer, nullable=True)  # null = MRP to be confirmed
     subsidised: Mapped[bool] = mapped_column(Boolean, default=False)
     availability_only: Mapped[bool] = mapped_column(Boolean, default=False)  # urea
     description: Mapped[str] = mapped_column(Text, default="")
@@ -60,6 +60,11 @@ class Shop(Base):
     lat: Mapped[float] = mapped_column(Float, default=0)
     lng: Mapped[float] = mapped_column(Float, default=0)
     rating: Mapped[float] = mapped_column(Float, default=4.5)
+    mandal: Mapped[str] = mapped_column(String, default="")
+    address: Mapped[str] = mapped_column(Text, default="")
+    location_precision: Mapped[str] = mapped_column(String, default="mandal")  # exact|village|mandal
+    claimed: Mapped[bool] = mapped_column(Boolean, default=False)  # owner claimed the listing
+    source: Mapped[str] = mapped_column(String, default="")
     subscription_status: Mapped[str] = mapped_column(String, default="inactive")  # field present, inactive v1
     subscription_plan: Mapped[str|None] = mapped_column(String, nullable=True)
 

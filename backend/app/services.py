@@ -95,10 +95,3 @@ async def release_stock(session, order):
             .where(ShopStock.shop_id == order.shop_id, ShopStock.product_id == item.product_id)
             .values(qty=ShopStock.qty + item.qty))
     order.stock_reserved = False
-
-def send_sms_otp(phone, code):
-    # MSG91 / Twilio keys documented in .env.example; without keys this is a mock.
-    if os.getenv("MSG91_AUTH_KEY") or os.getenv("TWILIO_ACCOUNT_SID"):
-        log.info("SMS provider configured; OTP dispatch to %s via provider adapter (not implemented for v1 mock)", phone)
-    else:
-        log.info("SMS MOCK OTP to %s", phone)

@@ -34,6 +34,7 @@ export default function Checkout() {
   const [placedId, setPlacedId] = useState<string | null>(null);
 
   const send = async () => {
+    if (!session.loggedIn) { router.push('/login?next=/checkout' as never); return; }
     const order: Order = {
       id: `o-${Date.now()}`, farmerName: session.name || 'Demo Farmer 1',
       farmerPhone: session.phone || '9000000020', shopId, shopName,
@@ -54,7 +55,7 @@ export default function Checkout() {
   return (
     <Screen bottom={(
       <BottomActionBar totalLabel={t('totalToShop')} totalValue={`₹${rupees(itemTotal)}`}
-        actionLabel={t('sendOrder')} icon="send-outline" disabled={!cart.length || (fulfilment === 'delivery' && !hasSubsidised && !address.trim())} onAction={send} />
+        actionLabel={session.loggedIn ? t('sendOrder') : t('loginToOrder')} icon="send-outline" disabled={!cart.length || (fulfilment === 'delivery' && !hasSubsidised && !address.trim())} onAction={send} />
     )}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('summary')} subtitle={t('payShopDirect')} />
@@ -79,7 +80,7 @@ export default function Checkout() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Caption>{t('deliverTo')}</Caption>
                 <Title>{locationLabel(t, session)}</Title>
-                <Caption>{t('driverWillCall')}: {session.phone || '9000000020'}</Caption>
+                <Caption>{session.phone ? `${t('driverWillCall')}: ${session.phone}` : t('loginReasonCheckout')}</Caption>
               </View>
             </Row>
             <TextField label={t('address')} icon="home-map-marker" value={address}

@@ -10,7 +10,8 @@ from .models import *
 from .schemas import *
 from .security import require, current_user, make_token, hash_code, valid_phone, norm_phone, verify_file_token
 from .serializers import *
-from .services import haversine_km, delivery_fee_paise, shop_visible, shop_deadline, audit, notify, reserve_stock, release_stock, send_sms_otp, aware
+from .services import haversine_km, delivery_fee_paise, shop_visible, shop_deadline, audit, notify, reserve_stock, release_stock, aware
+from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_local, is_s3_configured
 from .payments import adapter_status
 
@@ -66,7 +67,10 @@ async def otp_request(body: OtpRequest, session: AsyncSession = Depends(get_sess
     code = "123456" if settings.is_dev else f"{secrets.randbelow(900000)+100000}"
     session.add(OtpCode(phone=phone, code_hash=hash_code(phone, code), expires_at=now()+timedelta(minutes=5)))
     await session.commit()
-    send_sms_otp(phone, code)
+    try:
+        await send_sms_otp(phone, code)
+    except SmsError as e:
+        raise HTTPException(502, str(e))
     out = {"sent": True}
     if settings.is_dev: out["mock_otp"] = code
     return out
@@ -120,7 +124,7 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 
 # ---- Catalogue ----
 @router.get("/villages")
-async def villages(user: User = Depends(ANY), session: AsyncSession = Depends(get_session), limit: int = 100, offset: int = 0):
+async def villages(user: User = Depends(ANY), session: AsyncSession = Depends(get_session), limit: int = 500, offset: int = 0):
     rows = (await session.execute(select(Village).limit(limit).offset(offset))).scalars().all()
     return [village_out(v) for v in rows]
 
@@ -162,6 +166,17 @@ async def shops_nearby(user: User = Depends(ANY), session: AsyncSession = Depend
     return out
 
 
+@router.get("/shops/directory")
+async def shops_directory(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+                          lat: float = None, lng: float = None, limit: int = 300, offset: int = 0):
+    """All listings incl. unclaimed/pending (browsable, not orderable until
+    claimed + licence-verified + approved)."""
+    shops = (await session.execute(select(Shop))).scalars().all()
+    out = [shop_out(s, haversine_km(lat, lng, s.lat, s.lng) if lat else 0.0) for s in shops]
+    out.sort(key=lambda x: x["distance_km"])
+    return out[offset:offset + limit]
+
+
 @router.post("/delivery-fee/quote")
 async def fee_quote(body: FeeQuote, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, body.shop_id)
@@ -193,7 +208,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
         stock = (await session.execute(select(ShopStock).where(
             ShopStock.shop_id == shop.id, ShopStock.product_id == product.id))).scalars().first()
         if not stock: raise HTTPException(422, f"{product.name} not stocked by this shop")
-        if stock.price_paise > product.mrp_paise: raise HTTPException(422, "Price above MRP")
+        if product.mrp_paise is not None and stock.price_paise > product.mrp_paise: raise HTTPException(422, "Price above MRP")
         total += stock.price_paise * it.qty
         items.append(OrderItem(product_id=product.id, product_name=product.name, qty=it.qty,
                                price_paise=stock.price_paise, weight_kg=product.weight_kg))

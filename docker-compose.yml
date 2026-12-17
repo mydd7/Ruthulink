@@ -29,8 +29,8 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-rythulink}:${POSTGRES_PASSWORD:-rythulink-dev}@db:5432/${POSTGRES_DB:-rythulink}
@@ -38,6 +38,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
       UPLOAD_DIR: /app/uploads
       ADMIN_PHONES: ${ADMIN_PHONES:-9000000099}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
       PAYMENT_ADAPTER: ${PAYMENT_ADAPTER:-off}
     volumes:
       - uploads:/app/uploads
@@ -51,8 +53,8 @@ services:
 
   worker:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     command: ["python", "-m", "app.worker"]
     environment:
       APP_ENV: ${APP_ENV:-development}

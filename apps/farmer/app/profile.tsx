@@ -15,19 +15,25 @@ export default function Profile() {
   const router = useRouter();
   const session = useSession();
   const name = session.name || 'Demo Farmer 1';
+  const guest = !session.loggedIn;
   const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
     { label: t('changeLocation'), icon: 'map-marker-outline', go: () => router.push('/location') },
-    { label: t('addresses'), icon: 'home-map-marker', go: () => router.push('/addresses') },
-    { label: t('orders'), icon: 'receipt-text-outline', go: () => router.push('/orders') },
+    ...(guest ? [] : [
+      { label: t('addresses'), icon: 'home-map-marker' as IconName, go: () => router.push('/addresses') },
+      { label: t('orders'), icon: 'receipt-text-outline' as IconName, go: () => router.push('/orders') },
+    ]),
     { label: t('help'), icon: 'help-circle-outline', go: () => router.push('/help') },
     { label: t('privacy'), icon: 'shield-lock-outline', go: () => router.push('/privacy') },
     { label: t('terms'), icon: 'file-document-outline', go: () => router.push('/terms') },
     { label: t('support'), icon: 'lifebuoy', go: () => router.push('/support') },
-    { label: t('deleteAccount'), icon: 'account-remove-outline', danger: true, go: () => router.push('/delete-account') },
+    ...(guest ? [] : [
+      { label: t('deleteAccount'), icon: 'account-remove-outline' as IconName, danger: true, go: () => router.push('/delete-account') },
+    ]),
   ];
   return (
     <Screen>
-      <AppHeader eyebrow={t('profile')} title={`${t('greeting')}, ${name.split(' ').slice(-1)[0] ?? name} 🙏`}
+      <AppHeader eyebrow={t('profile')}
+        title={guest ? t('guestTitle') : `${t('greeting')}, ${name.split(' ').slice(-1)[0] ?? name} 🙏`}
         subtitle={`${t('deliveringTo')} · ${locationLabel(t, session)}`} />
       <Card index={1}>
         <Row>
@@ -38,18 +44,24 @@ export default function Profile() {
             <Icon name="account-outline" size={32} color={theme.tintInk} />
           </View>
           <View style={{ flex: 1 }}>
-            <Title>{name}</Title>
-            <Caption>{session.phone || '9000000020'} · {locationLabel(t, session)}</Caption>
+            <Title>{guest ? t('guestTitle') : name}</Title>
+            <Caption>{guest ? t('guestBenefits') : `${session.phone} · ${locationLabel(t, session)}`}</Caption>
           </View>
         </Row>
       </Card>
+      {guest ? (
+        <PrimaryButton label={t('login')} icon="login"
+          onPress={() => router.push('/login?next=/profile' as never)} />
+      ) : null}
       <LanguagePicker />
       <SectionTitle>{t('settings')}</SectionTitle>
       {menu.map((m) => (
         <SecondaryButton key={m.label} label={m.label} icon={m.icon} danger={m.danger} onPress={m.go} />
       ))}
-      <SecondaryButton label={t('logout')} icon="logout"
-        onPress={() => { session.logout(); router.replace('/'); }} />
+      {!guest ? (
+        <SecondaryButton label={t('logout')} icon="logout"
+          onPress={() => { session.logout(); router.replace('/home'); }} />
+      ) : null}
       <Body muted>{t('payShopDirect')}</Body>
     </Screen>
   );

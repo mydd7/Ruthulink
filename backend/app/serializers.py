@@ -20,7 +20,9 @@ def shop_out(s, distance_km=None):
          "upi_id": s.upi_id, "upiId": s.upi_id, "phone": s.phone, "opening_hours": s.opening_hours,
          "openingHours": s.opening_hours, "is_open": s.is_open, "isOpen": s.is_open,
          "status": s.status, "approved": s.status == "approved", "lat": s.lat, "lng": s.lng,
-         "rating": s.rating, "document_url": s.document_url,
+         "rating": s.rating, "document_url": s.document_url, "mandal": s.mandal,
+         "address": s.address, "location_precision": s.location_precision,
+         "locationPrecision": s.location_precision, "claimed": s.claimed,
          "subscription_status": s.subscription_status, "subscription_plan": s.subscription_plan}
     if distance_km is not None: d["distance_km"] = distance_km; d["distanceKm"] = distance_km
     return d

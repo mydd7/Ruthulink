@@ -125,6 +125,12 @@ export const en = {
   billPhoto: 'Bill photo', viewBill: 'View bill',
 
   welcome: 'Welcome', greeting: 'Namaste',
+  login: 'Log in', guestTitle: 'You are browsing as a guest',
+  guestBenefits: 'Log in to place orders, track deliveries and save your village and address.',
+  loginToOrder: 'Log in to order', loginToSeeOrders: 'Log in to see your orders',
+  ordersGuestHint: 'Your orders will appear here after you log in and place an order.',
+  loginReasonCheckout: 'One quick login so the shop can confirm your order and call you.',
+  browseAsGuest: 'Continue browsing',
   deliveringTo: 'Your village', farmerHomeSub: 'Fresh stock from licensed shops near you',
   promoTitle: 'Licensed shops, honest prices',
   promoSub: 'Prices never above MRP. You pay the shop directly.',

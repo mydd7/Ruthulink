@@ -11,3 +11,5 @@ Redis optional (in-process fallback). Everything runs keyless via mocks.
 
 Demo logins (mock OTP 123456, development only): farmer 9000000020,
 shop 9000000000, driver 9000000011, admin 9000000099.
+
+Live deployment: see `docs/DEPLOY.md` (Render blueprint `render.yaml`, real seed by default, demo seed only with `SEED_DEMO=1`).

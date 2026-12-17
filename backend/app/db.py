@@ -8,6 +8,11 @@ class Base(DeclarativeBase):
 
 def make_engine(url=None):
     url = url or settings.database_url
+    # Hosts (Render/Railway/Heroku) hand out postgres:// sync URLs.
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://"):]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://"):]
     kwargs = {}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"timeout": 30}
