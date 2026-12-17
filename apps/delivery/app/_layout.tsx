@@ -4,6 +4,7 @@ import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   AppHeader, Body, OfflineBanner, PrimaryButton, Screen, ThemeProvider,
   TabBar, ToastHost, useAppFonts, tokens,
@@ -94,6 +95,7 @@ export default function Layout() {
   }, [ready]);
   if (!ready) return <View style={{ flex: 1, backgroundColor: tokens.bg }} />;
   return (
+    <SafeAreaProvider>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider accent="delivery">
         <StatusBar style="dark" />
@@ -102,5 +104,6 @@ export default function Layout() {
         </ForcedUpdateGate>
       </ThemeProvider>
     </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }

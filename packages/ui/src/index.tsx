@@ -5,11 +5,12 @@
 // Animation rules: transform/opacity only, springs, reduced-motion respected,
 // no blur / no heavy images — 60fps on low-cost Android. Icons always paired
 // with text labels; targets >=48dp; see docs/UX_FLOW.md.
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
-  Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, {
@@ -112,10 +113,12 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
   onRefresh?: () => void; refreshing?: boolean;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const contentStyle = [s.scrollContent, { paddingTop: insets.top + 14 }];
   const body = scroll
     ? (
       <ScrollView
-        contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={onRefresh ? (
           <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh}
@@ -125,17 +128,17 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
         {children}
       </ScrollView>
     )
-    : <View style={[s.scrollContent, { flex: 1 }]}>{children}</View>;
+    : <View style={[contentStyle, { flex: 1 }]}>{children}</View>;
   return (
-    <View style={s.screen}>
+    <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {body}
       {bottom ? (
         <View style={s.bottomWrap}>
           <LinearGradient colors={['rgba(255,251,243,0)', tokens.bg]} style={s.bottomFade} pointerEvents="none" />
-          <View style={s.bottomBar}>{bottom}</View>
+          <View style={[s.bottomBar, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>{bottom}</View>
         </View>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -356,31 +359,50 @@ export function OtpInput({ value, onChangeText, label, error, testID }: {
   value: string; onChangeText: (v: string) => void; label: string; error?: string; testID?: string;
 }) {
   const theme = useTheme();
-  const [focused, setFocused] = useState(false);
+  const refs = useRef<Array<React.ElementRef<typeof TextInput> | null>>([]);
+  const [focused, setFocused] = useState(-1);
+  const setDigit = (i: number, raw: string) => {
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (!digits) {
+      onChangeText((value.slice(0, i) + value.slice(i + 1)).slice(0, 6));
+      return;
+    }
+    // Paste / autofill of the full code into any box fills all boxes.
+    if (digits.length > 1) {
+      onChangeText(digits.slice(0, 6));
+      refs.current[Math.min(digits.length, 5)]?.focus();
+      return;
+    }
+    const next = (value.slice(0, i) + digits + value.slice(i + 1)).slice(0, 6);
+    onChangeText(next);
+    if (i < 5) refs.current[i + 1]?.focus();
+  };
   return (
     <View>
       <AppText style={s.fieldLabel}>{label}</AppText>
       <View style={s.otpRow}>
-        {Array.from({ length: 6 }).map((_, i) => {
-          const active = focused && i === Math.min(value.length, 5);
-          const filled = i < value.length;
-          return (
-            <View key={i} style={[
-              s.otpBox, tokens.shadowSm,
-              filled && { backgroundColor: theme.tint, borderColor: theme.accent },
-              active && { borderColor: theme.accent, borderWidth: 2.5 },
-            ]}>
-              <AppText style={s.otpDigit}>{value[i] ?? ''}</AppText>
-            </View>
-          );
-        })}
-        <TextInput
-          testID={testID} accessibilityLabel={label} value={value}
-          onChangeText={(v) => onChangeText(v.replace(/[^0-9]/g, '').slice(0, 6))}
-          keyboardType="numeric" maxLength={6} autoComplete="sms-otp"
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          style={s.otpHidden}
-        />
+        {Array.from({ length: 6 }).map((_, i) => (
+          <TextInput
+            key={i}
+            ref={(r) => { refs.current[i] = r; }}
+            testID={i === 0 ? testID : undefined}
+            accessibilityLabel={`${label} ${i + 1}`}
+            value={value[i] ?? ''}
+            onChangeText={(v) => setDigit(i, v)}
+            onKeyPress={(e) => {
+              if (e.nativeEvent.key === 'Backspace' && !value[i] && i > 0) refs.current[i - 1]?.focus();
+            }}
+            onFocus={() => setFocused(i)} onBlur={() => setFocused(-1)}
+            keyboardType="number-pad" maxLength={6}
+            autoComplete={i === 0 ? 'sms-otp' : 'off'} textContentType={i === 0 ? 'oneTimeCode' : 'none'}
+            selectTextOnFocus
+            style={[
+              s.otpBox, s.otpDigit, tokens.shadowSm,
+              i < value.length && { backgroundColor: theme.tint, borderColor: theme.accent },
+              focused === i && { borderColor: theme.accent, borderWidth: 2.5 },
+            ]}
+          />
+        ))}
       </View>
       {error ? <AppText style={s.error}>{error}</AppText> : null}
     </View>
@@ -1188,7 +1210,7 @@ const s = StyleSheet.create({
     flex: 1, height: 62, borderRadius: 16, borderWidth: 1.5, borderColor: tokens.border,
     backgroundColor: tokens.surface, alignItems: 'center', justifyContent: 'center',
   },
-  otpDigit: { fontSize: 26, fontWeight: '800', color: tokens.ink },
+  otpDigit: { fontSize: 26, fontWeight: '800', color: tokens.ink, textAlign: 'center', padding: 0 },
   otpHidden: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: 0, fontSize: 26 },
 
   badge: {
