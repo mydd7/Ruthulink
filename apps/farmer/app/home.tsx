@@ -9,7 +9,7 @@ import Animated, {
 import {
   Screen, AppHeader, Card, Body, SectionHeader, Badge,
   EmptyState, Row, SearchBar, CategoryTile, ProductCard, ShopCard,
-  PromoCarousel, BottomActionBar, FadeInView, Icon, SkeletonProductGrid,
+  PromoCarousel, BottomActionBar, FadeInView, Icon, SkeletonProductGrid, ErrorState, Notice,
   showToast, tokens, AppText, AnimatedPressable,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
@@ -33,6 +33,7 @@ export default function Home() {
   const session = useSession();
   const cart = useFarmer((s) => s.cart);
   const orders = useFarmer((s) => s.orders);
+  const loggedIn = useSession((s) => s.loggedIn);
   const addToCart = useFarmer((s) => s.addToCart);
   const setQty = useFarmer((s) => s.setQty);
   const [query, setQuery] = useState('');
@@ -51,9 +52,11 @@ export default function Home() {
     opacity: interpolate(scrollY.value, [0, 320], [1, 0.82], 'clamp'),
   }));
 
-  const { data: products, isLoading, refetch } = useQuery({
+  // Live catalogue only: on failure show error+retry, never demo products
+  // with demo prices that checkout would then try to order for real.
+  const { data: products, isLoading, isError, refetch, isRefetching } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => { if (DEMO_MODE) return demoProducts; try { return await fetchProducts(); } catch { return demoProducts; } },
+    queryFn: async () => (DEMO_MODE ? demoProducts : fetchProducts()),
   });
   const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
   const realShops = nearbyRealShops(session);
@@ -61,10 +64,11 @@ export default function Home() {
     const list = (products ?? []).filter((p) =>
       (cat === 'all' || p.category === cat) &&
       (p.name.toLowerCase().includes(query.toLowerCase()) || p.nameTe.includes(query)));
-    return bestFirst ? [...list].sort((a, b) => (b.mrpPaise) - (a.mrpPaise)) : list;
+    return bestFirst ? [...list].sort((a, b) => (b.mrpPaise ?? -1) - (a.mrpPaise ?? -1)) : list;
   }, [products, cat, query, bestFirst]);
 
   const bestOffer = (productId: string) => {
+    if (!DEMO_MODE) return null;
     const offers = demoStock
       .filter((st) => st.productId === productId && !st.outOfStock && st.qty > 0 &&
         visibleShops.some((s) => s.id === st.shopId))
@@ -123,7 +127,7 @@ export default function Home() {
           { icon: 'tag-outline' as const, text: t('bestPrices') },
           { icon: 'truck-delivery-outline' as const, text: t('doorDelivery') },
         ].map((chip, i) => (
-          <AnimatedPressable key={chip.text} accessibilityLabel={chip.text} scaleTo={0.94}
+          <AnimatedPressable key={chip.icon} accessibilityLabel={chip.text} scaleTo={0.94}
             style={{ flex: 1 }}
             onPress={() => {
               if (i === 0) router.push('/shops');
@@ -165,14 +169,21 @@ export default function Home() {
       />
 
       <SectionHeader title={cat === 'all' ? t('allProducts') : t('shopByCategory')} />
-      {isLoading ? <SkeletonProductGrid /> : null}
-      {!isLoading && filtered.length === 0 ? <EmptyState title={t('noShops')} kind="search" /> : null}
+      {isLoading ? (
+        <>
+          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+          <SkeletonProductGrid />
+        </>
+      ) : null}
+      {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
+      {!isLoading && !isError && filtered.length === 0
+        ? <EmptyState title={t('noShops')} kind="search" /> : null}
     </View>
   );
 
   const footer = (
     <View style={{ gap: 12, paddingTop: 14 }}>
-      {orders.length ? (
+      {loggedIn && orders.length ? (
         <Card index={3} onPress={() => router.push('/orders')} style={{ paddingVertical: 12 }}>
           <Row>
             <View style={{
@@ -183,7 +194,7 @@ export default function Home() {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Body bold>{t('reorder')}</Body>
-              <Body muted>{orders[0]!.items.map((i) => i.productName).join(', ')}</Body>
+              <Body muted>{orders[0]!.items.map((i) => i.productName).filter(Boolean).join(', ') || orders[0]!.shopName}</Body>
             </View>
             <Badge label={t(`state_${orders[0]!.state}` as TranslationKey)} tone="warn" />
             <Icon name="chevron-right" size={22} color={tokens.muted} />
@@ -216,9 +227,9 @@ export default function Home() {
     <Screen
       onRefresh={() => {
         setRefreshing(true);
-        refetch().finally(() => setTimeout(() => setRefreshing(false), 500));
+        refetch().finally(() => setRefreshing(false));
       }}
-      refreshing={refreshing}
+      refreshing={refreshing || isRefetching}
       bottom={cart.length ? (
         <BottomActionBar
           totalLabel={`${t('cart')} · ${cart.reduce((n, l) => n + l.qty, 0)} ${t('items')}`}
@@ -233,7 +244,7 @@ export default function Home() {
         {filtered.map((p, index) => {
           const offer = bestOffer(p.id);
           const price = offer?.stock.pricePaise ?? null;
-          const savings = price !== null && price < p.mrpPaise
+          const savings = price !== null && p.mrpPaise !== null && price < p.mrpPaise
             ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
           return (
             <View key={p.id} style={{ width: '50%', padding: 4 }}>
@@ -243,19 +254,23 @@ export default function Home() {
                 category={p.category}
                 seed={seedFor(p)}
                 pastel={pastelFor(p.id)}
-                priceLabel={price !== null ? `₹${rupees(price)}` : t('outOfStock')}
-                {...(price !== null && price < p.mrpPaise ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
+                priceLabel={price !== null ? `₹${rupees(price)}`
+                  : p.mrpPaise !== null ? t('mrp', { price: rupees(p.mrpPaise) }) : t('priceAtShop')}
+                {...(price !== null && p.mrpPaise !== null && price < p.mrpPaise
+                  ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
                 {...(savings ? { savingsLabel: savings } : {})}
-                perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}` : t('mrp', { price: rupees(p.mrpPaise) })}
+                perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}`
+                  : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
                 badge={p.availabilityOnly
                   ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
                   : p.subsidised
                     ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
                     : undefined}
                 qty={cartQty(p.id)}
-                addLabel={t('add')}
-                disabled={price === null || p.availabilityOnly}
-                onAdd={() => (p.availabilityOnly ? router.push(`/product/${p.id}`) : addProduct(p))}
+                addLabel={price === null ? t('viewShop') : t('add')}
+                disabled={false}
+                onAdd={() => (price === null || p.availabilityOnly
+                  ? router.push(`/product/${p.id}`) : addProduct(p))}
                 onQtyChange={(q) => setQty(p.id, q)}
                 onPress={() => router.push(`/product/${p.id}`)}
               />

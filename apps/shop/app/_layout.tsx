@@ -10,11 +10,20 @@ import {
   TabBar, ToastHost, useAppFonts, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { api, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
 import { useShop } from '../src/store';
+import { initAppPersistence } from '../src/persist';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: (count, error) => count < 1
+        && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+    },
+  },
+});
 const TAB_ROUTES = ['/home', '/orders', '/stock', '/profile', '/history'];
 
 function AppTabs() {
@@ -43,7 +52,7 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
-    flushQueue().catch(() => undefined);
+    initAppPersistence().then(() => flushQueue()).catch(() => undefined);
     try {
       const g = globalThis as {
         navigator?: { onLine?: boolean };

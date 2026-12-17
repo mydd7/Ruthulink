@@ -1,8 +1,8 @@
-import random, secrets
+import hmac, secrets
 from datetime import datetime, timedelta, timezone, date
-from fastapi import APIRouter, Depends, HTTPException, Request, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select, func, delete
+from sqlalchemy import select, func, delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
 from .db import get_session
@@ -11,7 +11,7 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import haversine_km, delivery_fee_paise, shop_visible, shop_deadline, audit, notify, reserve_stock, release_stock, aware
+from .services import haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, notify, reserve_stock, release_stock, aware
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_local, is_s3_configured
 from .payments import adapter_status
@@ -22,11 +22,77 @@ FARMER = require("farmer"); SHOP = require("shop"); DRIVER = require("driver"); 
 
 def now(): return datetime.now(timezone.utc)
 
-async def enrich(session, o):
+async def enrich(session, o, viewer=None):
     farmer = await session.get(User, o.farmer_id); shop = await session.get(Shop, o.shop_id)
     village = await session.get(Village, o.village_id) if o.village_id else None
     driver = await session.get(Driver, o.driver_id) if o.driver_id else None
-    return order_out(o, farmer, shop, village, driver)
+    return order_out(o, farmer, shop, village, driver, viewer=viewer)
+
+async def enrich_many(session, orders, viewer=None):
+    """Batched enrich: 4 IN queries total instead of 4 per order."""
+    if not orders: return []
+    async def by_id(model, ids):
+        ids = {i for i in ids if i}
+        if not ids: return {}
+        rows = (await session.execute(select(model).where(model.id.in_(ids)))).scalars().all()
+        return {r.id: r for r in rows}
+    farmers = await by_id(User, [o.farmer_id for o in orders])
+    shops = await by_id(Shop, [o.shop_id for o in orders])
+    villages = await by_id(Village, [o.village_id for o in orders])
+    drivers = await by_id(Driver, [o.driver_id for o in orders])
+    return [order_out(o, farmers.get(o.farmer_id), shops.get(o.shop_id),
+                      villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer)
+            for o in orders]
+
+# --- small in-process limiters (single-instance deployment; Redis if scaled) ---
+_buckets: dict[str, list] = {}
+def rate_check(key, limit, window_seconds):
+    cutoff = now() - timedelta(seconds=window_seconds)
+    hits = [t for t in _buckets.get(key, []) if t > cutoff]
+    if len(hits) >= limit:
+        _buckets[key] = hits
+        raise HTTPException(429, "Too many requests; try again later")
+    hits.append(now()); _buckets[key] = hits
+    if len(_buckets) > 20_000:
+        for k in [k for k, v in _buckets.items() if not v or v[-1] <= cutoff]:
+            del _buckets[k]
+
+def client_key(request):
+    # Mirror main.client_ip without a circular import.
+    import os
+    if not settings.is_dev or os.getenv("RENDER"):
+        xff = request.headers.get("x-forwarded-for", "")
+        if xff: return xff.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+# Pickup/delivery codes are 4 digits: cap guessing per order+action.
+_code_failures: dict[str, list] = {}
+def check_code(order_id, action, given, expected):
+    key = f"{order_id}:{action}"
+    cutoff = now() - timedelta(minutes=15)
+    fails = [t for t in _code_failures.get(key, []) if t > cutoff]
+    if len(fails) >= 5:
+        raise HTTPException(429, "Too many wrong code attempts; wait 15 minutes")
+    if not hmac.compare_digest(str(given or ""), str(expected or "")):
+        fails.append(now()); _code_failures[key] = fails
+        raise HTTPException(422, "Wrong code")
+    _code_failures.pop(key, None)
+
+async def require_village(session, village_id):
+    if village_id and not await session.get(Village, village_id):
+        raise HTTPException(422, "Unknown village_id")
+
+async def claim_state(session, o, from_states, to_state):
+    """Atomic state transition: concurrent accept/driver-accept/cancel races
+    resolve to exactly one winner (conditional UPDATE, rowcount checked)."""
+    t = Order.__table__
+    res = await session.execute(
+        update(t).where(t.c.id == o.id, t.c.state.in_(from_states))
+        .values(state=to_state, updated_at=now()))
+    if res.rowcount != 1:
+        await session.rollback()  # expires o: do not touch its attributes after
+        raise HTTPException(409, "Order state changed; please refresh")
+    o.state = to_state
 
 async def get_order(session, oid):
     o = await session.get(Order, oid)
@@ -58,19 +124,24 @@ async def transition(session, o, state, actor, detail=""):
 
 # ---- Auth ----
 @router.post("/auth/otp/request")
-async def otp_request(body: OtpRequest, session: AsyncSession = Depends(get_session)):
+async def otp_request(body: OtpRequest, request: Request, session: AsyncSession = Depends(get_session)):
     phone = norm_phone(body.phone)
     if not valid_phone(phone): raise HTTPException(422, "Invalid Indian mobile number")
+    rate_check(f"otp-ip:{client_key(request)}", 100, 3600)
     since = now() - timedelta(hours=1)
     count = (await session.execute(select(func.count()).select_from(OtpCode).where(
         OtpCode.phone == phone, OtpCode.created_at >= since))).scalar()
     if count >= 10: raise HTTPException(429, "Too many OTP requests; try later")
     code = "123456" if settings.is_dev else f"{secrets.randbelow(900000)+100000}"
-    session.add(OtpCode(phone=phone, code_hash=hash_code(phone, code), expires_at=now()+timedelta(minutes=5)))
+    row = OtpCode(phone=phone, code_hash=hash_code(phone, code), expires_at=now()+timedelta(minutes=5))
+    session.add(row)
     await session.commit()
     try:
         await send_sms_otp(phone, code)
     except SmsError as e:
+        # Don't leave a live code the user never received (or count it
+        # against their hourly quota when SMS is simply unconfigured).
+        await session.delete(row); await session.commit()
         raise HTTPException(502, str(e))
     out = {"sent": True}
     if settings.is_dev: out["mock_otp"] = code
@@ -87,17 +158,18 @@ async def otp_verify(body: OtpVerify, session: AsyncSession = Depends(get_sessio
     if not otp: raise HTTPException(401, "No OTP requested")
     if aware(otp.expires_at) < now(): raise HTTPException(401, "OTP expired")
     if otp.attempts >= 5: raise HTTPException(429, "Too many OTP attempts")
-    if otp.code_hash != hash_code(phone, body.code):
+    if not hmac.compare_digest(otp.code_hash, hash_code(phone, body.code)):
         otp.attempts += 1; await session.commit(); raise HTTPException(401, "Wrong OTP")
+    await require_village(session, body.village_id)
     otp.consumed = True
     user = (await session.execute(select(User).where(User.phone == phone, User.role == body.role))).scalars().first()
     if not user:
         user = User(phone=phone, role=body.role, name=body.name or "", village_id=body.village_id)
         session.add(user); await session.flush()
     else:
+        if not user.is_active: raise HTTPException(401, "Account is inactive")
         if body.name: user.name = body.name
         if body.village_id: user.village_id = body.village_id
-        user.is_active = True
     await audit(session, user, "auth.login", "user", user.id)
     await session.commit(); await session.refresh(user)
     return {"access_token": make_token(user), "token_type": "bearer", "user": user_out(user)}
@@ -116,10 +188,12 @@ async def _auth_response(session, user, action):
     return {"access_token": make_token(user), "token_type": "bearer", "user": user_out(user)}
 
 @router.post("/auth/register", status_code=201)
-async def register(body: RegisterIn, session: AsyncSession = Depends(get_session)):
+async def register(body: RegisterIn, request: Request, session: AsyncSession = Depends(get_session)):
     phone = norm_phone(body.phone)
     if not valid_phone(phone): raise HTTPException(422, "Invalid Indian mobile number")
+    rate_check(f"register-ip:{client_key(request)}", 50, 3600)
     _check_role(body.role, phone)
+    await require_village(session, body.village_id)
     if len(body.password or "") < 6: raise HTTPException(422, "Password must be at least 6 characters")
     if not (body.name or "").strip(): raise HTTPException(422, "Name is required")
     existing = (await session.execute(select(User).where(
@@ -139,6 +213,9 @@ async def password_login(body: PasswordLoginIn, request: Request, session: Async
     failures = [t for t in _login_failures.get(key, []) if t > cutoff]
     _login_failures[key] = failures
     if len(failures) >= 10: raise HTTPException(429, "Too many login attempts; try again in 15 minutes")
+    if len(_login_failures) > 20_000:
+        for k in [k for k, v in _login_failures.items() if not v or v[-1] <= cutoff]:
+            del _login_failures[k]
     user = (await session.execute(select(User).where(
         User.phone == phone, User.role == body.role))).scalars().first()
     if not user or not verify_password(body.password or "", user.password_hash):
@@ -149,9 +226,10 @@ async def password_login(body: PasswordLoginIn, request: Request, session: Async
     return await _auth_response(session, user, "auth.login")
 
 @router.post("/auth/google")
-async def google_login(body: GoogleAuthIn, session: AsyncSession = Depends(get_session)):
+async def google_login(body: GoogleAuthIn, request: Request, session: AsyncSession = Depends(get_session)):
     if not configured_client_ids():
         raise HTTPException(503, "Google sign-in is not configured yet")
+    rate_check(f"google-ip:{client_key(request)}", 50, 3600)
     _check_role(body.role)
     try:
         claims = await verify_google_id_token(body.id_token)
@@ -164,14 +242,16 @@ async def google_login(body: GoogleAuthIn, session: AsyncSession = Depends(get_s
         user = (await session.execute(select(User).where(
             User.email == email, User.role == body.role))).scalars().first()
     if not user:
-        user = User(phone=None, role=body.role, name=claims.get("name") or "",
+        user = User(phone=None, role=body.role, name=(claims.get("name") or "")[:120],
                     email=email, google_sub=sub)
         session.add(user); await session.flush()
     else:
+        if not user.is_active: raise HTTPException(401, "Account is inactive")
+        if user.google_sub and user.google_sub != sub:
+            raise HTTPException(409, "This email is linked to a different Google account")
         user.google_sub = sub
         if email: user.email = email
-        if not user.name and claims.get("name"): user.name = claims["name"]
-        user.is_active = True
+        if not user.name and claims.get("name"): user.name = claims["name"][:120]
     return await _auth_response(session, user, "auth.google_login")
 
 @router.get("/me")
@@ -180,7 +260,14 @@ async def me(user: User = Depends(ANY)): return user_out(user)
 @router.delete("/me")
 async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
     await audit(session, user, "account.delete", "user", user.id)
-    user.is_active = False; user.name = ""; user.push_token = None; user.phone = f"deleted-{user.id[:8]}"
+    # Clear every login identity, else Google/OTP login resurrects the account.
+    user.is_active = False; user.name = ""; user.push_token = None
+    user.phone = f"deleted-{user.id[:8]}"; user.email = None
+    user.google_sub = None; user.password_hash = None
+    shop = (await session.execute(select(Shop).where(Shop.owner_id == user.id))).scalars().first()
+    if shop: shop.is_open = False; shop.status = "suspended"
+    drv = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
+    if drv: drv.is_online = False; drv.status = "suspended"
     await session.commit()
     return {"deleted": True}
 
@@ -197,7 +284,8 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 
 # ---- Catalogue ----
 @router.get("/villages")
-async def villages(session: AsyncSession = Depends(get_session), limit: int = 500, offset: int = 0):
+async def villages(session: AsyncSession = Depends(get_session),
+                   limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
     rows = (await session.execute(select(Village).limit(limit).offset(offset))).scalars().all()
     return [village_out(v) for v in rows]
 
@@ -213,15 +301,20 @@ async def product_detail(product_id: str, session: AsyncSession = Depends(get_se
     return product_out(product)
 
 @router.get("/products")
-async def products(session: AsyncSession = Depends(get_session), limit: int = 100, offset: int = 0, q: str = ""):
+async def products(session: AsyncSession = Depends(get_session),
+                   limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+                   q: str = Query("", max_length=100)):
     stmt = select(Product)
-    if q: stmt = stmt.where(Product.name.ilike(f"%{q}%"))
+    if q:
+        esc = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = stmt.where(Product.name.ilike(f"%{esc}%", escape="\\"))
     rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     return [product_out(p) for p in rows]
 
 @router.get("/products/{product_id}/shops")
 async def product_shops(product_id: str, session: AsyncSession = Depends(get_session),
-                        village_id: str = None, lat: float = None, lng: float = None):
+                        village_id: str = None,
+                        lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180)):
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
     village = await session.get(Village, village_id) if village_id else None
@@ -240,22 +333,24 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
 
 @router.get("/shops/nearby")
 async def shops_nearby(session: AsyncSession = Depends(get_session),
-                       lat: float = None, lng: float = None, village_id: str = None):
+                       lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180),
+                       village_id: str = None, limit: int = Query(300, ge=1, le=500)):
     village = await session.get(Village, village_id) if village_id else None
     olat = lat if lat is not None else (village.lat if village else None)
     olng = lng if lng is not None else (village.lng if village else None)
     shops = (await session.execute(select(Shop))).scalars().all()
     out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat else 0.0) for s in shops if shop_visible(s)]
     out.sort(key=lambda x: x["distance_km"])
-    return out
+    return out[:limit]
 
 
 @router.get("/shops/directory")
 async def shops_directory(session: AsyncSession = Depends(get_session),
-                          lat: float = None, lng: float = None, limit: int = 300, offset: int = 0):
+                          lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180),
+                          limit: int = Query(300, ge=1, le=500), offset: int = Query(0, ge=0)):
     """All listings incl. unclaimed/pending (browsable, not orderable until
-    claimed + licence-verified + approved)."""
-    shops = (await session.execute(select(Shop))).scalars().all()
+    claimed + licence-verified + approved). Suspended shops are hidden."""
+    shops = (await session.execute(select(Shop).where(Shop.status != "suspended"))).scalars().all()
     out = [shop_out_public(s, haversine_km(lat, lng, s.lat, s.lng) if lat else 0.0) for s in shops]
     out.sort(key=lambda x: x["distance_km"])
     return out[offset:offset + limit]
@@ -278,11 +373,25 @@ async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)
 async def create_order(body: OrderCreate, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     if body.fulfilment not in ("pickup", "delivery"): raise HTTPException(422, "fulfilment must be pickup or delivery")
     if not body.items: raise HTTPException(422, "Order needs at least one item")
+    rate_check(f"order-create:{user.id}", 60, 3600)
     shop = await session.get(Shop, body.shop_id)
-    if not shop or not shop_visible(shop): raise HTTPException(404, "Shop not available (unapproved or authorisation expired)")
-    village_id = body.village_id or user.village_id or shop.village_id
-    items, total = [], 0
+    if not shop or not shop_orderable(shop):
+        raise HTTPException(404, "Shop not available (unclaimed, closed, unapproved or authorisation expired)")
+    await require_village(session, body.village_id)
+    village_id = body.village_id or user.village_id
+    if body.fulfilment == "delivery" and not village_id and not (body.address or "").strip():
+        raise HTTPException(422, "Delivery needs a village or address")
+    if body.fulfilment == "pickup":
+        village_id = village_id or shop.village_id
+    # Merge duplicate product lines so stock checks/reservation see totals.
+    merged: dict[str, int] = {}
     for it in body.items:
+        merged[it.product_id] = merged.get(it.product_id, 0) + it.qty
+    if any(q > 1000 for q in merged.values()):
+        raise HTTPException(422, "Quantity per product is too large")
+    items, total = [], 0
+    for product_id, qty in merged.items():
+        it = type("It", (), {"product_id": product_id, "qty": qty})()
         product = await session.get(Product, it.product_id)
         if not product: raise HTTPException(404, f"Product {it.product_id} not found")
         if product.availability_only:
@@ -292,6 +401,9 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
         stock = (await session.execute(select(ShopStock).where(
             ShopStock.shop_id == shop.id, ShopStock.product_id == product.id))).scalars().first()
         if not stock: raise HTTPException(422, f"{product.name} not stocked by this shop")
+        if stock.out_of_stock or stock.qty < it.qty:
+            raise HTTPException(422, f"{product.name} is out of stock at this shop")
+        if stock.price_paise <= 0: raise HTTPException(422, f"{product.name} has no price set at this shop")
         if product.mrp_paise is not None and stock.price_paise > product.mrp_paise: raise HTTPException(422, "Price above MRP")
         total += stock.price_paise * it.qty
         items.append(OrderItem(product_id=product.id, product_name=product.name, qty=it.qty,
@@ -305,17 +417,21 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
     created = now()
     order = Order(farmer_id=user.id, shop_id=shop.id, village_id=village_id, fulfilment=body.fulfilment,
                   state="requested", address=body.address, item_total_paise=total, delivery_fee_paise=fee,
-                  pickup_code=f"{random.randint(1000,9999)}", delivery_otp=f"{random.randint(1000,9999)}",
+                  pickup_code=f"{secrets.randbelow(9000)+1000}",
+                  delivery_otp=f"{secrets.randbelow(9000)+1000}",
                   shop_deadline=shop_deadline(created, shop.open_hour, shop.close_hour), created_at=created)
+    if order.delivery_otp == order.pickup_code:
+        order.delivery_otp = f"{(int(order.delivery_otp) + 1) % 9000 + 1000}"
     order.items = items
     session.add(order); await session.flush()
     await audit(session, user, "order.requested", "order", order.id)
     if shop.owner_id: await notify(session, shop.owner_id, "New order", "New order request", order.id)
     await session.commit(); await session.refresh(order)
-    return await enrich(session, order)
+    return await enrich(session, order, viewer="farmer")
 
 @router.get("/orders")
-async def list_orders(user: User = Depends(ANY), session: AsyncSession = Depends(get_session), limit: int = 100, offset: int = 0):
+async def list_orders(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+                      limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
     stmt = select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset)
     if user.role == "farmer": stmt = stmt.where(Order.farmer_id == user.id)
     elif user.role == "shop":
@@ -323,20 +439,19 @@ async def list_orders(user: User = Depends(ANY), session: AsyncSession = Depends
     elif user.role == "driver":
         drv = await my_driver(session, user); stmt = stmt.where(Order.driver_id == drv.id)
     rows = (await session.execute(stmt)).scalars().all()
-    return [await enrich(session, o) for o in rows]
+    return await enrich_many(session, rows, viewer=user.role)
 
 @router.get("/driver/offers")
 async def driver_offers(user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
     if drv.status != "approved": raise HTTPException(403, "Driver not approved")
     rows = (await session.execute(select(Order).where(Order.state == "awaiting_driver",
-            Order.driver_id == None))).scalars().all()  # noqa
-    out = []
-    for o in rows:
+            Order.driver_id == None).order_by(Order.created_at).limit(100))).scalars().all()  # noqa
+    out = await enrich_many(session, rows, viewer="driver_offer")
+    for o, d in zip(rows, out):
         weight = sum(i.weight_kg * i.qty for i in o.items)
-        d = await enrich(session, o); d["weight_kg"] = weight; d["bags"] = sum(i.qty for i in o.items)
+        d["weight_kg"] = weight; d["bags"] = sum(i.qty for i in o.items)
         d["capacity_fits"] = drv.capacity_kg >= weight
-        out.append(d)
     return out
 
 @router.get("/orders/{order_id}")
@@ -346,16 +461,27 @@ async def order_detail(order_id: str, user: User = Depends(ANY), session: AsyncS
     if user.role == "shop":
         shop = await my_shop(session, user)
         if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
-    if user.role == "driver" and o.driver_id:
+    if user.role == "driver":
         drv = await my_driver(session, user)
-        if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
-    return await enrich(session, o)
+        if o.driver_id == drv.id:
+            return await enrich(session, o, viewer="driver")
+        if o.state == "awaiting_driver" and not o.driver_id:
+            return await enrich(session, o, viewer="driver_offer")
+        raise HTTPException(403, "Not your trip")
+    return await enrich(session, o, viewer=user.role)
 
 @router.post("/orders/{order_id}/accept")
 async def accept_order(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state != "requested": raise HTTPException(409, f"Cannot accept order in state {o.state}")
+    if o.shop_deadline and aware(o.shop_deadline) <= now():
+        raise HTTPException(409, "Accept window expired")
+    if not shop_visible(shop):
+        raise HTTPException(409, "Shop authorisation expired or shop suspended")
+    # Claim first (atomic), then reserve; rollback undoes both on failure,
+    # so a double-tap/concurrent accept can never double-reserve stock.
+    await claim_state(session, o, ("requested",), "accepted")
     if not await reserve_stock(session, o):
         await session.rollback(); raise HTTPException(409, "Insufficient stock to reserve")
     await transition(session, o, "accepted", user)
@@ -366,37 +492,43 @@ async def accept_order(order_id: str, user: User = Depends(SHOP), session: Async
         o.payment_deadline = now() + timedelta(minutes=60)
         await transition(session, o, "awaiting_payment", user)
     await session.commit(); await session.refresh(o)
-    return await enrich(session, o)
+    return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/reject")
-async def reject_order(order_id: str, body: RejectIn, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+async def reject_order(order_id: str, body: RejectIn = Body(default_factory=RejectIn),
+                       user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state != "requested": raise HTTPException(409, f"Cannot reject order in state {o.state}")
     o.reject_reason = body.reason
+    await claim_state(session, o, ("requested",), "rejected")
     await release_stock(session, o)
     await transition(session, o, "rejected", user, body.reason)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/cancel")
 async def cancel_order(order_id: str, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
+    if o.payment_declared:
+        raise HTTPException(409, "Payment already declared; raise a dispute instead of cancelling")
     if o.state not in ("requested", "accepted", "awaiting_driver", "awaiting_payment"):
         raise HTTPException(409, f"Cannot cancel order in state {o.state}")
+    await claim_state(session, o, ("requested", "accepted", "awaiting_driver", "awaiting_payment"), "cancelled")
     await release_stock(session, o)
     await transition(session, o, "cancelled", user)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/switch-to-pickup")
 async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
     if o.state != "awaiting_driver": raise HTTPException(409, "Only awaiting_driver orders can switch to pickup")
+    await claim_state(session, o, ("awaiting_driver",), "awaiting_payment")
     o.fulfilment = "pickup"; o.delivery_fee_paise = 0; o.driver_timeout_offer = False
     o.payment_deadline = now() + timedelta(minutes=60)
     await transition(session, o, "awaiting_payment", user, "switched to pickup")
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/driver-accept")
 async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
@@ -407,10 +539,18 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
     weight = sum(i.weight_kg * i.qty for i in o.items)
     if drv.capacity_kg < weight:
         raise HTTPException(422, f"Vehicle capacity {drv.capacity_kg}kg cannot carry {weight}kg")
-    o.driver_id = drv.id; o.driver_timeout_offer = False
-    o.payment_deadline = now() + timedelta(minutes=60)
+    # Atomic claim: two drivers racing -> exactly one wins the trip.
+    t = Order.__table__
+    res = await session.execute(
+        update(t).where(t.c.id == o.id, t.c.state == "awaiting_driver",
+                        t.c.driver_id == None)  # noqa: E711
+        .values(driver_id=drv.id, state="awaiting_payment", driver_timeout_offer=False,
+                payment_deadline=now() + timedelta(minutes=60), updated_at=now()))
+    if res.rowcount != 1:
+        await session.rollback(); raise HTTPException(409, "Trip already taken")
+    await session.refresh(o)
     await transition(session, o, "awaiting_payment", user, "driver accepted before payment")
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/pay")
 async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
@@ -418,13 +558,17 @@ async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), se
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
     if o.state != "awaiting_payment":
         raise HTTPException(409, "Payment is only allowed after shop accepts and (for delivery) a driver accepts")
+    if o.payment_declared:
+        raise HTTPException(409, "Payment already declared")
+    if o.payment_deadline and aware(o.payment_deadline) <= now():
+        raise HTTPException(409, "Payment window expired")
     if body.method not in ("upi", "cash"): raise HTTPException(422, "method must be upi or cash")
     if body.method == "cash" and o.fulfilment != "pickup": raise HTTPException(422, "Cash is pickup only")
     o.payment_method = body.method; o.payment_declared = True
     await audit(session, user, "order.payment_declared", "order", o.id, body.method)
     shop = await session.get(Shop, o.shop_id)
     if shop and shop.owner_id: await notify(session, shop.owner_id, "Payment declared", body.method, o.id)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/confirm-payment")
 async def confirm_payment(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
@@ -432,36 +576,42 @@ async def confirm_payment(order_id: str, user: User = Depends(SHOP), session: As
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state != "awaiting_payment" or not o.payment_declared:
         raise HTTPException(409, "Farmer has not declared payment yet")
+    await claim_state(session, o, ("awaiting_payment",), "paid")
     await transition(session, o, "paid", user)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/ready")
-async def ready_order(order_id: str, body: ReadyIn, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+async def ready_order(order_id: str, body: ReadyIn = Body(default_factory=ReadyIn),
+                      user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state != "paid": raise HTTPException(409, f"Cannot mark ready from {o.state}")
     if body.bill_photo_url: o.bill_photo_url = body.bill_photo_url
+    await claim_state(session, o, ("paid",), "ready")
     await transition(session, o, "ready", user)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/collect")
 async def collect_order(order_id: str, body: CollectIn, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
     if o.state != "ready": raise HTTPException(409, f"Cannot collect from {o.state}")
-    if body.code != o.pickup_code: raise HTTPException(422, "Wrong pickup/driver code")
-    await transition(session, o, "collected" if o.fulfilment == "pickup" else "out_for_delivery", user)
-    await session.commit(); return await enrich(session, o)
+    check_code(o.id, "collect", body.code, o.pickup_code)
+    target = "collected" if o.fulfilment == "pickup" else "out_for_delivery"
+    await claim_state(session, o, ("ready",), target)
+    await transition(session, o, target, user)
+    await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/deliver")
 async def deliver_order(order_id: str, body: DeliverIn, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot deliver from {o.state}")
-    if body.otp != o.delivery_otp: raise HTTPException(422, "Wrong farmer delivery OTP")
+    check_code(o.id, "deliver", body.otp, o.delivery_otp)
     o.fee_received = body.fee_received
+    await claim_state(session, o, ("out_for_delivery",), "delivered")
     await transition(session, o, "delivered", user, f"fee_received={body.fee_received}")
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/rate")
 async def rate_order(order_id: str, body: RateIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
@@ -469,37 +619,56 @@ async def rate_order(order_id: str, body: RateIn, user: User = Depends(FARMER), 
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
     if o.state not in ("collected", "delivered"): raise HTTPException(409, "Rate after collection/delivery")
     o.rating = body.stars; o.rating_comment = body.comment
+    await session.flush()
+    # Keep shop.rating a real average of rated orders (was static seed value).
+    avg = (await session.execute(select(func.avg(Order.rating)).where(
+        Order.shop_id == o.shop_id, Order.rating != None))).scalar()  # noqa: E711
+    shop = await session.get(Shop, o.shop_id)
+    if shop and avg is not None: shop.rating = round(float(avg), 2)
     await audit(session, user, "order.rated", "order", o.id, str(body.stars))
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/dispute")
 async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
-    if o.state not in ("paid", "ready", "collected", "out_for_delivery", "delivered"):
+    if o.state == "awaiting_payment" and o.payment_declared:
+        pass  # paid but shop never confirmed: farmer must have a remedy
+    elif o.state not in ("paid", "ready", "collected", "out_for_delivery", "delivered"):
         raise HTTPException(409, f"Cannot dispute from {o.state}")
-    o.previous_state = o.state; o.dispute_reason = body.reason
+    prev = o.state
+    await claim_state(session, o, (prev,), "disputed")
+    o.previous_state = prev; o.dispute_reason = body.reason
     session.add(Dispute(order_id=o.id, reason=body.reason))
     await transition(session, o, "disputed", user, body.reason)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/report")
 async def report_order(order_id: str, body: ReportIn, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if o.state not in ("awaiting_payment", "paid", "ready", "out_for_delivery"):
+        raise HTTPException(409, f"Cannot report from {o.state}")
     if body.kind not in ("damage", "farmer_unavailable"): raise HTTPException(422, "Invalid report kind")
     o.report_kind = body.kind; o.report_note = body.note
     await audit(session, user, "order.report", "order", o.id, body.kind)
-    await session.commit(); return await enrich(session, o)
+    await session.commit(); return await enrich(session, o, viewer="driver")
 
 # ---- Shop ----
 @router.post("/shops/register", status_code=201)
 async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     existing = (await session.execute(select(Shop).where(Shop.owner_id == user.id))).scalars().first()
     if existing: raise HTTPException(409, "Shop already registered")
-    expiry = date.fromisoformat(body.authorisation_expiry) if body.authorisation_expiry else None
-    shop = Shop(owner_id=user.id, name=body.name, village_id=body.village_id, authorisation_no=body.authorisation_no,
-                authorisation_expiry=expiry, upi_id=body.upi_id, phone=body.phone or user.phone,
+    await require_village(session, body.village_id)
+    if body.close_hour <= body.open_hour: raise HTTPException(422, "close_hour must be after open_hour")
+    phone = norm_phone(body.phone) if body.phone else (user.phone or "")
+    if phone and not valid_phone(phone): raise HTTPException(422, "Invalid shop phone number")
+    try:
+        expiry = date.fromisoformat(body.authorisation_expiry) if body.authorisation_expiry else None
+    except ValueError:
+        raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
+    shop = Shop(owner_id=user.id, name=body.name.strip(), village_id=body.village_id, authorisation_no=body.authorisation_no,
+                authorisation_expiry=expiry, upi_id=body.upi_id, phone=phone, claimed=True,
                 opening_hours=body.opening_hours, open_hour=body.open_hour, close_hour=body.close_hour,
                 document_url=body.document_url, lat=body.lat, lng=body.lng, status="pending")
     session.add(shop); await session.flush()
@@ -514,7 +683,13 @@ async def shop_me(user: User = Depends(SHOP), session: AsyncSession = Depends(ge
 @router.patch("/shops/me")
 async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
-    for k, v in body.model_dump(exclude_none=True).items(): setattr(shop, k, v)
+    data = body.model_dump(exclude_none=True)
+    if data.get("phone"):
+        data["phone"] = norm_phone(data["phone"])
+        if not valid_phone(data["phone"]): raise HTTPException(422, "Invalid shop phone number")
+    if (data.get("close_hour", shop.close_hour) or 0) <= (data.get("open_hour", shop.open_hour) or 0):
+        raise HTTPException(422, "close_hour must be after open_hour")
+    for k, v in data.items(): setattr(shop, k, v)
     await audit(session, user, "shop.patch", "shop", shop.id)
     await session.commit(); return shop_out(shop)
 
@@ -529,7 +704,7 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     shop = await my_shop(session, user)
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
-    if body.price_paise > product.mrp_paise:
+    if product.mrp_paise is not None and body.price_paise > product.mrp_paise:
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,
           ShopStock.product_id == product_id))).scalars().first()
@@ -555,7 +730,8 @@ async def shop_detail(shop_id: str, user: User = Depends(optional_user), session
 async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     existing = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
     if existing: raise HTTPException(409, "Driver already registered")
-    drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone, vehicle_type=body.vehicle_type,
+    await require_village(session, body.village_id)
+    drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
                  village_id=body.village_id, status="pending")
     session.add(drv); await session.flush()
@@ -576,14 +752,22 @@ async def driver_patch(body: DriverPatch, user: User = Depends(DRIVER), session:
 
 # ---- Admin ----
 @router.get("/admin/shops")
-async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session), status: str = None):
-    stmt = select(Shop)
+async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                      status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
+    stmt = select(Shop).limit(limit).offset(offset)
     if status: stmt = stmt.where(Shop.status == status)
     return [shop_out(s) for s in (await session.execute(stmt)).scalars().all()]
 
 async def _admin_shop_status(shop_id, status, user, session):
     shop = await session.get(Shop, shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
+    if status == "approved":
+        # An unclaimed directory listing must never become orderable, and
+        # approval requires a currently-valid authorisation.
+        if not shop.owner_id:
+            raise HTTPException(409, "Shop is unclaimed; owner must claim/register first")
+        if not shop.authorisation_expiry or shop.authorisation_expiry < date.today():
+            raise HTTPException(409, "Shop authorisation missing or expired")
     shop.status = status
     await audit(session, user, f"admin.shop_{status}", "shop", shop.id)
     if shop.owner_id: await notify(session, shop.owner_id, "Shop status", status)
@@ -598,14 +782,17 @@ async def admin_shop_suspend(shop_id: str, user: User = Depends(ADMIN), session:
     return await _admin_shop_status(shop_id, "suspended", user, session)
 
 @router.get("/admin/drivers")
-async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session), status: str = None):
-    stmt = select(Driver)
+async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                        status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
+    stmt = select(Driver).limit(limit).offset(offset)
     if status: stmt = stmt.where(Driver.status == status)
     return [driver_out(d) for d in (await session.execute(stmt)).scalars().all()]
 
 async def _admin_driver_status(driver_id, status, user, session):
     drv = await session.get(Driver, driver_id)
     if not drv: raise HTTPException(404, "Driver not found")
+    if status == "approved" and (not drv.user_id or drv.capacity_kg <= 0):
+        raise HTTPException(409, "Driver needs an account and vehicle capacity before approval")
     drv.status = status
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)
     if drv.user_id: await notify(session, drv.user_id, "Driver status", status)
@@ -626,10 +813,10 @@ async def admin_product_create(body: ProductIn, user: User = Depends(ADMIN), ses
     await session.commit(); await session.refresh(p); return product_out(p)
 
 @router.patch("/admin/products/{product_id}")
-async def admin_product_patch(product_id: str, body: ProductIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+async def admin_product_patch(product_id: str, body: ProductPatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     p = await session.get(Product, product_id)
     if not p: raise HTTPException(404, "Product not found")
-    for k, v in body.model_dump().items(): setattr(p, k, v)
+    for k, v in body.model_dump(exclude_unset=True).items(): setattr(p, k, v)
     await audit(session, user, "admin.product_update", "product", p.id)
     await session.commit(); return product_out(p)
 
@@ -637,6 +824,11 @@ async def admin_product_patch(product_id: str, body: ProductIn, user: User = Dep
 async def admin_product_delete(product_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     p = await session.get(Product, product_id)
     if not p: raise HTTPException(404, "Product not found")
+    refs = (await session.execute(select(func.count()).select_from(ShopStock)
+            .where(ShopStock.product_id == p.id))).scalar()
+    refs += (await session.execute(select(func.count()).select_from(OrderItem)
+             .where(OrderItem.product_id == p.id))).scalar()
+    if refs: raise HTTPException(409, "Product is referenced by stock/orders; cannot delete")
     await audit(session, user, "admin.product_delete", "product", p.id)
     await session.delete(p); await session.commit(); return {"deleted": True}
 
@@ -651,10 +843,11 @@ async def admin_village_create(body: VillageIn, user: User = Depends(ADMIN), ses
     await session.commit(); await session.refresh(v); return village_out(v)
 
 @router.patch("/admin/villages/{village_id}")
-async def admin_village_patch(village_id: str, body: VillageIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+async def admin_village_patch(village_id: str, body: VillagePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     v = await session.get(Village, village_id)
     if not v: raise HTTPException(404, "Village not found")
-    for k, val in body.model_dump().items(): setattr(v, k, val)
+    for k, val in body.model_dump(exclude_unset=True).items():
+        if val is not None: setattr(v, k, val)
     await audit(session, user, "admin.village_update", "village", v.id)
     await session.commit(); return village_out(v)
 
@@ -662,6 +855,11 @@ async def admin_village_patch(village_id: str, body: VillageIn, user: User = Dep
 async def admin_village_delete(village_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     v = await session.get(Village, village_id)
     if not v: raise HTTPException(404, "Village not found")
+    refs = 0
+    for model in (User, Shop, Driver, Order):
+        refs += (await session.execute(select(func.count()).select_from(model)
+                 .where(model.village_id == v.id))).scalar()
+    if refs: raise HTTPException(409, "Village is referenced; cannot delete")
     await audit(session, user, "admin.village_delete", "village", v.id)
     await session.delete(v); await session.commit(); return {"deleted": True}
 
@@ -675,18 +873,40 @@ async def admin_fee_rules(user: User = Depends(ADMIN), session: AsyncSession = D
     return [{"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
              "round_to_paise": r.round_to_paise, "active": r.active} for r in rows]
 
+async def _deactivate_fee_rules(session, keep_id=None):
+    rows = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().all()  # noqa
+    for r in rows:
+        if r.id != keep_id: r.active = False
+
+@router.put("/admin/fee-rules")
+async def admin_fee_rule_put(body: FeeRuleIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+    """Admin app saves the single active rule via PUT with
+    base_fee_paise/rounding_paise aliases (see FeeRuleIn)."""
+    r = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first()  # noqa
+    if not r:
+        r = FeeRule(); session.add(r)
+    r.base_paise = body.base_paise; r.per_km_paise = body.per_km_paise
+    r.round_to_paise = body.round_to_paise; r.active = True
+    await session.flush(); await _deactivate_fee_rules(session, keep_id=r.id)
+    await audit(session, user, "admin.fee_rule_update", "fee_rule", r.id)
+    await session.commit(); await session.refresh(r)
+    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+
 @router.post("/admin/fee-rules", status_code=201)
 async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = FeeRule(**body.model_dump()); session.add(r); await session.flush()
+    if r.active: await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_create", "fee_rule", r.id)
     await session.commit(); await session.refresh(r)
     return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
 
 @router.patch("/admin/fee-rules/{rule_id}")
-async def admin_fee_rule_patch(rule_id: str, body: FeeRuleIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
-    for k, v in body.model_dump().items(): setattr(r, k, v)
+    for k, v in body.model_dump(exclude_unset=True).items():
+        if v is not None: setattr(r, k, v)
+    if r.active: await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_update", "fee_rule", r.id)
     await session.commit()
     return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
@@ -699,20 +919,24 @@ async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), sessi
     await session.delete(r); await session.commit(); return {"deleted": True}
 
 @router.get("/admin/orders")
-async def admin_orders(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session), limit: int = 100, offset: int = 0):
+async def admin_orders(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                       limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
     rows = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset))).scalars().all()
-    return [await enrich(session, o) for o in rows]
+    return await enrich_many(session, rows, viewer="admin")
 
 @router.get("/admin/disputes")
-async def admin_disputes(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
-    rows = (await session.execute(select(Dispute).order_by(Dispute.created_at.desc()))).scalars().all()
+async def admin_disputes(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                         limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
+    rows = (await session.execute(select(Dispute).order_by(Dispute.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return [{"id": d.id, "order_id": d.order_id, "reason": d.reason, "status": d.status,
              "resolution": d.resolution, "created_at": iso(d.created_at)} for d in rows]
 
 @router.post("/admin/disputes/{dispute_id}/resolve")
-async def admin_dispute_resolve(dispute_id: str, body: ResolveIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_factory=ResolveIn),
+                                user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     d = await session.get(Dispute, dispute_id)
     if not d: raise HTTPException(404, "Dispute not found")
+    if d.status == "resolved": raise HTTPException(409, "Dispute already resolved")
     d.status = "resolved"; d.resolution = body.resolution
     o = await session.get(Order, d.order_id)
     if o and o.state == "disputed" and o.previous_state:
@@ -722,14 +946,21 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn, user: User = D
     return {"id": d.id, "order_id": d.order_id, "status": d.status, "resolution": d.resolution}
 
 @router.get("/admin/audit-log")
-async def admin_audit(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session), limit: int = 200, offset: int = 0):
+async def admin_audit(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                      limit: int = Query(200, ge=1, le=500), offset: int = Query(0, ge=0)):
     rows = (await session.execute(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return [{"id": a.id, "actor_id": a.actor_id, "actor_role": a.actor_role, "action": a.action,
              "entity": a.entity, "entity_id": a.entity_id, "detail": a.detail, "created_at": iso(a.created_at)} for a in rows]
 
 # ---- Uploads (private) ----
+ALLOWED_UPLOAD_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"}
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
 @router.post("/uploads")
 async def create_upload(body: UploadIn, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+    if body.content_type not in ALLOWED_UPLOAD_TYPES:
+        raise HTTPException(422, "Only photo/PDF uploads are allowed")
+    rate_check(f"upload-create:{user.id}", 60, 3600)
     up = Upload(owner_id=user.id, filename=body.filename, content_type=body.content_type)
     session.add(up); await session.flush()
     upload_url, file_url = upload_urls(up.id)
@@ -740,10 +971,14 @@ async def create_upload(body: UploadIn, user: User = Depends(ANY), session: Asyn
 
 @router.put("/uploads/{upload_id}/content")
 async def upload_content(upload_id: str, request: Request, token: str = "", session: AsyncSession = Depends(get_session)):
-    if not verify_file_token(upload_id, token): raise HTTPException(403, "Invalid upload token")
+    if not verify_file_token(upload_id, token, purpose="upload"): raise HTTPException(403, "Invalid upload token")
     up = await session.get(Upload, upload_id)
     if not up: raise HTTPException(404, "Upload not found")
+    if int(request.headers.get("content-length") or 0) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "File too large (max 10 MB)")
     data = await request.body()
+    if len(data) > MAX_UPLOAD_BYTES: raise HTTPException(413, "File too large (max 10 MB)")
+    if not data: raise HTTPException(422, "Empty file")
     up.stored_path = save_local(upload_id, up.filename, data)
     await session.commit()
     _, file_url = upload_urls(upload_id)
@@ -751,7 +986,11 @@ async def upload_content(upload_id: str, request: Request, token: str = "", sess
 
 @router.get("/files/{upload_id}")
 async def download_file(upload_id: str, token: str = "", session: AsyncSession = Depends(get_session)):
-    if not verify_file_token(upload_id, token): raise HTTPException(403, "Invalid file token")
+    if not verify_file_token(upload_id, token, purpose="file"): raise HTTPException(403, "Invalid file token")
     up = await session.get(Upload, upload_id)
     if not up or not up.stored_path: raise HTTPException(404, "File not found")
-    return FileResponse(up.stored_path, media_type=up.content_type, filename=up.filename)
+    # Attachment + nosniff: user-supplied content must never render inline
+    # as HTML on the API origin.
+    return FileResponse(up.stored_path, media_type=up.content_type, filename=up.filename,
+                        headers={"Content-Disposition": f'attachment; filename="{up.filename}"',
+                                 "X-Content-Type-Options": "nosniff"})

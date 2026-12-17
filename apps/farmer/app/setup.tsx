@@ -17,7 +17,7 @@ export default function Setup() {
 
   return (
     <Screen bottom={<PrimaryButton label={t('continue')} icon="arrow-right" disabled={!name.trim()}
-      onPress={() => { session.set({ name }); router.replace((typeof next === 'string' && next.startsWith('/') ? next : '/home') as never); }} />}>
+      onPress={() => { session.set({ name: name.trim() }); router.replace((typeof next === 'string' && /^\/(?!\/)/.test(next) ? next : '/home') as never); }} />}>
       <AppHeader eyebrow={t('welcome')} title={t('profileTitle')} subtitle={t('farmerHomeSub')} />
       <FadeInView index={1}>
         <TextField label={t('yourName')} icon="account-outline" value={name} onChangeText={setName}

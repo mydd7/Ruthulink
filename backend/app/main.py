@@ -1,41 +1,96 @@
-import time
+import asyncio, logging, os, time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from .config import settings
-from .db import init_db
+from .db import init_db, SessionLocal
 from .routes import router
 
+log = logging.getLogger("rythulink")
 _hits = defaultdict(deque)
+
+def client_ip(request: Request) -> str:
+    """Behind Render's proxy every request would otherwise share one
+    rate-limit bucket (the LB's IP). The proxy appends the real client IP
+    last in X-Forwarded-For; earlier entries are client-supplied. Only
+    trust it in production / on Render, never for direct local traffic."""
+    if not settings.is_dev or os.getenv("RENDER"):
+        xff = request.headers.get("x-forwarded-for", "")
+        if xff:
+            return xff.split(",")[-1].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+async def _timeout_loop():
+    # No separate worker service is deployed (render.yaml has only the web
+    # service), so order deadlines are enforced from here. Single free-tier
+    # instance; run_timeouts is idempotent if this ever scales out, but
+    # stock release + state change should then move to the worker/Redis.
+    from .worker import run_timeouts
+    while True:
+        await asyncio.sleep(60)
+        try:
+            async with SessionLocal() as session:
+                counts = await run_timeouts(session)
+            if any(counts.values()):
+                log.info("Timeouts: %s", counts)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("timeout loop failed; retrying in 60s")
 
 @asynccontextmanager
 async def lifespan(app):
     settings.validate()
     await init_db()
-    yield
+    task = asyncio.create_task(_timeout_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
 
-app = FastAPI(title="RythuLink API", version="1.0.0", lifespan=lifespan,
-              openapi_url="/openapi.json", docs_url="/docs")
-app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")],
+# Interactive docs/OpenAPI are a free endpoint map in production; dev only.
+_docs = {} if settings.is_dev else {"openapi_url": None, "docs_url": None, "redoc_url": None}
+app = FastAPI(title="RythuLink API", version="1.0.0", lifespan=lifespan, **_docs)
+app.add_middleware(CORSMiddleware,
+                   allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # Consistent error shape: {"detail": "<string>"} everywhere. FastAPI's
+    # default detail is a list, which the app client renders as garbage.
+    errors = exc.errors()
+    first = errors[0] if errors else {}
+    loc = ".".join(str(x) for x in first.get("loc", []) if x != "body")
+    msg = first.get("msg", "Invalid request")
+    return JSONResponse({"detail": f"{loc}: {msg}" if loc else msg}, status_code=422)
+
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    log.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse({"detail": "Internal server error"}, status_code=500)
 
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
-    # Simple in-process rate limiting (per IP, sliding minute). Use Redis in prod scale-out.
-    ip = request.client.host if request.client else "unknown"
+    # Simple in-process rate limiting (per IP, sliding minute).
+    ip = client_ip(request)
     now = time.time(); q = _hits[ip]
     while q and q[0] < now - 60: q.popleft()
-    if len(q) >= settings.rate_limit_per_minute:
+    if len(q) >= max(settings.rate_limit_per_minute, 10):
         return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429)
     q.append(now)
+    if len(_hits) > 10_000:  # bound memory: drop idle buckets
+        for k in [k for k, v in _hits.items() if not v or v[-1] < now - 60]:
+            del _hits[k]
     return await call_next(request)
 
 @app.get("/health")
-async def health(): return {"status": "ok", "env": settings.app_env}
+async def health(): return {"status": "ok"}
 
 @app.get("/api/v1/health")
-async def health_v1(): return {"status": "ok", "env": settings.app_env}
+async def health_v1(): return {"status": "ok"}
 
 app.include_router(router)

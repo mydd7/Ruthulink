@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Title, Body, SectionTitle, TextField, Notice, Icon,
   Row, Caption, SegmentedControl, BottomActionBar, Banner, SuccessOverlay, tokens,
+  EmptyState, PrimaryButton,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  apiOrQueue, deliveryFeePaise, demoProducts, demoShops, rupees,
+  ApiError, apiOrQueue, deliveryFeePaise, demoProducts, demoShops, normaliseOrder, rupees,
   useSession, DEMO_MODE, type Order,
 } from '@rythulink/api';
 import { nearbyRealShops, locationLabel } from '../src/location';
@@ -23,42 +24,97 @@ export default function Checkout() {
   const session = useSession();
   const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, addOrder, clearCart } = useFarmer();
   const realShop = nearbyRealShops(session).find((s) => s.id === cartShopId);
-  const shop = demoShops.find((s) => s.id === cartShopId) ?? demoShops[0]!;
-  const shopId = realShop ? realShop.id : shop.id;
-  const shopName = cartShopName || (realShop ? realShop.name : shop.name);
+  const demoShop = demoShops.find((s) => s.id === cartShopId);
+  // Live orders must go to the cart's real shop id; falling back to a demo
+  // shop id would 404 (or worse, order from the wrong shop).
+  const shopId = cartShopId ?? '';
+  const shopName = cartShopName || realShop?.name || demoShop?.name || '';
   const hasSubsidised = cart.some((l) => l.subsidised);
-  const fee = fulfilment === 'delivery'
-    ? deliveryFeePaise(realShop ? realShop.distanceKm : shop.distanceKm ?? 3) : 0;
+  // Subsidised items force pickup even if 'delivery' is still in state.
+  const effectiveFulfilment = hasSubsidised ? 'pickup' : fulfilment;
+  const fee = effectiveFulfilment === 'delivery'
+    ? deliveryFeePaise(realShop ? realShop.distanceKm : demoShop?.distanceKm ?? 3) : 0;
   const villageName = session.villageName || session.mandal || 'Suryapet';
   const itemTotal = cartTotalPaise(cart);
   const [placedId, setPlacedId] = useState<string | null>(null);
+  const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   const send = async () => {
+    if (sendingRef.current || !cart.length || !shopId) return; // double-tap guard
     if (!session.loggedIn) { router.push('/login?next=/checkout' as never); return; }
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      await sendInner();
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
+
+  const sendInner = async () => {
     const order: Order = {
-      id: `o-${Date.now()}`, farmerName: session.name || 'Demo Farmer 1',
-      farmerPhone: session.phone || '9000000020', shopId, shopName,
-      villageId: session.villageId, villageName, fulfilment, state: 'requested',
+      id: `o-${Date.now()}`,
+      farmerName: session.name || (DEMO_MODE ? 'Demo Farmer 1' : ''),
+      farmerPhone: session.phone || (DEMO_MODE ? '9000000020' : ''), shopId, shopName,
+      villageId: session.villageId, villageName,
+      fulfilment: effectiveFulfilment, state: 'requested',
       items: cart.map((l) => ({ productId: l.productId, productName: l.productName, qty: l.qty, pricePaise: l.pricePaise, weightKg: l.weightKg })),
       itemTotalPaise: itemTotal, deliveryFeePaise: fee,
       pickupCode: String(1000 + Math.floor(Math.random() * 9000)),
       deliveryOtp: String(1000 + Math.floor(Math.random() * 9000)),
       address: address || undefined, createdAt: 'just now',
     };
+    let placed = order;
     if (!DEMO_MODE) {
-      await apiOrQueue('/orders', { shop_id: shopId, fulfilment, village_id: session.villageId, address, items: order.items }).catch(() => undefined);
+      try {
+        // Backend OrderCreate is snake_case: items must be
+        // [{product_id, qty}] — sending the camelCase OrderItem shape 422s.
+        // village_id must be a real village UUID; the demo default 'v1'
+        // would FK-fail, so omit it and let the backend fall back.
+        const res = await apiOrQueue<Record<string, unknown>>('/orders', {
+          shop_id: shopId,
+          fulfilment: effectiveFulfilment,
+          village_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId) ? session.villageId : undefined,
+          address: address.trim() || undefined,
+          items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
+        });
+        // Adopt the server order (real id, pickup code, shop UPI) when we got one.
+        const serverOrder = res.data ? normaliseOrder(res.data) : null;
+        if (serverOrder) placed = { ...serverOrder, villageName: order.villageName };
+        else if (res.queued) setSendError(t('queuedAction'));
+      } catch (e) {
+        // Server rejected the order (e.g. shop not orderable yet): do not
+        // pretend it was sent. Network failures queue instead of throwing.
+        setSendError(e instanceof ApiError ? t('orderFailed') : t('networkError'));
+        return; // cart stays intact for retry
+      }
     }
-    addOrder(order); clearCart();
-    setPlacedId(order.id);
+    setSendError('');
+    addOrder(placed); clearCart();
+    setPlacedId(placed.id);
   };
 
   return (
     <Screen bottom={(
       <BottomActionBar totalLabel={t('totalToShop')} totalValue={`₹${rupees(itemTotal)}`}
-        actionLabel={session.loggedIn ? t('sendOrder') : t('loginToOrder')} icon="send-outline" disabled={!cart.length || (fulfilment === 'delivery' && !hasSubsidised && !address.trim())} onAction={send} />
+        actionLabel={sending ? t('loading') : session.loggedIn ? t('sendOrder') : t('loginToOrder')}
+        icon="send-outline"
+        disabled={sending || !cart.length || !shopId
+          || (effectiveFulfilment === 'delivery' && !address.trim())}
+        onAction={send} />
     )}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('summary')} subtitle={t('payShopDirect')} />
+      {sendError ? <Notice tone="warn" icon="alert-circle-outline">{sendError}</Notice> : null}
+      {cart.length === 0 && placedId === null ? (
+        <>
+          <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket" />
+          <PrimaryButton label={t('allProducts')} icon="apps" onPress={() => router.replace('/home')} />
+        </>
+      ) : null}
       <SectionTitle>{t('fulfilmentTitle')}</SectionTitle>
       <SegmentedControl
         value={hasSubsidised ? 'pickup' : fulfilment}
@@ -69,7 +125,7 @@ export default function Checkout() {
         ]}
       />
       {hasSubsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
-      {fulfilment === 'delivery' && !hasSubsidised ? (
+      {effectiveFulfilment === 'delivery' ? (
         <>
           <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')} />
           <Card index={1}>
@@ -108,7 +164,7 @@ export default function Checkout() {
           <View style={{ flex: 1 }}><Body>{t('itemTotal')}</Body></View>
           <Body bold>₹{rupees(itemTotal)}</Body>
         </Row>
-        {fulfilment === 'delivery' && !hasSubsidised ? (
+        {effectiveFulfilment === 'delivery' ? (
           <>
             <Row>
               <View style={{ flex: 1 }}>

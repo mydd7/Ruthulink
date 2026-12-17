@@ -24,6 +24,7 @@ def delivery_fee_paise(distance_km, rule=None):
     base = rule.base_paise if rule else 10000
     per_km = rule.per_km_paise if rule else 2000
     rnd = rule.round_to_paise if rule else 1000
+    if not rnd or rnd <= 0: rnd = 1000  # legacy/bad fee rule must not 500
     raw = base + per_km * max(0.0, distance_km)
     return int(round(raw / rnd) * rnd)
 
@@ -31,10 +32,21 @@ def shop_visible(shop, today=None):
     today = today or date.today()
     return shop.status == "approved" and shop.authorisation_expiry is not None and shop.authorisation_expiry >= today
 
+def shop_orderable(shop, today=None):
+    """Visible is not enough to take money: an unclaimed listing has no owner
+    to accept/pay, and a closed shop must not receive orders."""
+    return shop_visible(shop, today) and shop.owner_id is not None and bool(shop.is_open)
+
 def shop_deadline(created, open_hour=8, close_hour=20):
     """30 min of opening hours: if request arrives outside hours, clock starts
     at next opening; overflow past closing rolls to next opening."""
-    created = aware(created)
+    # open_hour/close_hour are shop-local (IST) hours; created is UTC.
+    # Computing in UTC shifted the accept window by 5.5 hours.
+    from zoneinfo import ZoneInfo
+    ist = ZoneInfo("Asia/Kolkata")
+    if not (0 <= open_hour <= 23) or not (1 <= close_hour <= 24) or close_hour <= open_hour:
+        open_hour, close_hour = 8, 20
+    created = aware(created).astimezone(ist)
     remaining = timedelta(minutes=30)
     cur = created
     for _ in range(7):
@@ -46,10 +58,10 @@ def shop_deadline(created, open_hour=8, close_hour=20):
             cur = open_t + timedelta(days=1); continue
         avail = close_t - cur
         if remaining <= avail:
-            return cur + remaining
+            return (cur + remaining).astimezone(timezone.utc)
         remaining -= avail
         cur = open_t + timedelta(days=1)
-    return cur + remaining
+    return (cur + remaining).astimezone(timezone.utc)
 
 async def audit(session, actor, action, entity="", entity_id="", detail=""):
     session.add(AuditLog(actor_id=getattr(actor, "id", None), actor_role=getattr(actor, "role", None),
@@ -75,12 +87,16 @@ async def notify(session, user_id, title, body="", order_id=None):
 async def reserve_stock(session, order):
     """Conditional atomic UPDATE per item: qty>=needed. No double-sell.
     Returns False (and caller rolls back) if any item insufficient."""
+    needed = {}
     for item in order.items:
+        needed[item.product_id] = needed.get(item.product_id, 0) + item.qty
+    for product_id, qty in needed.items():
         res = await session.execute(
             update(ShopStock)
-            .where(ShopStock.shop_id == order.shop_id, ShopStock.product_id == item.product_id,
-                   ShopStock.qty >= item.qty, ShopStock.out_of_stock == False)  # noqa: E712
-            .values(qty=ShopStock.qty - item.qty))
+            .where(ShopStock.shop_id == order.shop_id, ShopStock.product_id == product_id,
+                   ShopStock.qty >= qty, ShopStock.out_of_stock == False)  # noqa: E712
+            .values(qty=ShopStock.qty - qty)
+            .execution_options(synchronize_session=False))
         if res.rowcount != 1:
             return False
     order.stock_reserved = True
@@ -89,9 +105,13 @@ async def reserve_stock(session, order):
 async def release_stock(session, order):
     if not order.stock_reserved:
         return
+    needed = {}
     for item in order.items:
+        needed[item.product_id] = needed.get(item.product_id, 0) + item.qty
+    for product_id, qty in needed.items():
         await session.execute(
             update(ShopStock)
-            .where(ShopStock.shop_id == order.shop_id, ShopStock.product_id == item.product_id)
-            .values(qty=ShopStock.qty + item.qty))
+            .where(ShopStock.shop_id == order.shop_id, ShopStock.product_id == product_id)
+            .values(qty=ShopStock.qty + qty)
+            .execution_options(synchronize_session=False))
     order.stock_reserved = False

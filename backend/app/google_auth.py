@@ -27,7 +27,8 @@ async def verify_google_id_token(id_token: str) -> dict:
         raise GoogleAuthError("Google sign-in is not configured (GOOGLE_CLIENT_IDS unset)")
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            r = await client.get(TOKENINFO_URL, params={"id_token": id_token})
+            # POST, not GET: ID tokens in query strings land in proxy logs.
+            r = await client.post(TOKENINFO_URL, data={"id_token": id_token})
     except Exception as e:  # network failure reaching Google
         raise GoogleAuthError(f"Could not verify Google token: {e}") from e
     if r.status_code != 200:

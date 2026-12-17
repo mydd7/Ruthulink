@@ -6,7 +6,8 @@ import {
   LanguagePicker, SectionTitle, Row, Caption, Icon, useTheme, type IconName,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { useSession } from '@rythulink/api';
+import { DEMO_MODE, useSession } from '@rythulink/api';
+import { useFarmer } from '../src/store';
 import { locationLabel } from '../src/location';
 
 export default function Profile() {
@@ -14,7 +15,8 @@ export default function Profile() {
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
-  const name = session.name || 'Demo Farmer 1';
+  const setOrders = useFarmer((s) => s.setOrders);
+  const name = session.name || (DEMO_MODE ? 'Demo Farmer 1' : t('profile'));
   const guest = !session.loggedIn;
   const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
     { label: t('changeLocation'), icon: 'map-marker-outline', go: () => router.push('/location') },
@@ -45,7 +47,7 @@ export default function Profile() {
           </View>
           <View style={{ flex: 1 }}>
             <Title>{guest ? t('guestTitle') : name}</Title>
-            <Caption>{guest ? t('guestBenefits') : `${session.phone} · ${locationLabel(t, session)}`}</Caption>
+            <Caption>{guest ? t('guestBenefits') : [session.phone || session.email, locationLabel(t, session)].filter(Boolean).join(' · ')}</Caption>
           </View>
         </Row>
       </Card>
@@ -60,7 +62,12 @@ export default function Profile() {
       ))}
       {!guest ? (
         <SecondaryButton label={t('logout')} icon="logout"
-          onPress={() => { session.logout(); router.replace('/home'); }} />
+          onPress={() => {
+            // Cart is preserved on purpose; the previous user's orders are not.
+            session.logout();
+            setOrders([]);
+            router.replace('/home');
+          }} />
       ) : null}
       <Body muted>{t('payShopDirect')}</Body>
     </Screen>

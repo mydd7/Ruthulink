@@ -1,26 +1,40 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, Screen, SectionTitle, StatCard,
-  FadeInView, Body, BarChart, Card, SectionHeader, useTheme,
+  AppHeader, EmptyState, ErrorState, Notice, Screen, SectionTitle, SkeletonCard,
+  StatCard, FadeInView, Body, BarChart, Card, SectionHeader, useTheme,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { rupees } from '@rythulink/api';
+import { DEMO_MODE, rupees } from '@rythulink/api';
 import { TripCard } from '../src/components';
 import { useDelivery } from '../src/store';
+import { useLiveTrips } from '../src/hooks';
 
 export default function History() {
   const { t } = useT();
   const router = useRouter();
   const orders = useDelivery((s) => s.orders);
+  const query = useLiveTrips();
+  const [refreshing, setRefreshing] = useState(false);
   const past = orders.filter((o) => o.state === 'delivered' || o.state === 'cancelled' || o.state === 'disputed');
   const delivered = past.filter((o) => o.state === 'delivered');
   const theme = useTheme();
   const earningsPaise = delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
   return (
-    <Screen>
+    <Screen
+      refreshing={refreshing || query.isRefetching}
+      onRefresh={!DEMO_MODE ? () => {
+        setRefreshing(true);
+        query.refetch().finally(() => setRefreshing(false));
+      } : undefined}>
       <AppHeader title={t('tripHistory')} subtitle={t('deliveryHomeSub')} />
+      {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
+        <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
+      ) : null}
+      {!DEMO_MODE && query.isError && orders.length === 0 ? (
+        <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
       <SectionTitle>{t('earnings')}</SectionTitle>
       <FadeInView index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -31,6 +45,7 @@ export default function History() {
             value={String(delivered.length)} label={t('statTripsToday')} />
         </View>
       </FadeInView>
+      {DEMO_MODE ? (
       <Card index={2}>
         <SectionHeader title={t('last7DaysEarnings')} />
         <BarChart
@@ -45,6 +60,7 @@ export default function History() {
           }])}
         />
       </Card>
+      ) : null}
       <Body muted>{t('deliveryFeeNote')}</Body>
       {past.length === 0 ? (
         <EmptyState title={t('noTrips')} kind="truck" />

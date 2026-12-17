@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, Notice, Screen, SectionHeader,
+  AppHeader, EmptyState, ErrorState, Notice, Screen, SectionHeader, SkeletonCard,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
+import { DEMO_MODE, useSession } from '@rythulink/api';
 import { TripCard } from '../src/components';
 import { MY_DRIVER, syncAction } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
+import { useLiveTrips } from '../src/hooks';
 
 export default function Trips() {
   const { t } = useT();
@@ -17,6 +19,11 @@ export default function Trips() {
   const updateOrder = useDelivery((s) => s.updateOrder);
   const setProgress = useDelivery((s) => s.setProgress);
   const [refreshing, setRefreshing] = useState(false);
+  const driverName = useDelivery((s) => s.driverName);
+  const sessionName = useSession((s) => s.name);
+  const query = useLiveTrips(true);
+  const [acceptError, setAcceptError] = useState('');
+  const acceptingRef = useRef<string | null>(null);
 
   const offers = orders.filter(
     (o) => o.fulfilment === 'delivery'
@@ -29,19 +36,41 @@ export default function Trips() {
   });
 
   const accept = (id: string) => {
-    // Driver accepts before the farmer is asked to pay.
-    updateOrder(id, { state: 'awaiting_payment', driverName: MY_DRIVER.name });
+    if (acceptingRef.current) return;
+    acceptingRef.current = id;
+    setAcceptError('');
+    const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
+    updateOrder(id, { state: 'awaiting_payment', driverName: name });
     setProgress(id, { stage: 'toShop' });
-    void syncAction(`/orders/${id}/driver-accept`, 'POST');
+    void syncAction(`/orders/${id}/driver-accept`, 'POST').then((result) => {
+      acceptingRef.current = null;
+      if (result === 'error') {
+        updateOrder(id, { state: 'awaiting_driver', driverName: undefined });
+        setProgress(id, { stage: 'offer' });
+        setAcceptError(t('errorGeneric'));
+        void query.refetch();
+      }
+    });
     router.push(`/trip/${id}`);
   };
 
   return (
     <Screen
-      refreshing={refreshing}
-      onRefresh={() => { setRefreshing(true); setTimeout(() => setRefreshing(false), 700); }}
+      refreshing={refreshing || query.isRefetching}
+      onRefresh={() => {
+        setRefreshing(true);
+        if (DEMO_MODE) { setTimeout(() => setRefreshing(false), 700); return; }
+        query.refetch().finally(() => setRefreshing(false));
+      }}
     >
       <AppHeader title={t('tripOffers')} subtitle={t('deliveryHomeSub')} />
+      {acceptError ? <Notice tone="warn" icon="alert-circle-outline">{acceptError}</Notice> : null}
+      {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
+        <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
+      ) : null}
+      {!DEMO_MODE && query.isError && orders.length === 0 ? (
+        <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
       {active.length > 0 ? (
         <>
           <SectionHeader title={t('activeTrip')} />

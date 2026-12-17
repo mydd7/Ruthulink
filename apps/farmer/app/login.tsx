@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
@@ -8,7 +8,8 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  isValidIndianPhone, useSession, DEMO_MODE, googleConfigured,
+  ApiError, isNetworkError, isValidIndianPhone, normaliseIndianPhone,
+  useSession, DEMO_MODE, googleConfigured,
   GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, GOOGLE_ANDROID_CLIENT_ID,
   loginWithPassword, registerWithPassword, loginWithGoogle, type AuthResult,
 } from '@rythulink/api';
@@ -33,12 +34,16 @@ export default function Login() {
     androidClientId: GOOGLE_ANDROID_CLIENT_ID || undefined,
   });
 
+  const busyRef = useRef(false);
+  const googleHandledRef = useRef<string | null>(null);
   const finish = (r: AuthResult) => {
     session.set({
       phone: r.user.phone ?? '', email: r.user.email ?? '',
       name: r.user.name || session.name, role: 'farmer', loggedIn: true,
+      villageId: r.user.village_id ?? r.user.villageId ?? session.villageId,
     });
-    const dest = typeof next === 'string' && next.startsWith('/') ? next : '/home';
+    // Internal paths only (reject protocol-relative '//evil' style values).
+    const dest = typeof next === 'string' && /^\/(?!\/)/.test(next) ? next : '/home';
     if (!r.user.name && !session.name) {
       router.replace(`/setup?next=${encodeURIComponent(dest)}` as never);
     } else {
@@ -50,30 +55,40 @@ export default function Login() {
     if (googleResponse?.type === 'success') {
       const idToken = googleResponse.params.id_token;
       if (!idToken) { setError(t('googleFailed')); return; }
+      if (googleHandledRef.current === idToken) return; // handle once
+      googleHandledRef.current = idToken;
       setBusy(true);
       loginWithGoogle(idToken, 'farmer')
         .then(finish)
-        .catch(() => setError(t('googleFailed')))
+        .catch((e) => setError(isNetworkError(e) ? t('networkError') : t('googleFailed')))
         .finally(() => setBusy(false));
     } else if (googleResponse?.type === 'error') {
       setError(t('googleFailed'));
     }
+    // finish is stable enough for this one-shot response handler.
   }, [googleResponse]);
 
   const submit = async () => {
+    if (busyRef.current) return; // double-tap guard
     setError('');
-    if (!isValidIndianPhone(phone)) { setError(t('invalidPhone')); return; }
+    const normalised = normaliseIndianPhone(phone);
+    if (!isValidIndianPhone(normalised)) { setError(t('invalidPhone')); return; }
     if (password.length < 6) { setError(t('passwordTooShort')); return; }
     if (mode === 'register' && !name.trim()) { setError(t('nameRequired')); return; }
+    busyRef.current = true;
     setBusy(true);
     try {
       const r = mode === 'register'
-        ? await registerWithPassword(name.trim(), phone, password, 'farmer')
-        : await loginWithPassword(phone, password, 'farmer');
+        ? await registerWithPassword(name.trim(), normalised, password, 'farmer')
+        : await loginWithPassword(normalised, password, 'farmer');
       finish(r);
-    } catch {
-      setError(mode === 'register' ? t('registerFailed') : t('loginFailed'));
+    } catch (e) {
+      // Cold-start/network failure is not "wrong password".
+      if (isNetworkError(e)) setError(t('networkError'));
+      else if (e instanceof ApiError && e.status >= 500) setError(t('networkError'));
+      else setError(mode === 'register' ? t('registerFailed') : t('loginFailed'));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -81,7 +96,7 @@ export default function Login() {
   return (
     <Screen bottom={
       <PrimaryButton
-        label={mode === 'register' ? t('createAccount') : t('login')}
+        label={busy ? t('loading') : mode === 'register' ? t('createAccount') : t('login')}
         icon="login" disabled={busy} onPress={submit} />}>
       <AppHeader eyebrow={t('greeting')} title={t('appFarmer')}
         subtitle={next === '/checkout' ? t('loginReasonCheckout') : t('tagline')} />
@@ -89,7 +104,10 @@ export default function Login() {
       <FadeInView index={2}>
         <SecondaryButton label={t('continueWithGoogle')} icon="google"
           disabled={!googleConfigured || busy}
-          onPress={() => { setError(''); void promptGoogle(); }} />
+          onPress={() => {
+            setError('');
+            promptGoogle().catch(() => setError(t('googleFailed')));
+          }} />
         {!googleConfigured ? (
           <Notice tone="info" icon="information-outline">{t('googleNotConfigured')}</Notice>
         ) : null}
@@ -100,8 +118,8 @@ export default function Login() {
             autoCapitalize="words" testID="name" />
         ) : null}
         <TextField label={t('phoneTitle')} icon="cellphone" value={phone}
-          onChangeText={(v) => setPhone(v.replace(/[^0-9]/g, ''))}
-          placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={10}
+          onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
+          placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
           testID="phone" />
         <TextField label={t('passwordLabel')} icon="lock-outline" value={password}
           onChangeText={setPassword} placeholder={t('passwordPlaceholder')}
@@ -115,7 +133,7 @@ export default function Login() {
       </FadeInView>
       <Banner index={3} icon="sprout" title={t('promoTitle')} subtitle={t('promoSub')} />
       <SecondaryButton label={t('browseAsGuest')} icon="arrow-left"
-        onPress={() => router.replace('/home')} />
+        onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/home'); }} />
     </Screen>
   );
 }

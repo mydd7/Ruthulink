@@ -24,7 +24,7 @@ export function OrderCard({ order, onPress, index }: {
             size={26} color={theme.tintInk} />
         </View>
         <View style={{ flex: 1 }}>
-          <Title>{order.farmerName}</Title>
+          <Title>{order.farmerName || t('farmer')}</Title>
           <Caption>{`${order.villageName} • ${localiseTime(lang, order.createdAt)}`}</Caption>
         </View>
         {isNew ? <PulseDot /> : null}

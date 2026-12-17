@@ -1,20 +1,39 @@
 # API contract (shared by backend, apps, admin)
 
-Base `/api/v1`. JSON. Bearer JWT (phone OTP login; mock OTP in dev).
-Roles: farmer, shop, driver, admin. Every endpoint role-checked.
-Errors: `{detail: string}` with 4xx. Money: integer paise. IDs: UUID strings.
-Times: ISO-8601 UTC. Pagination: `?limit=&offset=`.
+Base `/api/v1` (live: `https://rythulink-api.onrender.com/api/v1`).
+JSON. Bearer JWT. Roles: farmer, shop, driver, admin. Role-checked endpoints
+are noted; catalogue/directory reads are public (guest browsing).
+Errors: `{detail: string}` with 4xx — except FastAPI 422 validation, where
+`detail` is a list of `{loc, msg, type}`. Money: integer paise. IDs: UUID
+strings. Times: ISO-8601 UTC. Pagination: `?limit=&offset=` where noted.
+Request bodies are snake_case. Responses carry BOTH snake_case and
+camelCase for most fields; nullable fields really are null (unclaimed
+directory shops: no authorisation expiry/village/phone). Clients should
+normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
+`packages/api` rather than reading raw rows.
 
 ## Auth
-- POST /auth/otp/request {phone} -> {sent, mock_otp? (dev only)}
+- POST /auth/register {name, phone, password, role, village_id?} -> 201
+  {access_token, token_type, user}; 409 if phone+role already registered.
+  Role `admin` additionally requires the phone in `ADMIN_PHONES`.
+- POST /auth/login {phone, password, role} -> {access_token, token_type,
+  user}; 401 wrong credentials, 403 non-allowlisted admin phone, 429 after
+  10 failures/15min. This is the admin panel login.
+- POST /auth/google {id_token, role} -> same; 503 until GOOGLE_CLIENT_IDS set.
+- POST /auth/otp/request {phone} -> {sent, mock_otp? (dev only)} (SMS parked
+  on DLT registration; production returns an error until a provider is set)
 - POST /auth/otp/verify {phone, code, role} -> {access_token, user}
 - GET /me ; DELETE /me (account deletion) ; POST /me/push-token {token}
 - GET /app/version -> {min_version, latest_version} (forced update)
 
 ## Catalogue (farmer)
-- GET /villages ; GET /products ; GET /products/{id}/shops?village_id=&lat=&lng=
+- GET /villages?limit=500 ; GET /mandals ; GET /products?limit=200 ;
+  GET /products/{id} ; GET /products/{id}/shops?village_id=&lat=&lng=
   (only approved shops, unexpired authorisation; price, stock, distance_km,
   stock_updated_at) ; GET /shops/{id} ; GET /shops/nearby?lat=&lng=&village_id=
+  (approved only) ; GET /shops/directory?limit=500 (public, ALL listings
+  incl. unclaimed/pending — 272 pending live; upi/document/subscription
+  fields stripped; browsable, not orderable)
 - POST /delivery-fee/quote {shop_id, village_id, weight_kg} -> {fee_paise}
 
 ## Orders
@@ -45,21 +64,35 @@ cancel/reject releases reserved stock. Reservation is a conditional atomic
 update: stock never goes negative, two orders never take the same stock.
 
 ## Shop
-- POST /shops/register {..., authorisation_no, authorisation_expiry, upi_id,
-  opening_hours, document_url?} ; GET /shops/me ; PATCH /shops/me {is_open,...}
+- POST /shops/register {name, village_id?, authorisation_no,
+  authorisation_expiry, upi_id, opening_hours, open_hour, close_hour,
+  document_url?, lat, lng, phone?} ; GET /shops/me ;
+  PATCH /shops/me {is_open, name, upi_id, opening_hours, open_hour, close_hour}
 - GET /shops/me/stock ; PUT /shops/me/stock/{product_id} {qty, price_paise,
   out_of_stock} (price > MRP rejected 422)
 
 ## Driver
-- POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?}
-- GET /drivers/me ; PATCH /drivers/me {is_online}
+- POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?, village_id?}
+- GET /drivers/me ; PATCH /drivers/me {is_online, capacity_kg, vehicle_type}
 
-## Admin
-- GET /admin/shops?status= ; POST /admin/shops/{id}/approve|suspend
+## Admin (Bearer JWT, role admin)
+- GET /admin/shops?status= (full rows incl. upi/document) ;
+  POST /admin/shops/{id}/approve|suspend
 - GET /admin/drivers?status= ; POST /admin/drivers/{id}/approve|suspend
-- CRUD /admin/products, /admin/villages, /admin/fee-rules
-- GET /admin/orders ; GET /admin/disputes ; POST /admin/disputes/{id}/resolve
-- GET /admin/audit-log
+- POST /admin/products ; PATCH /admin/products/{id} — FULL replace: body is
+  the complete ProductIn {name, name_te, category, unit, weight_kg,
+  mrp_paise, subsidised, availability_only, description}; sending only
+  {mrp_paise} 422s and omitted fields reset to defaults. DELETE same path.
+- POST /admin/villages {name, name_te, mandal, lat, lng} ; PATCH/DELETE
+  /admin/villages/{id} (PATCH is also full VillageIn)
+- GET /admin/fee-rules -> [{id, base_paise, per_km_paise, round_to_paise,
+  active}] ; POST /admin/fee-rules (create) ; PATCH /admin/fee-rules/{id} ;
+  DELETE /admin/fee-rules/{id}. There is NO PUT /admin/fee-rules.
+- GET /admin/orders?limit=&offset= ; GET /admin/disputes ->
+  [{id, order_id, reason, status, resolution, created_at}] (no farmer/shop
+  names) ; POST /admin/disputes/{id}/resolve {resolution}
+- GET /admin/audit-log?limit=&offset= -> [{id, actor_id, actor_role, action,
+  entity, entity_id, detail, created_at}]
 
 ## Uploads
 - POST /uploads {filename, content_type} -> {upload_url, file_url}

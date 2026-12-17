@@ -33,8 +33,16 @@ export default function LocationPicker() {
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== 'granted') { setGpsError(t('gpsDenied')); return; }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.High,
+      // getCurrentPositionAsync can hang indefinitely indoors; race a
+      // timeout and fall back to the last known position.
+      const pos = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('gps-timeout')), 15_000)),
+      ]).catch(async () => {
+        const last = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!last) throw new Error('gps-unavailable');
+        return last;
       });
       const { latitude, longitude } = pos.coords;
       const near = nearestMandal(latitude, longitude);
@@ -98,8 +106,8 @@ export default function LocationPicker() {
       <Caption>{t('district')}</Caption>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Chip label="Suryapet" icon="map-marker" selected onPress={() => undefined} />
-        <Chip label={`Nalgonda · ${t('comingSoon')}`} icon="map-marker-outline" />
-        <Chip label={`Khammam · ${t('comingSoon')}`} icon="map-marker-outline" />
+        <Chip label={`Nalgonda · ${t('comingSoon')}`} icon="map-marker-outline" disabled />
+        <Chip label={`Khammam · ${t('comingSoon')}`} icon="map-marker-outline" disabled />
       </View>
 
       <Caption>{t('mandal')}</Caption>

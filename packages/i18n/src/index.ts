@@ -28,13 +28,34 @@ export const useLangStore = create<LangState>((set) => ({
   },
 }));
 
+/** Apply a persisted native language choice (secure-store) at launch. */
+export function hydrateLang(value: string | null | undefined) {
+  if (value === 'te' || value === 'en') useLangStore.setState({ lang: value });
+}
+
 export function translate(lang: Lang, key: TranslationKey, params?: Record<string, string | number>): string {
-  let s = dicts[lang][key] ?? en[key] ?? key;
+  let s = dicts[lang]?.[key] ?? en[key] ?? key;
   if (params) for (const [k, v] of Object.entries(params)) s = s.split(`{${k}}`).join(String(v));
   return s;
 }
-/** Localise demo/API time strings like "today 8:30 AM" / "8:00 AM – 8:00 PM". */
-export function localiseTime(lang: Lang, value: string): string {
+/**
+ * Localise time strings: live ISO timestamps ("2026-12-17T10:30:00Z") are
+ * formatted for the language; demo strings ("today 8:30 AM") are translated
+ * word-wise. Empty/invalid values render as '' instead of "Invalid Date".
+ */
+export function localiseTime(lang: Lang, value: string | null | undefined): string {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    const d = new Date(value);
+    if (Number.isFinite(d.getTime())) {
+      try {
+        return d.toLocaleString(lang === 'te' ? 'te-IN' : 'en-IN', {
+          day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+        });
+      } catch { return value; }
+    }
+    return '';
+  }
   if (lang === 'en') return value;
   return value
     .replace(/\btoday\b/g, translate(lang, 'todayLabel'))

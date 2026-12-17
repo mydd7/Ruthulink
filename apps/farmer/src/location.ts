@@ -12,11 +12,18 @@ export function farmerPoint(session: { latitude: number | null; longitude: numbe
     : SURYAPET_CENTRE;
 }
 
+// Sorting 272 shops on every render is wasteful on low-cost phones; cache
+// by rounded point (location changes are the only invalidation needed).
+let cache: { key: string; shops: ShopWithDistance[] } | null = null;
 export function nearbyRealShops(
   session: { latitude: number | null; longitude: number | null },
 ): ShopWithDistance[] {
   const p = farmerPoint(session);
-  return shopsByDistance(p.lat, p.lng);
+  const key = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
+  if (cache?.key === key) return cache.shops;
+  const shops = shopsByDistance(p.lat, p.lng);
+  cache = { key, shops };
+  return shops;
 }
 
 /**
@@ -24,9 +31,9 @@ export function nearbyRealShops(
  * say "in <Mandal> area · ~km" so an approximate point never looks precise.
  */
 export function distanceLabel(t: T, shop: ShopWithDistance): string {
-  const km = shop.distanceKm < 10
-    ? shop.distanceKm.toFixed(1) : String(Math.round(shop.distanceKm));
-  if (shop.precision === 'mandal') return shop.distanceKm < 1
+  const dist = Number.isFinite(shop.distanceKm) ? Math.max(0, shop.distanceKm) : 0;
+  const km = dist < 10 ? dist.toFixed(1) : String(Math.round(dist));
+  if (shop.precision === 'mandal') return dist < 1
     ? t('inAreaOnly', { mandal: shop.mandal })
     : t('inArea', { mandal: shop.mandal, km });
   if (shop.precision === 'village') return t('approxKm', { km });

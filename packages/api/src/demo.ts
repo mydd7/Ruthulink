@@ -49,7 +49,7 @@ export const demoStock: ShopStock[] = demoShops.flatMap((shop, si) =>
   demoProducts.map((p, pi) => ({
     shopId: shop.id, productId: p.id,
     qty: (si * 7 + pi * 3) % 5 === 0 ? 0 : 8 + ((si * 11 + pi * 5) % 40),
-    pricePaise: Math.max(100, p.mrpPaise - ((si + pi) % 4) * 1000),
+    pricePaise: Math.max(100, (p.mrpPaise ?? 10000) - ((si + pi) % 4) * 1000),
     outOfStock: (si * 7 + pi * 3) % 5 === 0,
     updatedAt: 'today 8:30 AM',
   })));

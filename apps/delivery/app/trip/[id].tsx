@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText,
   AppHeader, Badge, Body, Card, ErrorState, Notice, PrimaryButton, Row,
-  Screen, SecondaryButton, SectionTitle, TextField, ToggleRow,
+  Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, ToggleRow,
   Caption, Banner, TicketCard, ProgressStepper, useTheme,
 } from '@rythulink/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useT, localiseTime } from '@rythulink/i18n';
-import { orderBags, orderWeightKg, rupees } from '@rythulink/api';
+import {
+  DEMO_MODE, fetchOrder, orderBags, orderWeightKg, rupees, useSession,
+} from '@rythulink/api';
 import {
   mapsUrl, money, MY_DRIVER, stateKey, stateTone, syncAction, tripDistanceKm,
 } from '../../src/lib';
@@ -20,19 +23,52 @@ export default function Trip() {
   const theme = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const order = useDelivery((s) => s.orders.find((o) => o.id === id));
+  const stored = useDelivery((s) => s.orders.find((o) => o.id === id));
   const progressMap = useDelivery((s) => s.progress);
   const updateOrder = useDelivery((s) => s.updateOrder);
+  const setOrders = useDelivery((s) => s.setOrders);
+  const allOrders = useDelivery((s) => s.orders);
   const setProgress = useDelivery((s) => s.setProgress);
+  const driverName = useDelivery((s) => s.driverName);
+  const sessionName = useSession((s) => s.name);
+  const loggedIn = useSession((s) => s.loggedIn);
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const isServerOrder = !DEMO_MODE && loggedIn
+    && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id ?? ''));
+  const query = useQuery({
+    queryKey: ['driver-trip', id],
+    enabled: isServerOrder,
+    queryFn: () => fetchOrder(String(id)),
+    refetchInterval: 20_000,
+  });
+  useEffect(() => {
+    if (query.data && !allOrders.some((o) => o.id === query.data!.id)) {
+      setOrders([query.data, ...allOrders]);
+    } else if (query.data) {
+      updateOrder(query.data.id, query.data);
+    }
+  }, [query.data]);
+  const order = query.data ?? stored;
 
   if (!order) {
+    if (isServerOrder && query.isLoading) {
+      return (
+        <Screen>
+          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+          <SkeletonCard />
+        </Screen>
+      );
+    }
     return (
       <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={() => router.replace('/home')} />}>
         <AppHeader title={t('tripOffers')} />
-        <ErrorState message={t('errorGeneric')} onRetry={() => router.replace('/home')} />
+        <ErrorState
+          message={isServerOrder && query.isError ? t('networkError') : t('orderNotFound')}
+          onRetry={isServerOrder && query.isError ? () => { void query.refetch(); } : undefined} />
       </Screen>
     );
   }
@@ -41,11 +77,40 @@ export default function Trip() {
   const stage = progress.stage;
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
 
+  const runSync = (
+    path: string,
+    body: unknown,
+    revert: () => void,
+    onOk?: () => void,
+  ) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    void syncAction(path, 'POST', body).then((result) => {
+      busyRef.current = false;
+      setBusy(false);
+      if (result === 'error') {
+        revert();
+        setMessage(t('errorGeneric'));
+        void query.refetch();
+      } else if (result === 'queued') {
+        setMessage(t('queuedAction'));
+      } else {
+        onOk?.();
+        void query.refetch();
+      }
+    });
+  };
+
   const accept = () => {
-    // Driver accepts before the farmer is asked to pay.
-    updateOrder(order.id, { state: 'awaiting_payment', driverName: MY_DRIVER.name });
+    if (busyRef.current) return;
+    const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
+    updateOrder(order.id, { state: 'awaiting_payment', driverName: name });
     setProgress(order.id, { stage: 'toShop' });
-    void syncAction(`/orders/${order.id}/driver-accept`, 'POST');
+    runSync(`/orders/${order.id}/driver-accept`, undefined, () => {
+      updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined });
+      setProgress(order.id, { stage: 'offer' });
+    });
   };
   const confirmBags = () => {
     // Shop enters the driver code; locally the trip moves out for delivery.
@@ -53,25 +118,39 @@ export default function Trip() {
     setProgress(order.id, { stage: 'handover' });
   };
   const handover = () => {
-    if (otp !== order.deliveryOtp) { setOtpError(t('wrongOtp')); return; }
+    if (busyRef.current) return;
+    // Viewer-aware serializer: drivers never receive delivery_otp, so in
+    // live mode the server /deliver response is the only OTP check (a 422
+    // reverts below). Demo orders carry the code locally.
+    const entered = otp.trim();
+    if (!entered || (DEMO_MODE && entered !== order.deliveryOtp)) {
+      setOtpError(t('wrongOtp'));
+      return;
+    }
+    setOtpError('');
     updateOrder(order.id, { state: 'delivered' });
     setProgress(order.id, { stage: 'done' });
-    setMessage(t('thankYou'));
-    void syncAction(`/orders/${order.id}/deliver`, 'POST', {
-      otp,
+    runSync(`/orders/${order.id}/deliver`, {
+      otp: entered,
       fee_received: progress.feeReceived,
-    }).then((queued) => { if (queued) setMessage(t('queuedAction')); });
+    }, () => {
+      updateOrder(order.id, { state: 'out_for_delivery' });
+      setProgress(order.id, { stage: 'handover' });
+      setOtpError(t('wrongOtp'));
+    }, () => setMessage(t('thankYou')));
   };
   const report = (kind: 'damage' | 'farmer_unavailable') => {
+    if (busyRef.current) return;
     setProgress(order.id, { report: kind });
-    setMessage(t('disputeSent'));
-    void syncAction(`/orders/${order.id}/report`, 'POST', { kind });
+    runSync(`/orders/${order.id}/report`, { kind },
+      () => setProgress(order.id, { report: undefined }),
+      () => setMessage(t('disputeSent')));
   };
 
   const bottom = (() => {
     switch (stage) {
       case 'offer':
-        return <PrimaryButton label={t('acceptTrip')} icon="check-circle-outline" onPress={accept} />;
+        return <PrimaryButton label={busy ? t('loading') : t('acceptTrip')} icon="check-circle-outline" disabled={busy} onPress={accept} />;
       case 'toShop':
         return <PrimaryButton label={t('atShop')} icon="storefront-outline" onPress={() => setProgress(order.id, { stage: 'bags' })} />;
       case 'bags':
@@ -82,7 +161,7 @@ export default function Trip() {
           />
         );
       case 'handover':
-        return <PrimaryButton label={t('confirmHandover')} icon="handshake-outline" onPress={handover} />;
+        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={handover} />;
       default:
         return progress.feeReceived
           ? <PrimaryButton label={t('home')} icon="home-outline" onPress={() => router.replace('/home')} />
@@ -106,7 +185,9 @@ export default function Trip() {
         title={t('tripOffers')} subtitle={order.shopName}>
         <Row>
           <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
-          <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
+          {tripDistanceKm(order) > 0 ? (
+            <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
+          ) : null}
         </Row>
       </AppHeader>
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
@@ -118,13 +199,15 @@ export default function Trip() {
 
       <Card index={2}>
         <SectionTitle>{t('items')}</SectionTitle>
-        {order.items.map((item) => (
-          <Body key={item.productId}>{`${item.productName} × ${item.qty}`}</Body>
+        {order.items.map((item, n) => (
+          <Body key={`${item.productId}-${n}`}>{`${item.productName} × ${item.qty}`}</Body>
         ))}
         <Row>
           <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
           <Badge label={t('weightKg', { kg: orderWeightKg(order) })} tone="neutral" icon="weight-kilogram" />
-          <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
+          {tripDistanceKm(order) > 0 ? (
+            <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
+          ) : null}
         </Row>
         <Caption>{`${t('shop')}: ${order.shopName}`}</Caption>
         <Caption>{`${t('village')}: ${order.villageName}`}</Caption>
@@ -139,10 +222,12 @@ export default function Trip() {
       </Card>
 
       <SecondaryButton label={t('navigate')} icon="navigation-variant-outline" onPress={() => open(mapsUrl(order))} />
-      <SecondaryButton
-        label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
-        onPress={() => open(`tel:${order.farmerPhone}`)}
-      />
+      {order.farmerPhone ? (
+        <SecondaryButton
+          label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
+          onPress={() => open(`tel:${order.farmerPhone}`)}
+        />
+      ) : null}
 
       {stage === 'offer' ? (
         <Banner index={3} icon="truck-check-outline" title={t('driverBeforePay')} />
@@ -150,8 +235,10 @@ export default function Trip() {
 
       {stage === 'toShop' || stage === 'bags' ? (
         <>
-          <TicketCard title={t('showCodeAtShop')} code={order.pickupCode}
-            hint={t('confirmBagCount', { count: orderBags(order) })} />
+          {order.pickupCode ? (
+            <TicketCard title={t('showCodeAtShop')} code={order.pickupCode}
+              hint={t('confirmBagCount', { count: orderBags(order) })} />
+          ) : null}
           <Body muted>{t('confirmBagCount', { count: orderBags(order) })}</Body>
         </>
       ) : null}

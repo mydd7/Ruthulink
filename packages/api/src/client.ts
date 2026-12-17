@@ -1,78 +1,408 @@
 // Typed API client + offline action queue.
-// Demo mode (EXPO_PUBLIC_DEMO_MODE=1, default in .env.example) or an
-// unreachable API falls back to seeded demo data so the apps run keyless.
+//
+// Live mode is the default (rythulink-api.onrender.com). Demo mode is opt-in
+// via EXPO_PUBLIC_DEMO_MODE=1 only — a failed live request must surface as an
+// error+retry in the UI, never silently swap in demo products/prices/orders.
+//
+// Render free tier cold-starts in ~30-60s, so requests get a generous
+// timeout (default 75s) instead of hanging forever on a spinner; callers
+// show skeletons meanwhile and an error+retry when this fires.
+import type {
+  Driver, Order, OrderState, Product, ProductShopOffer, Shop, ShopStock,
+} from './types';
+
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 export const API_BASE =
   (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || 'https://rythulink-api.onrender.com/api/v1';
 export const DEMO_MODE =
-  typeof process === 'undefined' || process.env?.EXPO_PUBLIC_DEMO_MODE === '1';
+  typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_DEMO_MODE === '1';
 
 let token: string | null = null;
 export const setToken = (t: string | null) => { token = t; };
+export const getToken = () => token;
 
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
-
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers ?? {}) },
-  });
-  if (!res.ok) {
-    let detail = res.statusText;
-    try { detail = ((await res.json()) as { detail?: string }).detail ?? detail; } catch { /* ignore */ }
-    throw new ApiError(res.status, detail);
+/** Network unreachable / timed out (as opposed to the server saying no). */
+export class NetworkError extends Error {
+  constructor(public timedOut: boolean) {
+    super(timedOut ? 'Request timed out' : 'Network unavailable');
   }
-  return (await res.json()) as T;
+}
+export const isNetworkError = (e: unknown): e is NetworkError => e instanceof NetworkError;
+
+export const DEFAULT_TIMEOUT_MS = 75_000;
+
+function detailMessage(body: unknown, fallback: string): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === 'string' && detail) return detail;
+  // FastAPI 422 validation errors: detail is an array of {msg, loc, ...}.
+  if (Array.isArray(detail)) {
+    const msgs = detail
+      .map((d) => (d as { msg?: unknown })?.msg)
+      .filter((m): m is string => typeof m === 'string' && m.length > 0);
+    if (msgs.length) return msgs.join('; ');
+  }
+  return fallback;
+}
+
+export async function api<T>(
+  path: string,
+  init: RequestInit & { timeoutMs?: number } = {},
+): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, signal: callerSignal, ...rest } = init;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let timedOut = false;
+  const timer = controller
+    ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs)
+    : null;
+  if (callerSignal && controller) {
+    if (callerSignal.aborted) controller.abort();
+    else callerSignal.addEventListener?.('abort', () => controller.abort(), { once: true });
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...rest,
+      ...(controller ? { signal: controller.signal } : {}),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(rest.headers ?? {}),
+      },
+    });
+  } catch (e) {
+    if (callerSignal?.aborted && !timedOut) throw e;
+    throw new NetworkError(timedOut);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  const text = await res.text().catch(() => '');
+  let body: unknown = null;
+  if (text) { try { body = JSON.parse(text); } catch { body = null; } }
+  if (!res.ok) throw new ApiError(res.status, detailMessage(body, res.statusText || `HTTP ${res.status}`));
+  return body as T; // 204/empty body -> null, never a JSON parse crash
 }
 
 // --- Offline queue: mutations made offline are persisted and retried. ---
 export interface QueuedAction { id: string; path: string; method: string; body?: unknown; queuedAt: number; }
 const KEY = 'rythulink.queue';
+const MAX_QUEUE = 50;
 let memoryQueue: QueuedAction[] = [];
+/** Native persistence hook, registered by persist.ts (expo-secure-store). */
+let queuePersister: ((q: QueuedAction[]) => void) | null = null;
+export function registerQueuePersister(fn: ((q: QueuedAction[]) => void) | null) {
+  queuePersister = fn;
+}
+export function hydrateQueue(q: unknown) {
+  if (Array.isArray(q)) {
+    memoryQueue = q.filter(
+      (a): a is QueuedAction => !!a && typeof a === 'object'
+        && typeof (a as QueuedAction).path === 'string'
+        && typeof (a as QueuedAction).method === 'string',
+    ).slice(-MAX_QUEUE);
+  }
+}
 function load(): QueuedAction[] {
   try {
     const raw = (globalThis as { localStorage?: Storage }).localStorage?.getItem(KEY);
-    if (raw) return JSON.parse(raw) as QueuedAction[];
-  } catch { /* native: in-memory (see DECISIONS) */ }
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed as QueuedAction[];
+    }
+  } catch { /* native: memory + secure-store persister */ }
   return memoryQueue;
 }
 function save(q: QueuedAction[]) {
-  memoryQueue = q;
-  try { (globalThis as { localStorage?: Storage }).localStorage?.setItem(KEY, JSON.stringify(q)); } catch { /* ignore */ }
+  memoryQueue = q.slice(-MAX_QUEUE);
+  try { (globalThis as { localStorage?: Storage }).localStorage?.setItem(KEY, JSON.stringify(memoryQueue)); } catch { /* ignore */ }
+  try { queuePersister?.(memoryQueue); } catch { /* ignore */ }
 }
+let queueSeq = 0;
 export const queueAction = (a: Omit<QueuedAction, 'id' | 'queuedAt'>) => {
-  const q = load(); q.push({ ...a, id: `${Date.now()}-${q.length}`, queuedAt: Date.now() }); save(q);
+  const q = load();
+  // De-dupe identical pending actions (double-tap / retry storms).
+  const fingerprint = `${a.method} ${a.path} ${JSON.stringify(a.body ?? null)}`;
+  if (q.some((x) => `${x.method} ${x.path} ${JSON.stringify(x.body ?? null)}` === fingerprint)) {
+    return q.length;
+  }
+  queueSeq += 1;
+  q.push({ ...a, id: `${Date.now()}-${queueSeq}`, queuedAt: Date.now() });
+  save(q);
   return q.length;
 };
 export const queuedCount = () => load().length;
+/**
+ * Retry queued actions. Server rejections (4xx other than 408/429) are
+ * dropped, not retried forever — a poison entry (e.g. an order the backend
+ * refused) must not block the queue on every launch.
+ */
 export async function flushQueue(): Promise<number> {
   const q = load(); const remaining: QueuedAction[] = [];
   for (const a of q) {
-    try { await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined }); }
-    catch { remaining.push(a); }
+    try {
+      await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined });
+    } catch (e) {
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500
+        && e.status !== 408 && e.status !== 429) {
+        // dropped: server will never accept this
+      } else {
+        remaining.push(a);
+      }
+    }
   }
   save(remaining);
   return q.length - remaining.length;
 }
 /** POST that queues instead of failing when the network is down. */
 export async function apiOrQueue<T>(path: string, body?: unknown): Promise<{ queued: boolean; data?: T }> {
-  try { return { queued: false, data: await api<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }) }; }
-  catch (e) {
+  try {
+    return { queued: false, data: await api<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }) };
+  } catch (e) {
     if (e instanceof ApiError) throw e; // server said no — surface it
     queueAction({ path, method: 'POST', body });
     return { queued: true };
   }
 }
 
-import type { Product } from './types';
-/** Live catalogue from backend; demo/offline fallback handled by caller. */
-export async function fetchProducts(): Promise<Product[]> {
-  const rows = await api<Array<Record<string, unknown>>>('/products');
-  return rows.map((r) => ({
-    id: String(r.id), name: String(r.name), nameTe: String(r.nameTe ?? ''),
-    category: String(r.category), unit: String(r.unit ?? 'bag'),
-    weightKg: Number(r.weightKg ?? 0), mrpPaise: Number(r.mrpPaise ?? 0),
-    subsidised: Boolean(r.subsidised), availabilityOnly: Boolean(r.availabilityOnly),
-    description: String(r.description ?? ''),
-  }));
+// --- Live-shape normalisers -------------------------------------------------
+// Backend rows use camelCase aliases but nullable fields stay null. Every
+// normaliser tolerates null/missing/wrong-typed fields instead of crashing
+// a screen or rendering "undefined"/₹0.
+type Row = Record<string, unknown>;
+const asRow = (v: unknown): Row => (v && typeof v === 'object' ? v as Row : {});
+const str = (v: unknown, fallback = ''): string =>
+  (typeof v === 'string' ? v : v === null || v === undefined ? fallback : String(v));
+const num = (v: unknown, fallback = 0): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+const numOrNull = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+export function normaliseProduct(raw: unknown): Product | null {
+  const r = asRow(raw);
+  const id = str(r.id);
+  const name = str(r.name);
+  if (!id || !name) return null;
+  return {
+    id,
+    name,
+    nameTe: str(r.nameTe ?? r.name_te) || name,
+    category: str(r.category) || 'fertiliser',
+    unit: str(r.unit) || 'bag',
+    weightKg: Math.max(0, num(r.weightKg ?? r.weight_kg)),
+    mrpPaise: numOrNull(r.mrpPaise ?? r.mrp_paise),
+    subsidised: Boolean(r.subsidised),
+    availabilityOnly: Boolean(r.availabilityOnly ?? r.availability_only),
+    description: str(r.description),
+  };
 }
+
+export function normaliseShop(raw: unknown): Shop | null {
+  const r = asRow(raw);
+  const id = str(r.id);
+  if (!id) return null;
+  const rating = numOrNull(r.rating);
+  return {
+    id,
+    name: str(r.name) || 'Shop',
+    villageId: str(r.villageId ?? r.village_id),
+    villageName: str(r.villageName ?? r.village_name ?? r.mandal),
+    authorisationNo: str(r.authorisationNo ?? r.authorisation_no),
+    authorisationExpiry: str(r.authorisationExpiry ?? r.authorisation_expiry) || '',
+    upiId: str(r.upiId ?? r.upi_id),
+    phone: str(r.phone),
+    openingHours: str(r.openingHours ?? r.opening_hours),
+    isOpen: Boolean(r.isOpen ?? r.is_open),
+    approved: Boolean(r.approved) || r.status === 'approved',
+    lat: num(r.lat), lng: num(r.lng),
+    ...(numOrNull(r.distanceKm ?? r.distance_km) !== null
+      ? { distanceKm: num(r.distanceKm ?? r.distance_km) } : {}),
+    ...(rating !== null && rating > 0 ? { rating } : {}),
+    status: str(r.status) || undefined,
+    claimed: Boolean(r.claimed),
+    mandal: str(r.mandal) || undefined,
+    address: str(r.address) || undefined,
+  };
+}
+
+export function normaliseStock(raw: unknown): ShopStock {
+  const r = asRow(raw);
+  return {
+    shopId: str(r.shopId ?? r.shop_id),
+    productId: str(r.productId ?? r.product_id),
+    qty: Math.max(0, Math.floor(num(r.qty))),
+    pricePaise: Math.max(0, Math.round(num(r.pricePaise ?? r.price_paise))),
+    outOfStock: Boolean(r.outOfStock ?? r.out_of_stock),
+    updatedAt: str(r.updatedAt ?? r.updated_at ?? r.stock_updated_at),
+  };
+}
+
+const ORDER_STATES: OrderState[] = [
+  'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid',
+  'ready', 'collected', 'out_for_delivery', 'delivered',
+  'rejected', 'cancelled', 'expired', 'disputed',
+];
+
+export function normaliseOrder(raw: unknown): Order | null {
+  const r = asRow(raw);
+  const id = str(r.id);
+  if (!id) return null;
+  const itemsRaw = Array.isArray(r.items) ? r.items : [];
+  const payment = str(r.paymentMethod ?? r.payment_method);
+  return {
+    id,
+    farmerName: str(r.farmerName ?? r.farmer_name),
+    farmerPhone: str(r.farmerPhone ?? r.farmer_phone), // null for Google users
+    shopId: str(r.shopId ?? r.shop_id),
+    shopName: str(r.shopName ?? r.shop_name),
+    villageId: str(r.villageId ?? r.village_id),
+    villageName: str(r.villageName ?? r.village_name),
+    fulfilment: r.fulfilment === 'delivery' ? 'delivery' : 'pickup',
+    state: ORDER_STATES.includes(r.state as OrderState) ? r.state as OrderState : 'requested',
+    items: itemsRaw.map((it) => {
+      const i = asRow(it);
+      return {
+        productId: str(i.productId ?? i.product_id),
+        productName: str(i.productName ?? i.product_name),
+        qty: Math.max(0, Math.floor(num(i.qty))),
+        pricePaise: Math.max(0, Math.round(num(i.pricePaise ?? i.price_paise))),
+        weightKg: Math.max(0, num(i.weightKg ?? i.weight_kg)),
+      };
+    }).filter((i) => i.productId || i.productName),
+    itemTotalPaise: Math.max(0, Math.round(num(r.itemTotalPaise ?? r.item_total_paise))),
+    deliveryFeePaise: Math.max(0, Math.round(num(r.deliveryFeePaise ?? r.delivery_fee_paise))),
+    ...(payment === 'upi' || payment === 'cash' ? { paymentMethod: payment } : {}),
+    paymentDeclared: Boolean(r.payment_declared ?? r.paymentDeclared),
+    pickupCode: str(r.pickupCode ?? r.pickup_code),
+    deliveryOtp: str(r.deliveryOtp ?? r.delivery_otp),
+    driverName: str(r.driverName ?? r.driver_name) || undefined,
+    address: str(r.address) || undefined,
+    createdAt: str(r.createdAt ?? r.created_at),
+    billPhotoUrl: str(r.billPhotoUrl ?? r.bill_photo_url) || undefined,
+    shopUpiId: str(r.shop_upi_id ?? r.shopUpiId) || undefined,
+    rejectReason: str(r.reject_reason ?? r.rejectReason) || undefined,
+    disputeReason: str(r.dispute_reason ?? r.disputeReason) || undefined,
+    ...(numOrNull(r.rating) !== null ? { rating: num(r.rating) } : {}),
+  };
+}
+
+export function normaliseDriver(raw: unknown): Driver | null {
+  const r = asRow(raw);
+  const id = str(r.id);
+  if (!id) return null;
+  return {
+    id,
+    name: str(r.name),
+    phone: str(r.phone),
+    vehicleType: str(r.vehicleType ?? r.vehicle_type),
+    capacityKg: Math.max(0, num(r.capacityKg ?? r.capacity_kg)),
+    isOnline: Boolean(r.isOnline ?? r.is_online),
+    approved: Boolean(r.approved) || r.status === 'approved',
+    villageId: str(r.villageId ?? r.village_id),
+    status: str(r.status) || undefined,
+  };
+}
+
+// --- Live fetchers (throw on failure; callers show error+retry) -------------
+export async function fetchProducts(): Promise<Product[]> {
+  const rows = await api<unknown>('/products?limit=200');
+  if (!Array.isArray(rows)) throw new Error('Unexpected products response');
+  return rows.map(normaliseProduct).filter((p): p is Product => p !== null);
+}
+
+export async function fetchProduct(id: string): Promise<Product> {
+  const row = await api<unknown>(`/products/${encodeURIComponent(id)}`);
+  const product = normaliseProduct(row);
+  if (!product) throw new ApiError(404, 'Product not found');
+  return product;
+}
+
+/** Approved shops stocking a product (empty until shops claim + stock). */
+export async function fetchProductShops(
+  id: string,
+  point?: { lat: number; lng: number } | null,
+): Promise<ProductShopOffer[]> {
+  const qs = point ? `?lat=${point.lat}&lng=${point.lng}` : '';
+  const rows = await api<unknown>(`/products/${encodeURIComponent(id)}/shops${qs}`);
+  if (!Array.isArray(rows)) return [];
+  const offers: ProductShopOffer[] = [];
+  for (const raw of rows) {
+    const r = asRow(raw);
+    const shop = normaliseShop(r.shop);
+    if (!shop) continue;
+    offers.push({
+      shop,
+      stock: normaliseStock(r.stock),
+      distanceKm: Math.max(0, num(r.distanceKm ?? r.distance_km ?? shop.distanceKm)),
+    });
+  }
+  return offers.sort((a, b) => a.stock.pricePaise - b.stock.pricePaise);
+}
+
+export async function fetchOrders(): Promise<Order[]> {
+  const rows = await api<unknown>('/orders?limit=100');
+  if (!Array.isArray(rows)) throw new Error('Unexpected orders response');
+  return rows.map(normaliseOrder).filter((o): o is Order => o !== null);
+}
+
+export async function fetchOrder(id: string): Promise<Order> {
+  const row = await api<unknown>(`/orders/${encodeURIComponent(id)}`);
+  const order = normaliseOrder(row);
+  if (!order) throw new ApiError(404, 'Order not found');
+  return order;
+}
+
+/** Driver trip offers (awaiting_driver, unassigned). 403 until approved. */
+export async function fetchDriverOffers(): Promise<Order[]> {
+  const rows = await api<unknown>('/driver/offers');
+  if (!Array.isArray(rows)) return [];
+  return rows.map(normaliseOrder).filter((o): o is Order => o !== null);
+}
+
+export async function fetchMyShop(): Promise<Shop> {
+  const shop = normaliseShop(await api<unknown>('/shops/me'));
+  if (!shop) throw new ApiError(404, 'Shop profile not registered');
+  return shop;
+}
+
+export async function fetchMyStock(): Promise<ShopStock[]> {
+  const rows = await api<unknown>('/shops/me/stock');
+  if (!Array.isArray(rows)) return [];
+  return rows.map(normaliseStock).filter((s) => s.productId);
+}
+
+export async function fetchMyDriver(): Promise<Driver> {
+  const driver = normaliseDriver(await api<unknown>('/drivers/me'));
+  if (!driver) throw new ApiError(404, 'Driver profile not registered');
+  return driver;
+}
+
+// Aliases used by screens/tests that expect a non-null mapped row.
+export function mapProduct(raw: unknown): Product {
+  return normaliseProduct(raw) ?? {
+    id: '', name: '', nameTe: '', category: 'fertiliser', unit: 'bag',
+    weightKg: 0, mrpPaise: null, subsidised: false, availabilityOnly: false,
+    description: '',
+  };
+}
+export function mapShop(raw: unknown): Shop {
+  return normaliseShop(raw) ?? {
+    id: '', name: '', villageId: '', villageName: '', authorisationNo: '',
+    authorisationExpiry: '', upiId: '', phone: '', openingHours: '',
+    isOpen: false, approved: false, lat: 0, lng: 0,
+  };
+}
+export function mapOrder(raw: unknown): Order {
+  return normaliseOrder(raw) ?? {
+    id: '', farmerName: '', farmerPhone: '', shopId: '', shopName: '',
+    villageId: '', villageName: '', fulfilment: 'pickup', state: 'requested',
+    items: [], itemTotalPaise: 0, deliveryFeePaise: 0,
+    pickupCode: '', deliveryOtp: '', createdAt: '',
+  };
+}
+export const mapStock = normaliseStock;
+export const mapDriver = normaliseDriver;

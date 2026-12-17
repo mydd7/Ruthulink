@@ -7,7 +7,7 @@
 // with text labels; targets >=48dp; see docs/UX_FLOW.md.
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -162,7 +162,7 @@ export function AppHeader({ title, subtitle, eyebrow, right, children }: {
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
             {eyebrow ? (
-              <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 }}>
+              <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 }}>
                 <AppText style={[s.eyebrow, { color: '#FFFFFF', marginBottom: 0 }]}>{eyebrow}</AppText>
               </View>
             ) : null}
@@ -210,7 +210,7 @@ export function SecondaryButton({ label, onPress, danger, icon, disabled }: {
   const theme = useTheme();
   const color = danger ? tokens.danger : theme.accent;
   return (
-    <AnimatedPressable accessibilityLabel={label} onPress={disabled ? undefined : onPress}>
+    <AnimatedPressable accessibilityLabel={label} disabled={disabled} onPress={onPress}>
       <View style={[s.secondary, disabled && { opacity: 0.45 }, { borderColor: danger ? '#F3C2BE' : tokens.borderStrong }, tokens.shadowSm]}>
         {icon ? <Icon name={icon} size={21} color={color} /> : null}
         <AppText style={[s.secondaryText, { color }]}>{label}</AppText>
@@ -268,14 +268,14 @@ export function PriceTag({ price, mrp, perLabel, large }: {
   );
 }
 
-export function Chip({ label, selected, onPress, icon }: {
-  label: string; selected?: boolean; onPress?: () => void; icon?: IconName;
+export function Chip({ label, selected, onPress, icon, disabled }: {
+  label: string; selected?: boolean; onPress?: () => void; icon?: IconName; disabled?: boolean;
 }) {
   const theme = useTheme();
   return (
-    <AnimatedPressable accessibilityLabel={label} onPress={onPress} scaleTo={0.95}>
+    <AnimatedPressable accessibilityLabel={label} onPress={onPress} disabled={disabled} scaleTo={0.95}>
       <View style={[
-        s.chip, tokens.shadowSm,
+        s.chip, tokens.shadowSm, disabled && { opacity: 0.5 },
         selected
           ? { backgroundColor: theme.accent, borderColor: theme.accent }
           : { backgroundColor: tokens.surface, borderColor: tokens.border },
@@ -309,6 +309,7 @@ export function CategoryTile({ label, icon, pastel = 0, selected, onPress }: {
 export function SearchBar({ value, onChangeText, placeholder, label }: {
   value: string; onChangeText: (v: string) => void; placeholder?: string; label: string;
 }) {
+  const { t } = useT();
   const theme = useTheme();
   const fontFamily = useFontFamily('semibold');
   const [focused, setFocused] = useState(false);
@@ -322,7 +323,7 @@ export function SearchBar({ value, onChangeText, placeholder, label }: {
         style={[s.searchInput, { fontFamily }]} returnKeyType="search"
       />
       {value ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onChangeText('')} style={s.searchClear}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('clearSearch')} onPress={() => onChangeText('')} style={s.searchClear}>
           <Icon name="close-circle" size={22} color={tokens.muted} />
         </Pressable>
       ) : null}
@@ -482,6 +483,7 @@ export function Banner({ title, subtitle, icon, emoji: _emoji, onPress, index }:
 export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
   value: number; onChange: (v: number) => void; min?: number; max?: number; compact?: boolean;
 }) {
+  const { t } = useT();
   const theme = useTheme();
   const reduced = useReducedMotion();
   const btn = (delta: number, icon: IconName, a11y: string) => (
@@ -496,13 +498,13 @@ export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
   );
   return (
     <View style={[s.stepper, { backgroundColor: theme.tint }]}>
-      {btn(-1, 'minus', 'decrease')}
+      {btn(-1, 'minus', t('decreaseQty'))}
       <Animated.View key={value} entering={reduced ? undefined : ZoomIn.springify().damping(13).stiffness(320)}>
         <AppText style={[compact ? s.stepValueSm : s.stepValue, { color: theme.tintInk }]} accessibilityLabel={String(value)}>
           {value}
         </AppText>
       </Animated.View>
-      {btn(1, 'plus', 'increase')}
+      {btn(1, 'plus', t('increaseQty'))}
     </View>
   );
 }
@@ -512,6 +514,7 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
   qty: number; addLabel: string; onAdd: () => void;
   onChange: (qty: number) => void; disabled?: boolean;
 }) {
+  const { t } = useT();
   const theme = useTheme();
   return (
     <View style={s.addWrap}>
@@ -524,13 +527,13 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
         </AnimatedPressable>
       ) : (
         <View style={[s.addStepper, { backgroundColor: theme.accent }, tokens.shadowSm]}>
-          <AnimatedPressable accessibilityLabel="decrease" scaleTo={0.85} onPress={() => onChange(qty - 1)}>
+          <AnimatedPressable accessibilityLabel={t('decreaseQty')} disabled={disabled} scaleTo={0.85} onPress={() => onChange(qty - 1)}>
             <View style={s.addStepBtn}><Icon name="minus" size={21} color="#fff" /></View>
           </AnimatedPressable>
           <Animated.View key={qty} entering={ZoomIn.springify().damping(13).stiffness(320)}>
             <AppText style={s.addQty}>{qty}</AppText>
           </Animated.View>
-          <AnimatedPressable accessibilityLabel="increase" scaleTo={0.85} onPress={() => onChange(qty + 1)}>
+          <AnimatedPressable accessibilityLabel={t('increaseQty')} disabled={disabled} scaleTo={0.85} onPress={() => onChange(qty + 1)}>
             <View style={s.addStepBtn}><Icon name="plus" size={21} color="#fff" /></View>
           </AnimatedPressable>
         </View>
@@ -726,7 +729,7 @@ export function ProgressStepper({ steps, current }: { steps: string[]; current: 
         const done = i < current;
         const active = i === current;
         return (
-          <FadeInView key={label} index={i}>
+          <FadeInView key={`${i}-${label}`} index={i}>
             <View style={s.progressRow}>
               <View style={[
                 s.progressDot,
@@ -775,8 +778,8 @@ export function BottomActionBar({ totalLabel, totalValue, actionLabel, onAction,
     <View style={[s.bottomAction, tokens.shadowLg]}>
       {totalValue ? (
         <View style={{ flex: 1 }}>
-          {totalLabel ? <AppText style={s.bottomTotalLabel}>{totalLabel}</AppText> : null}
-          <AppText style={s.bottomTotal}>{totalValue}</AppText>
+          {totalLabel ? <AppText style={s.bottomTotalLabel} numberOfLines={2}>{totalLabel}</AppText> : null}
+          <AppText style={s.bottomTotal} numberOfLines={1}>{totalValue}</AppText>
         </View>
       ) : null}
       <View style={{ flex: totalValue ? 1.2 : 1 }}>
@@ -816,6 +819,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 export function SkeletonCard() {
+  const { t } = useT();
   const reduced = useReducedMotion();
   const opacity = useSharedValue(0.45);
   useEffect(() => {
@@ -826,7 +830,7 @@ export function SkeletonCard() {
   }, [reduced, opacity]);
   const shimmer = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <View style={[s.card, tokens.shadowSm]} accessibilityLabel="loading">
+    <View style={[s.card, tokens.shadowSm]} accessibilityLabel={t('loading')}>
       <Animated.View style={shimmer}>
         <View style={[s.skelLine, { width: '55%', height: 22 }]} />
         <View style={[s.skelLine, { width: '85%' }]} />
@@ -1094,6 +1098,7 @@ export function SuccessOverlay({ visible, title, subtitle, actionLabel, onAction
   const theme = useTheme();
   if (!visible) return null;
   return (
+    <Modal transparent visible animationType="fade" onRequestClose={onAction}>
     <View style={s.successScrim} accessibilityViewIsModal>
       <Animated.View entering={ZoomIn.springify().damping(17).stiffness(210)} style={[s.successCard, tokens.shadowLg]}>
         <SuccessArt accent={theme.accent} />
@@ -1106,13 +1111,15 @@ export function SuccessOverlay({ visible, title, subtitle, actionLabel, onAction
         </View>
       </Animated.View>
     </View>
+    </Modal>
   );
 }
 
 /** Product-grid skeleton matching the home layout (shimmer). */
 export function SkeletonProductGrid() {
+  const { t } = useT();
   return (
-    <View style={{ gap: 10 }} accessibilityLabel="loading">
+    <View style={{ gap: 10 }} accessibilityLabel={t('loading')}>
       {[0, 1].map((row) => (
         <View key={row} style={{ flexDirection: 'row', gap: 10 }}>
           {[0, 1].map((col) => (
@@ -1171,7 +1178,7 @@ const s = StyleSheet.create({
     borderColor: tokens.border, padding: 16, gap: 8, minHeight: tokens.minTarget,
   },
   display: { fontSize: 30, fontWeight: '800', color: tokens.ink, lineHeight: 39, letterSpacing: -0.4 },
-  title: { fontSize: 20, fontWeight: '800', color: tokens.ink, lineHeight: 28 },
+  title: { fontSize: 20, fontWeight: '800', color: tokens.ink, lineHeight: 28, flexShrink: 1 },
   body: { fontSize: 16, color: tokens.ink, lineHeight: 24 },
   caption: { fontSize: 14, color: tokens.muted, lineHeight: 20, fontWeight: '600' },
   section: { fontSize: 20, fontWeight: '800', color: tokens.ink, lineHeight: 28, letterSpacing: -0.2 },
@@ -1247,7 +1254,7 @@ const s = StyleSheet.create({
     borderRadius: 999, padding: 5,
   },
   stepBtn: { width: 48, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  stepBtnSm: { width: 42, height: 42, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  stepBtnSm: { width: 48, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   stepValue: { fontSize: 21, fontWeight: '800', minWidth: 44, textAlign: 'center' },
   stepValueSm: { fontSize: 18, fontWeight: '800', minWidth: 36, textAlign: 'center' },
   addWrap: { alignSelf: 'stretch' },

@@ -1,14 +1,20 @@
-import React, { useState } from 'react';
-import { View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppText,
+import { useQuery } from '@tanstack/react-query';
+import {
   Screen, Card, Title, Body, SectionHeader, Badge, Notice, Caption,
   SecondaryButton, Stepper, Row, EmptyState, FadeInView, Icon,
-  BottomActionBar, PriceTag, ProductArt, SavingsBadge, StockBar, showToast, tokens, useTheme,
+  BottomActionBar, PriceTag, ProductArt, SavingsBadge, StockBar, showToast,
+  tokens, useTheme, SkeletonCard, ErrorState, PrimaryButton,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
-import { demoProducts, demoShops, demoStock, rupees, shopVisible } from '@rythulink/api';
-import { useFarmer } from '../../src/store';
+import {
+  ApiError, DEMO_MODE, demoProducts, demoShops, demoStock, fetchProduct,
+  fetchProductShops, rupees, shopVisible, useSession, type ProductShopOffer,
+} from '@rythulink/api';
+import { useFarmer, MAX_QTY } from '../../src/store';
+import { farmerPoint } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 
 export default function ProductPage() {
@@ -16,31 +22,91 @@ export default function ProductPage() {
   const { t, lang } = useT();
   const theme = useTheme();
   const router = useRouter();
+  const session = useSession();
   const addToCart = useFarmer((s) => s.addToCart);
   const [qty, setQty] = useState(1);
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
-  const product = demoProducts.find((p) => p.id === id) ?? demoProducts[1]!;
-  const offers = demoStock
-    .filter((st) => st.productId === product.id)
-    .map((st) => ({ stock: st, shop: demoShops.find((s) => s.id === st.shopId)! }))
-    .filter((o) => o.shop && shopVisible(o.shop.authorisationExpiry, o.shop.approved))
-    .sort((a, b) => a.stock.pricePaise - b.stock.pricePaise);
-  const chosen = offers.find((o) => o.shop.id === selectedShop) ?? offers.find((o) => !o.stock.outOfStock && o.stock.qty > 0);
-  const pastel = tokens.pastels[pastelFor(product.id)]!;
+  const addedRef = useRef(false);
+
+  // Live: fetch the real product + approved shops stocking it. Demo: seeded
+  // data. An unknown id is an error state — never a different demo product.
+  const productQuery = useQuery({
+    queryKey: ['product', id],
+    queryFn: async () => {
+      if (DEMO_MODE) {
+        const demo = demoProducts.find((p) => p.id === id);
+        if (!demo) throw new ApiError(404, 'Product not found');
+        return demo;
+      }
+      return fetchProduct(String(id ?? ''));
+    },
+  });
+  const product = productQuery.data;
+  const offersQuery = useQuery({
+    queryKey: ['product-shops', id, session.latitude, session.longitude],
+    enabled: Boolean(product) && !product?.availabilityOnly,
+    queryFn: async (): Promise<ProductShopOffer[]> => {
+      if (!product) return [];
+      if (DEMO_MODE) {
+        return demoStock
+          .filter((st) => st.productId === product.id)
+          .flatMap((st) => {
+            const shop = demoShops.find((s) => s.id === st.shopId);
+            return shop && shopVisible(shop.authorisationExpiry, shop.approved)
+              ? [{ stock: st, shop, distanceKm: shop.distanceKm ?? 0 }]
+              : [];
+          })
+          .sort((a, b) => a.stock.pricePaise - b.stock.pricePaise);
+      }
+      return fetchProductShops(product.id, farmerPoint(session));
+    },
+  });
+  const offers = offersQuery.data ?? [];
+  const inStock = (o: ProductShopOffer) => !o.stock.outOfStock && o.stock.qty > 0 && o.stock.pricePaise > 0;
+  const selected = offers.find((o) => o.shop.id === selectedShop);
+  // A selected out-of-stock shop must not enable Add.
+  const chosen = selected && inStock(selected) ? selected : offers.find(inStock);
+  const pastel = tokens.pastels[pastelFor(product?.id ?? String(id ?? ''))]!;
+
+  if (productQuery.isLoading) {
+    return (
+      <Screen>
+        <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+        <SkeletonCard /><SkeletonCard />
+      </Screen>
+    );
+  }
+  if (productQuery.isError || !product) {
+    const notFound = productQuery.error instanceof ApiError && productQuery.error.status === 404;
+    return (
+      <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={() => router.replace('/home')} />}>
+        <ErrorState
+          message={notFound ? t('productNotFound') : t('networkError')}
+          onRetry={notFound ? undefined : () => { void productQuery.refetch(); }}
+        />
+      </Screen>
+    );
+  }
+
+  const name = lang === 'te' ? (product.nameTe || product.name) : product.name;
+  const maxQty = chosen ? Math.min(MAX_QTY, chosen.stock.qty) : MAX_QTY;
 
   return (
     <Screen bottom={product.availabilityOnly ? undefined : (
       <BottomActionBar
-        totalLabel={chosen ? chosen.shop.name.replace('Demo ', '') : t('chooseShop')}
-        totalValue={chosen ? `₹${rupees(chosen.stock.pricePaise * qty)}` : '—'}
+        totalLabel={chosen ? chosen.shop.name : t('chooseShop')}
+        totalValue={chosen ? `₹${rupees(chosen.stock.pricePaise * Math.min(qty, maxQty))}` : '—'}
         actionLabel={t('addToCart')} icon="cart-plus" disabled={!chosen}
         onAction={() => {
-          if (!chosen) return;
+          if (!chosen || addedRef.current) return; // double-tap guard
+          addedRef.current = true;
           addToCart(chosen.shop.id, chosen.shop.name, {
-            productId: product.id, productName: product.name, qty,
-            pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg, subsidised: product.subsidised,
+            productId: product.id, productName: product.name,
+            qty: Math.min(qty, maxQty),
+            pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg,
+            subsidised: product.subsidised,
           });
-          showToast(t('addedToCart', { name: lang === 'te' ? product.nameTe : product.name }), 'cart-check');
+          showToast(t('addedToCart', { name }), 'cart-check');
           router.push('/cart');
         }}
       />
@@ -51,17 +117,23 @@ export default function ProductPage() {
           ...tokens.shadowSm,
         }}>
           <ProductArt category={product.category} seed={seedFor(product)} size={168} />
-          <Title>{lang === 'te' ? product.nameTe : product.name}</Title>
+          <Title>{name}</Title>
           <Row>
-            <Badge label={t('mrp', { price: rupees(product.mrpPaise) })} tone="neutral" icon="tag-outline" />
-            <Badge label={t('weightKg', { kg: product.weightKg })} tone="neutral" icon="weight-kilogram" />
+            {product.mrpPaise !== null
+              ? <Badge label={t('mrp', { price: rupees(product.mrpPaise) })} tone="neutral" icon="tag-outline" />
+              : <Badge label={t('mrpOnBag')} tone="neutral" icon="tag-outline" />}
+            {product.weightKg > 0
+              ? <Badge label={t('weightKg', { kg: product.weightKg })} tone="neutral" icon="weight-kilogram" />
+              : null}
             {product.availabilityOnly
               ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
               : product.subsidised
                 ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
                 : null}
           </Row>
-          <Body muted>{lang === 'te' ? (product.descriptionTe ?? product.description) : product.description}</Body>
+          {product.description
+            ? <Body muted>{lang === 'te' ? (product.descriptionTe ?? product.description) : product.description}</Body>
+            : null}
         </View>
       </FadeInView>
 
@@ -73,34 +145,50 @@ export default function ProductPage() {
           <Row>
             <View style={{ flex: 1 }}>
               <Title>{t('quantity')}</Title>
-              <Caption>{t('weightKg', { kg: qty * product.weightKg })}</Caption>
+              {product.weightKg > 0
+                ? <Caption>{t('weightKg', { kg: Math.min(qty, maxQty) * product.weightKg })}</Caption>
+                : null}
             </View>
-            <Stepper value={qty} onChange={setQty} min={1} max={50} />
+            <Stepper value={Math.min(qty, maxQty)} onChange={setQty} min={1} max={maxQty} />
           </Row>
         </Card>
       ) : null}
 
       <SectionHeader title={t('comparePrices')} />
-      {offers.length === 0 ? <EmptyState title={t('noShops')} kind="search" /> : offers.map(({ shop, stock }, i) => {
-        const selected = chosen?.shop.id === shop.id;
-        const out = stock.outOfStock || stock.qty === 0;
+      {offersQuery.isLoading ? <SkeletonCard /> : null}
+      {offersQuery.isError ? (
+        <ErrorState message={t('networkError')} onRetry={() => { void offersQuery.refetch(); }} />
+      ) : null}
+      {!offersQuery.isLoading && !offersQuery.isError && offers.length === 0 ? (
+        <>
+          <EmptyState title={t('noShops')} hint={t('noStockYet')} kind="search" />
+          <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
+            onPress={() => router.push('/shops')} />
+        </>
+      ) : offers.map(({ shop, stock, distanceKm }, i) => {
+        const isChosen = chosen?.shop.id === shop.id;
+        const out = !inStock({ shop, stock, distanceKm });
+        const updated = localiseTime(lang, stock.updatedAt);
         return (
           <Card key={shop.id} index={i + 2} onPress={() => setSelectedShop(shop.id)}
-            style={selected ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
+            style={isChosen ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
             <Row>
               <View style={{
                 width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: selected ? '#fff' : theme.tint,
+                backgroundColor: isChosen ? '#fff' : theme.tint,
               }}>
                 <Icon name="storefront-outline" size={25} color={theme.tintInk} />
               </View>
               <View style={{ flex: 1 }}>
                 <Title>{shop.name}</Title>
-                <Caption>{shop.villageName} · {t('kmAway', { km: shop.distanceKm ?? '' })}</Caption>
+                <Caption>
+                  {[shop.villageName, distanceKm > 0 ? t('kmAway', { km: distanceKm.toFixed(1) }) : '']
+                    .filter(Boolean).join(' · ')}
+                </Caption>
               </View>
             </Row>
             <Row>
-              {selected ? <Badge label={t('selected')} tone="ok" icon="check" /> : null}
+              {isChosen ? <Badge label={t('selected')} tone="ok" icon="check" /> : null}
               {shop.rating ? <Badge label={String(shop.rating)} tone="amber" icon="star" /> : null}
               <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
                 tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
@@ -109,15 +197,26 @@ export default function ProductPage() {
                 tone={out ? 'danger' : stock.qty <= 5 ? 'warn' : 'ok'} icon="package-variant-closed" />
             </Row>
             <StockBar qty={out ? 0 : stock.qty} label={t('stockLevel')} />
-            {stock.pricePaise < product.mrpPaise ? (
+            {product.mrpPaise !== null && stock.pricePaise > 0 && stock.pricePaise < product.mrpPaise ? (
               <SavingsBadge label={t('saveVsMrp', { amount: rupees(product.mrpPaise - stock.pricePaise) })} />
             ) : null}
-            <PriceTag large price={`₹${rupees(stock.pricePaise)}`}
-              {...(stock.pricePaise < product.mrpPaise ? { mrp: `₹${rupees(product.mrpPaise)}` } : {})}
-              perLabel={t('perBag')} />
-            <Caption>{t('updatedAt', { time: localiseTime(lang, stock.updatedAt) })} · {t('licenceNo', { no: shop.authorisationNo })}</Caption>
-            <SecondaryButton label={t('viewShop')} icon="storefront-outline"
-              onPress={() => router.push(`/shop/${shop.id}`)} />
+            {stock.pricePaise > 0 ? (
+              <PriceTag large price={`₹${rupees(stock.pricePaise)}`}
+                {...(product.mrpPaise !== null && stock.pricePaise < product.mrpPaise
+                  ? { mrp: `₹${rupees(product.mrpPaise)}` } : {})}
+                perLabel={t('perBag')} />
+            ) : <Body muted>{t('priceAtShop')}</Body>}
+            {(updated || shop.authorisationNo) ? (
+              <Caption>
+                {[updated ? t('updatedAt', { time: updated }) : '',
+                  shop.authorisationNo ? t('licenceNo', { no: shop.authorisationNo }) : '']
+                  .filter(Boolean).join(' · ')}
+              </Caption>
+            ) : null}
+            {shop.phone ? (
+              <SecondaryButton label={t('callShop')} icon="phone-outline"
+                onPress={() => { Linking.openURL(`tel:${shop.phone}`).catch(() => undefined); }} />
+            ) : null}
           </Card>
         );
       })}

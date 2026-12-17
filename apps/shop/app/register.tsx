@@ -8,7 +8,7 @@ import {
   type IconName,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
-import { useSession } from '@rythulink/api';
+import { DEMO_MODE, useSession } from '@rythulink/api';
 import { MY_SHOP, pickPhoto, syncAction } from '../src/lib';
 
 const schema = z.object({
@@ -48,33 +48,49 @@ export default function Register() {
   const router = useRouter();
   const session = useSession();
   const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const { control, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
+    // Live registration starts blank — demo licence/UPI must never be
+    // submitted as a real shop's details by accident.
+    defaultValues: DEMO_MODE ? {
       shopName: MY_SHOP.name,
       authorisationNo: MY_SHOP.authorisationNo,
-      authorisationExpiry: MY_SHOP.authorisationExpiry,
+      authorisationExpiry: MY_SHOP.authorisationExpiry ?? '',
       upiId: MY_SHOP.upiId,
       openingHours: MY_SHOP.openingHours,
+    } : {
+      shopName: '', authorisationNo: '', authorisationExpiry: '',
+      upiId: '', openingHours: '8:00 AM – 8:00 PM',
     },
   });
   const err = (name: keyof Values) => (formState.errors[name] ? t('requiredField') : undefined);
 
-  const submit = (values: Values) => {
-    void syncAction('/shops/register', 'POST', {
-      name: values.shopName,
-      authorisation_no: values.authorisationNo,
+  const submit = async (values: Values) => {
+    if (busy) return;
+    setBusy(true);
+    setSubmitError('');
+    const result = await syncAction('/shops/register', 'POST', {
+      name: values.shopName.trim(),
+      authorisation_no: values.authorisationNo.trim(),
       authorisation_expiry: values.authorisationExpiry,
-      upi_id: values.upiId,
-      opening_hours: values.openingHours,
+      upi_id: values.upiId.trim(),
+      opening_hours: values.openingHours.trim(),
+      phone: session.phone || undefined,
       document_url: photo ?? undefined,
     });
-    session.set({ name: values.shopName, role: 'shop', loggedIn: true });
+    setBusy(false);
+    if (result === 'error') {
+      setSubmitError(t('errorGeneric'));
+      return; // stay on the form; do not pretend registration succeeded
+    }
+    session.set({ name: values.shopName.trim(), role: 'shop', loggedIn: true });
     router.replace('/waiting');
   };
 
   return (
-    <Screen bottom={<PrimaryButton label={t('submitForApproval')} icon="send-outline" onPress={handleSubmit(submit)} />}>
+    <Screen bottom={<PrimaryButton label={busy ? t('loading') : t('submitForApproval')} icon="send-outline" disabled={busy} onPress={handleSubmit(submit)} />}>
       <AppHeader eyebrow={t('welcome')} title={t('shopRegisterTitle')} subtitle={t('shopHomeSub')} />
       <Banner index={1} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
       <Field control={control} name="shopName" labelKey="shopName" icon="storefront-outline" error={err('shopName')} />
@@ -92,8 +108,9 @@ export default function Register() {
         onPress={() => { void pickPhoto().then(setPhoto); }}
       />
       {photo ? <Body muted>{`${t('documentPhoto')}: ${photo}`}</Body> : null}
-      <Field control={control} name="upiId" labelKey="upiId" placeholder={MY_SHOP.upiId} icon="cellphone-check" error={err('upiId')} />
-      <Field control={control} name="openingHours" labelKey="openingHours" placeholder={MY_SHOP.openingHours} icon="clock-outline" error={err('openingHours')} />
+      <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check" error={err('upiId')} />
+      <Field control={control} name="openingHours" labelKey="openingHours" placeholder="8:00 AM – 8:00 PM" icon="clock-outline" error={err('openingHours')} />
+      {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
     </Screen>
   );
 }

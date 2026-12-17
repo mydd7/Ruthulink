@@ -51,6 +51,11 @@ class Settings:
 
     def validate(self):
         """Fail loud on unsafe production config. Called at app startup."""
+        # Render sets RENDER=true on every service. If APP_ENV is ever lost
+        # there, is_dev would silently enable the fixed mock OTP (123456 for
+        # any phone incl. admin), wildcard CORS and the demo admin number.
+        if os.getenv("RENDER") and self.is_dev:
+            raise RuntimeError("APP_ENV must be 'production' on Render; refusing dev mode")
         if self.is_dev:
             return
         problems = []
@@ -60,6 +65,10 @@ class Settings:
             problems.append("DATABASE_URL must be PostgreSQL in production")
         if not self.admin_phones.strip():
             problems.append("ADMIN_PHONES must list the real admin phone(s)")
+        if not (1 <= self.jwt_expire_days <= 30):
+            problems.append("JWT_EXPIRE_DAYS must be between 1 and 30")
+        if self.rate_limit_per_minute < 10:
+            problems.append("RATE_LIMIT_PER_MINUTE is implausibly low (<10)")
         if "9000000099" in self.admin_phones:
             problems.append("ADMIN_PHONES still contains the demo admin number")
         # SMS is NOT a startup blocker: guest browsing (shops/products) goes

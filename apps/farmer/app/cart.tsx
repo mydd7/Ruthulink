@@ -48,7 +48,7 @@ export default function Cart() {
                   </View>
                   <Title>₹{rupees(l.pricePaise * l.qty)}</Title>
                 </Row>
-                {product && l.pricePaise < product.mrpPaise ? (
+                {product && product.mrpPaise !== null && l.pricePaise < product.mrpPaise ? (
                   <SavingsBadge label={t('saveVsMrp', { amount: rupees((product.mrpPaise - l.pricePaise) * l.qty) })} />
                 ) : null}
                 {l.subsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}

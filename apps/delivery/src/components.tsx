@@ -28,7 +28,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
           <Icon name="truck-delivery-outline" size={28} color={theme.tintInk} />
         </View>
         <View style={{ flex: 1 }}>
-          <Title>{order.shopName}</Title>
+          <Title>{order.shopName || t('shop')}</Title>
           <Caption>{`${t('village')}: ${order.villageName} • ${localiseTime(lang, order.createdAt)}`}</Caption>
         </View>
         {isOffer && onAccept ? <PulseDot /> : null}
@@ -38,7 +38,9 @@ export function TripCard({ order, onPress, onAccept, index }: {
         <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
         <Badge label={t('weightKg', { kg: orderWeightKg(order) })} tone="neutral" icon="weight-kilogram" />
-        <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
+        {tripDistanceKm(order) > 0 ? (
+          <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
+        ) : null}
       </Row>
       <Row>
         <View style={{ flex: 1 }}>

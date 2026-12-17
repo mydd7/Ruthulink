@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, ErrorState, Notice, PrimaryButton, Row,
-  Screen, SecondaryButton, SectionTitle, TextField, Title, Caption,
-  Banner, PulseDot, tokens,
+  Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
+  Caption, Banner, PulseDot, tokens,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
-import { orderBags, orderWeightKg, type OrderState } from '@rythulink/api';
+import {
+  DEMO_MODE, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
+} from '@rythulink/api';
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncAction,
 } from '../../src/lib';
@@ -17,29 +20,73 @@ export default function OrderDetail() {
   const { t, lang } = useT();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const order = useShop((s) => s.orders.find((o) => o.id === id));
+  const stored = useShop((s) => s.orders.find((o) => o.id === id));
   const updateOrder = useShop((s) => s.updateOrder);
+  const setOrders = useShop((s) => s.setOrders);
+  const allOrders = useShop((s) => s.orders);
+  const loggedIn = useSession((s) => s.loggedIn);
+  const isServerOrder = !DEMO_MODE && loggedIn
+    && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id ?? ''));
+  const query = useQuery({
+    queryKey: ['shop-order', id],
+    enabled: isServerOrder,
+    queryFn: () => fetchOrder(String(id)),
+    refetchInterval: 20_000,
+  });
+  useEffect(() => {
+    if (query.data && !allOrders.some((o) => o.id === query.data!.id)) {
+      setOrders([query.data, ...allOrders]);
+    } else if (query.data) {
+      updateOrder(query.data.id, query.data);
+    }
+  }, [query.data]);
+  const order = query.data ?? stored;
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState('');
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [billPhoto, setBillPhoto] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   if (!order) {
+    if (isServerOrder && query.isLoading) {
+      return (
+        <Screen>
+          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+          <SkeletonCard />
+        </Screen>
+      );
+    }
     return (
       <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={() => router.replace('/orders')} />}>
         <AppHeader title={t('orders')} />
-        <ErrorState message={t('errorGeneric')} onRetry={() => router.replace('/orders')} />
+        <ErrorState
+          message={isServerOrder && query.isError ? t('networkError') : t('orderNotFound')}
+          onRetry={isServerOrder && query.isError ? () => { void query.refetch(); } : undefined} />
       </Screen>
     );
   }
 
-  const move = (state: OrderState, path: string, body?: unknown, patch?: object) => {
+  const move = (state: OrderState, path: string, body?: unknown, patch?: object, onError?: () => void) => {
+    if (busyRef.current) return; // double-tap guard
+    busyRef.current = true;
+    setBusy(true);
+    const previous = { state: order.state, rejectReason: order.rejectReason };
     updateOrder(order.id, { state, ...patch });
-    setMessage(t('saved'));
-    void syncAction(path, 'POST', body).then((queued) => {
-      if (queued) setMessage(t('queuedAction'));
+    void syncAction(path, 'POST', body).then((result) => {
+      busyRef.current = false;
+      setBusy(false);
+      if (result === 'error') {
+        // Server rejected (wrong state/code): revert, don't look done.
+        updateOrder(order.id, previous);
+        if (onError) onError();
+        else setMessage(t('errorGeneric'));
+      } else {
+        setMessage(result === 'queued' ? t('queuedAction') : t('saved'));
+        if (result === 'ok') void query.refetch();
+      }
     });
   };
 
@@ -52,11 +99,21 @@ export default function OrderDetail() {
     move('rejected', `/orders/${order.id}/reject`, { reason: rejectReason }, { rejectReason });
   };
   const confirmHandover = () => {
-    if (code !== order.pickupCode) { setCodeError(t('wrongOtp')); return; }
+    // Viewer-aware serializer: shops never receive pickup_code, so in live
+    // mode the server /collect response is the only code check. Demo
+    // orders carry the code locally.
+    const entered = code.trim();
+    if (!entered || (DEMO_MODE && entered !== order.pickupCode)) {
+      setCodeError(t('wrongOtp'));
+      return;
+    }
+    setCodeError('');
     move(
       order.fulfilment === 'delivery' ? 'out_for_delivery' : 'collected',
       `/orders/${order.id}/collect`,
-      { code },
+      { code: entered },
+      undefined,
+      () => setCodeError(t('wrongOtp')),
     );
   };
 
@@ -64,23 +121,23 @@ export default function OrderDetail() {
     switch (order.state) {
       case 'requested':
       case 'accepted':
-        return <PrimaryButton label={t('acceptOrder')} icon="check-circle-outline" onPress={accept} />;
+        return <PrimaryButton label={busy ? t('loading') : t('acceptOrder')} icon="check-circle-outline" disabled={busy} onPress={accept} />;
       case 'awaiting_payment':
         return (
           <PrimaryButton
-            label={t('confirmPayment')} icon="cash-check"
+            label={busy ? t('loading') : t('confirmPayment')} icon="cash-check" disabled={busy}
             onPress={() => move('paid', `/orders/${order.id}/confirm-payment`)}
           />
         );
       case 'paid':
         return (
           <PrimaryButton
-            label={t('markReady')} icon="package-variant-closed-check"
+            label={busy ? t('loading') : t('markReady')} icon="package-variant-closed-check" disabled={busy}
             onPress={() => move('ready', `/orders/${order.id}/ready`, { bill_photo_url: billPhoto ?? undefined })}
           />
         );
       case 'ready':
-        return <PrimaryButton label={t('confirmHandover')} icon="handshake-outline" onPress={confirmHandover} />;
+        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={confirmHandover} />;
       default:
         return <PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />;
     }
@@ -100,8 +157,8 @@ export default function OrderDetail() {
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
       <Card index={1}>
         <SectionTitle>{t('billDetails')}</SectionTitle>
-        {order.items.map((item) => (
-          <Row key={item.productId}>
+        {order.items.map((item, n) => (
+          <Row key={`${item.productId}-${n}`}>
             <View style={{ flex: 1 }}><Body>{`${item.productName} × ${item.qty}`}</Body></View>
             <Body bold>{money(item.pricePaise * item.qty)}</Body>
           </Row>
@@ -126,10 +183,12 @@ export default function OrderDetail() {
         ) : null}
         {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${order.rejectReason}`}</Caption> : null}
       </Card>
-      <SecondaryButton
-        label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
-        onPress={() => { Linking.openURL(`tel:${order.farmerPhone}`).catch(() => undefined); }}
-      />
+      {order.farmerPhone ? (
+        <SecondaryButton
+          label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
+          onPress={() => { Linking.openURL(`tel:${order.farmerPhone}`).catch(() => undefined); }}
+        />
+      ) : null}
 
       {order.state === 'requested' ? (
         <Card index={2}>
@@ -139,7 +198,7 @@ export default function OrderDetail() {
             onChangeText={setRejectReason}
             error={rejectError || undefined}
           />
-          <SecondaryButton label={t('rejectOrder')} icon="close" danger onPress={reject} />
+          <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy} onPress={reject} />
         </Card>
       ) : null}
 
@@ -150,7 +209,9 @@ export default function OrderDetail() {
       {order.state === 'awaiting_payment' ? (
         <Card index={2}>
           <Notice icon="clock-outline">{t('payWithin', { minutes: 60 })}</Notice>
-          <Body muted>{t('shopUpiId', { upi: MY_SHOP.upiId })}</Body>
+          {(order.shopUpiId || (DEMO_MODE ? MY_SHOP.upiId : '')) ? (
+            <Body muted>{t('shopUpiId', { upi: order.shopUpiId || MY_SHOP.upiId })}</Body>
+          ) : null}
         </Card>
       ) : null}
 

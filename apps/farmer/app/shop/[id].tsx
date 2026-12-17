@@ -1,13 +1,14 @@
 import React from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppText,
+import {
   Screen, AppHeader, Card, Title, Body, SectionHeader, Badge, PrimaryButton,
-  Row, Caption, Icon, PriceTag, ProductArt, SavingsBadge, StockBar, tokens, useTheme, FadeInView,
+  Row, Caption, Icon, PriceTag, ProductArt, SavingsBadge, StockBar, tokens,
+  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import {
-  demoProducts, demoShops, demoStock, rupees, REAL_SHOPS, useSession,
+  DEMO_MODE, demoProducts, demoShops, demoStock, rupees, useSession,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
@@ -19,8 +20,12 @@ export default function ShopPage() {
   const router = useRouter();
   const session = useSession();
   const real = nearbyRealShops(session).find((s) => s.id === id);
-  const shop = demoShops.find((s) => s.id === id) ?? demoShops[0]!;
-  const stock = demoStock.filter((st) => st.shopId === shop.id);
+  const demoShop = DEMO_MODE ? demoShops.find((s) => s.id === id) : undefined;
+  const shop = demoShop ?? demoShops[0]!;
+  // Live directory shops have no stock feed until they claim + join; showing
+  // another shop's demo stock/prices under a real shop's name is misleading.
+  const stock = DEMO_MODE && demoShop
+    ? demoStock.filter((st) => st.shopId === demoShop.id) : [];
   const infoRow = (icon: 'shield-check-outline' | 'clock-outline' | 'cellphone-check', text: string) => (
     <Row>
       <View style={{
@@ -33,6 +38,14 @@ export default function ShopPage() {
     </Row>
   );
   const phone = real ? real.phone : shop.phone;
+  if (!real && !demoShop) {
+    return (
+      <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={() => router.replace('/shops')} />}>
+        <AppHeader title={t('allShops')} />
+        <ErrorState message={t('shopNotFound')} />
+      </Screen>
+    );
+  }
   return (
     <Screen bottom={phone ? <PrimaryButton label={t('callShop')} icon="phone-outline"
       onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
@@ -64,10 +77,21 @@ export default function ShopPage() {
           </>
         )}
       </Card>
-      {real ? <Body muted>{t('stockDemoNote')}</Body> : null}
       <SectionHeader title={t('stock')} />
+      {stock.length === 0 ? (
+        <>
+          <EmptyState title={t('noStockYet')} kind="search" />
+          {phone ? (
+            <SecondaryButton label={t('callShop')} icon="phone-outline"
+              onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} />
+          ) : null}
+          <SecondaryButton label={t('allProducts')} icon="apps"
+            onPress={() => router.push('/home')} />
+        </>
+      ) : null}
       {stock.map((st, i) => {
-        const p = demoProducts.find((x) => x.id === st.productId)!;
+        const p = demoProducts.find((x) => x.id === st.productId);
+        if (!p) return null;
         const out = st.outOfStock || st.qty === 0;
         const pastel = tokens.pastels[pastelFor(p.id)]!;
         return (
@@ -87,11 +111,11 @@ export default function ShopPage() {
                 tone={out ? 'danger' : 'ok'} icon="package-variant-closed" />
             </Row>
             <StockBar qty={out ? 0 : st.qty} label={t('stockLevel')} />
-            {st.pricePaise < p.mrpPaise ? (
+            {p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? (
               <SavingsBadge label={t('saveVsMrp', { amount: rupees(p.mrpPaise - st.pricePaise) })} />
             ) : null}
             <PriceTag price={`₹${rupees(st.pricePaise)}`}
-              {...(st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
+              {...(p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
               perLabel={t('perBag')} />
           </Card>
         );

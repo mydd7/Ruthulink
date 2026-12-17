@@ -2,7 +2,7 @@
 pickup/cancel flag, UPI pay 60min. Expiry releases reserved stock.
 Run: python -m app.worker  (Redis if REDIS_URL set, else in-process loop)."""
 import asyncio, logging, os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from .config import settings
 from .db import SessionLocal, init_db
@@ -23,14 +23,23 @@ async def run_timeouts(session, now=None):
             await audit(session, None, "order.expired", "order", o.id, "shop accept timeout")
             await notify(session, o.farmer_id, "Order expired", "Shop did not accept in time", o.id)
             counts["shop_expired"] += 1
-        elif o.state == "awaiting_driver" and o.driver_deadline and aware(o.driver_deadline) <= now \
-                and not o.driver_timeout_offer:
-            o.driver_timeout_offer = True  # offer pickup or cancel; stock stays reserved
-            await audit(session, None, "order.driver_timeout", "order", o.id, "offer pickup/cancel")
-            await notify(session, o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)
-            counts["driver_timeout"] += 1
+        elif o.state == "awaiting_driver" and o.driver_deadline and aware(o.driver_deadline) <= now:
+            if o.driver_timeout_offer and aware(o.driver_deadline) + timedelta(hours=24) <= now:
+                # Farmer ignored pickup/cancel offer for a day: release stock.
+                await release_stock(session, o); o.state = "expired"
+                await audit(session, None, "order.expired", "order", o.id, "driver timeout, no farmer choice")
+                await notify(session, o.farmer_id, "Order expired", "No driver found", o.id)
+                counts["driver_timeout"] += 1
+            elif not o.driver_timeout_offer:
+                o.driver_timeout_offer = True  # offer pickup or cancel; stock stays reserved
+                await audit(session, None, "order.driver_timeout", "order", o.id, "offer pickup/cancel")
+                await notify(session, o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)
+                counts["driver_timeout"] += 1
         elif o.state == "awaiting_payment" and o.payment_deadline and aware(o.payment_deadline) <= now \
-                and o.payment_method != "cash":
+                and not o.payment_declared:
+            # Never expire a declared payment: farmer may already have paid
+            # UPI while the shop is slow to confirm. Cash-undeclared expires
+            # too, else reserved stock is locked forever.
             await release_stock(session, o); o.state = "expired"
             await audit(session, None, "order.expired", "order", o.id, "UPI payment timeout")
             await notify(session, o.farmer_id, "Order expired", "Payment not completed in 60 minutes", o.id)

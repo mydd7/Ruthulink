@@ -1,25 +1,35 @@
 // Types mirror docs/API_CONTRACT.md and the backend OpenAPI schema.
 // packages/api/scripts/generate-client.mjs regenerates src/generated.ts from
 // a running backend's /openapi.json; these hand-checked types are the fallback.
+//
+// Live-shape notes (verified against backend serializers/seed):
+// - Product.mrpPaise is null for 55 of 57 live products (only urea + DAP have
+//   a statutory MRP). Never render it as ₹0.
+// - Shop authorisationExpiry / phone / openingHours may be null or empty for
+//   the 272 unclaimed directory shops; approved=false means pending.
+// - Order farmerPhone/driverName may be null (Google-only users have no phone).
 export type Role = 'farmer' | 'shop' | 'driver' | 'admin';
 export type OrderState =
   | 'requested' | 'accepted' | 'awaiting_driver' | 'awaiting_payment' | 'paid'
   | 'ready' | 'collected' | 'out_for_delivery' | 'delivered'
   | 'rejected' | 'cancelled' | 'expired' | 'disputed';
 export type Fulfilment = 'pickup' | 'delivery';
+export type ApprovalStatus = 'pending' | 'approved' | 'suspended';
 
 export interface Village { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
 export interface Product {
   id: string; name: string; nameTe: string; category: string; unit: string;
-  weightKg: number; mrpPaise: number; subsidised: boolean; availabilityOnly: boolean;
+  weightKg: number; mrpPaise: number | null; subsidised: boolean; availabilityOnly: boolean;
   description: string;
   descriptionTe?: string;
 }
 export interface Shop {
   id: string; name: string; villageId: string; villageName: string;
-  authorisationNo: string; authorisationExpiry: string; upiId: string;
+  authorisationNo: string; authorisationExpiry: string | null; upiId: string;
   phone: string; openingHours: string; isOpen: boolean; approved: boolean;
   lat: number; lng: number; distanceKm?: number; rating?: number;
+  status?: string; claimed?: boolean; mandal?: string; address?: string;
+  locationPrecision?: string;
 }
 export interface ShopStock {
   shopId: string; productId: string; qty: number; pricePaise: number;
@@ -33,14 +43,25 @@ export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;
   villageId: string; villageName: string; fulfilment: Fulfilment; state: OrderState;
   items: OrderItem[]; itemTotalPaise: number; deliveryFeePaise: number;
-  paymentMethod?: 'upi' | 'cash'; pickupCode: string; deliveryOtp: string;
+  paymentMethod?: 'upi' | 'cash'; paymentDeclared?: boolean;
+  // Viewer-aware serializer: farmer sees both codes, driver never receives
+  // deliveryOtp, shop never receives pickupCode ('' when stripped). Code
+  // entry screens must rely on the server response, not local comparison.
+  pickupCode: string; deliveryOtp: string;
   driverName?: string; address?: string; createdAt: string; billPhotoUrl?: string;
+  shopUpiId?: string;
   rejectReason?: string; disputeReason?: string; rating?: number;
 }
 export interface Driver {
   id: string; name: string; phone: string; vehicleType: string; capacityKg: number;
   isOnline: boolean; approved: boolean; villageId: string;
+  status?: string;
 }
-export const rupees = (paise: number) => Math.round(paise / 100).toLocaleString('en-IN');
-export const orderWeightKg = (o: Pick<Order, 'items'>) => o.items.reduce((s, i) => s + i.weightKg * i.qty, 0);
-export const orderBags = (o: Pick<Order, 'items'>) => o.items.reduce((s, i) => s + i.qty, 0);
+/** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
+ *  callers that must distinguish "unknown" check for null before calling. */
+export const rupees = (paise: number | null | undefined) =>
+  Math.round((Number.isFinite(paise) ? (paise as number) : 0) / 100).toLocaleString('en-IN');
+export const orderWeightKg = (o: Pick<Order, 'items'>) =>
+  (o.items ?? []).reduce((s, i) => s + (Number.isFinite(i.weightKg) ? i.weightKg : 0) * (i.qty || 0), 0);
+export const orderBags = (o: Pick<Order, 'items'>) =>
+  (o.items ?? []).reduce((s, i) => s + (i.qty || 0), 0);

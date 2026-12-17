@@ -18,10 +18,15 @@ describe('delivery TripCard', () => {
     expect(screen.getByText('You earn ₹150')).toBeTruthy();
   });
 
-  it('store starts online with trip offers seeded from demo data', () => {
+  it('live store starts empty/offline until profile + offers load', () => {
     const state = useDelivery.getState();
-    expect(state.isOnline).toBe(true);
-    const offers = state.orders.filter(
+    expect(state.isOnline).toBe(false);
+    expect(state.orders).toEqual([]);
+    // Seeding demo offers (as demo mode does) exposes trip offers.
+    state.setOrders(demoOrders);
+    state.setOnline(true);
+    expect(useDelivery.getState().isOnline).toBe(true);
+    const offers = useDelivery.getState().orders.filter(
       (o) => o.fulfilment === 'delivery'
         && (o.state === 'awaiting_driver' || o.state === 'requested'),
     );

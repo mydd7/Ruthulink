@@ -58,7 +58,7 @@ class Shop(Base):
     open_hour: Mapped[int] = mapped_column(Integer, default=8)
     close_hour: Mapped[int] = mapped_column(Integer, default=20)
     is_open: Mapped[bool] = mapped_column(Boolean, default=True)
-    status: Mapped[str] = mapped_column(String, default="pending")  # pending|approved|suspended
+    status: Mapped[str] = mapped_column(String, default="pending", index=True)  # pending|approved|suspended
     document_url: Mapped[str|None] = mapped_column(String, nullable=True)
     lat: Mapped[float] = mapped_column(Float, default=0)
     lng: Mapped[float] = mapped_column(Float, default=0)
@@ -92,7 +92,7 @@ class Driver(Base):
     capacity_kg: Mapped[float] = mapped_column(Float, default=0)
     licence_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
     is_online: Mapped[bool] = mapped_column(Boolean, default=False)
-    status: Mapped[str] = mapped_column(String, default="pending")
+    status: Mapped[str] = mapped_column(String, default="pending", index=True)
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
 
 class Order(Base):
@@ -100,7 +100,7 @@ class Order(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     farmer_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
     shop_id: Mapped[str] = mapped_column(String, ForeignKey("shops.id"), index=True)
-    driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True)
+    driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True, index=True)
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
     fulfilment: Mapped[str] = mapped_column(String)  # pickup|delivery
     state: Mapped[str] = mapped_column(String, default="requested", index=True)
@@ -125,7 +125,7 @@ class Order(Base):
     shop_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     driver_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     payment_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     items = relationship("OrderItem", cascade="all, delete-orphan", lazy="selectin")
 
@@ -190,7 +190,7 @@ class FeeRule(Base):
 class Upload(Base):
     __tablename__ = "uploads"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
-    owner_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"))
+    owner_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
     filename: Mapped[str] = mapped_column(String)
     content_type: Mapped[str] = mapped_column(String, default="application/octet-stream")
     stored_path: Mapped[str|None] = mapped_column(String, nullable=True)

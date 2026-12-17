@@ -1,16 +1,27 @@
-import React from 'react';
-import { Card, ToggleRow } from '@rythulink/ui';
+import React, { useState } from 'react';
+import { Card, Notice, ToggleRow } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
+import { DEMO_MODE, useSession } from '@rythulink/api';
 import { ProfileScreen } from '../src/common-screens';
 import { MY_DRIVER, syncAction } from '../src/lib';
 import { useDelivery } from '../src/store';
+import { useLiveDriverProfile } from '../src/hooks';
 
 export default function Profile() {
   const { t } = useT();
   const isOnline = useDelivery((s) => s.isOnline);
   const setOnline = useDelivery((s) => s.setOnline);
+  const driverName = useDelivery((s) => s.driverName);
+  const setOrders = useDelivery((s) => s.setOrders);
+  const sessionName = useSession((s) => s.name);
+  const [error, setError] = useState('');
+  useLiveDriverProfile();
   return (
-    <ProfileScreen titleKey="appDelivery" displayName={MY_DRIVER.name}>
+    <ProfileScreen
+      titleKey="appDelivery"
+      displayName={driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : t('appDelivery'))}
+      onLogout={() => setOrders([])}
+    >
       <Card index={2}>
         <ToggleRow
           label={isOnline ? t('online') : t('offline')}
@@ -18,9 +29,16 @@ export default function Profile() {
           value={isOnline}
           onChange={(online) => {
             setOnline(online);
-            void syncAction('/drivers/me', 'PATCH', { is_online: online });
+            setError('');
+            void syncAction('/drivers/me', 'PATCH', { is_online: online }).then((result) => {
+              if (result === 'error') {
+                setOnline(!online);
+                setError(t('errorGeneric'));
+              }
+            });
           }}
         />
+        {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       </Card>
     </ProfileScreen>
   );

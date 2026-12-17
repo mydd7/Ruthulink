@@ -39,24 +39,41 @@ def driver_out(d):
             "status": d.status, "approved": d.status == "approved", "village_id": d.village_id, "villageId": d.village_id,
             "licence_photo_url": d.licence_photo_url}
 
-def order_out(o, farmer=None, shop=None, village=None, driver=None):
+def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
+    """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
+    *other* party must present, so they are never serialised to the verifier:
+    pickup_code -> farmer (+assigned driver once paid, to show at shop);
+    delivery_otp -> farmer only. Unassigned drivers browsing offers get no
+    farmer name/phone/address/UPI/bill. Default viewer=None = most redacted."""
     items = [{"product_id": i.product_id, "productId": i.product_id, "product_name": i.product_name,
               "productName": i.product_name, "qty": i.qty, "price_paise": i.price_paise, "pricePaise": i.price_paise,
               "weight_kg": i.weight_kg, "weightKg": i.weight_kg} for i in o.items]
-    return {"id": o.id, "farmer_id": o.farmer_id, "farmer_name": farmer.name if farmer else "",
-            "farmerName": farmer.name if farmer else "", "farmer_phone": farmer.phone if farmer else "",
-            "farmerPhone": farmer.phone if farmer else "", "shop_id": o.shop_id, "shopId": o.shop_id,
+    full = viewer in ("farmer", "admin")
+    offer = viewer == "driver_offer"
+    pickup = o.pickup_code if (full or (viewer == "driver" and o.state in
+                                        ("paid", "ready", "out_for_delivery"))) else ""
+    delivery_otp = o.delivery_otp if full else ""
+    farmer_phone = (farmer.phone or "") if (farmer and not offer) else ""
+    farmer_name = (farmer.name or "") if (farmer and not offer) else ""
+    address = o.address if (full or viewer == "driver") else None
+    shop_upi = (shop.upi_id or "") if (shop and viewer in ("farmer", "admin", "shop")) else ""
+    bill = o.bill_photo_url if not offer else None
+    return {"id": o.id, "farmer_id": o.farmer_id, "farmer_name": farmer_name,
+            "farmerName": farmer_name, "farmer_phone": farmer_phone,
+            "farmerPhone": farmer_phone, "shop_id": o.shop_id, "shopId": o.shop_id,
             "shop_name": shop.name if shop else "", "shopName": shop.name if shop else "",
-            "shop_upi_id": shop.upi_id if shop else "", "driver_id": o.driver_id,
+            "shop_phone": (shop.phone or "") if shop else "",
+            "shop_upi_id": shop_upi, "shopUpiId": shop_upi, "driver_id": o.driver_id,
             "driver_name": driver.name if driver else None, "driverName": driver.name if driver else None,
+            "driver_phone": (driver.phone or "") if (driver and not offer) else "",
             "village_id": o.village_id, "villageId": o.village_id, "village_name": village.name if village else "",
             "villageName": village.name if village else "", "fulfilment": o.fulfilment, "state": o.state,
             "items": items, "item_total_paise": o.item_total_paise, "itemTotalPaise": o.item_total_paise,
             "delivery_fee_paise": o.delivery_fee_paise, "deliveryFeePaise": o.delivery_fee_paise,
             "payment_method": o.payment_method, "paymentMethod": o.payment_method,
-            "payment_declared": o.payment_declared, "pickup_code": o.pickup_code, "pickupCode": o.pickup_code,
-            "delivery_otp": o.delivery_otp, "deliveryOtp": o.delivery_otp, "address": o.address,
-            "bill_photo_url": o.bill_photo_url, "billPhotoUrl": o.bill_photo_url,
+            "payment_declared": o.payment_declared, "pickup_code": pickup, "pickupCode": pickup,
+            "delivery_otp": delivery_otp, "deliveryOtp": delivery_otp, "address": address,
+            "bill_photo_url": bill, "billPhotoUrl": bill,
             "reject_reason": o.reject_reason, "dispute_reason": o.dispute_reason, "rating": o.rating,
             "fee_received": o.fee_received, "driver_timeout_offer": o.driver_timeout_offer,
             "offer_pickup_or_cancel": o.driver_timeout_offer,

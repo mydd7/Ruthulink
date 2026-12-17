@@ -19,7 +19,7 @@ function useGoBack(fallback: string) {
   };
 }
 
-export function ProfileScreen({ titleKey, displayName, children }: { titleKey: TranslationKey; displayName: string; children?: React.ReactNode }) {
+export function ProfileScreen({ titleKey, displayName, children, onLogout }: { titleKey: TranslationKey; displayName: string; children?: React.ReactNode; onLogout?: () => void }) {
   const { t } = useT();
   const theme = useTheme();
   const router = useRouter();
@@ -32,7 +32,7 @@ export function ProfileScreen({ titleKey, displayName, children }: { titleKey: T
   ];
   return (
     <Screen bottom={(
-      <PrimaryButton label={t('logout')} icon="logout" onPress={() => { session.logout(); router.replace('/'); }} />
+      <PrimaryButton label={t('logout')} icon="logout" onPress={() => { onLogout?.(); session.logout(); router.replace('/'); }} />
     )}>
       <AppHeader eyebrow={t('profile')} title={`${t('greeting')} 🙏`} subtitle={t(titleKey)} />
       <Card index={1}>
@@ -45,7 +45,7 @@ export function ProfileScreen({ titleKey, displayName, children }: { titleKey: T
           </View>
           <View style={{ flex: 1 }}>
             <Title>{session.name || displayName}</Title>
-            {session.phone ? <Caption>{session.phone}</Caption> : null}
+            {session.phone || session.email ? <Caption>{session.phone || session.email}</Caption> : null}
           </View>
         </Row>
       </Card>
@@ -93,6 +93,8 @@ export function DeleteAccountScreen() {
   const goBack = useGoBack('/profile');
   const session = useSession();
   const [deleted, setDeleted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   if (deleted) {
     return (
@@ -106,13 +108,20 @@ export function DeleteAccountScreen() {
     <Screen bottom={<PrimaryButton label={t('cancel')} icon="close" onPress={goBack} />}>
       <AppHeader title={t('deleteAccount')} />
       <Notice icon="alert-circle-outline">{t('deleteAccountHint')}</Notice>
+      {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       <SecondaryButton
-        label={t('deleteConfirm')} icon="account-remove-outline"
-        danger
+        label={busy ? t('loading') : t('deleteConfirm')} icon="account-remove-outline"
+        danger disabled={busy}
         onPress={() => {
-          void syncAction('/me', 'DELETE');
-          session.logout();
-          setDeleted(true);
+          if (busy) return;
+          setBusy(true);
+          setError('');
+          void syncAction('/me', 'DELETE').then((result) => {
+            setBusy(false);
+            if (result === 'error') { setError(t('errorGeneric')); return; }
+            session.logout();
+            setDeleted(true);
+          });
         }}
       />
     </Screen>

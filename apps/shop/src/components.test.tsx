@@ -19,6 +19,8 @@ describe('shop OrderCard', () => {
   });
 
   it('store accept transition updates local state', () => {
+    // Live mode starts empty (orders are fetched); seed explicitly here.
+    useShop.getState().setOrders(demoOrders);
     const requested = useShop.getState().orders.find((o) => o.state === 'requested')!;
     useShop.getState().updateOrder(requested.id, { state: 'awaiting_driver' });
     const updated = useShop.getState().orders.find((o) => o.id === requested.id)!;

@@ -19,8 +19,8 @@ describe('rules', () => {
   });
   it('MRP, expiry, capacity, fee', () => {
     const p = demoProducts[1]!;
-    expect(priceWithinMrp(p.mrpPaise, p)).toBe(true);
-    expect(priceWithinMrp(p.mrpPaise + 100, p)).toBe(false);
+    expect(priceWithinMrp(p.mrpPaise!, p)).toBe(true);
+    expect(priceWithinMrp(p.mrpPaise! + 100, p)).toBe(false);
     expect(shopVisible('2024-01-01', true)).toBe(false);
     expect(shopVisible('2027-01-01', true)).toBe(true);
     expect(vehicleFits(300, 250)).toBe(true);

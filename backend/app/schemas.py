@@ -1,41 +1,130 @@
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from typing import Optional, List
 
-class OtpRequest(BaseModel): phone: str
-class OtpVerify(BaseModel): phone: str; code: str; role: str = "farmer"; name: Optional[str] = None; village_id: Optional[str] = None
-class PushToken(BaseModel): token: str
-class RegisterIn(BaseModel): name: str; phone: str; password: str; role: str = "farmer"; village_id: Optional[str] = None
-class PasswordLoginIn(BaseModel): phone: str; password: str; role: str = "farmer"
-class GoogleAuthIn(BaseModel): id_token: str; role: str = "farmer"
-class FeeQuote(BaseModel): shop_id: str; village_id: Optional[str] = None; weight_kg: float = 0; lat: Optional[float] = None; lng: Optional[float] = None
-class OrderItemIn(BaseModel): product_id: str; qty: int = Field(gt=0)
+# Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
+# huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
+# Only declared fields can reach setattr loops (mass-assignment safe).
+
+class OtpRequest(BaseModel): phone: str = Field(max_length=20)
+class OtpVerify(BaseModel):
+    phone: str = Field(max_length=20); code: str = Field(max_length=12)
+    role: str = Field(default="farmer", max_length=16)
+    name: Optional[str] = Field(default=None, max_length=120)
+    village_id: Optional[str] = Field(default=None, max_length=80)
+class PushToken(BaseModel): token: str = Field(min_length=1, max_length=512)
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120); phone: str = Field(max_length=20)
+    password: str = Field(min_length=6, max_length=128)
+    role: str = Field(default="farmer", max_length=16)
+    village_id: Optional[str] = Field(default=None, max_length=80)
+class PasswordLoginIn(BaseModel):
+    phone: str = Field(max_length=20); password: str = Field(max_length=128)
+    role: str = Field(default="farmer", max_length=16)
+class GoogleAuthIn(BaseModel):
+    id_token: str = Field(min_length=1, max_length=4096)
+    role: str = Field(default="farmer", max_length=16)
+class FeeQuote(BaseModel):
+    shop_id: str = Field(max_length=80); village_id: Optional[str] = Field(default=None, max_length=80)
+    weight_kg: float = Field(default=0, ge=0, le=100_000)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+class OrderItemIn(BaseModel):
+    product_id: str = Field(max_length=80); qty: int = Field(gt=0, le=1000)
 class OrderCreate(BaseModel):
-    shop_id: str; fulfilment: str; village_id: Optional[str] = None; address: Optional[str] = None
-    items: List[OrderItemIn]
-class RejectIn(BaseModel): reason: str = ""
-class PayIn(BaseModel): method: str
-class ReadyIn(BaseModel): bill_photo_url: Optional[str] = None
-class CollectIn(BaseModel): code: str
-class DeliverIn(BaseModel): otp: str; fee_received: bool = False
-class RateIn(BaseModel): stars: int = Field(ge=1, le=5); comment: Optional[str] = None
-class DisputeIn(BaseModel): reason: str
-class ReportIn(BaseModel): kind: str; note: Optional[str] = None
+    shop_id: str = Field(max_length=80); fulfilment: str = Field(max_length=16)
+    village_id: Optional[str] = Field(default=None, max_length=80)
+    address: Optional[str] = Field(default=None, max_length=500)
+    items: List[OrderItemIn] = Field(min_length=1, max_length=50)
+class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
+class PayIn(BaseModel): method: str = Field(max_length=16)
+class ReadyIn(BaseModel): bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
+class CollectIn(BaseModel): code: str = Field(max_length=12)
+class DeliverIn(BaseModel): otp: str = Field(max_length=12); fee_received: bool = False
+class RateIn(BaseModel):
+    stars: int = Field(ge=1, le=5); comment: Optional[str] = Field(default=None, max_length=500)
+class DisputeIn(BaseModel): reason: str = Field(min_length=1, max_length=1000)
+class ReportIn(BaseModel):
+    kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=500)
 class ShopRegister(BaseModel):
-    name: str; village_id: Optional[str] = None; authorisation_no: str = ""; authorisation_expiry: Optional[str] = None
-    upi_id: str = ""; opening_hours: str = "8:00 AM – 8:00 PM"; open_hour: int = 8; close_hour: int = 20
-    document_url: Optional[str] = None; lat: float = 0; lng: float = 0; phone: Optional[str] = None
+    name: str = Field(min_length=1, max_length=200)
+    village_id: Optional[str] = Field(default=None, max_length=80)
+    authorisation_no: str = Field(default="", max_length=80)
+    authorisation_expiry: Optional[str] = Field(default=None, max_length=10)
+    upi_id: str = Field(default="", max_length=120)
+    opening_hours: str = Field(default="8:00 AM – 8:00 PM", max_length=60)
+    open_hour: int = Field(default=8, ge=0, le=23); close_hour: int = Field(default=20, ge=1, le=24)
+    document_url: Optional[str] = Field(default=None, max_length=1024)
+    lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+    phone: Optional[str] = Field(default=None, max_length=20)
 class ShopPatch(BaseModel):
-    is_open: Optional[bool] = None; name: Optional[str] = None; upi_id: Optional[str] = None
-    opening_hours: Optional[str] = None; open_hour: Optional[int] = None; close_hour: Optional[int] = None
-class StockPut(BaseModel): qty: int = Field(ge=0); price_paise: int = Field(gt=0); out_of_stock: bool = False
+    is_open: Optional[bool] = None; name: Optional[str] = Field(default=None, max_length=200)
+    upi_id: Optional[str] = Field(default=None, max_length=120)
+    opening_hours: Optional[str] = Field(default=None, max_length=60)
+    open_hour: Optional[int] = Field(default=None, ge=0, le=23)
+    close_hour: Optional[int] = Field(default=None, ge=1, le=24)
+    phone: Optional[str] = Field(default=None, max_length=20)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+class StockPut(BaseModel):
+    qty: int = Field(ge=0, le=1_000_000); price_paise: int = Field(gt=0, le=100_000_000)
+    out_of_stock: bool = False
 class DriverRegister(BaseModel):
-    name: str = ""; vehicle_type: str = ""; capacity_kg: float = 0
-    licence_photo_url: Optional[str] = None; village_id: Optional[str] = None
-class DriverPatch(BaseModel): is_online: Optional[bool] = None; capacity_kg: Optional[float] = None; vehicle_type: Optional[str] = None
+    name: str = Field(default="", max_length=120); vehicle_type: str = Field(default="", max_length=60)
+    capacity_kg: float = Field(default=0, ge=0, le=100_000)
+    licence_photo_url: Optional[str] = Field(default=None, max_length=1024)
+    village_id: Optional[str] = Field(default=None, max_length=80)
+class DriverPatch(BaseModel):
+    is_online: Optional[bool] = None
+    capacity_kg: Optional[float] = Field(default=None, ge=0, le=100_000)
+    vehicle_type: Optional[str] = Field(default=None, max_length=60)
+    name: Optional[str] = Field(default=None, max_length=120)
 class ProductIn(BaseModel):
-    name: str; name_te: str = ""; category: str = "fertiliser"; unit: str = "bag"; weight_kg: float = 0
-    mrp_paise: int; subsidised: bool = False; availability_only: bool = False; description: str = ""
-class VillageIn(BaseModel): name: str; name_te: str = ""; mandal: str = ""; lat: float = 0; lng: float = 0
-class FeeRuleIn(BaseModel): base_paise: int = 10000; per_km_paise: int = 2000; round_to_paise: int = 1000; active: bool = True
-class ResolveIn(BaseModel): resolution: str = "resolved"
-class UploadIn(BaseModel): filename: str; content_type: str = "application/octet-stream"
+    name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
+    category: str = Field(default="fertiliser", max_length=60); unit: str = Field(default="bag", max_length=30)
+    weight_kg: float = Field(default=0, ge=0, le=10_000)
+    mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    subsidised: bool = False; availability_only: bool = False
+    description: str = Field(default="", max_length=2000)
+class ProductPatch(BaseModel):
+    """Partial PATCH (admin app sends only {mrp_paise}); unset fields untouched.
+    mrp_paise may be explicitly null to clear MRP back to TBC."""
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    name_te: Optional[str] = Field(default=None, max_length=200)
+    category: Optional[str] = Field(default=None, max_length=60)
+    unit: Optional[str] = Field(default=None, max_length=30)
+    weight_kg: Optional[float] = Field(default=None, ge=0, le=10_000)
+    mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    subsidised: Optional[bool] = None; availability_only: Optional[bool] = None
+    description: Optional[str] = Field(default=None, max_length=2000)
+class VillageIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
+    mandal: str = Field(default="", max_length=120)
+    lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+class VillagePatch(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    name_te: Optional[str] = Field(default=None, max_length=200)
+    mandal: Optional[str] = Field(default=None, max_length=120)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+class FeeRuleIn(BaseModel):
+    # Admin app sends base_fee_paise/rounding_paise; canonical backend names
+    # are base_paise/round_to_paise. Accept both.
+    model_config = ConfigDict(populate_by_name=True)
+    base_paise: int = Field(default=10000, ge=0, le=1_000_000,
+                            validation_alias=AliasChoices("base_paise", "base_fee_paise"))
+    per_km_paise: int = Field(default=2000, ge=0, le=1_000_000)
+    round_to_paise: int = Field(default=1000, gt=0, le=1_000_000,
+                                validation_alias=AliasChoices("round_to_paise", "rounding_paise"))
+    active: bool = True
+class FeeRulePatch(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    base_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000,
+                                      validation_alias=AliasChoices("base_paise", "base_fee_paise"))
+    per_km_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000)
+    round_to_paise: Optional[int] = Field(default=None, gt=0, le=1_000_000,
+                                          validation_alias=AliasChoices("round_to_paise", "rounding_paise"))
+    active: Optional[bool] = None
+class ResolveIn(BaseModel): resolution: str = Field(default="resolved", max_length=1000)
+class UploadIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=200)
+    content_type: str = Field(default="application/octet-stream", max_length=120)

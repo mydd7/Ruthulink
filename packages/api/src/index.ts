@@ -5,3 +5,5 @@ export * from './client';
 export * from './session';
 export * from './suryapet';
 export * from './auth';
+export * from './persist';
+export * from './generated';

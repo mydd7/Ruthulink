@@ -1,5 +1,5 @@
 import {
-  api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees,
   type Order, type OrderState,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -46,25 +46,31 @@ export function mapsUrl(order: Order): string {
 }
 
 /**
- * Fire-and-forget sync to the real API. In demo mode this is a no-op (local
- * state is the source of truth). Offline, the action is queued for retry.
- * Never throws, so screens never crash offline. Returns true if queued.
+ * Sync an action to the real API. Demo mode is a no-op (local state is the
+ * source of truth). Returns:
+ *  - 'ok'     server accepted (or demo)
+ *  - 'queued' network down; queued for retry, optimistic UI may stay
+ *  - 'error'  server rejected it; caller must revert optimistic UI and
+ *             show an error (queueing would replay a doomed action)
+ * Never throws.
  */
+export type SyncResult = 'ok' | 'queued' | 'error';
 export async function syncAction(
   path: string,
   method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
   body?: unknown,
-): Promise<boolean> {
-  if (DEMO_MODE) return false;
+): Promise<SyncResult> {
+  if (DEMO_MODE) return 'ok';
   try {
     if (method === 'POST') {
       const res = await apiOrQueue(path, body);
-      return res.queued;
+      return res.queued ? 'queued' : 'ok';
     }
     await api(path, { method, body: body ? JSON.stringify(body) : undefined });
-    return false;
-  } catch {
-    try { queueAction({ path, method, body }); return true; } catch { return false; }
+    return 'ok';
+  } catch (e) {
+    if (e instanceof ApiError) return 'error';
+    try { queueAction({ path, method, body }); return 'queued'; } catch { return 'error'; }
   }
 }
 

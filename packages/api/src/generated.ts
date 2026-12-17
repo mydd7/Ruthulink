@@ -1,4 +1,6 @@
-// GENERATED from http://127.0.0.1:8123/openapi.json — do not edit.
+// GENERATED from backend routes (scripts/generate-client.mjs against /openapi.json
+// emits the same list) — do not edit by hand. Regenerated 2026-12-17 audit:
+// previous copy predated password/Google auth, /shops/directory, /mandals.
 export const API_PATHS = [
   "/api/v1/admin/audit-log",
   "/api/v1/admin/disputes",
@@ -17,14 +19,18 @@ export const API_PATHS = [
   "/api/v1/admin/villages",
   "/api/v1/admin/villages/{village_id}",
   "/api/v1/app/version",
+  "/api/v1/auth/google",
+  "/api/v1/auth/login",
   "/api/v1/auth/otp/request",
   "/api/v1/auth/otp/verify",
+  "/api/v1/auth/register",
   "/api/v1/delivery-fee/quote",
   "/api/v1/driver/offers",
   "/api/v1/drivers/me",
   "/api/v1/drivers/register",
   "/api/v1/files/{upload_id}",
   "/api/v1/health",
+  "/api/v1/mandals",
   "/api/v1/me",
   "/api/v1/me/push-token",
   "/api/v1/orders",
@@ -44,7 +50,9 @@ export const API_PATHS = [
   "/api/v1/orders/{order_id}/switch-to-pickup",
   "/api/v1/payments/adapter/status",
   "/api/v1/products",
+  "/api/v1/products/{product_id}",
   "/api/v1/products/{product_id}/shops",
+  "/api/v1/shops/directory",
   "/api/v1/shops/me",
   "/api/v1/shops/me/stock",
   "/api/v1/shops/me/stock/{product_id}",
@@ -54,6 +62,6 @@ export const API_PATHS = [
   "/api/v1/uploads",
   "/api/v1/uploads/{upload_id}/content",
   "/api/v1/villages",
-  "/health"
+  "/health",
 ] as const;
 export type ApiPath = (typeof API_PATHS)[number];

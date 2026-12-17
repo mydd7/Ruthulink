@@ -176,5 +176,20 @@ export const en = {
   registerFailed: 'Could not create account. This number may already be registered.',
   googleFailed: 'Google sign-in failed. Please try mobile number login.',
   stockLevel: 'Stock level', refreshHint: 'Pull down to refresh',
+  // audit fixes: live-data / network states
+  priceAtShop: 'Price at shop', mrpOnBag: 'MRP on bag',
+  networkError: 'No internet, or the server is waking up. Please try again.',
+  serverWaking: 'Loading\u2026 the first load can take up to a minute.',
+  orderFailed: 'Could not send the order. Your cart is saved \u2014 please try again.',
+  paymentDeclaredNote: 'Payment sent. Waiting for the shop to confirm.',
+  checkApproval: 'Check approval status',
+  notApprovedYet: 'Not approved yet. We will notify you.',
+  vehicleTractor: 'Tractor trolley', vehicleMiniTruck: 'Mini truck',
+  vehicleAuto: 'Auto rickshaw', vehiclePickup: 'Pickup van',
+  showMore: 'Show more', productNotFound: 'Product not found.',
+  shopNotFound: 'Shop not found.', orderNotFound: 'Order not found.',
+  noStockYet: 'No live stock or prices yet. Call the shop to ask.',
+  decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity',
+  clearSearch: 'Clear search',
 } as const;
 export type TranslationKey = keyof typeof en;

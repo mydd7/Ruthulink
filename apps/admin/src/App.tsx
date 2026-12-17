@@ -1,21 +1,25 @@
 // RythuLink admin panel (web, single-page).
 //
 // Internal tool, English only — the farmer-facing apps are English + Telugu.
-// Data starts from the seeded demo set in @rythulink/api (12 products, 6 shops
-// incl. one expired authorisation, 5 villages, 3 drivers, orders o1..o3).
-// Every action updates local state immediately and also attempts the real API
-// (VITE_API_URL); when the API is unreachable the panel stays in demo mode and
-// the banner says so. The platform never holds customer money: the shop is
-// the seller and the delivery fee is paid directly to the driver.
+// Live by default: VITE_API_URL defaults to the production backend, login is
+// phone+password (role admin, ADMIN_PHONES allowlist), and on login the panel
+// loads live shops/products/villages (public endpoints, so the approval queue
+// shows the real pending listings) plus drivers/orders/disputes/audit/fee
+// rules when authenticated. Demo mode is an explicit fallback: public live
+// data still loads read-only, admin-only sections show seeded demo data, and
+// every action stays local — the banner always says which mode you are in.
+// If the API is unreachable entirely, everything falls back to demo data.
+// The platform never holds customer money: the shop is the seller and the
+// delivery fee is paid directly to the driver.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   demoDrivers,
-  demoLogins,
   demoOrders,
   demoProducts,
   demoShops,
   demoVillages,
+  type ApprovalStatus,
   type Driver,
   type Order,
   type OrderState,
@@ -23,7 +27,10 @@ import {
   type Shop,
   type Village,
 } from '@rythulink/api';
-import { API_URL, adminPatch, adminPost, adminPut } from './api';
+import {
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, getAdminToken,
+  loginAdmin, setAdminToken, type AdminAuditEntry, type AdminDispute, type AdminResult,
+} from './api';
 import {
   DEFAULT_FEE_RULES,
   deliveryFeeWithRules,
@@ -36,24 +43,11 @@ import {
 } from './lib';
 
 type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'orders' | 'disputes' | 'audit';
-type ApprovalStatus = 'approved' | 'pending' | 'suspended';
 
-interface Dispute {
-  id: string;
-  orderId: string;
-  farmerName: string;
-  shopName: string;
-  reason: string;
-  status: 'open' | 'resolved';
-  raisedAt: string;
-}
-
-interface AuditEntry {
-  id: string;
-  time: string;
-  actor: string;
-  action: string;
-}
+type Dispute = AdminDispute;
+type AuditEntry = AdminAuditEntry;
+type Source = 'live' | 'demo';
+type AuthMode = 'live' | 'demo';
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'approvals', label: 'Approvals' },
@@ -100,51 +94,125 @@ const seedAudit: AuditEntry[] = [
   { id: 'a4', time: 'yesterday 4:58 PM', actor: 'admin (demo)', action: 'Resolved dispute dp2 on order o1' },
 ];
 
+const asStatus = (status: string | undefined, approved: boolean): ApprovalStatus =>
+  status === 'approved' || status === 'suspended' || status === 'pending'
+    ? status
+    : approved ? 'approved' : 'pending';
+
 const nowLabel = () =>
   new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export default function App() {
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [adminLabel, setAdminLabel] = useState('');
   const [tab, setTab] = useState<Tab>('approvals');
   const [status, setStatus] = useState('');
-  const [apiReachable, setApiReachable] = useState<boolean | null>(null);
+  const [loadingLive, setLoadingLive] = useState(false);
+  const [loadFailures, setLoadFailures] = useState<string[]>([]);
+  const [sources, setSources] = useState<Record<string, Source>>({});
 
-  const [shops] = useState<Shop[]>(demoShops);
-  const [drivers] = useState<Driver[]>(demoDrivers);
+  const [shops, setShops] = useState<Shop[]>(demoShops);
+  const [drivers, setDrivers] = useState<Driver[]>(demoDrivers);
   const [shopStatus, setShopStatus] = useState<Record<string, ApprovalStatus>>(() =>
-    Object.fromEntries(demoShops.map((s) => [s.id, s.approved ? 'approved' : 'pending'])),
+    Object.fromEntries(demoShops.map((x) => [x.id, x.approved ? 'approved' : 'pending'])),
   );
   const [driverStatus, setDriverStatus] = useState<Record<string, ApprovalStatus>>(() =>
-    Object.fromEntries(demoDrivers.map((d) => [d.id, d.approved ? 'approved' : 'pending'])),
+    Object.fromEntries(demoDrivers.map((x) => [x.id, x.approved ? 'approved' : 'pending'])),
   );
   const [products, setProducts] = useState<Product[]>(demoProducts);
   const [villages, setVillages] = useState<Village[]>(demoVillages);
   const [feeRules, setFeeRules] = useState<FeeRules>(DEFAULT_FEE_RULES);
-  const [orders] = useState<Order[]>(demoOrders);
+  const [feeRuleId, setFeeRuleId] = useState<string | null>(null);
+  const [orders, setOrders] = useState<Order[]>(demoOrders);
   const [disputes, setDisputes] = useState<Dispute[]>(seedDisputes);
   const [audit, setAudit] = useState<AuditEntry[]>(seedAudit);
 
-  /** Record an action in the audit log + status line, and try the real API. */
-  const act = (actionLabel: string, apiCall: Promise<boolean>) => {
-    setAudit((prev) => [
-      { id: `a-${Date.now()}`, time: nowLabel(), actor: 'admin (demo)', action: actionLabel },
-      ...prev,
-    ]);
-    void apiCall.then((ok) => {
-      setApiReachable(ok);
-      setStatus(ok ? `${actionLabel} — saved to server.` : `${actionLabel} — saved locally (demo mode, API unreachable).`);
-    });
+  const live = authMode === 'live';
+
+  /** Load live collections; anything that fails stays demo and is labelled. */
+  const loadLive = async (withAdmin: boolean) => {
+    setLoadingLive(true);
+    const data = await fetchLiveData(withAdmin);
+    const next: Record<string, Source> = {};
+    if (data.shops) {
+      setShops(data.shops);
+      setShopStatus(Object.fromEntries(data.shops.map((x) => [x.id, asStatus(x.status, x.approved)])));
+      next.shops = 'live';
+    }
+    if (data.products) { setProducts(data.products); next.products = 'live'; }
+    if (data.villages) { setVillages(data.villages); next.villages = 'live'; }
+    if (data.drivers) {
+      setDrivers(data.drivers);
+      setDriverStatus(Object.fromEntries(data.drivers.map((x) => [x.id, asStatus(x.status, x.approved)])));
+      next.drivers = 'live';
+    }
+    if (data.orders) { setOrders(data.orders); next.orders = 'live'; }
+    if (data.disputes) { setDisputes(data.disputes); next.disputes = 'live'; }
+    if (data.audit) { setAudit(data.audit); next.audit = 'live'; }
+    if (data.feeRule) { setFeeRules(data.feeRule.rules); setFeeRuleId(data.feeRule.id); next.fees = 'live'; }
+    setSources(next);
+    setLoadFailures(data.failures);
+    setLoadingLive(false);
   };
 
-  if (!loggedIn) {
+  // Restore a live session from sessionStorage (same tab) without re-login.
+  useEffect(() => {
+    if (getAdminToken()) {
+      setAuthMode('live');
+      setAdminLabel('admin (restored session)');
+      void loadLive(true);
+    }
+  }, []);
+
+  const addAudit = (actionLabel: string) =>
+    setAudit((prev) => [
+      { id: `a-${Date.now()}`, time: nowLabel(), actor: live ? adminLabel || 'admin' : 'admin (demo)', action: actionLabel },
+      ...prev,
+    ]);
+
+  /**
+   * Run an admin action honestly:
+   * - live mode + live data: call the API first, apply locally only on
+   *   success, surface the server error otherwise (no fake "saved locally").
+   * - demo mode / demo data: apply locally only, never send demo ids to the
+   *   live API, and say so.
+   */
+  const act = async (
+    actionLabel: string,
+    source: Source | undefined,
+    apiCall: () => Promise<AdminResult<unknown>>,
+    applyLocal: () => void,
+  ) => {
+    if (live && source === 'live') {
+      setStatus(`${actionLabel} — saving to server…`);
+      const res = await apiCall();
+      if (res.ok) {
+        applyLocal();
+        addAudit(actionLabel);
+        setStatus(`${actionLabel} — saved to server.`);
+      } else {
+        setStatus(`${actionLabel} — NOT saved: ${res.error ?? `HTTP ${res.status}`}`);
+      }
+      return;
+    }
+    applyLocal();
+    addAudit(actionLabel);
+    setStatus(`${actionLabel} — saved locally only (demo mode; not sent to the server).`);
+  };
+
+  if (!authMode) {
     return (
       <Login
-        onLogin={() => {
-          setLoggedIn(true);
-          // Best-effort real login; demo login succeeds locally either way.
-          void adminPost('/auth/otp/verify', {
-            phone: demoLogins.admin.phone, code: demoLogins.admin.otp, role: 'admin',
-          }).then(setApiReachable);
+        onLiveLogin={(label) => {
+          setAdminLabel(label);
+          setAuthMode('live');
+          void loadLive(true);
+        }}
+        onDemoLogin={() => {
+          setAdminToken(null);
+          setAdminLabel('admin (demo)');
+          setAuthMode('demo');
+          void loadLive(false);
         }}
       />
     );
@@ -159,7 +227,11 @@ export default function App() {
             <p>Approvals, products, villages, fees, orders, disputes</p>
           </div>
           <div className="spacer" />
-          <button type="button" className="secondary" onClick={() => setLoggedIn(false)}>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => { setAdminToken(null); setAuthMode(null); }}
+          >
             Log out
           </button>
         </div>
@@ -167,52 +239,40 @@ export default function App() {
 
       <div className="banner" role="note">
         <div className="banner-inner">
-          Demo mode: showing seeded demo data. Actions are saved locally and also sent to the API at{' '}
-          {API_URL}
-          {apiReachable === true
-            ? ' — last call reached the server.'
-            : apiReachable === false
-              ? ' — API unreachable, so changes stay on this device only.'
-              : '.'}
+          {loadingLive
+            ? `Loading live data from ${API_URL} … (free-tier server may take up to a minute to wake)`
+            : live
+              ? `Live mode: logged in as ${adminLabel}. Data from ${API_URL}; actions are saved to the server.`
+              : `Demo mode (not logged in to the server): shops/products/villages below are the live public listings when reachable, read-only; drivers/orders/disputes/audit are seeded demo data. Actions stay on this device only — log in with the admin phone + password to make real changes.`}
+          {!loadingLive && loadFailures.length > 0 && (
+            <> Some live data could not be loaded ({loadFailures.join(' · ')}) — demo data is shown for those sections.</>
+          )}
         </div>
       </div>
 
       <main className="shell">
         <section className="overview" aria-label="Overview">
           <div className="stat-card">
+            <div className="stat-value">{shops.filter((x) => shopStatus[x.id] === 'pending').length}</div>
+            <div className="stat-label">Shops pending approval{sources.shops === 'live' ? ' (live)' : ' (demo)'}</div>
+          </div>
+          <div className="stat-card">
             <div className="stat-value">{shops.filter((x) => shopStatus[x.id] === 'approved').length}</div>
             <div className="stat-label">Approved shops</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">{drivers.filter((x) => driverStatus[x.id] === 'approved').length}</div>
-            <div className="stat-label">Approved drivers</div>
+            <div className="stat-label">Approved drivers{sources.drivers === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">{orders.length}</div>
-            <div className="stat-label">Orders (demo)</div>
+            <div className="stat-label">Orders{sources.orders === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
           <div className="stat-card">
             <div className="stat-value">{disputes.filter((x) => x.status === 'open').length}</div>
-            <div className="stat-label">Open disputes</div>
+            <div className="stat-label">Open disputes{sources.disputes === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
         </section>
-
-        <section className="chart-card" aria-label="Orders, last 7 days">
-          <h2>Orders · last 7 days</h2>
-          <div className="chart">
-            {[['Thu', 18], ['Fri', 24], ['Sat', 15], ['Sun', 21], ['Mon', 27], ['Tue', 23], ['Today', orders.length + 19]].map(([label, value], i, arr) => (
-              <div className="chart-col" key={label}>
-                <span className="chart-value">{value}</span>
-                <div
-                  className={i === arr.length - 1 ? 'chart-bar today' : 'chart-bar'}
-                  style={{ height: `${Math.max(10, (Number(value) / 30) * 86)}px` }}
-                />
-                <span className="chart-label">{label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
 
         <nav className="tabs" role="tablist" aria-label="Admin sections">
           {TABS.map((t) => (
@@ -242,18 +302,22 @@ export default function App() {
             drivers={drivers}
             shopStatus={shopStatus}
             driverStatus={driverStatus}
+            shopsLive={sources.shops === 'live'}
+            canActLive={live}
             onShop={(shop, next) => {
-              setShopStatus((prev) => ({ ...prev, [shop.id]: next }));
-              act(
-                `${next === 'approved' ? 'Approved' : 'Suspended'} shop ${shop.name} (${shop.id})`,
-                adminPost(`/admin/shops/${shop.id}/${next === 'approved' ? 'approve' : 'suspend'}`),
+              void act(
+                `${next === 'approved' ? 'Approved' : 'Suspended'} shop ${shop.name}`,
+                sources.shops,
+                () => adminPost(`/admin/shops/${shop.id}/${next === 'approved' ? 'approve' : 'suspend'}`),
+                () => setShopStatus((prev) => ({ ...prev, [shop.id]: next })),
               );
             }}
             onDriver={(driver, next) => {
-              setDriverStatus((prev) => ({ ...prev, [driver.id]: next }));
-              act(
-                `${next === 'approved' ? 'Approved' : 'Suspended'} driver ${driver.name} (${driver.id})`,
-                adminPost(`/admin/drivers/${driver.id}/${next === 'approved' ? 'approve' : 'suspend'}`),
+              void act(
+                `${next === 'approved' ? 'Approved' : 'Suspended'} driver ${driver.name}`,
+                sources.drivers,
+                () => adminPost(`/admin/drivers/${driver.id}/${next === 'approved' ? 'approve' : 'suspend'}`),
+                () => setDriverStatus((prev) => ({ ...prev, [driver.id]: next })),
               );
             }}
           />
@@ -263,10 +327,19 @@ export default function App() {
           <Products
             products={products}
             onSaveMrp={(product, mrpPaise) => {
-              setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, mrpPaise } : p)));
-              act(
-                `Updated MRP of ${product.name} (${product.id}) to ${formatPaise(mrpPaise)}`,
-                adminPatch(`/admin/products/${product.id}`, { mrp_paise: mrpPaise }),
+              void act(
+                `Updated MRP of ${product.name} to ${formatPaise(mrpPaise)}`,
+                sources.products,
+                // PATCH /admin/products/{id} takes the full ProductIn body;
+                // sending only mrp_paise 422s (name required) and omitted
+                // fields would reset to defaults.
+                () => adminPatch(`/admin/products/${product.id}`, {
+                  name: product.name, name_te: product.nameTe, category: product.category,
+                  unit: product.unit, weight_kg: product.weightKg, mrp_paise: mrpPaise,
+                  subsidised: product.subsidised, availability_only: product.availabilityOnly,
+                  description: product.description,
+                }),
+                () => setProducts((prev) => prev.map((x) => (x.id === product.id ? { ...x, mrpPaise } : x))),
               );
             }}
           />
@@ -276,13 +349,14 @@ export default function App() {
           <Villages
             villages={villages}
             onAdd={(village) => {
-              setVillages((prev) => [...prev, village]);
-              act(
-                `Added village ${village.name} (${village.id})`,
-                adminPost('/admin/villages', {
+              void act(
+                `Added village ${village.name}`,
+                sources.villages,
+                () => adminPost('/admin/villages', {
                   name: village.name, name_te: village.nameTe, mandal: village.mandal,
                   lat: village.lat, lng: village.lng,
                 }),
+                () => setVillages((prev) => [...prev, village]),
               );
             }}
           />
@@ -292,15 +366,16 @@ export default function App() {
           <FeeRulesSection
             rules={feeRules}
             onSave={(rules) => {
-              setFeeRules(rules);
-              act(
+              void act(
                 `Updated delivery fee rules: base ${formatPaise(rules.baseFeePaise)}, ` +
                   `${formatPaise(rules.perKmPaise)}/km, rounded to ${formatPaise(rules.roundingPaise)}`,
-                adminPut('/admin/fee-rules', {
-                  base_fee_paise: rules.baseFeePaise,
-                  per_km_paise: rules.perKmPaise,
-                  rounding_paise: rules.roundingPaise,
-                }),
+                sources.fees,
+                // No PUT exists: PATCH the active rule, else POST a new one.
+                // Fields are base_paise / per_km_paise / round_to_paise.
+                () => (feeRuleId
+                  ? adminPatch(`/admin/fee-rules/${feeRuleId}`, feeRuleBody(rules))
+                  : adminPost('/admin/fee-rules', feeRuleBody(rules))),
+                () => setFeeRules(rules),
               );
             }}
           />
@@ -312,12 +387,12 @@ export default function App() {
           <Disputes
             disputes={disputes}
             onResolve={(dispute) => {
-              setDisputes((prev) =>
-                prev.map((d) => (d.id === dispute.id ? { ...d, status: 'resolved' } : d)),
-              );
-              act(
-                `Resolved dispute ${dispute.id} on order ${dispute.orderId}`,
-                adminPost(`/admin/disputes/${dispute.id}/resolve`),
+              void act(
+                `Resolved dispute on order ${dispute.orderId}`,
+                sources.disputes,
+                () => adminPost(`/admin/disputes/${dispute.id}/resolve`, { resolution: 'resolved' }),
+                () => setDisputes((prev) =>
+                  prev.map((d) => (d.id === dispute.id ? { ...d, status: 'resolved' } : d))),
               );
             }}
           />
@@ -326,7 +401,11 @@ export default function App() {
         {tab === 'audit' && (
           <section aria-labelledby="audit-heading">
             <h2 id="audit-heading">Audit log</h2>
-            <p className="meta">Every admin action in this session is added here. Sample entries are demo data.</p>
+            <p className="meta">
+              {sources.audit === 'live'
+                ? 'Live audit log from the server; actions you take now are added at the top.'
+                : 'Demo audit entries. Log in live to see the real audit log.'}
+            </p>
             <ul className="audit">
               {audit.map((entry) => (
                 <li key={entry.id}>
@@ -344,25 +423,53 @@ export default function App() {
 
 /* ------------------------------- Login ------------------------------- */
 
-function Login({ onLogin }: { onLogin: () => void }) {
-  const [phone, setPhone] = useState(demoLogins.admin.phone);
-  const [otp, setOtp] = useState('');
+function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () => void }) {
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
-  const submit = () => {
-    if (phone.replace(/\s/g, '') !== demoLogins.admin.phone || otp !== demoLogins.admin.otp) {
-      setError('Wrong phone number or code. Use the demo login shown below.');
+  const submit = async () => {
+    const cleanPhone = phone.replace(/\s/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setError('Enter the 10-digit admin mobile number.');
       return;
     }
+    if (password.length < 6) {
+      setError('Enter the admin password (at least 6 characters).');
+      return;
+    }
+    setBusy(true);
     setError('');
-    onLogin();
+    setUnreachable(false);
+    const res = await loginAdmin(cleanPhone, password);
+    setBusy(false);
+    if (res.ok && res.data) {
+      props.onLiveLogin(res.data.name ? `${res.data.name} (${cleanPhone})` : cleanPhone);
+      return;
+    }
+    if (res.status === 0) {
+      // Server unreachable: offer demo explicitly, never silently.
+      setUnreachable(true);
+      setError('Could not reach the server. It may still be waking up — try again in a minute, or continue in demo mode below.');
+    } else if (res.status === 403) {
+      setError('This mobile number is not on the admin list (ADMIN_PHONES).');
+    } else if (res.status === 401) {
+      setError('Wrong mobile number or password. If the admin account has not been registered yet, register it in the farmer/shop app flow first with this number, or ask for it to be created.');
+    } else {
+      setError(res.error ?? 'Login failed.');
+    }
   };
 
   return (
     <main className="login-wrap">
       <div className="login-card">
         <h1>RythuLink Admin</h1>
-        <p className="meta">Internal panel. Farmer-facing apps are in English and Telugu.</p>
+        <p className="meta">
+          Internal panel. Log in with the admin mobile number and password.
+          Farmer-facing apps are in English and Telugu.
+        </p>
 
         <label htmlFor="admin-phone">Admin mobile number</label>
         <input
@@ -370,23 +477,23 @@ function Login({ onLogin }: { onLogin: () => void }) {
           type="tel"
           inputMode="numeric"
           autoComplete="tel"
+          placeholder="10-digit mobile number"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />
 
-        <label htmlFor="admin-otp">One-time code (OTP)</label>
+        <label htmlFor="admin-password">Password</label>
         <input
-          id="admin-otp"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="6-digit code"
-          value={otp}
+          id="admin-password"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Admin password"
+          value={password}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'login-error' : undefined}
-          onChange={(e) => setOtp(e.target.value)}
+          onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') submit();
+            if (e.key === 'Enter') void submit();
           }}
         />
         {error && (
@@ -395,13 +502,19 @@ function Login({ onLogin }: { onLogin: () => void }) {
           </p>
         )}
 
-        <button type="button" className="primary" onClick={submit}>
-          Log in
+        <button type="button" className="primary" disabled={busy} onClick={() => void submit()}>
+          {busy ? 'Logging in… (server may take up to a minute to wake)' : 'Log in'}
         </button>
 
+        <div className="row">
+          <button type="button" className="secondary" onClick={props.onDemoLogin}>
+            Continue in demo mode
+          </button>
+        </div>
         <p className="demo-note">
-          Demo mode: phone <strong>{demoLogins.admin.phone}</strong>, code{' '}
-          <strong>{demoLogins.admin.otp}</strong>. Real deployments use SMS OTP via the backend.
+          Demo mode needs no password: it shows the live public shop directory
+          read-only plus seeded demo data, and actions stay on this device.
+          {unreachable ? ' The old demo code 123456 is not a live credential.' : ''}
         </p>
       </div>
     </main>
@@ -416,110 +529,203 @@ function statusBadge(status: ApprovalStatus) {
   return <span className="badge warn">… Pending approval</span>;
 }
 
+const SHOP_PAGE = 48;
+
 function Approvals(props: {
   shops: Shop[];
   drivers: Driver[];
   shopStatus: Record<string, ApprovalStatus>;
   driverStatus: Record<string, ApprovalStatus>;
+  shopsLive: boolean;
+  canActLive: boolean;
   onShop: (shop: Shop, next: ApprovalStatus) => void;
   onDriver: (driver: Driver, next: ApprovalStatus) => void;
 }) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | ApprovalStatus>('pending');
+  const [shown, setShown] = useState(SHOP_PAGE);
+
+  const counts = useMemo(() => {
+    const c: Record<ApprovalStatus, number> = { pending: 0, approved: 0, suspended: 0 };
+    for (const shop of props.shops) c[props.shopStatus[shop.id] ?? 'pending'] += 1;
+    return c;
+  }, [props.shops, props.shopStatus]);
+
+  const visibleShops = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return props.shops.filter((shop) => {
+      if (filter !== 'all' && (props.shopStatus[shop.id] ?? 'pending') !== filter) return false;
+      if (!q) return true;
+      return [shop.name, shop.mandal ?? '', shop.villageName, shop.address ?? '', shop.phone]
+        .join(' ').toLowerCase().includes(q);
+    });
+  }, [props.shops, props.shopStatus, query, filter]);
+
   return (
     <section aria-labelledby="approvals-heading">
       <h2 id="approvals-heading">Approvals</h2>
       <p className="meta">
-        Only approved shops with a valid, unexpired authorisation are shown to farmers.
+        Only approved shops with a valid, unexpired authorisation are shown to farmers
+        for ordering. {props.shopsLive
+          ? 'Shop list is the live directory: unclaimed listings stay pending until the owner claims the shop and its licence is verified.'
+          : 'Shop list is demo data (live directory could not be loaded).'}
+        {!props.canActLive && ' Approve/Suspend here only changes this device — log in live to save to the server.'}
       </p>
 
-      <h3>Shops ({props.shops.length})</h3>
-      <div className="grid">
-        {props.shops.map((shop) => {
-          const expired = isAuthorisationExpired(shop.authorisationExpiry);
-          const status = props.shopStatus[shop.id] ?? 'pending';
-          return (
-            <article key={shop.id} className={expired ? 'card expired' : 'card'}>
-              <h3>{shop.name}</h3>
-              <p className="meta">
-                {shop.villageName} · {shop.openingHours} · {shop.isOpen ? 'Open now' : 'Closed'}
-              </p>
-              <p className="meta">Authorisation no.: {shop.authorisationNo}</p>
-              <p className="meta">
-                Authorisation expiry: <strong>{shop.authorisationExpiry}</strong>
-              </p>
-              <p className="meta">Phone {shop.phone} · UPI {shop.upiId}</p>
-              <div>
-                {statusBadge(status)}
-                {expired && <span className="badge bad">⚠ Authorisation expired — hidden from farmers</span>}
-              </div>
-              <div className="row">
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={status === 'approved' || expired}
-                  aria-label={`Approve shop ${shop.name}`}
-                  onClick={() => props.onShop(shop, 'approved')}
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={status === 'suspended'}
-                  aria-label={`Suspend shop ${shop.name}`}
-                  onClick={() => props.onShop(shop, 'suspended')}
-                >
-                  Suspend
-                </button>
-              </div>
-              {expired && (
-                <p className="hint">Cannot approve until the shop renews its authorisation.</p>
-              )}
-            </article>
-          );
-        })}
+      <h3>
+        Shops ({props.shops.length}) — {counts.pending} pending · {counts.approved} approved ·{' '}
+        {counts.suspended} suspended
+      </h3>
+      <div className="inline-form" style={{ marginBottom: 16 }}>
+        <div className="field">
+          <label htmlFor="shop-search">Search shops (name, mandal, village, phone)</label>
+          <input
+            id="shop-search"
+            type="search"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setShown(SHOP_PAGE); }}
+            placeholder="e.g. Kodad"
+          />
+        </div>
+        <div className="field" style={{ maxWidth: 260 }}>
+          <label htmlFor="shop-status-filter">Status</label>
+          <select
+            id="shop-status-filter"
+            value={filter}
+            onChange={(e) => { setFilter(e.target.value as 'all' | ApprovalStatus); setShown(SHOP_PAGE); }}
+          >
+            <option value="pending">Pending approval ({counts.pending})</option>
+            <option value="approved">Approved ({counts.approved})</option>
+            <option value="suspended">Suspended ({counts.suspended})</option>
+            <option value="all">All ({props.shops.length})</option>
+          </select>
+        </div>
       </div>
 
+      {visibleShops.length === 0 ? (
+        <p className="empty">No shops match this search/filter.</p>
+      ) : (
+        <>
+          <p className="meta">Showing {Math.min(shown, visibleShops.length)} of {visibleShops.length} matching shops.</p>
+          <div className="grid">
+            {visibleShops.slice(0, shown).map((shop) => {
+              const missingLicence = !shop.authorisationExpiry;
+              const expired = !missingLicence && isAuthorisationExpired(shop.authorisationExpiry ?? '');
+              const status = props.shopStatus[shop.id] ?? 'pending';
+              return (
+                <article key={shop.id} className={expired ? 'card expired' : 'card'}>
+                  <h3>{shop.name}</h3>
+                  <p className="meta">
+                    {[shop.address, shop.mandal ? `${shop.mandal} mandal` : shop.villageName]
+                      .filter(Boolean).join(' · ') || 'Location not recorded'}
+                    {shop.openingHours ? ` · ${shop.openingHours}` : ''}
+                  </p>
+                  <p className="meta">
+                    Authorisation no.: {shop.authorisationNo || 'not on file'}
+                  </p>
+                  <p className="meta">
+                    Authorisation expiry:{' '}
+                    <strong>{shop.authorisationExpiry || 'not on file'}</strong>
+                  </p>
+                  <p className="meta">
+                    Phone {shop.phone || 'not on file'}
+                    {shop.upiId ? ` · UPI ${shop.upiId}` : ''}
+                    {shop.locationPrecision ? ` · location: ${shop.locationPrecision}` : ''}
+                  </p>
+                  <div>
+                    {statusBadge(status)}
+                    {shop.claimed === false && <span className="badge warn">Unclaimed listing</span>}
+                    {expired && <span className="badge bad">⚠ Authorisation expired — hidden from farmers</span>}
+                    {missingLicence && <span className="badge bad">⚠ No licence on file — cannot approve yet</span>}
+                  </div>
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={status === 'approved' || expired || missingLicence}
+                      aria-label={`Approve shop ${shop.name}`}
+                      onClick={() => props.onShop(shop, 'approved')}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      disabled={status === 'suspended'}
+                      aria-label={`Suspend shop ${shop.name}`}
+                      onClick={() => props.onShop(shop, 'suspended')}
+                    >
+                      Suspend
+                    </button>
+                  </div>
+                  {expired && (
+                    <p className="hint">Cannot approve until the shop renews its authorisation.</p>
+                  )}
+                  {missingLicence && (
+                    <p className="hint">
+                      Cannot approve until the owner claims this listing and the licence
+                      number/expiry are verified and recorded.
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          {shown < visibleShops.length && (
+            <div className="row">
+              <button type="button" className="secondary" onClick={() => setShown((n) => n + SHOP_PAGE)}>
+                Show more shops ({visibleShops.length - shown} remaining)
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
       <h3 style={{ marginTop: 28 }}>Drivers ({props.drivers.length})</h3>
-      <div className="grid">
-        {props.drivers.map((driver) => {
-          const status = props.driverStatus[driver.id] ?? 'pending';
-          return (
-            <article key={driver.id} className="card">
-              <h3>{driver.name}</h3>
-              <p className="meta">
-                {driver.vehicleType} · carries up to {driver.capacityKg} kg
-              </p>
-              <p className="meta">Phone {driver.phone}</p>
-              <div>
-                {statusBadge(status)}
-                <span className={driver.isOnline ? 'badge ok' : 'badge'}>
-                  {driver.isOnline ? '● Online' : '○ Offline'}
-                </span>
-              </div>
-              <div className="row">
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={status === 'approved'}
-                  aria-label={`Approve driver ${driver.name}`}
-                  onClick={() => props.onDriver(driver, 'approved')}
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={status === 'suspended'}
-                  aria-label={`Suspend driver ${driver.name}`}
-                  onClick={() => props.onDriver(driver, 'suspended')}
-                >
-                  Suspend
-                </button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      {props.drivers.length === 0 ? (
+        <p className="empty">No drivers registered yet.</p>
+      ) : (
+        <div className="grid">
+          {props.drivers.map((driver) => {
+            const status = props.driverStatus[driver.id] ?? 'pending';
+            return (
+              <article key={driver.id} className="card">
+                <h3>{driver.name || 'Unnamed driver'}</h3>
+                <p className="meta">
+                  {driver.vehicleType || 'Vehicle not recorded'} · carries up to {driver.capacityKg} kg
+                </p>
+                <p className="meta">Phone {driver.phone || 'not on file'}</p>
+                <div>
+                  {statusBadge(status)}
+                  <span className={driver.isOnline ? 'badge ok' : 'badge'}>
+                    {driver.isOnline ? '● Online' : '○ Offline'}
+                  </span>
+                </div>
+                <div className="row">
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={status === 'approved'}
+                    aria-label={`Approve driver ${driver.name}`}
+                    onClick={() => props.onDriver(driver, 'approved')}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className="danger"
+                    disabled={status === 'suspended'}
+                    aria-label={`Suspend driver ${driver.name}`}
+                    onClick={() => props.onDriver(driver, 'suspended')}
+                  >
+                    Suspend
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
@@ -545,7 +751,7 @@ function Products(props: { products: Product[]; onSaveMrp: (p: Product, mrpPaise
 
 function ProductCard(props: { product: Product; onSaveMrp: (p: Product, mrpPaise: number) => void }) {
   const { product } = props;
-  const [draft, setDraft] = useState(String(product.mrpPaise / 100));
+  const [draft, setDraft] = useState(product.mrpPaise === null ? '' : String(product.mrpPaise / 100));
   const [error, setError] = useState('');
   const inputId = `mrp-${product.id}`;
   const errorId = `mrp-error-${product.id}`;
@@ -570,7 +776,7 @@ function ProductCard(props: { product: Product; onSaveMrp: (p: Product, mrpPaise
       <h3>{product.name}</h3>
       <p className="meta">
         {product.category} · {product.weightKg} kg per {product.unit} · current MRP{' '}
-        <strong>{formatPaise(product.mrpPaise)}</strong>
+        <strong>{product.mrpPaise === null ? 'not set' : formatPaise(product.mrpPaise)}</strong>
       </p>
       <div>
         {product.availabilityOnly && <span className="badge warn">Urea — availability only, no ordering</span>}
@@ -611,6 +817,7 @@ function ProductCard(props: { product: Product; onSaveMrp: (p: Product, mrpPaise
 /* ------------------------------ Villages ------------------------------ */
 
 function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
+  const [query, setQuery] = useState('');
   const [name, setName] = useState('');
   const [nameTe, setNameTe] = useState('');
   const [mandal, setMandal] = useState('');
@@ -642,8 +849,19 @@ function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
   return (
     <section aria-labelledby="villages-heading">
       <h2 id="villages-heading">Villages ({props.villages.length})</h2>
+      <div className="inline-form" style={{ marginBottom: 16 }}>
+        <div className="field">
+          <label htmlFor="village-search">Search villages (name or mandal)</label>
+          <input id="village-search" type="search" value={query}
+            onChange={(e) => setQuery(e.target.value)} placeholder="e.g. Penpahad" />
+        </div>
+      </div>
       <div className="grid">
-        {props.villages.map((village) => (
+        {props.villages
+          .filter((v) => !query.trim() ||
+            `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(query.trim().toLowerCase()))
+          .slice(0, 60)
+          .map((village) => (
           <article key={village.id} className="card">
             <h3>{village.name}</h3>
             <p className="meta">{village.nameTe}</p>
@@ -823,7 +1041,7 @@ function Orders({ orders }: { orders: Order[] }) {
                 {order.farmerName} ({order.farmerPhone}) · {order.villageName}
               </p>
               <p className="meta">
-                {order.shopName} · {order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'} · {order.createdAt}
+                {order.shopName} · {order.fulfilment === 'delivery' ? 'Delivery' : 'Pickup'} · {order.createdAt.replace('T', ' ').slice(0, 16)}
               </p>
               <p className="meta">
                 {order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}
@@ -866,7 +1084,8 @@ function Disputes(props: { disputes: Dispute[]; onResolve: (d: Dispute) => void 
                 </span>
               </h3>
               <p className="meta">
-                {dispute.farmerName} · {dispute.shopName} · raised {dispute.raisedAt}
+                {[dispute.farmerName, dispute.shopName].filter(Boolean).join(' · ')}
+                {dispute.raisedAt ? ` · raised ${dispute.raisedAt.replace('T', ' ').slice(0, 16)}` : ''}
               </p>
               <p>{dispute.reason}</p>
               <div className="row">

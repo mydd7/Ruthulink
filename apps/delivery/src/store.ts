@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { demoOrders, type Order } from '@rythulink/api';
+import { DEMO_MODE, demoOrders, type Order } from '@rythulink/api';
 import { MY_DRIVER } from './lib';
 
 // Trip offers: delivery orders still looking for a driver. Plus derived demo
@@ -30,18 +30,25 @@ export interface TripProgress {
 
 interface DeliveryState {
   isOnline: boolean;
+  driverName: string;
   orders: Order[];
   progress: Record<string, TripProgress>;
   setOnline: (online: boolean) => void;
+  setDriverName: (name: string) => void;
   updateOrder: (id: string, patch: Partial<Order>) => void;
+  setOrders: (orders: Order[]) => void;
   setProgress: (id: string, patch: Partial<TripProgress>) => void;
 }
 
 export const useDelivery = create<DeliveryState>((set) => ({
-  isOnline: MY_DRIVER.isOnline,
-  orders: [...offers, ...pastTrips],
+  isOnline: DEMO_MODE ? MY_DRIVER.isOnline : false,
+  driverName: DEMO_MODE ? MY_DRIVER.name : '',
+  // Live mode: offers/trips are fetched from the API, never demo-seeded.
+  orders: DEMO_MODE ? [...offers, ...pastTrips] : [],
   progress: {},
   setOnline: (isOnline) => set({ isOnline }),
+  setDriverName: (driverName) => set({ driverName }),
+  setOrders: (orders) => set({ orders }),
   updateOrder: (id, patch) => set((s) => ({
     orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
   })),
@@ -56,5 +63,14 @@ export const useDelivery = create<DeliveryState>((set) => ({
 export const progressFor = (
   progress: Record<string, TripProgress>,
   order: Order,
-): TripProgress => progress[order.id]
-  ?? { stage: order.state === 'delivered' ? 'done' : 'offer', feeReceived: order.state === 'delivered' };
+): TripProgress => {
+  if (progress[order.id]) return progress[order.id]!;
+  // Derive from server state so a restart mid-trip resumes at the right step.
+  if (order.state === 'delivered') return { stage: 'done', feeReceived: true };
+  if (order.state === 'out_for_delivery') return { stage: 'handover', feeReceived: false };
+  if (order.state === 'ready' || order.state === 'paid') return { stage: 'bags', feeReceived: false };
+  if (order.state === 'awaiting_payment' && order.driverName) {
+    return { stage: 'toShop', feeReceived: false };
+  }
+  return { stage: 'offer', feeReceived: false };
+};

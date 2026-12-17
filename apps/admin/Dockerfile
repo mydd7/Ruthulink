@@ -19,7 +19,8 @@ COPY packages/api packages/api
 COPY apps/admin apps/admin
 
 # Baked into the static bundle at build time; override per environment.
-ARG VITE_API_URL=http://localhost:8000/api/v1
+# Default: live backend (matches src/api.ts). Override for local dev.
+ARG VITE_API_URL=https://rythulink-api.onrender.com/api/v1
 ENV VITE_API_URL=$VITE_API_URL
 RUN pnpm --filter @rythulink/admin build
 

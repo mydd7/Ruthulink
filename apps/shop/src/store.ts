@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { demoOrders, demoStock, type Order, type ShopStock } from '@rythulink/api';
+import { DEMO_MODE, demoOrders, demoStock, type Order, type ShopStock } from '@rythulink/api';
 import { MY_SHOP } from './lib';
 
 // Demo seed: this shop's orders from demoOrders, plus derived demo orders
@@ -37,18 +37,25 @@ const derived: Order[] = [
 
 interface ShopState {
   isOpen: boolean;
+  shopName: string;
   orders: Order[];
   stock: ShopStock[];
   setOpen: (open: boolean) => void;
+  setShopName: (name: string) => void;
   updateOrder: (id: string, patch: Partial<Order>) => void;
+  setOrders: (orders: Order[]) => void;
   setStock: (stock: ShopStock[]) => void;
 }
 
 export const useShop = create<ShopState>((set) => ({
-  isOpen: MY_SHOP.isOpen,
-  orders: [...base, ...derived],
-  stock: demoStock.filter((s) => s.shopId === MY_SHOP.id),
+  isOpen: DEMO_MODE ? MY_SHOP.isOpen : false,
+  shopName: DEMO_MODE ? MY_SHOP.name : '',
+  // Live mode: orders/stock are fetched from the API, never demo-seeded.
+  orders: DEMO_MODE ? [...base, ...derived] : [],
+  stock: DEMO_MODE ? demoStock.filter((s) => s.shopId === MY_SHOP.id) : [],
   setOpen: (isOpen) => set({ isOpen }),
+  setShopName: (shopName) => set({ shopName }),
+  setOrders: (orders) => set({ orders }),
   updateOrder: (id, patch) => set((s) => ({
     orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
   })),
@@ -58,4 +65,4 @@ export const useShop = create<ShopState>((set) => ({
 export const ACTIVE_STATES = [
   'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery',
 ] as const;
-export const PAST_STATES = ['collected', 'delivered', 'rejected', 'cancelled', 'expired'] as const;
+export const PAST_STATES = ['collected', 'delivered', 'rejected', 'cancelled', 'expired', 'disputed'] as const;

@@ -6,16 +6,25 @@ import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
-  ThemeProvider, Screen, AppHeader, Body, PrimaryButton, TabBar, ToastHost,
+  ThemeProvider, Screen, AppHeader, Body, OfflineBanner, PrimaryButton, TabBar, ToastHost,
   useAppFonts, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { api, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
 import { useFarmer } from '../src/store';
+import { initAppPersistence } from '../src/persist';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: (count, error) => count < 1
+        && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+    },
+  },
+});
 const TAB_ROUTES = ['/home', '/orders', '/cart', '/profile'];
 
 function FarmerTabs() {
@@ -41,8 +50,27 @@ function FarmerTabs() {
 function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   const { t } = useT();
   const [blocked, setBlocked] = useState(false);
+  const [offline, setOffline] = useState(false);
   useEffect(() => {
-    flushQueue().catch(() => undefined); // retry queued offline actions
+    try {
+      const g = globalThis as {
+        navigator?: { onLine?: boolean };
+        addEventListener?: (type: string, fn: () => void) => void;
+        removeEventListener?: (type: string, fn: () => void) => void;
+      };
+      const update = () => setOffline(g.navigator?.onLine === false);
+      update();
+      g.addEventListener?.('online', update);
+      g.addEventListener?.('offline', update);
+      return () => {
+        g.removeEventListener?.('online', update);
+        g.removeEventListener?.('offline', update);
+      };
+    } catch { return undefined; }
+  }, []);
+  useEffect(() => {
+    // Restore session/cart/language, then retry queued offline actions.
+    initAppPersistence().then(() => flushQueue()).catch(() => undefined);
     if (DEMO_MODE) return;
     api<{ min_version: string }>('/app/version')
       .then((v) => setBlocked(updateRequired(v.min_version)))
@@ -56,7 +84,14 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       </Screen>
     );
   }
-  return <>{children}</>;
+  return (
+    <>
+      <View style={{ paddingHorizontal: 14, paddingTop: offline ? 10 : 0, backgroundColor: tokens.bg }}>
+        <OfflineBanner offline={offline} />
+      </View>
+      {children}
+    </>
+  );
 }
 
 export default function Layout() {

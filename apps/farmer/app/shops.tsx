@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Body, Caption, Row, Icon, SearchBar, tokens,
+  EmptyState, SecondaryButton,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { useSession } from '@rythulink/api';
@@ -13,6 +14,7 @@ export default function Shops() {
   const router = useRouter();
   const session = useSession();
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(60);
   const shops = useMemo(() => nearbyRealShops(session).filter((s) =>
     `${s.name} ${s.village} ${s.mandal}`.toLowerCase().includes(query.toLowerCase())),
   [session, query]);
@@ -22,9 +24,11 @@ export default function Shops() {
       <AppHeader eyebrow={`${t('deliveringTo')} · ${locationLabel(t, session)}`}
         title={t('allShops')}
         subtitle={t('shopsCount', { count: shops.length })} />
-      <SearchBar label={t('searchShopList')} value={query} onChangeText={setQuery}
+      <SearchBar label={t('searchShopList')} value={query}
+        onChangeText={(v) => { setQuery(v); setLimit(60); }}
         placeholder={t('searchShopList')} />
-      {shops.slice(0, 60).map((s) => (
+      {shops.length === 0 ? <EmptyState title={t('noShops')} kind="search" /> : null}
+      {shops.slice(0, limit).map((s) => (
         <Card key={s.id} onPress={() => router.push(`/shop/${s.id}`)}>
           <Row>
             <View style={{
@@ -40,6 +44,11 @@ export default function Shops() {
           </Row>
         </Card>
       ))}
+      {shops.length > limit ? (
+        <SecondaryButton
+          label={`${t('showMore')} · ${t('shopsCount', { count: shops.length - limit })}`}
+          icon="chevron-down" onPress={() => setLimit((n) => n + 60)} />
+      ) : null}
     </Screen>
   );
 }

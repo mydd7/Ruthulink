@@ -1,39 +1,214 @@
-// Admin API calls with graceful demo fallback.
+// Admin API layer: live backend by default, explicit demo fallback.
 //
-// Every action updates local state first, then attempts the real API at
-// VITE_API_URL (default http://localhost:8000/api/v1, see docs/API_CONTRACT.md).
-// If the API is unreachable or rejects the call, the panel stays in demo mode
-// and says so in the banner — nothing crashes and no action is lost locally.
-// No secrets are hard-coded; a real deployment must add the admin JWT here.
+// Default base URL is the LIVE backend so the GitHub Pages build
+// (satishkodidela.github.io/Ruthulink) works with no build-time env;
+// override with VITE_API_URL for a local backend (see .env.example).
+// Production CORS on the backend already allows the Pages origin.
+//
+// Auth: phone + password against POST /auth/login with role "admin"
+// (backend only accepts phones in ADMIN_PHONES). The JWT is kept in
+// sessionStorage (cleared on tab close / logout) and sent as Bearer on
+// every call — previously no token was ever attached, so every admin
+// call 401'd and was silently reported as "API unreachable".
+// Demo mode (no token) still reads the public live directory/products/
+// villages, but actions stay local and are labelled as such in the UI.
+// No secrets are hard-coded here.
+import {
+  normaliseDriver, normaliseOrder, normaliseProduct, normaliseShop,
+  type Driver, type Order, type Product, type Shop, type Village,
+} from '@rythulink/api';
+import type { FeeRules } from './lib';
 
+export const LIVE_API_URL = 'https://rythulink-api.onrender.com/api/v1';
 export const API_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000/api/v1';
+  ((import.meta.env.VITE_API_URL as string | undefined) || LIVE_API_URL).replace(/\/+$/, '');
 
-const TIMEOUT_MS = 2500;
+// Render free tier cold-starts can take ~30-50s; the old 2.5s timeout made
+// the live API look permanently down. Login/data loads get the long budget.
+const TIMEOUT_MS = 45_000;
+const TOKEN_KEY = 'rythulink.admin.token';
 
-/** Attempts one API call. Resolves true only when the server accepted it. */
-export async function tryAdminApi(path: string, init: RequestInit = {}): Promise<boolean> {
+let memoryToken: string | null = null;
+export function getAdminToken(): string | null {
+  if (memoryToken) return memoryToken;
+  try { memoryToken = sessionStorage.getItem(TOKEN_KEY); } catch { /* private mode */ }
+  return memoryToken;
+}
+export function setAdminToken(token: string | null): void {
+  memoryToken = token;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch { /* private mode: memory only */ }
+}
+
+export interface AdminResult<T> {
+  ok: boolean;
+  data?: T;
+  /** HTTP status, or 0 for network/timeout (API unreachable). */
+  status: number;
+  error?: string;
+}
+
+function errorDetail(body: unknown, fallback: string): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === 'string' && detail) return detail;
+  if (Array.isArray(detail)) { // FastAPI 422 validation list
+    const msgs = detail.map((d) => (d as { msg?: unknown })?.msg)
+      .filter((m): m is string => typeof m === 'string');
+    if (msgs.length) return msgs.join('; ');
+  }
+  return fallback;
+}
+
+export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<AdminResult<T>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const token = getAdminToken();
   try {
     const res = await fetch(`${API_URL}${path}`, {
       ...init,
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers ?? {}),
+      },
     });
-    return res.ok;
+    const text = await res.text();
+    let body: unknown = null;
+    if (text) { try { body = JSON.parse(text); } catch { body = null; } }
+    if (!res.ok) {
+      return { ok: false, status: res.status, error: errorDetail(body, res.statusText || `HTTP ${res.status}`) };
+    }
+    return { ok: true, status: res.status, data: body as T };
   } catch {
-    return false; // offline / API down / timeout -> demo mode
+    return { ok: false, status: 0, error: 'API unreachable (network error or timeout — the free-tier server may still be waking up).' };
   } finally {
     clearTimeout(timer);
   }
 }
 
-export const adminPost = (path: string, body?: unknown): Promise<boolean> =>
-  tryAdminApi(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
+export const adminPost = <T = unknown>(path: string, body?: unknown): Promise<AdminResult<T>> =>
+  adminFetch<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
+export const adminPatch = <T = unknown>(path: string, body: unknown): Promise<AdminResult<T>> =>
+  adminFetch<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
+export const adminGet = <T = unknown>(path: string): Promise<AdminResult<T>> => adminFetch<T>(path);
 
-export const adminPatch = (path: string, body: unknown): Promise<boolean> =>
-  tryAdminApi(path, { method: 'PATCH', body: JSON.stringify(body) });
+export interface AdminUser { id: string; phone: string | null; name: string; role: string }
 
-export const adminPut = (path: string, body: unknown): Promise<boolean> =>
-  tryAdminApi(path, { method: 'PUT', body: JSON.stringify(body) });
+/**
+ * Phone+password admin login. On success the JWT is stored and the user
+ * returned. status 0 = unreachable (caller may offer demo mode);
+ * 401/403 = server reached but credentials/allowlist rejected — that must
+ * NOT silently fall back to demo.
+ */
+export async function loginAdmin(phone: string, password: string): Promise<AdminResult<AdminUser>> {
+  const res = await adminPost<{ access_token: string; user: AdminUser }>('/auth/login', {
+    phone: phone.replace(/\s/g, ''), password, role: 'admin',
+  });
+  if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
+  if (res.data.user?.role !== 'admin' || !res.data.access_token) {
+    return { ok: false, status: res.status, error: 'Server did not return an admin session.' };
+  }
+  setAdminToken(res.data.access_token);
+  return { ok: true, status: res.status, data: res.data.user };
+}
+
+export interface AdminDispute {
+  id: string; orderId: string; farmerName: string; shopName: string;
+  reason: string; status: 'open' | 'resolved'; raisedAt: string;
+}
+export interface AdminAuditEntry { id: string; time: string; actor: string; action: string }
+
+type Row = Record<string, unknown>;
+const rows = (data: unknown): Row[] => (Array.isArray(data) ? (data as Row[]) : []);
+const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+
+export function mapDispute(r: Row): AdminDispute {
+  return {
+    id: str(r.id), orderId: str(r.order_id ?? r.orderId),
+    farmerName: str(r.farmerName ?? r.farmer_name), shopName: str(r.shopName ?? r.shop_name),
+    reason: str(r.reason), status: str(r.status) === 'resolved' ? 'resolved' : 'open',
+    raisedAt: str(r.created_at ?? r.raisedAt),
+  };
+}
+export function mapAuditEntry(r: Row): AdminAuditEntry {
+  const detail = str(r.detail);
+  return {
+    id: str(r.id), time: str(r.created_at),
+    actor: str(r.actor_role) || 'admin',
+    action: [str(r.action), str(r.entity), str(r.entity_id), detail && `— ${detail}`]
+      .filter(Boolean).join(' '),
+  };
+}
+/** Backend fee-rule row {id, base_paise, per_km_paise, round_to_paise, active}. */
+export function mapFeeRule(r: Row): { id: string; rules: FeeRules; active: boolean } {
+  return {
+    id: str(r.id),
+    rules: {
+      baseFeePaise: Number(r.base_paise ?? 0),
+      perKmPaise: Number(r.per_km_paise ?? 0),
+      roundingPaise: Number(r.round_to_paise ?? 0),
+    },
+    active: r.active !== false,
+  };
+}
+export const feeRuleBody = (rules: FeeRules) => ({
+  base_paise: rules.baseFeePaise,
+  per_km_paise: rules.perKmPaise,
+  round_to_paise: rules.roundingPaise,
+  active: true,
+});
+
+export interface LiveData {
+  shops?: Shop[]; products?: Product[]; villages?: Village[];
+  drivers?: Driver[]; orders?: Order[]; disputes?: AdminDispute[];
+  audit?: AdminAuditEntry[]; feeRule?: { id: string; rules: FeeRules };
+  /** Human-readable per-endpoint failures, for the banner. */
+  failures: string[];
+}
+
+/**
+ * Load whatever the API will give us. Public endpoints (directory,
+ * products, villages) work without a token — that is how the approval
+ * queue shows the 272 pending live shops even in demo mode. Admin-only
+ * collections are fetched only with a token; anything that fails is
+ * reported in `failures` and the caller keeps demo data for it, labelled.
+ */
+export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
+  const out: LiveData = { failures: [] };
+  const jobs: Array<Promise<void>> = [];
+  const load = <T>(label: string, path: string, apply: (data: T) => void) => {
+    jobs.push(adminGet<T>(path).then((res) => {
+      if (res.ok && res.data !== undefined) apply(res.data);
+      else out.failures.push(`${label}: ${res.error ?? `HTTP ${res.status}`}`);
+    }));
+  };
+  // Admin shop rows include UPI/document fields; public directory strips them.
+  load<Row[]>('shops', withAdmin ? '/admin/shops' : '/shops/directory?limit=500',
+    (d) => { out.shops = rows(d).map(normaliseShop).filter((x): x is Shop => x !== null); });
+  load<Row[]>('products', '/products?limit=200',
+    (d) => { out.products = rows(d).map(normaliseProduct).filter((x): x is Product => x !== null); });
+  load<Row[]>('villages', '/villages?limit=500', (d) => {
+    out.villages = rows(d).map((r) => ({
+      id: str(r.id), name: str(r.name), nameTe: str(r.nameTe ?? r.name_te),
+      mandal: str(r.mandal), lat: Number(r.lat) || 0, lng: Number(r.lng) || 0,
+    })).filter((v) => v.id);
+  });
+  if (withAdmin) {
+    load<Row[]>('drivers', '/admin/drivers',
+      (d) => { out.drivers = rows(d).map(normaliseDriver).filter((x): x is Driver => x !== null); });
+    load<Row[]>('orders', '/admin/orders?limit=100',
+      (d) => { out.orders = rows(d).map(normaliseOrder).filter((x): x is Order => x !== null); });
+    load<Row[]>('disputes', '/admin/disputes', (d) => { out.disputes = rows(d).map(mapDispute); });
+    load<Row[]>('audit log', '/admin/audit-log?limit=100', (d) => { out.audit = rows(d).map(mapAuditEntry); });
+    load<Row[]>('fee rules', '/admin/fee-rules', (d) => {
+      const all = rows(d).map(mapFeeRule);
+      const active = all.find((r) => r.active) ?? all[0];
+      if (active) out.feeRule = { id: active.id, rules: active.rules };
+    });
+  }
+  await Promise.all(jobs);
+  return out;
+}

@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   Screen, AppHeader, Card, Title, Body, Badge, PrimaryButton, EmptyState,
-  Row, Caption, Icon, useTheme,
+  Row, Caption, Icon, useTheme, SkeletonCard, ErrorState, Notice,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { rupees, useSession } from '@rythulink/api';
+import { DEMO_MODE, fetchOrders, rupees, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 
 export default function Orders() {
@@ -14,9 +15,31 @@ export default function Orders() {
   const theme = useTheme();
   const router = useRouter();
   const orders = useFarmer((s) => s.orders);
+  const setOrders = useFarmer((s) => s.setOrders);
   const loggedIn = useSession((s) => s.loggedIn);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Live orders come from the API (demo orders are never seeded in live mode).
+  const query = useQuery({
+    queryKey: ['farmer-orders'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: fetchOrders,
+  });
+  useEffect(() => {
+    if (query.data) setOrders(query.data);
+  }, [query.data, setOrders]);
+
+  const showLoading = loggedIn && !DEMO_MODE && query.isLoading && orders.length === 0;
+  const showError = loggedIn && !DEMO_MODE && query.isError && orders.length === 0;
+
   return (
-    <Screen>
+    <Screen
+      refreshing={refreshing || query.isRefetching}
+      onRefresh={loggedIn && !DEMO_MODE ? () => {
+        setRefreshing(true);
+        query.refetch().finally(() => setRefreshing(false));
+      } : undefined}
+    >
       <AppHeader title={t('orderHistory')} subtitle={t('farmerHomeSub')} />
       {!loggedIn ? (
         <>
@@ -24,6 +47,13 @@ export default function Orders() {
           <PrimaryButton label={t('login')} icon="login"
             onPress={() => router.push('/login?next=/orders' as never)} />
         </>
+      ) : showLoading ? (
+        <>
+          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+          <SkeletonCard /><SkeletonCard />
+        </>
+      ) : showError ? (
+        <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : orders.length === 0 ? <EmptyState title={t('noOrders')} kind="basket" /> : orders.map((o, i) => (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
           <Row>
@@ -35,8 +65,12 @@ export default function Orders() {
                 size={26} color={theme.tintInk} />
             </View>
             <View style={{ flex: 1 }}>
-              <Title>{o.shopName}</Title>
-              <Caption>{localiseTime(lang, o.createdAt)} · {o.items.map((it) => `${it.productName} × ${it.qty}`).join(', ')}</Caption>
+              <Title>{o.shopName || t('shop')}</Title>
+              <Caption>
+                {[localiseTime(lang, o.createdAt),
+                  o.items.map((it) => `${it.productName} × ${it.qty}`).join(', ')]
+                  .filter(Boolean).join(' · ')}
+              </Caption>
             </View>
             <Icon name="chevron-right" size={24} color={theme.accent} />
           </Row>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -6,44 +6,128 @@ import {
   Screen, AppHeader, Card, Title, Body, SectionTitle, Badge, Notice,
   PrimaryButton, SecondaryButton, TextField, Row, Chip, Caption,
   ProgressStepper, TicketCard, Banner, PulseDot, RouteArt, useTheme,
+  SkeletonCard, ErrorState,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { demoShops, rupees, type OrderState } from '@rythulink/api';
+import {
+  ApiError, DEMO_MODE, api, demoShops, fetchOrder, isNetworkError, rupees,
+  useSession, type Order, type OrderState,
+} from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
+const TERMINAL: OrderState[] = ['delivered', 'collected', 'rejected', 'cancelled', 'expired', 'disputed'];
 
 export default function OrderPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useT();
   const router = useRouter();
   const theme = useTheme();
+  const loggedIn = useSession((s) => s.loggedIn);
   const orders = useFarmer((s) => s.orders);
   const updateOrder = useFarmer((s) => s.updateOrder);
-  const order = orders.find((o) => o.id === id) ?? orders[0]!;
-  const shop = demoShops.find((s) => s.id === order.shopId) ?? demoShops[0]!;
+  const addOrder = useFarmer((s) => s.addOrder);
+  const local = orders.find((o) => o.id === id);
   const [stars, setStars] = useState(5);
   const [report, setReport] = useState('');
   const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
-  // Live updates: poll order state (push also sent by backend on each change).
-  useQuery({ queryKey: ['order', order.id], queryFn: async () => order, refetchInterval: 5000 });
+  const isServerOrder = !DEMO_MODE && loggedIn
+    && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id ?? ''));
+  // Live updates: poll the real order (15s; push also sent on each change).
+  const query = useQuery({
+    queryKey: ['order', id],
+    enabled: isServerOrder,
+    queryFn: () => fetchOrder(String(id)),
+    refetchInterval: (q) => (q.state.data && TERMINAL.includes(q.state.data.state) ? false : 15_000),
+  });
+  useEffect(() => {
+    if (query.data) addOrder(query.data);
+  }, [query.data, addOrder]);
+
+  const order: Order | undefined = query.data ?? local;
+
+  if (!order) {
+    if (isServerOrder && query.isLoading) {
+      return (
+        <Screen>
+          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+          <SkeletonCard /><SkeletonCard />
+        </Screen>
+      );
+    }
+    const notFound = !isServerOrder
+      || (query.error instanceof ApiError && query.error.status === 404);
+    return (
+      <Screen bottom={<PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />}>
+        <AppHeader title={t('orderTracking')} />
+        <ErrorState
+          message={notFound ? t('orderNotFound') : t('networkError')}
+          onRetry={notFound ? undefined : () => { void query.refetch(); }}
+        />
+      </Screen>
+    );
+  }
+
+  const shop = DEMO_MODE ? demoShops.find((s) => s.id === order.shopId) : undefined;
+  const upiId = order.shopUpiId || shop?.upiId || '';
+
+  /**
+   * Run a farmer action. Server orders: call the API first and only update
+   * local state on success (a rejected action must not look done). Demo /
+   * local orders update locally. Returns true on success.
+   */
+  const act = async (
+    path: string,
+    body: unknown,
+    patch: Partial<Order>,
+    successNotice?: string,
+  ): Promise<boolean> => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      if (isServerOrder) {
+        await api(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
+        void query.refetch();
+      }
+      updateOrder(order.id, patch);
+      if (successNotice) setNotice(successNotice);
+      return true;
+    } catch (e) {
+      setError(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+      return false;
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
 
   const flow = order.fulfilment === 'pickup'
     ? FLOW.filter((s) => s !== 'awaiting_driver' && s !== 'out_for_delivery')
     : FLOW;
   const idx = flow.indexOf(order.state === 'collected' ? 'delivered' : order.state);
   const live = idx >= 0 && idx < flow.length - 1;
+  const stateLabel = t(`state_${order.state}` as TranslationKey);
+  const canDispute = ['paid', 'ready', 'collected', 'out_for_delivery', 'delivered'].includes(order.state);
 
   return (
-    <Screen bottom={<PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.push('/orders')} />}>
-      <AppHeader eyebrow={`${order.shopName} · ${localiseTime(lang, order.createdAt)}`}
-        title={t('orderTracking')} subtitle={t(`state_${order.state}` as TranslationKey)}>
+    <Screen bottom={<PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />}>
+      <AppHeader
+        eyebrow={[order.shopName, localiseTime(lang, order.createdAt)].filter(Boolean).join(' · ')}
+        title={t('orderTracking')} subtitle={stateLabel}>
         <Row>
           {live ? <PulseDot /> : null}
-          <Badge label={t(`state_${order.state}` as TranslationKey)} tone="amber" icon="truck-delivery-outline" />
+          <Badge label={stateLabel} tone="amber" icon="truck-delivery-outline" />
         </Row>
       </AppHeader>
+
+      {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+      {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
       {order.state === 'awaiting_driver' ? (
         <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')}
@@ -66,13 +150,13 @@ export default function OrderPage() {
         <SectionTitle>{t('status')}</SectionTitle>
         {idx >= 0
           ? <ProgressStepper steps={flow.map((s) => t(`state_${s}` as TranslationKey))} current={idx} />
-          : <Body>{t(`state_${order.state}` as TranslationKey)}</Body>}
+          : <Body>{stateLabel}</Body>}
       </Card>
 
       <Card index={2}>
         <SectionTitle>{t('items')}</SectionTitle>
-        {order.items.map((i) => (
-          <Row key={i.productId}>
+        {order.items.map((i, n) => (
+          <Row key={`${i.productId}-${n}`}>
             <View style={{ flex: 1 }}><Body>{i.productName} × {i.qty}</Body></View>
             <Body bold>₹{rupees(i.pricePaise * i.qty)}</Body>
           </Row>
@@ -84,15 +168,17 @@ export default function OrderPage() {
         {order.deliveryFeePaise ? (
           <Caption>{t('feePaidToDriver', { fee: rupees(order.deliveryFeePaise) })} · {t('deliveryFeeNote')}</Caption>
         ) : null}
+        {order.driverName ? <Caption>{`${t('driver')}: ${order.driverName}`}</Caption> : null}
       </Card>
 
       {order.state === 'awaiting_driver' ? (
         <Card index={3}>
           <Body>{t('driverTimeoutOffer')}</Body>
-          <SecondaryButton label={t('switchToPickup')} icon="storefront-outline"
-            onPress={() => updateOrder(order.id, { fulfilment: 'pickup', state: 'awaiting_payment', deliveryFeePaise: 0 })} />
-          <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger
-            onPress={() => updateOrder(order.id, { state: 'cancelled' })} />
+          <SecondaryButton label={t('switchToPickup')} icon="storefront-outline" disabled={busy}
+            onPress={() => void act(`/orders/${order.id}/switch-to-pickup`, undefined,
+              { fulfilment: 'pickup', state: 'awaiting_payment', deliveryFeePaise: 0 })} />
+          <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger disabled={busy}
+            onPress={() => void act(`/orders/${order.id}/cancel`, undefined, { state: 'cancelled' })} />
         </Card>
       ) : null}
 
@@ -100,44 +186,63 @@ export default function OrderPage() {
         <Card index={3}>
           <Title>{t('payNow')}</Title>
           <Notice tone="info" icon="clock-outline">{t('payWithin', { minutes: 60 })}</Notice>
-          <Body>{t('shopUpiId', { upi: shop.upiId })}</Body>
-          <PrimaryButton label={`${t('payUpi')} · ₹${rupees(order.itemTotalPaise)}`} icon="cellphone-check"
-            onPress={() => updateOrder(order.id, { state: 'paid', paymentMethod: 'upi' })} />
-          {order.fulfilment === 'pickup' ? (
-            <SecondaryButton label={t('payCash')} icon="cash"
-              onPress={() => updateOrder(order.id, { state: 'paid', paymentMethod: 'cash' })} />
-          ) : null}
-          <Body muted>{t('iHavePaid')} → {t('state_paid')}</Body>
+          {upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
+          {order.paymentDeclared ? (
+            <Notice tone="ok" icon="check-circle-outline">{t('paymentDeclaredNote')}</Notice>
+          ) : (
+            <>
+              <PrimaryButton
+                label={`${t('payUpi')} · ₹${rupees(order.itemTotalPaise)}`}
+                icon="cellphone-check" disabled={busy}
+                onPress={() => void act(`/orders/${order.id}/pay`, { method: 'upi' },
+                  // /pay declares payment; shop confirmation moves it to paid.
+                  DEMO_MODE
+                    ? { state: 'paid', paymentMethod: 'upi', paymentDeclared: true }
+                    : { paymentMethod: 'upi', paymentDeclared: true },
+                  t('paymentDeclaredNote'))} />
+              {order.fulfilment === 'pickup' ? (
+                <SecondaryButton label={t('payCash')} icon="cash" disabled={busy}
+                  onPress={() => void act(`/orders/${order.id}/pay`, { method: 'cash' },
+                    DEMO_MODE
+                      ? { state: 'paid', paymentMethod: 'cash', paymentDeclared: true }
+                      : { paymentMethod: 'cash', paymentDeclared: true },
+                    t('paymentDeclaredNote'))} />
+              ) : null}
+            </>
+          )}
         </Card>
       ) : null}
 
-      {(order.state === 'ready' || order.state === 'paid') && order.fulfilment === 'pickup' ? (
+      {(order.state === 'ready' || order.state === 'paid') && order.fulfilment === 'pickup' && order.pickupCode ? (
         <TicketCard title={t('pickupCodeTitle')} code={order.pickupCode} hint={t('pickupCodeHint')} />
       ) : null}
-      {(order.state === 'out_for_delivery' || order.state === 'ready') && order.fulfilment === 'delivery' ? (
+      {(order.state === 'out_for_delivery' || order.state === 'ready') && order.fulfilment === 'delivery' && order.deliveryOtp ? (
         <TicketCard title={t('deliveryOtpTitle')} code={order.deliveryOtp} hint={t('deliveryOtpHint')} />
       ) : null}
 
-      {(order.state === 'delivered' || order.state === 'collected' || order.state === 'ready') ? (
+      {(order.state === 'delivered' || order.state === 'collected') ? (
         <Card index={4}>
           <SectionTitle>{t('rateTitle')}</SectionTitle>
           <Row>{[1, 2, 3, 4, 5].map((n) => (
             <Chip key={n} label={`${n} ★`} selected={stars === n} onPress={() => setStars(n)} />
           ))}</Row>
-          <PrimaryButton label={t('rateSubmit')} icon="star-outline"
-            onPress={() => { updateOrder(order.id, { rating: stars }); setNotice(t('thankYou')); }} />
+          <PrimaryButton label={t('rateSubmit')} icon="star-outline" disabled={busy}
+            onPress={() => void act(`/orders/${order.id}/rate`, { stars }, { rating: stars }, t('thankYou'))} />
         </Card>
       ) : null}
 
-      <Card index={5}>
-        <SectionTitle>{t('reportProblem')}</SectionTitle>
-        <Body muted>{t('reportHint')}</Body>
-        <TextField label={t('reportProblem')} icon="alert-circle-outline" value={report}
-          onChangeText={setReport} placeholder={t('details')} />
-        <SecondaryButton label={t('reportSubmit')} icon="send-outline" danger
-          onPress={() => { updateOrder(order.id, { state: 'disputed', disputeReason: report }); setNotice(t('disputeSent')); }} />
-      </Card>
-      {notice ? <Notice tone="ok">{notice}</Notice> : null}
+      {canDispute ? (
+        <Card index={5}>
+          <SectionTitle>{t('reportProblem')}</SectionTitle>
+          <Body muted>{t('reportHint')}</Body>
+          <TextField label={t('reportProblem')} icon="alert-circle-outline" value={report}
+            onChangeText={setReport} placeholder={t('details')} />
+          <SecondaryButton label={t('reportSubmit')} icon="send-outline" danger
+            disabled={busy || !report.trim()}
+            onPress={() => void act(`/orders/${order.id}/dispute`, { reason: report.trim() },
+              { state: 'disputed', disputeReason: report.trim() }, t('disputeSent'))} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
