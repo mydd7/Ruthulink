@@ -165,6 +165,16 @@ export const en = {
   orderPlacedTitle: 'Order request sent!',
   orderPlacedSub: 'The shop will accept shortly. For delivery, a driver is confirmed before you pay.',
   trackMyOrder: 'Track my order', ratingLabel: '{rating} star rating',
+  continueWithGoogle: 'Continue with Google',
+  googleNotConfigured: 'Google sign-in is being set up. Use mobile number and password for now.',
+  orUseMobile: 'or use mobile number',
+  passwordLabel: 'Password', passwordPlaceholder: 'At least 6 characters',
+  passwordTooShort: 'Password must be at least 6 characters',
+  nameRequired: 'Please enter your name',
+  createAccount: 'Create account', alreadyHaveAccount: 'Already have an account? Log in',
+  newHere: 'New here? Create account', loginFailed: 'Wrong mobile number or password. Please try again.',
+  registerFailed: 'Could not create account. This number may already be registered.',
+  googleFailed: 'Google sign-in failed. Please try mobile number login.',
   stockLevel: 'Stock level', refreshHint: 'Pull down to refresh',
 } as const;
 export type TranslationKey = keyof typeof en;

@@ -4,6 +4,9 @@ from typing import Optional, List
 class OtpRequest(BaseModel): phone: str
 class OtpVerify(BaseModel): phone: str; code: str; role: str = "farmer"; name: Optional[str] = None; village_id: Optional[str] = None
 class PushToken(BaseModel): token: str
+class RegisterIn(BaseModel): name: str; phone: str; password: str; role: str = "farmer"; village_id: Optional[str] = None
+class PasswordLoginIn(BaseModel): phone: str; password: str; role: str = "farmer"
+class GoogleAuthIn(BaseModel): id_token: str; role: str = "farmer"
 class FeeQuote(BaseModel): shop_id: str; village_id: Optional[str] = None; weight_kg: float = 0; lat: Optional[float] = None; lng: Optional[float] = None
 class OrderItemIn(BaseModel): product_id: str; qty: int = Field(gt=0)
 class OrderCreate(BaseModel):

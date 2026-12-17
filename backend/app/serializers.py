@@ -1,7 +1,7 @@
 def iso(dt): return dt.isoformat() if dt else None
 
 def user_out(u):
-    return {"id": u.id, "phone": u.phone, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id}
+    return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id}
 
 def village_out(v):
     return {"id": v.id, "name": v.name, "name_te": v.name_te, "nameTe": v.name_te, "mandal": v.mandal, "lat": v.lat, "lng": v.lng}

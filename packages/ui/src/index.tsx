@@ -204,14 +204,14 @@ export function PrimaryButton({ label, onPress, disabled, testID, icon, tone }: 
   );
 }
 
-export function SecondaryButton({ label, onPress, danger, icon }: {
-  label: string; onPress?: () => void; danger?: boolean; icon?: IconName;
+export function SecondaryButton({ label, onPress, danger, icon, disabled }: {
+  label: string; onPress?: () => void; danger?: boolean; icon?: IconName; disabled?: boolean;
 }) {
   const theme = useTheme();
   const color = danger ? tokens.danger : theme.accent;
   return (
-    <AnimatedPressable accessibilityLabel={label} onPress={onPress}>
-      <View style={[s.secondary, { borderColor: danger ? '#F3C2BE' : tokens.borderStrong }, tokens.shadowSm]}>
+    <AnimatedPressable accessibilityLabel={label} onPress={disabled ? undefined : onPress}>
+      <View style={[s.secondary, disabled && { opacity: 0.45 }, { borderColor: danger ? '#F3C2BE' : tokens.borderStrong }, tokens.shadowSm]}>
         {icon ? <Icon name={icon} size={21} color={color} /> : null}
         <AppText style={[s.secondaryText, { color }]}>{label}</AppText>
       </View>
@@ -332,7 +332,8 @@ export function SearchBar({ value, onChangeText, placeholder, label }: {
 
 export function TextField(props: {
   label: string; value: string; onChangeText: (v: string) => void; placeholder?: string;
-  keyboardType?: 'default' | 'phone-pad' | 'numeric'; error?: string; testID?: string; maxLength?: number;
+  keyboardType?: 'default' | 'phone-pad' | 'numeric' | 'email-address'; error?: string; testID?: string; maxLength?: number;
+  secureTextEntry?: boolean; autoCapitalize?: 'none' | 'sentences' | 'words';
   icon?: IconName;
 }) {
   const theme = useTheme();
@@ -352,6 +353,7 @@ export function TextField(props: {
           onChangeText={props.onChangeText} placeholder={props.placeholder}
           placeholderTextColor={tokens.muted}
           keyboardType={props.keyboardType ?? 'default'} maxLength={props.maxLength}
+          secureTextEntry={props.secureTextEntry} autoCapitalize={props.autoCapitalize}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={[s.input, { fontFamily }]}
         />

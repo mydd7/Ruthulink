@@ -25,6 +25,8 @@ services:
         value: https://satishkodidela.github.io
       - key: SMS_PROVIDER
         sync: false  # optional: fast2sms|2factor|msg91|twilio
+      - key: GOOGLE_CLIENT_IDS
+        sync: false  # comma-separated Google OAuth client IDs (web,iOS,Android)
       - key: FAST2SMS_API_KEY
         sync: false
       - key: FAST2SMS_SENDER_ID

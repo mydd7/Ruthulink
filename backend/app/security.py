@@ -1,4 +1,4 @@
-import hashlib, hmac, re
+import base64, hashlib, hmac, os, re
 from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi import Depends, HTTPException, Request
@@ -52,3 +52,28 @@ async def optional_user(request: Request, session: AsyncSession = Depends(get_se
         return await current_user(request, session)
     except HTTPException:
         return None
+
+
+# ---- Password hashing: PBKDF2-HMAC-SHA256 (stdlib, no extra deps) ----
+_PBKDF2_ITERATIONS = 600_000
+
+def hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _PBKDF2_ITERATIONS)
+    return "pbkdf2_sha256${}${}${}".format(
+        _PBKDF2_ITERATIONS,
+        base64.b64encode(salt).decode(),
+        base64.b64encode(dk).decode())
+
+def verify_password(password: str, stored: str | None) -> bool:
+    if not stored:
+        return False
+    try:
+        algo, iterations, salt_b64, dk_b64 = stored.split("$")
+        if algo != "pbkdf2_sha256":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode(),
+                                 base64.b64decode(salt_b64), int(iterations))
+        return hmac.compare_digest(dk, base64.b64decode(dk_b64))
+    except Exception:
+        return False

@@ -1,82 +1,75 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
   AppHeader, Body, LanguagePicker, Notice, PrimaryButton, Screen,
-  SecondaryButton, TextField, FadeInView, OtpInput, Banner,
+  SecondaryButton, TextField, FadeInView, Banner,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, isValidIndianPhone, MOCK_OTP, useSession } from '@rythulink/api';
-import { DEMO_PHONE, MY_DRIVER, syncAction } from '../src/lib';
-
-const schema = z.object({ phone: z.string().refine(isValidIndianPhone) });
+import {
+  DEMO_MODE, isValidIndianPhone, useSession,
+  loginWithPassword, registerWithPassword,
+} from '@rythulink/api';
+import { DEMO_PHONE, MY_DRIVER } from '../src/lib';
 
 export default function Index() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const [otp, setOtp] = useState('');
-  const [otpError, setOtpError] = useState('');
-  const { control, handleSubmit, getValues, setValue, formState } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { phone: '' },
-  });
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const verify = () => {
-    if (DEMO_MODE && otp !== MOCK_OTP) { setOtpError(t('wrongOtp')); return; }
-    const phone = getValues('phone') || DEMO_PHONE;
-    void syncAction('/auth/otp/verify', 'POST', { phone, code: otp, role: 'driver' });
-    session.set({
-      phone,
-      role: 'driver',
-      loggedIn: true,
-      name: phone === DEMO_PHONE ? MY_DRIVER.name : session.name,
-    });
-    // Known demo driver goes straight home; a new number registers first.
-    router.replace(phone === DEMO_PHONE ? '/home' : '/register');
+  const submit = async () => {
+    setError('');
+    if (!isValidIndianPhone(phone)) { setError(t('invalidPhone')); return; }
+    if (password.length < 6) { setError(t('passwordTooShort')); return; }
+    if (mode === 'register' && !name.trim()) { setError(t('nameRequired')); return; }
+    setBusy(true);
+    try {
+      const r = mode === 'register'
+        ? await registerWithPassword(name.trim(), phone, password, 'driver')
+        : await loginWithPassword(phone, password, 'driver');
+      session.set({
+        phone: r.user.phone ?? phone, email: r.user.email ?? '', role: 'driver', loggedIn: true,
+        name: phone === DEMO_PHONE ? MY_DRIVER.name : (r.user.name || session.name),
+      });
+      // Known demo account goes straight home; a new account registers its profile first.
+      router.replace(phone === DEMO_PHONE || mode === 'login' ? '/home' : '/register');
+    } catch {
+      setError(mode === 'register' ? t('registerFailed') : t('loginFailed'));
+    } finally { setBusy(false); }
   };
 
   return (
-    <Screen bottom={step === 'phone'
-      ? <PrimaryButton label={t('sendOtp')} icon="message-text-outline" onPress={handleSubmit(() => setStep('otp'))} />
-      : <PrimaryButton label={t('verify')} icon="check-circle-outline" onPress={verify} />}>
+    <Screen bottom={
+      <PrimaryButton label={mode === 'register' ? t('createAccount') : t('login')}
+        icon="login" disabled={busy} onPress={submit} />}>
       <AppHeader eyebrow={t('greeting')} title={t('appDelivery')} subtitle={t('deliveryHomeSub')} />
       <FadeInView index={1}><LanguagePicker /></FadeInView>
       {DEMO_MODE ? <Notice tone="ok" icon="flask-outline">{t('demoMode')}</Notice> : null}
-      {step === 'phone' ? (
-        <FadeInView index={2}>
-          <Controller control={control} name="phone" render={({ field }) => (
-            <TextField
-              label={t('phoneTitle')} icon="cellphone"
-              value={field.value}
-              onChangeText={field.onChange}
-              placeholder={t('phonePlaceholder')}
-              keyboardType="phone-pad"
-              maxLength={10}
-              testID="phone"
-              error={formState.errors.phone ? t('invalidPhone') : undefined}
-            />
-          )} />
-          <Body muted>{t('phoneHint')}</Body>
-          <SecondaryButton
-            label={`${t('demoMode')}: ${DEMO_PHONE}`} icon="play-circle-outline"
-            onPress={() => { setValue('phone', DEMO_PHONE); setStep('otp'); }}
-          />
-        </FadeInView>
-      ) : (
-        <FadeInView index={2}>
-          <Body>{t('otpHint', { phone: getValues('phone') || DEMO_PHONE })}</Body>
-          <OtpInput label={t('otpTitle')} value={otp} onChangeText={setOtp}
-            testID="otp" error={otpError || undefined} />
-          {DEMO_MODE || __DEV__ ? (
-            <Notice tone="ok" icon="flask-outline">{t('mockOtpNote', { code: MOCK_OTP })}</Notice>
-          ) : null}
-          <SecondaryButton label={t('back')} icon="arrow-left" onPress={() => setStep('phone')} />
-        </FadeInView>
-      )}
+      <FadeInView index={2}>
+        {mode === 'register' ? (
+          <TextField label={t('yourName')} icon="account-outline" value={name}
+            onChangeText={setName} placeholder={t('namePlaceholder')}
+            autoCapitalize="words" testID="name" />
+        ) : null}
+        <TextField label={t('phoneTitle')} icon="cellphone" value={phone}
+          onChangeText={(v) => setPhone(v.replace(/[^0-9]/g, ''))}
+          placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={10}
+          testID="phone" />
+        <TextField label={t('passwordLabel')} icon="lock-outline" value={password}
+          onChangeText={setPassword} placeholder={t('passwordPlaceholder')}
+          secureTextEntry autoCapitalize="none" testID="password" />
+        {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+        <Body muted>{t('phoneHint')}</Body>
+        <SecondaryButton
+          label={mode === 'register' ? t('alreadyHaveAccount') : t('newHere')}
+          icon="account-plus-outline"
+          onPress={() => { setError(''); setMode(mode === 'register' ? 'login' : 'register'); }} />
+      </FadeInView>
       <Banner index={3} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />
     </Screen>
   );

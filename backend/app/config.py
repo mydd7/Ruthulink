@@ -26,6 +26,7 @@ class Settings:
     seed_demo: bool = field(default_factory=lambda: os.getenv("SEED_DEMO", "0") == "1")
     seed_data_dir: str = field(default_factory=lambda: os.getenv("SEED_DATA_DIR", ""))
     # SMS OTP providers, priority Fast2SMS > 2Factor > MSG91 > Twilio.
+    google_client_ids: str = field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_IDS", ""))
     sms_provider: str = field(default_factory=lambda: os.getenv("SMS_PROVIDER", ""))
     fast2sms_api_key: str = field(default_factory=lambda: os.getenv("FAST2SMS_API_KEY", ""))
     fast2sms_sender_id: str = field(default_factory=lambda: os.getenv("FAST2SMS_SENDER_ID", ""))

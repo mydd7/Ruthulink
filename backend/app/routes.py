@@ -8,7 +8,8 @@ from .config import settings
 from .db import get_session
 from .models import *
 from .schemas import *
-from .security import require, current_user, optional_user, make_token, hash_code, valid_phone, norm_phone, verify_file_token
+from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
+from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
 from .services import haversine_km, delivery_fee_paise, shop_visible, shop_deadline, audit, notify, reserve_stock, release_stock, aware
 from .sms import send_sms_otp, SmsError
@@ -100,6 +101,78 @@ async def otp_verify(body: OtpVerify, session: AsyncSession = Depends(get_sessio
     await audit(session, user, "auth.login", "user", user.id)
     await session.commit(); await session.refresh(user)
     return {"access_token": make_token(user), "token_type": "bearer", "user": user_out(user)}
+
+# ---- Phone + password / Google auth (SMS OTP above stays, parked on DLT) ----
+_login_failures: dict[str, list] = {}
+
+def _check_role(role, phone=None):
+    if role not in ("farmer", "shop", "driver", "admin"): raise HTTPException(422, "Invalid role")
+    if role == "admin" and phone not in [x.strip() for x in settings.admin_phones.split(",")]:
+        raise HTTPException(403, "Phone is not an admin")
+
+async def _auth_response(session, user, action):
+    await audit(session, user, action, "user", user.id)
+    await session.commit(); await session.refresh(user)
+    return {"access_token": make_token(user), "token_type": "bearer", "user": user_out(user)}
+
+@router.post("/auth/register", status_code=201)
+async def register(body: RegisterIn, session: AsyncSession = Depends(get_session)):
+    phone = norm_phone(body.phone)
+    if not valid_phone(phone): raise HTTPException(422, "Invalid Indian mobile number")
+    _check_role(body.role, phone)
+    if len(body.password or "") < 6: raise HTTPException(422, "Password must be at least 6 characters")
+    if not (body.name or "").strip(): raise HTTPException(422, "Name is required")
+    existing = (await session.execute(select(User).where(
+        User.phone == phone, User.role == body.role))).scalars().first()
+    if existing: raise HTTPException(409, "This mobile number is already registered. Please log in.")
+    user = User(phone=phone, role=body.role, name=body.name.strip(),
+                village_id=body.village_id, password_hash=hash_password(body.password))
+    session.add(user); await session.flush()
+    return await _auth_response(session, user, "auth.register")
+
+@router.post("/auth/login")
+async def password_login(body: PasswordLoginIn, request: Request, session: AsyncSession = Depends(get_session)):
+    phone = norm_phone(body.phone)
+    _check_role(body.role, phone)
+    key = f"{phone}:{body.role}"
+    cutoff = now() - timedelta(minutes=15)
+    failures = [t for t in _login_failures.get(key, []) if t > cutoff]
+    _login_failures[key] = failures
+    if len(failures) >= 10: raise HTTPException(429, "Too many login attempts; try again in 15 minutes")
+    user = (await session.execute(select(User).where(
+        User.phone == phone, User.role == body.role))).scalars().first()
+    if not user or not verify_password(body.password or "", user.password_hash):
+        failures.append(now()); _login_failures[key] = failures
+        raise HTTPException(401, "Wrong mobile number or password")
+    if not user.is_active: raise HTTPException(401, "Account is inactive")
+    _login_failures.pop(key, None)
+    return await _auth_response(session, user, "auth.login")
+
+@router.post("/auth/google")
+async def google_login(body: GoogleAuthIn, session: AsyncSession = Depends(get_session)):
+    if not configured_client_ids():
+        raise HTTPException(503, "Google sign-in is not configured yet")
+    _check_role(body.role)
+    try:
+        claims = await verify_google_id_token(body.id_token)
+    except GoogleAuthError as e:
+        raise HTTPException(401, str(e))
+    sub, email = claims["sub"], (claims.get("email") or "").lower() or None
+    user = (await session.execute(select(User).where(
+        User.google_sub == sub, User.role == body.role))).scalars().first()
+    if not user and email:
+        user = (await session.execute(select(User).where(
+            User.email == email, User.role == body.role))).scalars().first()
+    if not user:
+        user = User(phone=None, role=body.role, name=claims.get("name") or "",
+                    email=email, google_sub=sub)
+        session.add(user); await session.flush()
+    else:
+        user.google_sub = sub
+        if email: user.email = email
+        if not user.name and claims.get("name"): user.name = claims["name"]
+        user.is_active = True
+    return await _auth_response(session, user, "auth.google_login")
 
 @router.get("/me")
 async def me(user: User = Depends(ANY)): return user_out(user)

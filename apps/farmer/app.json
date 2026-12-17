@@ -46,7 +46,8 @@
       "expo-location",
       "expo-image-picker",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": false

@@ -10,10 +10,13 @@ def now(): return datetime.now(timezone.utc)
 class User(Base):
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
-    phone: Mapped[str] = mapped_column(String, index=True)
+    phone: Mapped[str|None] = mapped_column(String, index=True, nullable=True)  # null for Google-only users
     role: Mapped[str] = mapped_column(String, index=True)  # farmer|shop|driver|admin
     name: Mapped[str] = mapped_column(String, default="")
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
+    password_hash: Mapped[str|None] = mapped_column(String, nullable=True)
+    google_sub: Mapped[str|None] = mapped_column(String, index=True, nullable=True)
+    email: Mapped[str|None] = mapped_column(String, index=True, nullable=True)
     push_token: Mapped[str|None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -139,7 +142,7 @@ class OrderItem(Base):
 class OtpCode(Base):
     __tablename__ = "otp_codes"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
-    phone: Mapped[str] = mapped_column(String, index=True)
+    phone: Mapped[str|None] = mapped_column(String, index=True, nullable=True)  # null for Google-only users
     code_hash: Mapped[str] = mapped_column(String)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
