@@ -3,19 +3,17 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, EmptyState, Notice, PrimaryButton, Screen, SecondaryButton,
-  SectionHeader, StatCard, ToggleRow, Card, FadeInView, BarChart, useTheme,
+  SectionHeader, StatCard, Card, FadeInView, BarChart, useTheme,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { rupees } from '@rythulink/api';
 import { OrderCard } from '../src/components';
-import { enableSoundAlert, MY_SHOP, syncAction } from '../src/lib';
+import { enableSoundAlert, MY_SHOP } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
 
 export default function Home() {
   const { t } = useT();
   const router = useRouter();
-  const isOpen = useShop((s) => s.isOpen);
-  const setOpen = useShop((s) => s.setOpen);
   const orders = useShop((s) => s.orders);
   const [soundOn, setSoundOn] = useState(false);
   const newOrders = orders.filter((o) => o.state === 'requested');
@@ -51,17 +49,6 @@ export default function Home() {
             value: Math.max(900, Math.round(salesToday / 100)),
             display: `₹${(Math.max(900, Math.round(salesToday / 100)) / 1000).toFixed(1)}k`,
           }])}
-        />
-      </Card>
-      <Card index={2}>
-        <ToggleRow
-          label={isOpen ? t('openForOrders') : t('closedForOrders')}
-          sub={isOpen ? t('shopOpen') : t('shopClosed')}
-          value={isOpen}
-          onChange={(open) => {
-            setOpen(open);
-            void syncAction('/shops/me', 'PATCH', { is_open: open });
-          }}
         />
       </Card>
       <Notice icon="package-variant-closed">{t('stockReminder')}</Notice>

@@ -19,7 +19,7 @@ function useGoBack(fallback: string) {
   };
 }
 
-export function ProfileScreen({ titleKey, displayName }: { titleKey: TranslationKey; displayName: string }) {
+export function ProfileScreen({ titleKey, displayName, children }: { titleKey: TranslationKey; displayName: string; children?: React.ReactNode }) {
   const { t } = useT();
   const theme = useTheme();
   const router = useRouter();
@@ -49,6 +49,7 @@ export function ProfileScreen({ titleKey, displayName }: { titleKey: Translation
           </View>
         </Row>
       </Card>
+      {children}
       <LanguagePicker />
       <SectionTitle>{t('settings')}</SectionTitle>
       {menu.map((m) => (
