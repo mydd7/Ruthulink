@@ -87,11 +87,27 @@ export default function Home() {
           title={t('greeting')}
           subtitle={t('farmerHomeSub')}
         />
-        <View style={{ marginTop: -24, marginHorizontal: 12 }}>
+        <View style={{ marginTop: -30, marginHorizontal: 12 }}>
           <SearchBar label={t('searchProducts')} value={query} onChangeText={setQuery}
             placeholder={t('searchPlaceholder')} />
         </View>
       </Animated.View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[
+          { icon: 'storefront-outline' as const, text: `${visibleShops.filter((x) => x.isOpen).length} ${t('shopsOpenNow')}` },
+          { icon: 'tag-outline' as const, text: t('bestPrices') },
+          { icon: 'truck-delivery-outline' as const, text: t('doorDelivery') },
+        ].map((chip) => (
+          <View key={chip.text} style={{
+            flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+            backgroundColor: tokens.surface, borderWidth: 1, borderColor: tokens.border,
+            borderRadius: 999, paddingVertical: 10, paddingHorizontal: 6,
+          }}>
+            <Icon name={chip.icon} size={18} color={tokens.okInk} />
+            <Body bold>{chip.text}</Body>
+          </View>
+        ))}
+      </View>
 
       <FadeInView index={1}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}

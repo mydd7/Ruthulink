@@ -26,7 +26,7 @@ function AppTabs() {
   return (
     <TabBar
       active={pathname}
-      onPress={(key) => router.replace(key as never)}
+      onPress={(key) => { if (key !== pathname) router.replace(key as never); }}
       tabs={[
         { key: '/home', label: t('home'), icon: 'home-outline' },
         { key: '/orders', label: t('orders'), icon: 'receipt-text-outline', badge: newCount },

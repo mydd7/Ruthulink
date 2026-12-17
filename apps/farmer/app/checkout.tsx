@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  Screen, AppHeader, Card, Title, Body, SectionTitle, TextField, Notice,
+  Screen, AppHeader, Card, Title, Body, SectionTitle, TextField, Notice, Icon,
   Row, Caption, SegmentedControl, BottomActionBar, Banner, SuccessOverlay, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
@@ -46,7 +46,7 @@ export default function Checkout() {
   return (
     <Screen bottom={(
       <BottomActionBar totalLabel={t('totalToShop')} totalValue={`₹${rupees(itemTotal)}`}
-        actionLabel={t('sendOrder')} icon="send-outline" disabled={!cart.length} onAction={send} />
+        actionLabel={t('sendOrder')} icon="send-outline" disabled={!cart.length || (fulfilment === 'delivery' && !hasSubsidised && !address.trim())} onAction={send} />
     )}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('summary')} subtitle={t('payShopDirect')} />
@@ -63,8 +63,21 @@ export default function Checkout() {
       {fulfilment === 'delivery' && !hasSubsidised ? (
         <>
           <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')} />
-          <TextField label={t('address')} icon="map-marker-outline" value={address}
-            onChangeText={setAddress} placeholder={t('addressPlaceholder')} />
+          <Card index={1}>
+            <Row>
+              <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: tokens.okBg, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="map-marker" size={26} color={tokens.okInk} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Caption>{t('deliverTo')}</Caption>
+                <Title>{lang === 'te' ? village.nameTe : village.name}</Title>
+                <Caption>{t('driverWillCall')}: {session.phone || '9000000020'}</Caption>
+              </View>
+            </Row>
+            <TextField label={t('address')} icon="home-map-marker" value={address}
+              onChangeText={setAddress} placeholder={t('addressPlaceholder')} />
+            {!address.trim() ? <Notice tone="warn" icon="alert-circle-outline">{t('addressRequired')}</Notice> : null}
+          </Card>
         </>
       ) : null}
       <Card index={2}>

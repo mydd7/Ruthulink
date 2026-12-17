@@ -160,7 +160,11 @@ export function AppHeader({ title, subtitle, eyebrow, right, children }: {
         <View style={[s.heroCircle, s.heroCircleB]} />
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
-            {eyebrow ? <AppText style={[s.eyebrow, { color: theme.onAccentMuted }]}>{eyebrow}</AppText> : null}
+            {eyebrow ? (
+              <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 }}>
+                <AppText style={[s.eyebrow, { color: '#FFFFFF', marginBottom: 0 }]}>{eyebrow}</AppText>
+              </View>
+            ) : null}
             <AppText style={s.headerTitle} accessibilityRole="header">{title}</AppText>
             {subtitle ? <AppText style={[s.headerSub, { color: theme.onAccentMuted }]}>{subtitle}</AppText> : null}
           </View>
@@ -239,6 +243,7 @@ export function SectionHeader({ title, actionLabel, onAction }: {
   const theme = useTheme();
   return (
     <View style={s.sectionHeader}>
+      <View style={{ width: 5, height: 26, borderRadius: 3, backgroundColor: tokens.amber }} />
       <AppText style={[s.section, { flex: 1 }]}>{title}</AppText>
       {actionLabel && onAction ? (
         <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} style={s.sectionAction}>
@@ -289,11 +294,11 @@ export function CategoryTile({ label, icon, pastel = 0, selected, onPress }: {
   const p = tokens.pastels[pastel % tokens.pastels.length]!;
   return (
     <AnimatedPressable accessibilityLabel={label} onPress={onPress} scaleTo={0.93}>
-      <View style={[s.catTile, selected && { borderColor: theme.accent, backgroundColor: theme.tint }]}>
+      <View style={[s.catTile, tokens.shadowSm, selected && { borderColor: '#123524', backgroundColor: '#123524' }]}>
         <View style={[s.catWell, { backgroundColor: p.bg }]}>
           <Icon name={icon} size={28} color={p.ink} />
         </View>
-        <AppText style={[s.catLabel, selected && { color: theme.accent }]} numberOfLines={2}>{label}</AppText>
+        <AppText style={[s.catLabel, selected && { color: '#FFFFFF' }]} numberOfLines={2}>{label}</AppText>
       </View>
     </AnimatedPressable>
   );
@@ -933,7 +938,7 @@ export function TabBar({ tabs, active, onPress }: {
         accessibilityRole="tablist"
       >
         {tabW > 0 ? (
-          <Animated.View style={[s.tabPill, { width: tabW, backgroundColor: theme.tint }, pill]} />
+          <Animated.View style={[s.tabPill, { width: tabW, backgroundColor: '#C6F16D' }, pill]} />
         ) : null}
         {tabs.map((tab) => {
           const selected = tab.key === active;
@@ -944,7 +949,7 @@ export function TabBar({ tabs, active, onPress }: {
               onPress={() => { haptic(); onPress(tab.key); }} style={s.tabItem}
             >
               <View>
-                <Icon name={tab.icon} size={25} color={selected ? theme.accent : tokens.muted} />
+                <Icon name={tab.icon} size={25} color={selected ? '#123524' : '#DFF5E3'} />
                 {tab.badge ? (
                   <Animated.View
                     key={tab.badge}
@@ -956,7 +961,7 @@ export function TabBar({ tabs, active, onPress }: {
                 ) : null}
               </View>
               <AppText
-                style={[s.tabLabel, selected && { color: theme.accent, fontWeight: '800' }]}
+                style={[s.tabLabel, selected && { color: '#123524', fontWeight: '800' }]}
                 numberOfLines={1}
               >
                 {tab.label}
@@ -1128,14 +1133,14 @@ const s = StyleSheet.create({
   bottomFade: { position: 'absolute', left: 0, right: 0, top: -28, height: 28 },
   bottomBar: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 16, gap: 10 },
   bottomAction: {
-    flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: tokens.surface,
-    borderRadius: 24, borderWidth: 1, borderColor: tokens.border, padding: 12,
+    flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#123524',
+    borderRadius: 26, padding: 12, paddingLeft: 18,
   },
-  bottomTotalLabel: { fontSize: 13, fontWeight: '700', color: tokens.muted, letterSpacing: 0.6, textTransform: 'uppercase' },
-  bottomTotal: { fontSize: 22, fontWeight: '800', color: tokens.ink, lineHeight: 29, flexShrink: 1 },
+  bottomTotalLabel: { fontSize: 12.5, fontWeight: '700', color: '#BFE3CB', letterSpacing: 0.6, textTransform: 'uppercase' },
+  bottomTotal: { fontSize: 23, fontWeight: '800', color: '#FFFFFF', lineHeight: 30, flexShrink: 1 },
 
   header: {
-    paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14, borderRadius: 28,
+    paddingHorizontal: 20, paddingTop: 22, paddingBottom: 30, borderRadius: 32,
     overflow: 'hidden', gap: 10,
   },
   heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
@@ -1143,8 +1148,8 @@ const s = StyleSheet.create({
   heroCircleA: { width: 190, height: 190, right: -60, top: -90 },
   heroCircleB: { width: 110, height: 110, right: 46, bottom: -70, backgroundColor: 'rgba(255,176,32,0.28)' },
   bannerCircle: { width: 150, height: 150, right: -50, top: -70 },
-  headerTitle: { color: '#fff', fontSize: 26, fontWeight: '800', lineHeight: 35, letterSpacing: -0.3 },
-  headerSub: { fontSize: 16, lineHeight: 23, marginTop: 3, fontWeight: '600' },
+  headerTitle: { color: '#fff', fontSize: 30, fontWeight: '800', lineHeight: 38, letterSpacing: -0.5 },
+  headerSub: { fontSize: 16.5, lineHeight: 24, marginTop: 4, fontWeight: '600' },
   eyebrow: { fontSize: 12.5, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase', marginBottom: 5 },
   eyebrowInk: { fontSize: 12.5, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase', color: tokens.muted },
 
@@ -1171,7 +1176,7 @@ const s = StyleSheet.create({
   sectionAction: { flexDirection: 'row', alignItems: 'center', minHeight: tokens.minTarget, paddingHorizontal: 6 },
   sectionActionText: { fontSize: 15.5, fontWeight: '800' },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 7, flexWrap: 'wrap' },
-  price: { fontSize: 19, fontWeight: '800', color: tokens.ink, lineHeight: 26 },
+  price: { fontSize: 21, fontWeight: '800', color: tokens.ink, lineHeight: 28, letterSpacing: -0.3 },
   priceLarge: { fontSize: 27, fontWeight: '800', color: tokens.ink, lineHeight: 34 },
   mrpStrike: { fontSize: 15, color: tokens.muted, textDecorationLine: 'line-through', fontWeight: '600' },
 
@@ -1182,16 +1187,17 @@ const s = StyleSheet.create({
   },
   chipText: { fontSize: 15.5, fontWeight: '700', color: tokens.ink, lineHeight: 22, textAlign: 'center' },
   catTile: {
-    width: 78, minHeight: 84, borderRadius: 22, borderWidth: 1.5, borderColor: 'transparent',
+    width: 82, minHeight: 92, borderRadius: 24, borderWidth: 1.5, borderColor: tokens.border,
+    backgroundColor: tokens.surface,
     alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4,
   },
-  catWell: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  catWell: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   catLabel: { fontSize: 13.5, fontWeight: '700', color: tokens.ink, lineHeight: 18, textAlign: 'center' },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: tokens.surface,
     borderRadius: 999, borderWidth: 1.5, borderColor: tokens.border,
-    paddingHorizontal: 18, minHeight: 58,
+    paddingHorizontal: 18, minHeight: 62,
   },
   searchInput: { flex: 1, fontSize: 17, color: tokens.ink, minHeight: 52, paddingVertical: 8 },
   searchClear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
@@ -1259,11 +1265,11 @@ const s = StyleSheet.create({
     padding: 12, gap: 10, flex: 1,
   },
   productVisual: {
-    height: 96, borderRadius: 18, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    height: 118, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   productEmoji: { fontSize: 54 },
   productBadge: { position: 'absolute', left: 8, top: 8 },
-  productName: { fontSize: 16, fontWeight: '800', color: tokens.ink, lineHeight: 22, minHeight: 44 },
+  productName: { fontSize: 16.5, fontWeight: '800', color: tokens.ink, lineHeight: 23, minHeight: 46 },
   productFoot: { flexDirection: 'column', alignItems: 'stretch', gap: 8, marginTop: 'auto' },
   shopCard: {
     backgroundColor: tokens.surface, borderRadius: 24, borderWidth: 1, borderColor: tokens.border,
@@ -1352,15 +1358,15 @@ const s = StyleSheet.create({
   stockFill: { height: 8, borderRadius: 999 },
   tabBarWrap: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12, backgroundColor: tokens.bg },
   tabBar: {
-    flexDirection: 'row', backgroundColor: tokens.surface, borderRadius: 26,
-    borderWidth: 1, borderColor: tokens.border, padding: 8, position: 'relative',
+    flexDirection: 'row', backgroundColor: '#123524', borderRadius: 28,
+    padding: 8, position: 'relative',
   },
   tabPill: { position: 'absolute', left: 8, top: 8, bottom: 8, borderRadius: 19 },
   tabItem: {
     flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3,
     paddingVertical: 6, zIndex: 1,
   },
-  tabLabel: { fontSize: 12.5, fontWeight: '700', color: tokens.muted, lineHeight: 17 },
+  tabLabel: { fontSize: 12.5, fontWeight: '700', color: '#BFE3CB', lineHeight: 17 },
   tabBadge: {
     position: 'absolute', right: -14, top: -7, minWidth: 22, height: 22, borderRadius: 999,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5,
