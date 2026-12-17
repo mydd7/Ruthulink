@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { FlashList } from '@shopify/flash-list';
 import { AppText,
   AppHeader, Badge, Body, Card, Notice, PrimaryButton, Row, Screen,
   Stepper, TextField, Title, ToggleRow, Caption, ProductArt, StockBar, tokens,
@@ -64,62 +63,54 @@ export default function Stock() {
   };
 
   return (
-    <Screen scroll={false} bottom={<PrimaryButton label={t('save')} icon="content-save-outline" onPress={save} />}>
+    <Screen bottom={<PrimaryButton label={t('save')} icon="content-save-outline" onPress={save} />}>
       <AppHeader title={t('stock')} subtitle={t('stockReminder')} />
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
-      <View style={{ flex: 1, marginHorizontal: -16 }}>
-        <FlashList
-          data={rows}
-          keyExtractor={(row) => row.product.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 8 }}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-          renderItem={({ item: row, index }) => {
-            const aboveMrp = !priceWithinMrp(pricePaise(row), row.product);
-            const pastel = tokens.pastels[index % tokens.pastels.length]!;
-            return (
-              <Card index={Math.min(index, 5)}>
-                <Row>
-                  <View style={{
-                    width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: pastel.bg,
-                  }}>
-                    <ProductArt category={row.product.category} seed={index} size={52} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Title>{lang === 'te' ? row.product.nameTe : row.product.name}</Title>
-                    <Caption>{row.qty > 0 && !row.outOfStock
-                      ? t('inStock', { count: row.qty }) : t('outOfStock')}</Caption>
-                  </View>
-                  <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
-                </Row>
-                <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
-                {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
-                {row.product.subsidised && !row.product.availabilityOnly
-                  ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
-                <Row>
-                  <View style={{ flex: 1 }}>
-                    <Body bold>{t('quantity')}</Body>
-                    <Caption>{t('bags', { count: row.qty })}</Caption>
-                  </View>
-                  <Stepper value={row.qty} onChange={(qty) => patch(row.product.id, { qty })} />
-                </Row>
-                <TextField
-                  label={t('pricePerBag')} icon="currency-inr"
-                  value={row.priceText}
-                  onChangeText={(priceText) => patch(row.product.id, { priceText })}
-                  keyboardType="numeric"
-                  error={aboveMrp ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) }) : undefined}
-                />
-                <ToggleRow
-                  label={t('markOutOfStock')}
-                  value={row.outOfStock}
-                  onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
-                />
-              </Card>
-            );
-          }}
+      {rows.map((row, index) => {
+        const aboveMrp = !priceWithinMrp(pricePaise(row), row.product);
+        const pastel = tokens.pastels[index % tokens.pastels.length]!;
+        return (
+      <Card key={row.product.id} index={Math.min(index, 5)}>
+        <Row>
+          <View style={{
+            width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: pastel.bg,
+          }}>
+            <ProductArt category={row.product.category} seed={index} size={52} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Title>{lang === 'te' ? row.product.nameTe : row.product.name}</Title>
+            <Caption>{row.qty > 0 && !row.outOfStock
+              ? t('inStock', { count: row.qty }) : t('outOfStock')}</Caption>
+          </View>
+          <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
+        </Row>
+        <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
+        {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
+        {row.product.subsidised && !row.product.availabilityOnly
+          ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Body bold>{t('quantity')}</Body>
+            <Caption>{t('bags', { count: row.qty })}</Caption>
+          </View>
+          <Stepper value={row.qty} onChange={(qty) => patch(row.product.id, { qty })} />
+        </Row>
+        <TextField
+          label={t('pricePerBag')} icon="currency-inr"
+          value={row.priceText}
+          onChangeText={(priceText) => patch(row.product.id, { priceText })}
+          keyboardType="numeric"
+          error={aboveMrp ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) }) : undefined}
         />
-      </View>
+        <ToggleRow
+          label={t('markOutOfStock')}
+          value={row.outOfStock}
+          onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
+        />
+      </Card>
+        );
+      })}
     </Screen>
   );
 }
