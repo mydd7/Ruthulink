@@ -1,0 +1,517 @@
+{
+ "district": "Suryapet",
+ "state": "Telangana",
+ "source": "https://www.jaaga.ai/telangana/villages/suryapet",
+ "sourceNote": "JaaGa land-records village list (279 villages) merged with mandal towns and villages named in shop data. LGD lists 353 revenue villages, so coverage is partial, not official-complete. Village coordinates are not included; manual village pick uses the mandal centre until GPS/onboarding captures exact points.",
+ "mandals": [
+  {
+   "name": "Ananthagiri",
+   "centre": {
+    "lat": 16.9990185,
+    "lng": 79.9518039
+   },
+   "villages": [
+    "Anantha Giri",
+    "Ananthagiri",
+    "Chanupally",
+    "Gondriyala",
+    "Khanapuram",
+    "Lakma Varam",
+    "Palaram",
+    "Singavaram",
+    "Tiru Annaram",
+    "Tripuravaram",
+    "Yasanthapuram"
+   ]
+  },
+  {
+   "name": "Atmakur (S)",
+   "centre": {
+    "lat": 17.2334484,
+    "lng": 79.6958156
+   },
+   "villages": [
+    "Aipoor",
+    "Aipur",
+    "Atmakur",
+    "Bopparam",
+    "Dacharam",
+    "Enubamla",
+    "Gattikal",
+    "Gollaguda",
+    "Isthalapur",
+    "Kandagatla",
+    "Kotapahad",
+    "Maktha Kotha gudem",
+    "Midthan palle",
+    "Mukkudeudevi palle",
+    "Nammikal",
+    "Narayanappa Guda",
+    "Naseempet",
+    "Patharlapahad",
+    "Settigudem",
+    "Thummalapen Pahad",
+    "Venkatapur"
+   ]
+  },
+  {
+   "name": "Chilkur",
+   "centre": {
+    "lat": 16.9651657,
+    "lng": 79.8586073
+   },
+   "villages": [
+    "Bethavolu",
+    "Chilkur",
+    "Kondapuram",
+    "Narayanapuram",
+    "Paleannaram"
+   ]
+  },
+  {
+   "name": "Chinthalapalem",
+   "centre": {
+    "lat": 16.7587948,
+    "lng": 79.9862925
+   },
+   "villages": [
+    "Adlur",
+    "Chinthala Palem",
+    "Chinthalapalem",
+    "Chintriyala",
+    "Donda Padu",
+    "Gudimalkapuram",
+    "Nemalipuri",
+    "Reballe",
+    "Thammaram",
+    "Vajinepalle",
+    "Vellatur"
+   ]
+  },
+  {
+   "name": "Chivemla",
+   "centre": {
+    "lat": 17.1529571,
+    "lng": 79.6864283
+   },
+   "villages": [
+    "Ailapur",
+    "Beebiguda",
+    "Chendupatla",
+    "Chivemla",
+    "Chivvemla",
+    "Duraj palle",
+    "Gayamvariguda",
+    "Gumpula",
+    "Gunjaluru",
+    "Kudakuda",
+    "Thimmapuram",
+    "Thirumalagiri",
+    "Tuljaraopet",
+    "Undrugonda",
+    "Vallabhapur",
+    "Vattikhammam Pahad"
+   ]
+  },
+  {
+   "name": "Garidepally",
+   "centre": {
+    "lat": 16.8954407,
+    "lng": 79.7417885
+   },
+   "villages": [
+    "Gaddi Palli",
+    "Ganugubanda",
+    "Garidepalli",
+    "Garidepally",
+    "Kalmalachervu",
+    "Kalvapalli",
+    "Kutubshapur",
+    "Ponugode",
+    "Ponugodu",
+    "Rayangudem",
+    "Sarvaram",
+    "Talla Malkapur",
+    "Velidanda"
+   ]
+  },
+  {
+   "name": "Huzurnagar",
+   "centre": {
+    "lat": 16.9003733,
+    "lng": 79.8745838
+   },
+   "villages": [
+    "Amaravaram",
+    "Amravaram",
+    "Burugadda",
+    "Huzur Nagar",
+    "Huzurnagar",
+    "Karakkayalagudem",
+    "Lakka Varam",
+    "Lingagiri",
+    "Macharam",
+    "Vepalasingaram",
+    "Yapala Singaram"
+   ]
+  },
+  {
+   "name": "Jajireddygudem",
+   "centre": {
+    "lat": 17.3351726,
+    "lng": 79.5145643
+   },
+   "villages": [
+    "Adivemula",
+    "Arvapally",
+    "Bollampalle",
+    "Jaji Reddi gudem",
+    "Jajireddygudem",
+    "Kesaram",
+    "Khamsarlapahad",
+    "Kodur",
+    "Kommala",
+    "Kunchamarthi",
+    "Parsai palle",
+    "Thimmapuram",
+    "Uyyalawada",
+    "Velpucherla"
+   ]
+  },
+  {
+   "name": "Kodad",
+   "centre": {
+    "lat": 16.9947802,
+    "lng": 79.9749826
+   },
+   "villages": [
+    "Chimiryala",
+    "Dorakunta",
+    "Ganapa Varam",
+    "Gudibanda",
+    "Kapugallu",
+    "Kodad",
+    "Komarabanda",
+    "Kuchipudi",
+    "Redlakunta",
+    "Tammarabanda Palem",
+    "Thogarrai",
+    "Yerravaram"
+   ]
+  },
+  {
+   "name": "Maddirala",
+   "centre": {
+    "lat": 17.421716,
+    "lng": 79.7057685
+   },
+   "villages": [
+    "Chandupatla",
+    "Chinanemali",
+    "Ganjivari Kothapalli",
+    "Gorentla",
+    "Gummadavelli",
+    "Kukkadam",
+    "Kuntlapally",
+    "Maddirala",
+    "Mamindlamadava",
+    "Mukundapur",
+    "Polumalla",
+    "Ramachandrapuram",
+    "Reddygudem"
+   ]
+  },
+  {
+   "name": "Mattampally",
+   "centre": {
+    "lat": 16.7827279,
+    "lng": 79.8563038
+   },
+   "villages": [
+    "Alipuram",
+    "Chennaipalem",
+    "Choutapalli",
+    "Gundlapalli",
+    "Mattam Palli",
+    "Mattampally",
+    "Mattapalli",
+    "Pedaveedu",
+    "Raghunathapalem",
+    "Vardapuram",
+    "Yatavakilla"
+   ]
+  },
+  {
+   "name": "Mellachervu",
+   "centre": {
+    "lat": 16.8217637,
+    "lng": 79.9507891
+   },
+   "villages": [
+    "Kandibanda",
+    "Mella Chervu",
+    "Mellachervu",
+    "Revuru",
+    "Yepalamadhavaram"
+   ]
+  },
+  {
+   "name": "Mothey",
+   "centre": {
+    "lat": 17.1688508,
+    "lng": 79.8031059
+   },
+   "villages": [
+    "Annarigudem",
+    "Bumkachrla",
+    "Gopalapuram",
+    "Hussainbad",
+    "Kudali",
+    "Mamillagudem",
+    "Mothey",
+    "Namavaram",
+    "Neradvai",
+    "Raghavapur",
+    "Ravipahad",
+    "Sarvaram",
+    "Singarneni palle",
+    "Sirikonda",
+    "Thummala palle",
+    "Urlugunda",
+    "Vibhalapur"
+   ]
+  },
+  {
+   "name": "Munagala",
+   "centre": {
+    "lat": 17.0514347,
+    "lng": 79.8356585
+   },
+   "villages": [
+    "Akupamula",
+    "Barakathgudem",
+    "Ganapavaram",
+    "Kalakova",
+    "Kokkireni",
+    "Madhavaram",
+    "Mukundapuram",
+    "Munagala",
+    "Nela Marri",
+    "Repala",
+    "Syed Muzavarpeta",
+    "Tadvai"
+   ]
+  },
+  {
+   "name": "Nadigudem",
+   "centre": {
+    "lat": 17.0891019,
+    "lng": 79.8677387
+   },
+   "villages": [
+    "Brindavanapuram",
+    "Chakirala",
+    "Eklashkanpet",
+    "Kagitha Ramachandrapuram",
+    "Karivirala",
+    "Nadigudem",
+    "Puram",
+    "Ramapuram",
+    "Rathnavaram",
+    "Siripuram",
+    "Tellebelly",
+    "Vallapuram"
+   ]
+  },
+  {
+   "name": "Nagaram",
+   "centre": {
+    "lat": 17.3959784,
+    "lng": 79.4881654
+   },
+   "villages": [
+    "Chennapur",
+    "Devaraneni Kotha Pally",
+    "Etoor",
+    "Laxmapoor",
+    "Mamidipally",
+    "Nagaram",
+    "Panigiri",
+    "Pastala",
+    "Pasunoor",
+    "Vardaman Kota"
+   ]
+  },
+  {
+   "name": "Nereducherla",
+   "centre": {
+    "lat": 16.870925364999998,
+    "lng": 79.69973752
+   },
+   "villages": [
+    "Bodaladinne",
+    "Chillepalli",
+    "Dacharam",
+    "Dirsenacherla",
+    "Dirsencherla",
+    "Fatepur",
+    "Janala Dinne",
+    "Kallur",
+    "Kalvaldinne",
+    "Medaram",
+    "Neredcherla",
+    "Nereducherla",
+    "Penchikaldinne",
+    "Somaram",
+    "Yellaram"
+   ]
+  },
+  {
+   "name": "Nuthanakal",
+   "centre": {
+    "lat": 17.32863,
+    "lng": 79.6967444
+   },
+   "villages": [
+    "Bhikumalla",
+    "Chilpakunta",
+    "Dirisana palle",
+    "Gundla Singaram",
+    "Lingampalle",
+    "Manchanpalle",
+    "Mediguda",
+    "Miryala",
+    "Nuthanakal",
+    "Nuthankal",
+    "Pedanemila",
+    "Talla Singaramm",
+    "Venke palle",
+    "Yadavalli",
+    "Yerrapahad"
+   ]
+  },
+  {
+   "name": "Palakeedu",
+   "centre": {
+    "lat": 16.8002105,
+    "lng": 79.7055664
+   },
+   "villages": [
+    "Abangapuram",
+    "Bothalapalem",
+    "Guduguntla Palem",
+    "Gundeboina gudem",
+    "Gundla Pahad",
+    "Janapahad",
+    "Komatikunta",
+    "Mahankaligudem",
+    "Musivoddu Singaram",
+    "Palakeedu",
+    "Ravipahad",
+    "Sajjapuram",
+    "Shunyapahad",
+    "Yella Puram"
+   ]
+  },
+  {
+   "name": "Penpahad",
+   "centre": {
+    "lat": 17.0258164,
+    "lng": 79.682883
+   },
+   "villages": [
+    "Anajipuram",
+    "Anatharam",
+    "Bhaktalapuram",
+    "Cheedella",
+    "Dharmapuram",
+    "Dosapahad",
+    "Dupahad",
+    "Gajulamalakapuram",
+    "Lingala",
+    "Macharam",
+    "Mohammadapuram",
+    "N.Annaram",
+    "Nagulapahad",
+    "Penpahad",
+    "Potla Pahad",
+    "Rajpet",
+    "Singareddy Palem"
+   ]
+  },
+  {
+   "name": "Suryapet",
+   "centre": {
+    "lat": 17.1405328,
+    "lng": 79.6225105
+   },
+   "villages": [
+    "B Venkatrampuram",
+    "Balemla",
+    "Bechirag Madharam",
+    "Bechiragdhacharam",
+    "Circle Pet",
+    "Imampet",
+    "Kasarabad",
+    "Kesaram",
+    "Konkathimmani Annaram",
+    "Pillalamarri",
+    "Pinnaipalem",
+    "Ramachandrapuram",
+    "Ramannaguda",
+    "Ramaram",
+    "Solipet",
+    "Suryapet",
+    "Tekumatla",
+    "Thalla Khammampahad",
+    "Yendlapally",
+    "Yerkaram"
+   ]
+  },
+  {
+   "name": "Thirumalagiri",
+   "centre": {
+    "lat": 17.1037942,
+    "lng": 79.7395756
+   },
+   "villages": [
+    "Anantharam",
+    "Bandlapally",
+    "Gundepuri",
+    "Jalalpur",
+    "Malipur",
+    "Mamidyala",
+    "Nandapoor",
+    "Siddisamudram",
+    "Tatipamula",
+    "Thirumalagiri",
+    "Tirumalagiri",
+    "Tonda",
+    "Velichala",
+    "Velishala"
+   ]
+  },
+  {
+   "name": "Thungaturthy",
+   "centre": {
+    "lat": 17.4135938,
+    "lng": 79.5871429
+   },
+   "villages": [
+    "Annaram",
+    "Bandaramaram",
+    "Ganugubanda",
+    "Gottiparthy",
+    "Karvirala",
+    "Keshava Poor",
+    "Manapur",
+    "Ravulapally",
+    "Sangam",
+    "Thungathurthy",
+    "Thungaturthy",
+    "Velugupally",
+    "Vempaty"
+   ]
+  }
+ ]
+}

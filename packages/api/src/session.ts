@@ -1,12 +1,18 @@
 import { create } from 'zustand';
 import type { Role } from './types';
 
+export type LocationSource = 'gps' | 'manual';
 interface Session {
   phone: string; name: string; villageId: string; role: Role | null; loggedIn: boolean;
+  district: string; mandal: string; villageName: string;
+  latitude: number | null; longitude: number | null;
+  locationSource: LocationSource | null;
   set: (p: Partial<Session>) => void; logout: () => void;
 }
 export const useSession = create<Session>((set) => ({
   phone: '', name: '', villageId: 'v1', role: null, loggedIn: false,
+  district: 'Suryapet', mandal: '', villageName: '',
+  latitude: null, longitude: null, locationSource: null,
   set: (p) => set(p),
   logout: () => set({ loggedIn: false, phone: '', name: '' }),
 }));

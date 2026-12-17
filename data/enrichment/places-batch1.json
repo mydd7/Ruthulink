@@ -1,0 +1,395 @@
+[
+  {
+    "place_id": "1242725206934797",
+    "name": "Godavari Agri Chemicals",
+    "town_searched": "Suryapet",
+    "address": "2-1-15, Municipal Complex Rd, Suryapet, TS, 508213",
+    "phone": "+919848220308",
+    "latitude": 17.13895389,
+    "longitude": 79.61679224,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 09:00-21:00; Tue 09:00-21:00; Wed 09:00-21:00; Thu 09:00-21:00; Fri 09:00-21:00; Sat 09:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Nurseries & Gardening Store",
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": "1102030137911830",
+    "name": "Kisan Agro Traders",
+    "town_searched": "Suryapet",
+    "address": "1-2-88/22, Venkateshwara Swamy Temple Rd, Suryapet, TS, 508213",
+    "phone": "+916302134689",
+    "latitude": 17.14084312,
+    "longitude": 79.61901018,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 09:00-21:00; Tue 09:00-21:00; Wed 09:00-21:00; Thu 09:00-21:00; Fri 09:00-21:00; Sat 09:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service",
+      "Farmers Market",
+      "Agriculture"
+    ]
+  },
+  {
+    "place_id": "1254131869229311",
+    "name": "Ravi Agro Trades",
+    "town_searched": "Suryapet",
+    "address": "K.K Road, Suryapet, TS, 508213",
+    "phone": null,
+    "latitude": 17.15203783,
+    "longitude": 79.62409938,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 09:00-07:30; Tue 09:00-07:30; Wed 09:00-07:30; Thu 09:00-07:30; Fri 09:00-07:30; Sat 09:00-07:30",
+    "closed_status": "active",
+    "categories": [
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": "704567899215198",
+    "name": "Sainath Traders | Best Pesticides Store in Jammigadda",
+    "town_searched": "Suryapet",
+    "address": "1-6-122, near Nallalbavi, Suryapet, TS, 508213",
+    "phone": "+919440362907",
+    "latitude": 17.14029694,
+    "longitude": 79.62255336,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 09:30-20:30; Tue 09:30-20:30; Wed 09:30-20:30; Thu 09:30-20:30; Fri 09:30-20:30; Sat 09:30-20:30",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "850696820518986",
+    "name": "ShivaSai Agencies",
+    "town_searched": "Suryapet",
+    "address": "Jammigadda Rd, Suryapet, TS, 508213",
+    "phone": null,
+    "latitude": 17.13682553,
+    "longitude": 79.62571261,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service",
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": "2039726676471985",
+    "name": "Sri Krishna Sai Seeds and Pesticides",
+    "town_searched": "Suryapet",
+    "address": "Suryapet Market Yard, Suryapet, TS, 508213",
+    "phone": "+919848220308",
+    "latitude": 17.13976265,
+    "longitude": 79.61863934,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 09:00-20:00; Tue 09:00-20:00; Wed 09:00-20:00; Thu 09:00-20:00; Fri 09:00-20:00; Sat 09:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Shopping Center"
+    ]
+  },
+  {
+    "place_id": "1169484698181686",
+    "name": "Sri Sainath Pesticides & General Merchants",
+    "town_searched": "Suryapet",
+    "address": "Near, Nallala Baayi, Suryapet, TS, 508213",
+    "phone": "+919440362907",
+    "latitude": 17.14017215,
+    "longitude": 79.62265304,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Restaurant"
+    ]
+  },
+  {
+    "place_id": "2890921114621772",
+    "name": "Annadatha Agro Traders",
+    "town_searched": "Huzurnagar",
+    "address": "Lingagiri Rd, Huzurnagar, TS, 508204",
+    "phone": "+919391359670",
+    "latitude": 16.89434805,
+    "longitude": 79.87037518,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 07:00-21:00; Tue 07:00-21:00; Wed 07:00-21:00; Thu 07:00-21:00; Fri 07:00-21:00; Sat 07:00-21:00; Sun 07:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "939687884239032",
+    "name": "Sri Anjaneya Agro Traders",
+    "town_searched": "Huzurnagar",
+    "address": "Miryalaguda - Kodad Rd, Huzurnagar, TS, 508204",
+    "phone": null,
+    "latitude": 16.90249965,
+    "longitude": 79.87089473,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "temporarily_closed",
+    "categories": [
+      "Food Wholesaler",
+      "Agriculture",
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": "4012605982349445",
+    "name": "Sri Sai Divya Pesticides and Seeds",
+    "town_searched": "Huzurnagar",
+    "address": "Lingagiri Rd, opposite JK Hospital, Huzurnagar, TS, 508204",
+    "phone": "+919949130128",
+    "latitude": 16.89442616,
+    "longitude": 79.87021723,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 08:00-21:30; Tue 08:00-21:30; Wed 08:00-21:30; Thu 08:00-21:30; Fri 08:00-21:30; Sat 08:00-21:30",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "1078995874248359",
+    "name": "Sri Venkata Lakshami tirupathama agencies",
+    "town_searched": "Huzurnagar",
+    "address": "Lingagiri Rd, opposite govenrment hospital, Huzurnagar, TS, 508204",
+    "phone": "+919959284714",
+    "latitude": 16.89394777,
+    "longitude": 79.87100271,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 09:00-22:00; Tue 09:00-22:00; Wed 09:00-22:00; Thu 09:00-20:30; Fri 09:00-22:00; Sat 09:00-22:00; Sun 10:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "932580729645169",
+    "name": "Vm Agro Traders",
+    "town_searched": "Huzurnagar",
+    "address": "Mattampally Road, Huzurnagar, TS, 508204",
+    "phone": "+918519919920",
+    "latitude": 16.8845021,
+    "longitude": 79.87004931,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 08:00-21:00; Tue 08:00-21:00; Wed 08:00-21:00; Thu 08:00-21:00; Fri 08:00-21:00; Sat 08:00-21:00; Sun 08:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Pest Control Service"
+    ]
+  },
+  {
+    "place_id": "1017859290142390",
+    "name": "Balaji Fertilizer Pesticides Seeds",
+    "town_searched": "Thirumalagiri",
+    "address": "Thonda, thirumalagiri, Thirumalgiri, TS, 508223",
+    "phone": null,
+    "latitude": 17.46896424,
+    "longitude": 79.45163042,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "581620271213026",
+    "name": "Hemadri Fertilizers and Pesticides",
+    "town_searched": "Thirumalagiri",
+    "address": "Shop 4, Jangaon - Suryapet Rd, Thirumalgiri, TS, 508223",
+    "phone": "+919885218618",
+    "latitude": 17.46897376,
+    "longitude": 79.44860237,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "444290825377408",
+    "name": "Sri Santhosh fertilizers",
+    "town_searched": "Thirumalagiri",
+    "address": "Gundal - Yellandu Rd, Thirumalgiri, TS, 508223",
+    "phone": null,
+    "latitude": 17.4685624,
+    "longitude": 79.4491822,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Food Wholesaler",
+      "Agriculture",
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "431784776451992",
+    "name": "Sri Thirumala Fertilizers and GM",
+    "town_searched": "Thirumalagiri",
+    "address": "3/2/1, 7-211/3/2/1, Jangaon - Tirumalagiri - Suryapet Rd, Thirumalgiri, TS, 508223",
+    "phone": "+919949275594",
+    "latitude": 17.46933172,
+    "longitude": 79.44859864,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 06:00-19:00; Tue 06:00-19:00; Wed 06:00-19:00; Thu 06:00-19:00; Fri 06:00-19:00; Sat 06:00-19:00; Sun 09:00-19:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "3018905824916618",
+    "name": "Sri Varalakshmi Fertilisers",
+    "town_searched": "Thirumalagiri",
+    "address": "No 3-22, Shop, Thorrur - Thirumalagiri Rd, opposite Red Bucket Biryani Centre, Thirumalgiri, TS, 508223",
+    "phone": "+919573018649",
+    "latitude": 17.46929861,
+    "longitude": 79.44833447,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "920842436269715",
+    "name": "Sai Siri Agencies Fertilisers and Pesticides",
+    "town_searched": "Thungathurthi",
+    "address": "Kethepally mandal, Telangana, 508211",
+    "phone": "+919989535657",
+    "latitude": 17.1085856,
+    "longitude": 79.52909687,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sun 00:00-",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "2324068485056053",
+    "name": "Gowrishanker Fertilizer &Pesticides",
+    "town_searched": "Garidepally",
+    "address": "Dirsenacherla, Telangana",
+    "phone": null,
+    "latitude": 16.85791957,
+    "longitude": 79.7066012,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "1841233076626814",
+    "name": "Kavya Sri Fertilizer and General Merchant",
+    "town_searched": "Garidepally",
+    "address": "1, 55/1, Kallur, Telangana, 508218",
+    "phone": null,
+    "latitude": 16.9098813,
+    "longitude": 79.67266183,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 08:00-20:00; Tue 08:00-20:00; Wed 08:00-20:00; Thu 08:00-20:00; Fri 08:00-20:00; Sat 08:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "1301525712041942",
+    "name": "Raithanna Seeds And Pesticides",
+    "town_searched": "Garidepally",
+    "address": "Kondaigudem Rd, Garidepalli, TS, 508204",
+    "phone": "+917981838201",
+    "latitude": 16.85396594,
+    "longitude": 79.77487067,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sun 00:00-",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "2330759100632177",
+    "name": "Ramanjaneya fertilizer pesticides and seeds garidepalli",
+    "town_searched": "Garidepally",
+    "address": "Garidepalli Road, Garidepalli, TS, 508201",
+    "phone": "+919642939983",
+    "latitude": 16.89260474,
+    "longitude": 79.73678045,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 07:00-20:00; Tue 07:00-20:00; Wed 07:00-20:00; Thu 07:00-20:00; Fri 07:00-20:00; Sat 07:00-20:00; Sun 07:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "1311928864293294",
+    "name": "అనిల్ సీడ్స్",
+    "town_searched": "Garidepally",
+    "address": "1-450/1, Garidepalli, TS, 508201",
+    "phone": null,
+    "latitude": 16.89090391,
+    "longitude": 79.73118851,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Mon 08:30-18:30; Tue 08:30-18:30; Wed 08:30-18:30; Thu 08:30-18:30; Fri 08:30-18:30; Sat 08:30-18:30; Sun 08:30-18:30",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": "781258648342886",
+    "name": "శ్రీ సాయిరాం పెస్టిసైడ్స్ shop ↑",
+    "town_searched": "Garidepally",
+    "address": "శ్రీ సాయిరాం పెస్టిసైడ్స్ shop, Garidepalli, TS, 508201",
+    "phone": null,
+    "latitude": 16.9186965,
+    "longitude": 79.80246103,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agriculture",
+      "Chemical Company"
+    ]
+  }
+]

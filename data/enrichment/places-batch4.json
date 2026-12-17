@@ -1,0 +1,82 @@
+[
+  {
+    "place_id": 1802151294249963,
+    "name": "Madhu sri fertilizers, pesticides& seeds.",
+    "town_searched": "Atmakur",
+    "address": "madhu sri fertilizers, main road, Kotapahad, Telangana, 508212",
+    "phone": "+919912154807",
+    "latitude": 17.23826658,
+    "longitude": 79.7634295,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 917989279867137,
+    "name": "Sri Rama Traders",
+    "town_searched": "Arvapally",
+    "address": "Jangaon - Suryapet Rd, Jaji Reddi Gudem, TS, 508224",
+    "phone": "+919866303841",
+    "latitude": 17.33551945,
+    "longitude": 79.51434553,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": 2324068485056053,
+    "name": "Gowrishanker Fertilizer &Pesticides",
+    "town_searched": "Nereducherla",
+    "address": "Dirsenacherla, Telangana",
+    "phone": null,
+    "latitude": 16.85791957,
+    "longitude": 79.7066012,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 577738828349134,
+    "name": "Jayalakshmi Fertilizers",
+    "town_searched": "Nereducherla",
+    "address": "10-130, Nereducherla Janpahad Road, Neredcherla, TS, 508218",
+    "phone": null,
+    "latitude": 16.88355503,
+    "longitude": 79.69460884,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sun 08:30-20:00; Mon 08:30-21:00; Tue 08:30-21:00; Wed 08:30-21:00; Thu 08:30-21:00; Fri 08:30-21:00; Sat 08:30-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": 1735035027767320,
+    "name": "Suresh Fertilizers & Pesticides Shop",
+    "town_searched": "Nereducherla",
+    "address": "Nereducharla - Suryapeta Rd, Neredcherla, TS, 508218",
+    "phone": null,
+    "latitude": 16.88803203,
+    "longitude": 79.6888808,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sun 09:00-21:00; Mon 09:00-21:00; Tue 09:00-21:00; Wed 09:00-21:00; Thu 09:00-21:00; Fri 09:00-21:00; Sat 09:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  }
+]

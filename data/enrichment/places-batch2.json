@@ -1,0 +1,147 @@
+[
+  {
+    "place_id": 3941466796174019,
+    "name": "Gromore Fertilizer Shop",
+    "town_searched": "Munagala",
+    "address": "Munagala, TS, IN",
+    "phone": null,
+    "latitude": 17.16550917,
+    "longitude": 79.79868225,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 918282920241390,
+    "name": "Kanaka Durga Traders",
+    "town_searched": "Munagala",
+    "address": "Main Road, MUNAGALA(vi)&(md), Munagala, TS, 508233, IN",
+    "phone": "+919490569163",
+    "latitude": 17.05104014,
+    "longitude": 79.83827408,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sunday: 09:00-17:00; Monday: 08:00-20:00; Tuesday: 08:00-20:00; Wednesday: 08:00-20:00; Thursday: 08:00-20:00; Friday: 08:00-20:00; Saturday: 08:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Commercial & Industrial Equipment Supplier",
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": 615383837999130,
+    "name": "Agri Sampatti Farmer Producer Company Limited",
+    "town_searched": "Mellachervu",
+    "address": "D, 1-227, Main Rd, near to MRF showroom, Mella Cheruvu, TS, 508246, IN",
+    "phone": "+918074214169",
+    "latitude": 16.82401868,
+    "longitude": 79.93517278,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sunday: 09:00-20:00; Monday: 09:00-20:00; Tuesday: 09:00-20:00; Wednesday: 09:00-20:00; Thursday: 09:00-20:00; Friday: 09:00-20:00; Saturday: 09:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 460282267096807,
+    "name": "Raithu Mithra Agencies",
+    "town_searched": "Mellachervu",
+    "address": "Mella Cheruvu, TS, IN",
+    "phone": "+919010725544",
+    "latitude": 16.81890875,
+    "longitude": 79.93354668,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sunday: 07:30-20:00; Monday: 07:30-20:00; Tuesday: 07:30-20:00; Wednesday: 07:30-20:00; Thursday: 07:30-20:00; Friday: 07:30-20:00; Saturday: 07:30-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Nurseries & Gardening Store"
+    ]
+  },
+  {
+    "place_id": 1070273438589057,
+    "name": "Seetha Rama Fertilizers | Top Fertilizer Store in Mella Chervu",
+    "town_searched": "Mellachervu",
+    "address": "H: no : 4, 264, Main Rd, Mella Cheruvu, TS, 508246, IN",
+    "phone": "+919640517128",
+    "latitude": 16.81905849,
+    "longitude": 79.93396888,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sunday: 07:00-20:00; Monday: 07:00-20:00; Tuesday: 07:00-20:00; Wednesday: 07:00-20:00; Thursday: 07:00-20:00; Friday: 07:00-20:00; Saturday: 07:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1598827534404990,
+    "name": "Sri Hanuman Seeds Fertilizers",
+    "town_searched": "Mellachervu",
+    "address": "5-16/1, Mellacheruvu - Huzurnagar Rd, Mella Cheruvu, TS, 508246, IN",
+    "phone": "+919908910050",
+    "latitude": 16.81832452,
+    "longitude": 79.93339267,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sunday: 08:00-21:00; Monday: 08:00-21:00; Tuesday: 08:00-21:00; Wednesday: 08:00-21:00; Thursday: 08:00-21:00; Friday: 08:00-21:00; Saturday: 08:00-21:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 472043842043586,
+    "name": "PACS Chilkur warehouse",
+    "town_searched": "Chilkur",
+    "address": "Chilkur, TS, IN",
+    "phone": null,
+    "latitude": 16.96150765,
+    "longitude": 79.9140586,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Storage Facility"
+    ]
+  },
+  {
+    "place_id": 433521636267792,
+    "name": "Shivasai agro traders",
+    "town_searched": "Chilkur",
+    "address": "Chilkur mandal, Telangana, IN",
+    "phone": null,
+    "latitude": 16.97271133,
+    "longitude": 79.84294653,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sunday: 07:00-20:00; Monday: 07:00-20:00; Tuesday: 07:00-20:00; Wednesday: 07:00-20:00; Thursday: 07:00-20:00; Friday: 07:00-20:00; Saturday: 07:00-20:00",
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1424441586329048,
+    "name": "Vijayalakshmi Agencies Nadigudem",
+    "town_searched": "Nadigudem",
+    "address": "Main road, Nadigudem, TS, 508234, IN",
+    "phone": null,
+    "latitude": 17.08565947,
+    "longitude": 79.86584398,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "active",
+    "categories": [
+      "Agricultural Service"
+    ]
+  }
+]

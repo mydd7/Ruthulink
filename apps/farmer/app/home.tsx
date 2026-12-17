@@ -14,9 +14,10 @@ import {
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
-  demoProducts, demoShops, demoStock, demoVillages, rupees, shopVisible,
-  useSession, type Product,
+  demoProducts, demoShops, demoStock, rupees, shopVisible,
+  useSession, REAL_SHOPS, type Product,
 } from '@rythulink/api';
+import { nearbyRealShops, distanceLabel, locationLabel } from '../src/location';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS, pastelFor, seedFor } from '../src/visuals';
 
@@ -54,7 +55,7 @@ export default function Home() {
     queryFn: async () => demoProducts, // demo/offline seed; API replaces when configured
   });
   const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
-  const village = demoVillages.find((v) => v.id === session.villageId) ?? demoVillages[0]!;
+  const realShops = nearbyRealShops(session);
   const filtered = useMemo(() => {
     const list = (products ?? []).filter((p) =>
       (cat === 'all' || p.category === cat) &&
@@ -87,7 +88,7 @@ export default function Home() {
     <View style={{ gap: 12, paddingBottom: 4 }}>
       <Animated.View style={heroStyle}>
         <AppHeader
-          eyebrow={`${t('deliveringTo')} · ${lang === 'te' ? village.nameTe : village.name}`}
+          eyebrow={`${t('deliveringTo')} · ${locationLabel(t, session)}`}
           title={t('greeting')}
           subtitle={t('farmerHomeSub')}
         />
@@ -96,19 +97,35 @@ export default function Home() {
             placeholder={t('searchPlaceholder')} />
         </View>
       </Animated.View>
+      <AnimatedPressable accessibilityLabel={t('changeLocation')} scaleTo={0.98}
+        onPress={() => router.push('/location')}>
+        <View style={{
+          flexDirection: 'row', alignItems: 'center', gap: 10,
+          backgroundColor: '#123524', borderRadius: 999,
+          paddingVertical: 12, paddingHorizontal: 18, minHeight: 52,
+        }}>
+          <Icon name="map-marker" size={22} color="#C6F16D" />
+          <AppText style={{ flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
+            {locationLabel(t, session)}
+          </AppText>
+          <AppText style={{ color: '#C6F16D', fontSize: 15, fontWeight: '800' }}>
+            {t('changeLocation')}
+          </AppText>
+        </View>
+      </AnimatedPressable>
       <View style={{
         flexDirection: 'row', backgroundColor: tokens.surface, borderWidth: 1,
         borderColor: tokens.border, borderRadius: 24, paddingVertical: 14,
       }}>
         {[
-          { icon: 'storefront-outline' as const, text: `${visibleShops.filter((x) => x.isOpen).length} ${t('shopsOpenNow')}` },
+          { icon: 'storefront-outline' as const, text: `${REAL_SHOPS.length} ${t('shopsNearYou')}` },
           { icon: 'tag-outline' as const, text: t('bestPrices') },
           { icon: 'truck-delivery-outline' as const, text: t('doorDelivery') },
         ].map((chip, i) => (
           <AnimatedPressable key={chip.text} accessibilityLabel={chip.text} scaleTo={0.94}
             style={{ flex: 1 }}
             onPress={() => {
-              if (i === 0) router.push(`/shop/${visibleShops[0]!.id}`);
+              if (i === 0) router.push('/shops');
               else if (i === 1) { setBestFirst((v) => !v); showToast(t('bestPrices'), 'tag-outline'); }
               else showToast(t('driverBeforePay'), 'truck-delivery-outline');
             }}>
@@ -175,18 +192,16 @@ export default function Home() {
 
       <FadeInView index={4}>
         <SectionHeader title={t('nearbyShops')} actionLabel={t('viewAll')}
-          onAction={() => router.push(`/shop/${visibleShops[0]!.id}`)} />
+          onAction={() => router.push('/shops')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
-          {visibleShops.slice(0, 4).map((s, i) => (
+          {realShops.slice(0, 8).map((s, i) => (
             <ShopCard key={s.id} index={i} width={262} name={s.name}
-              meta={`${s.villageName} · ${t('kmAway', { km: s.distanceKm ?? '' })}`}
+              meta={`${s.village ? `${s.village} · ` : ''}${s.mandal}`}
               pills={(
                 <>
-                  {s.rating ? <Badge label={String(s.rating)} tone="amber" icon="star" /> : null}
-                  <Badge label={s.isOpen ? t('openNow') : t('closedNow')}
-                    tone={s.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
-                  <Badge label={t('licenceNo', { no: s.authorisationNo })} tone="neutral" icon="shield-check-outline" />
+                  <Badge label={distanceLabel(t, s)} tone="ok" icon="map-marker-outline" />
+                  {s.phone ? <Badge label={t('callShop')} tone="neutral" icon="phone-outline" /> : null}
                 </>
               )}
               onPress={() => router.push(`/shop/${s.id}`)} />

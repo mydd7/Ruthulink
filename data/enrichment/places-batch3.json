@@ -1,0 +1,490 @@
+[
+  {
+    "place_id": 2001158750627966,
+    "name": "Shiva ganga agencies | Best Organic Fertilizer Store in Nuthankal",
+    "town_searched": "Nuthankal",
+    "address": "Shiva ganga agencies, Chilpakuntla Rd, Nuthankal, TS, 508221, IN",
+    "phone": null,
+    "latitude": 17.33236077,
+    "longitude": 79.69540209,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2000",
+        "day_of_week": "SUNDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "MONDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "TUESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "THURSDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "FRIDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "SATURDAY",
+        "open_time": "0700"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1802151294249963,
+    "name": "Madhu sri fertilizers, pesticides& seeds.",
+    "town_searched": "Penpahad",
+    "address": "madhu sri fertilizers, main road, Kotapahad, Telangana, 508212, IN",
+    "phone": "+919912154807",
+    "latitude": 17.23826658,
+    "longitude": 79.7634295,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 5246998712190982,
+    "name": "Skr Traders",
+    "town_searched": "Penpahad",
+    "address": "X Road, Atmakur (S) mandal, Telangana, 508212, IN",
+    "phone": "+916304139384",
+    "latitude": 17.27768792,
+    "longitude": 79.72857671,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "1900",
+        "day_of_week": "SUNDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "1900",
+        "day_of_week": "MONDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "1900",
+        "day_of_week": "TUESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "1900",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "1900",
+        "day_of_week": "THURSDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "1900",
+        "day_of_week": "FRIDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "1900",
+        "day_of_week": "SATURDAY",
+        "open_time": "0700"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 3941466796174019,
+    "name": "Gromore Fertilizer Shop",
+    "town_searched": "Mothey",
+    "address": "Munagala, TS, IN",
+    "phone": null,
+    "latitude": 17.16550917,
+    "longitude": 79.79868225,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": null,
+        "day_of_week": "SUNDAY",
+        "open_time": "0000"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 454056241136032,
+    "name": "Sri Ram Laxman Seeds &Fertilizer & Pesticides",
+    "town_searched": "Maddirala",
+    "address": "Maddirala mandal, Telangana, 508221, IN",
+    "phone": "+919505303224",
+    "latitude": 17.37612339,
+    "longitude": 79.69438846,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2030",
+        "day_of_week": "SUNDAY",
+        "open_time": "0615"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "MONDAY",
+        "open_time": "0615"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "TUESDAY",
+        "open_time": "0615"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0615"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "THURSDAY",
+        "open_time": "0615"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "FRIDAY",
+        "open_time": "0615"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "SATURDAY",
+        "open_time": "0615"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1537549490233239,
+    "name": "Swarna Fertilizer Pesticides and Seeds",
+    "town_searched": "Maddirala",
+    "address": "Main, road maddirala, near Indian petrol bunk, Maddirala mandal, Telangana, 508280, IN",
+    "phone": "+919704182102",
+    "latitude": 17.41842444,
+    "longitude": 79.68714145,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2230",
+        "day_of_week": "SUNDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2230",
+        "day_of_week": "MONDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2230",
+        "day_of_week": "TUESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2230",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2230",
+        "day_of_week": "THURSDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2230",
+        "day_of_week": "FRIDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2230",
+        "day_of_week": "SATURDAY",
+        "open_time": "0700"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1242725206934797,
+    "name": "Godavari Agri Chemicals",
+    "town_searched": "Chivvemla",
+    "address": "2-1-15, Municipal Complex Rd, Suryapet, TS, 508213, IN",
+    "phone": "+919848220308",
+    "latitude": 17.13895389,
+    "longitude": 79.61679224,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2100",
+        "day_of_week": "MONDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2100",
+        "day_of_week": "TUESDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2100",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2100",
+        "day_of_week": "THURSDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2100",
+        "day_of_week": "FRIDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2100",
+        "day_of_week": "SATURDAY",
+        "open_time": "0900"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Nurseries & Gardening Store",
+      "Shopping & Retail"
+    ]
+  },
+  {
+    "place_id": 704567899215198,
+    "name": "Sainath Traders | Best Pesticides Store in Jammigadda",
+    "town_searched": "Chivvemla",
+    "address": "1-6-122, near Nallalbavi, Suryapet, TS, 508213, IN",
+    "phone": "+919440362907",
+    "latitude": 17.14029694,
+    "longitude": 79.62255336,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2030",
+        "day_of_week": "MONDAY",
+        "open_time": "0930"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "TUESDAY",
+        "open_time": "0930"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0930"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "THURSDAY",
+        "open_time": "0930"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "FRIDAY",
+        "open_time": "0930"
+      },
+      {
+        "close_time": "2030",
+        "day_of_week": "SATURDAY",
+        "open_time": "0930"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 2039726676471985,
+    "name": "Sri Krishna Sai Seeds and Pesticides",
+    "town_searched": "Chivvemla",
+    "address": "Suryapet Market Yard, Suryapet, TS, 508213, IN",
+    "phone": "+919848220308",
+    "latitude": 17.13976265,
+    "longitude": 79.61863934,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2000",
+        "day_of_week": "MONDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "TUESDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "THURSDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "FRIDAY",
+        "open_time": "0900"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "SATURDAY",
+        "open_time": "0900"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Shopping Center"
+    ]
+  },
+  {
+    "place_id": 539312775643971,
+    "name": "Sri Lingamanthula Swamy Seeds Fertilizers and Pesticides",
+    "town_searched": "Chivvemla",
+    "address": "Main Road, Chivvemla, TS, 508214, IN",
+    "phone": "+919553266277",
+    "latitude": 17.11238079,
+    "longitude": 79.66277318,
+    "rating": null,
+    "rating_count": null,
+    "hours": [
+      {
+        "close_time": "2000",
+        "day_of_week": "SUNDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "MONDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "TUESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "WEDNESDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "THURSDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "FRIDAY",
+        "open_time": "0700"
+      },
+      {
+        "close_time": "2000",
+        "day_of_week": "SATURDAY",
+        "open_time": "0700"
+      }
+    ],
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1017859290142390,
+    "name": "Balaji Fertilizer Pesticides Seeds",
+    "town_searched": "Nagaram",
+    "address": "Thonda, thirumalagiri, Thirumalgiri, TS, 508223, IN",
+    "phone": null,
+    "latitude": 17.46896424,
+    "longitude": 79.45163042,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1339638143884563,
+    "name": "Balaji Fertilizers Pesticides Seeds and General Merchant",
+    "town_searched": "Nagaram",
+    "address": "Jangaon - Suryapet Rd, near Tirumalagiri, Thirumalgiri, TS, 508223, IN",
+    "phone": "+919866026225",
+    "latitude": 17.46881726,
+    "longitude": 79.45165238,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "open",
+    "categories": [
+      "Wholesale & Supply Store"
+    ]
+  },
+  {
+    "place_id": 581620271213026,
+    "name": "Hemadri Fertilizers and Pesticides",
+    "town_searched": "Nagaram",
+    "address": "Shop 4, Jangaon - Suryapet Rd, Thirumalgiri, TS, 508223, IN",
+    "phone": "+919885218618",
+    "latitude": 17.46897376,
+    "longitude": 79.44860237,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "open",
+    "categories": [
+      "Agricultural Service"
+    ]
+  }
+]

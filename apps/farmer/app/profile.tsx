@@ -6,17 +6,18 @@ import {
   LanguagePicker, SectionTitle, Row, Caption, Icon, useTheme, type IconName,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { demoVillages, useSession } from '@rythulink/api';
+import { useSession } from '@rythulink/api';
+import { locationLabel } from '../src/location';
 
 export default function Profile() {
-  const { t, lang } = useT();
+  const { t } = useT();
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
-  const village = demoVillages.find((v) => v.id === session.villageId);
   const name = session.name || 'Demo Farmer 1';
   const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
-    { label: t('addresses'), icon: 'map-marker-outline', go: () => router.push('/addresses') },
+    { label: t('changeLocation'), icon: 'map-marker-outline', go: () => router.push('/location') },
+    { label: t('addresses'), icon: 'home-map-marker', go: () => router.push('/addresses') },
     { label: t('orders'), icon: 'receipt-text-outline', go: () => router.push('/orders') },
     { label: t('help'), icon: 'help-circle-outline', go: () => router.push('/help') },
     { label: t('privacy'), icon: 'shield-lock-outline', go: () => router.push('/privacy') },
@@ -27,7 +28,7 @@ export default function Profile() {
   return (
     <Screen>
       <AppHeader eyebrow={t('profile')} title={`${t('greeting')}, ${name.split(' ').slice(-1)[0] ?? name} 🙏`}
-        subtitle={village ? `${t('deliveringTo')} · ${lang === 'te' ? village.nameTe : village.name}` : undefined} />
+        subtitle={`${t('deliveringTo')} · ${locationLabel(t, session)}`} />
       <Card index={1}>
         <Row>
           <View style={{
@@ -38,7 +39,7 @@ export default function Profile() {
           </View>
           <View style={{ flex: 1 }}>
             <Title>{name}</Title>
-            <Caption>{session.phone || '9000000020'} · {village ? (lang === 'te' ? village.nameTe : village.name) : ''}</Caption>
+            <Caption>{session.phone || '9000000020'} · {locationLabel(t, session)}</Caption>
           </View>
         </Row>
       </Card>

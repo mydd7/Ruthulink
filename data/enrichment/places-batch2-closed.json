@@ -1,0 +1,67 @@
+[
+  {
+    "place_id": 1046709227207937,
+    "name": "Mana Gromor Kanagal",
+    "town_searched": "Munagala",
+    "address": "Munagala, TS, IN",
+    "phone": null,
+    "latitude": 17.05521647,
+    "longitude": 79.83052045,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 444580815391653,
+    "name": "Mana Gromor Munagala",
+    "town_searched": "Munagala",
+    "address": "Munagala, TS, IN",
+    "phone": null,
+    "latitude": 17.05472542,
+    "longitude": 79.82992397,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 459476986758847,
+    "name": "Lakshmi Tirupatamma Fertilizers",
+    "town_searched": "Chinthalapalem",
+    "address": "Dondapadu Road, Mella Cheruvu, TS, 508246, IN",
+    "phone": null,
+    "latitude": 16.81558329,
+    "longitude": 80.02881282,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Shopping Center"
+    ]
+  },
+  {
+    "place_id": 618547687356563,
+    "name": "Shiva Ganga Pesticides",
+    "town_searched": "Chinthalapalem",
+    "address": "Gudimalkapuram, Mella Cheruvu, TS, 508246, IN",
+    "phone": null,
+    "latitude": 16.77780077,
+    "longitude": 80.00273252,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "temporarily_closed",
+    "categories": [
+      "Shopping & Retail",
+      "Agricultural Service"
+    ]
+  }
+]

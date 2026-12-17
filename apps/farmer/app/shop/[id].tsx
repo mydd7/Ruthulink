@@ -6,7 +6,10 @@ import { AppText,
   Row, Caption, Icon, PriceTag, ProductArt, SavingsBadge, StockBar, tokens, useTheme, FadeInView,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
-import { demoProducts, demoShops, demoStock, rupees } from '@rythulink/api';
+import {
+  demoProducts, demoShops, demoStock, rupees, REAL_SHOPS, useSession,
+} from '@rythulink/api';
+import { nearbyRealShops, distanceLabel } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 
 export default function ShopPage() {
@@ -14,6 +17,8 @@ export default function ShopPage() {
   const { t, lang } = useT();
   const theme = useTheme();
   const router = useRouter();
+  const session = useSession();
+  const real = nearbyRealShops(session).find((s) => s.id === id);
   const shop = demoShops.find((s) => s.id === id) ?? demoShops[0]!;
   const stock = demoStock.filter((st) => st.shopId === shop.id);
   const infoRow = (icon: 'shield-check-outline' | 'clock-outline' | 'cellphone-check', text: string) => (
@@ -27,22 +32,39 @@ export default function ShopPage() {
       <Body>{text}</Body>
     </Row>
   );
+  const phone = real ? real.phone : shop.phone;
   return (
-    <Screen bottom={<PrimaryButton label={t('callShop')} icon="phone-outline"
-      onPress={() => { Linking.openURL(`tel:${shop.phone}`).catch(() => undefined); }} />}>
-      <AppHeader eyebrow={`${shop.villageName} · ${t('kmAway', { km: shop.distanceKm ?? '' })}`}
-        title={shop.name} subtitle={t('promoSub')}>
+    <Screen bottom={phone ? <PrimaryButton label={t('callShop')} icon="phone-outline"
+      onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
+      <AppHeader
+        eyebrow={real
+          ? `${real.village ? `${real.village} · ` : ''}${real.mandal} · ${distanceLabel(t, real)}`
+          : `${shop.villageName} · ${t('kmAway', { km: shop.distanceKm ?? '' })}`}
+        title={real ? real.name : shop.name} subtitle={t('promoSub')}>
         <Row>
-          <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
-            tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
-          {shop.rating ? <Badge label={`★ ${shop.rating}`} tone="amber" icon="star" /> : null}
+          {real
+            ? <Badge label={distanceLabel(t, real)} tone="ok" icon="map-marker-outline" />
+            : <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
+                tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />}
+          {!real && shop.rating ? <Badge label={`★ ${shop.rating}`} tone="amber" icon="star" /> : null}
         </Row>
       </AppHeader>
       <Card index={1}>
-        {infoRow('shield-check-outline', t('licenceNo', { no: shop.authorisationNo }))}
-        {infoRow('clock-outline', t('hours', { hours: localiseTime(lang, shop.openingHours) }))}
-        {infoRow('cellphone-check', t('shopUpiId', { upi: shop.upiId }))}
+        {real ? (
+          <>
+            {infoRow('shield-check-outline', t('licencePending'))}
+            {real.hours ? infoRow('clock-outline', t('hours', { hours: real.hours })) : null}
+            {infoRow('cellphone-check', real.phone || t('phoneNotListed'))}
+          </>
+        ) : (
+          <>
+            {infoRow('shield-check-outline', t('licenceNo', { no: shop.authorisationNo }))}
+            {infoRow('clock-outline', t('hours', { hours: localiseTime(lang, shop.openingHours) }))}
+            {infoRow('cellphone-check', t('shopUpiId', { upi: shop.upiId }))}
+          </>
+        )}
       </Card>
+      {real ? <Body muted>{t('stockDemoNote')}</Body> : null}
       <SectionHeader title={t('stock')} />
       {stock.map((st, i) => {
         const p = demoProducts.find((x) => x.id === st.productId)!;

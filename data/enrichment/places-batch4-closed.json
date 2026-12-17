@@ -1,0 +1,66 @@
+[
+  {
+    "place_id": 1275638818014073,
+    "name": "Laxmi Pesticides | Top Fertilizer & Pesticides Store in Ananthagiri",
+    "town_searched": "Ananthagiri",
+    "address": "Palaram - Ananthagiri Rd, Ananthagiri mandal, Telangana, 508206",
+    "phone": "+919550529449",
+    "latitude": 17.07759103,
+    "longitude": 79.9784893,
+    "rating": null,
+    "rating_count": null,
+    "hours": "Sun 08:00-20:30; Mon 08:00-20:30; Tue 08:00-20:30; Wed 08:00-20:30; Thu 08:00-20:30; Fri 08:00-20:30; Sat 08:00-20:30",
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 1568434443771330,
+    "name": "Sai Durga Fertilizer and Seeds",
+    "town_searched": "Arvapally",
+    "address": "Jaji Reddi Gudem, TS",
+    "phone": null,
+    "latitude": 17.3348934,
+    "longitude": 79.51455161,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 982157567079818,
+    "name": "Sai Durga Pesticides Fertilizers Seeds",
+    "town_searched": "Arvapally",
+    "address": "Jaji Reddi Gudem, TS, 508224",
+    "phone": null,
+    "latitude": 17.33629891,
+    "longitude": 79.51659686,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Agricultural Service"
+    ]
+  },
+  {
+    "place_id": 551130660968499,
+    "name": "Sree Setarama Fertilizers And Pesticides",
+    "town_searched": "Palakeedu",
+    "address": "2-41 Mainroad Janpahad, Neredcherla, TS, 508218",
+    "phone": "+919440313053",
+    "latitude": 16.74437521,
+    "longitude": 79.72477419,
+    "rating": null,
+    "rating_count": null,
+    "hours": null,
+    "closed_status": "permanently_closed",
+    "categories": [
+      "Shopping & Retail"
+    ]
+  }
+]

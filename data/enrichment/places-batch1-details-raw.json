@@ -1,0 +1,1617 @@
+{
+  "1017859290142390": {
+    "details": {
+      "address": {
+        "city": "Thirumalgiri",
+        "country": "IN",
+        "postalcode": "508223",
+        "stateprovince": "TS",
+        "streetaddress": "Thonda, thirumalagiri"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.46896424,
+        "longitude": 79.45163042
+      },
+      "name": "Balaji Fertilizer Pesticides Seeds",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1078995874248359": {
+    "details": {
+      "address": {
+        "city": "Huzurnagar",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "Lingagiri Rd, opposite govenrment hospital"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.89394777,
+        "longitude": 79.87100271
+      },
+      "name": "Sri Venkata Lakshami tirupathama agencies",
+      "opening_hours": [
+        {
+          "close_time": "2100",
+          "day_of_week": "SUNDAY",
+          "open_time": "1000"
+        },
+        {
+          "close_time": "2200",
+          "day_of_week": "MONDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2200",
+          "day_of_week": "TUESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2200",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2030",
+          "day_of_week": "THURSDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2200",
+          "day_of_week": "FRIDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2200",
+          "day_of_week": "SATURDAY",
+          "open_time": "0900"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "099592 84714",
+        "e164_number": "+919959284714"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1102030137911830": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "1-2-88/22, Venkateshwara Swamy Temple Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "176527262444235",
+          "display_name": "Farmers Market",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "1574325646194878",
+          "display_name": "Agriculture",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [
+        {
+          "id": "399035203299406",
+          "type": "fb_page",
+          "url": "https://www.facebook.com/399035203299406"
+        },
+        {
+          "id": "399035203299406",
+          "type": "ig_explore_place",
+          "url": "https://www.instagram.com/explore/locations/399035203299406"
+        },
+        {
+          "id": "bhumiputraagrotraders",
+          "type": "ig_account",
+          "url": "https://www.instagram.com/bhumiputraagrotraders"
+        },
+        {
+          "id": "bhumiputraagri.com",
+          "type": "website",
+          "url": "http://www.bhumiputraagri.com/"
+        }
+      ],
+      "location": {
+        "latitude": 17.14084312,
+        "longitude": 79.61901018
+      },
+      "name": "Kisan Agro Traders",
+      "opening_hours": [
+        {
+          "close_time": "2100",
+          "day_of_week": "MONDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "TUESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "THURSDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "FRIDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "SATURDAY",
+          "open_time": "0900"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "063021 34689",
+        "e164_number": "+916302134689"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1133513198120355": {
+    "details": {
+      "address": {
+        "city": "Kodad",
+        "country": "IN",
+        "postalcode": "508206",
+        "stateprovince": "TS",
+        "streetaddress": null
+      },
+      "categories": [
+        {
+          "category_id": "200600219953504",
+          "display_name": "Shopping & Retail",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "187070794658134",
+          "display_name": "Wholesale & Supply Store",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": true,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.99865737,
+        "longitude": 79.96367717
+      },
+      "name": "Sri Lakshmi Srinivasa Fertilizers",
+      "opening_hours": [
+        {
+          "close_time": "2100",
+          "day_of_week": "MONDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "TUESDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "THURSDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "FRIDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "SATURDAY",
+          "open_time": "0600"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "094403 50303",
+        "e164_number": "+919440350303"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1169484698181686": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "Near, Nallala Baayi"
+      },
+      "categories": [
+        {
+          "category_id": "273819889375819",
+          "display_name": "Restaurant",
+          "top_level_category_name": "Restaurant"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.14017215,
+        "longitude": 79.62265304
+      },
+      "name": "Sri Sainath Pesticides & General Merchants",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": {
+        "display_number": "094403 62907",
+        "e164_number": "+919440362907"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1242725206934797": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "2-1-15, Municipal Complex Rd"
+      },
+      "categories": [
+        {
+          "category_id": "1307356979279301",
+          "display_name": "Nurseries & Gardening Store",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "200600219953504",
+          "display_name": "Shopping & Retail",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [
+        {
+          "id": "godavari-agri-chemicals.grexa.site",
+          "type": "website",
+          "url": "https://godavari-agri-chemicals.grexa.site/"
+        }
+      ],
+      "location": {
+        "latitude": 17.13895389,
+        "longitude": 79.61679224
+      },
+      "name": "Godavari Agri Chemicals",
+      "opening_hours": [
+        {
+          "close_time": "2100",
+          "day_of_week": "MONDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "TUESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "THURSDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "FRIDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "SATURDAY",
+          "open_time": "0900"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "098482 20308",
+        "e164_number": "+919848220308"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1254131869229311": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "K.K Road"
+      },
+      "categories": [
+        {
+          "category_id": "200600219953504",
+          "display_name": "Shopping & Retail",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.15203783,
+        "longitude": 79.62409938
+      },
+      "name": "Ravi Agro Trades",
+      "opening_hours": [
+        {
+          "close_time": "0730",
+          "day_of_week": "MONDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "0730",
+          "day_of_week": "TUESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "0730",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "0730",
+          "day_of_week": "THURSDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "0730",
+          "day_of_week": "FRIDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "0730",
+          "day_of_week": "SATURDAY",
+          "open_time": "0900"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1301525712041942": {
+    "details": {
+      "address": {
+        "city": "Garidepalli",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "Kondaigudem Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.85396594,
+        "longitude": 79.77487067
+      },
+      "name": "Raithanna Seeds And Pesticides",
+      "opening_hours": [
+        {
+          "close_time": null,
+          "day_of_week": "SUNDAY",
+          "open_time": "0000"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "079818 38201",
+        "e164_number": "+917981838201"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1311928864293294": {
+    "details": {
+      "address": {
+        "city": "Garidepalli",
+        "country": "IN",
+        "postalcode": "508201",
+        "stateprovince": "TS",
+        "streetaddress": "1-450/1"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.89090391,
+        "longitude": 79.73118851
+      },
+      "name": "అనిల్ సీడ్స్",
+      "opening_hours": [
+        {
+          "close_time": "1830",
+          "day_of_week": "SUNDAY",
+          "open_time": "0830"
+        },
+        {
+          "close_time": "1830",
+          "day_of_week": "MONDAY",
+          "open_time": "0830"
+        },
+        {
+          "close_time": "1830",
+          "day_of_week": "TUESDAY",
+          "open_time": "0830"
+        },
+        {
+          "close_time": "1830",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0830"
+        },
+        {
+          "close_time": "1830",
+          "day_of_week": "THURSDAY",
+          "open_time": "0830"
+        },
+        {
+          "close_time": "1830",
+          "day_of_week": "FRIDAY",
+          "open_time": "0830"
+        },
+        {
+          "close_time": "1830",
+          "day_of_week": "SATURDAY",
+          "open_time": "0830"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1670430247494087": {
+    "details": {
+      "address": {
+        "city": "Garidepalli",
+        "country": "IN",
+        "postalcode": null,
+        "stateprovince": "TS",
+        "streetaddress": null
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": true,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.96601058,
+        "longitude": 79.71614253
+      },
+      "name": "Laxmi Ganapathi Fertilizers & Festicides",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "1841233076626814": {
+    "details": {
+      "address": {
+        "city": "Kallur",
+        "country": "IN",
+        "postalcode": "508218",
+        "stateprovince": "Telangana",
+        "streetaddress": "1, 55/1"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.9098813,
+        "longitude": 79.67266183
+      },
+      "name": "Kavya Sri Fertilizer and General Merchant",
+      "opening_hours": [
+        {
+          "close_time": "2000",
+          "day_of_week": "MONDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "TUESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "THURSDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "FRIDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "SATURDAY",
+          "open_time": "0800"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "2039726676471985": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "Suryapet Market Yard"
+      },
+      "categories": [
+        {
+          "category_id": "2608825322635584",
+          "display_name": "Shopping Center",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [
+        {
+          "id": "sri-krishna-sai.grexa.site",
+          "type": "website",
+          "url": "https://sri-krishna-sai.grexa.site/"
+        }
+      ],
+      "location": {
+        "latitude": 17.13976265,
+        "longitude": 79.61863934
+      },
+      "name": "Sri Krishna Sai Seeds and Pesticides",
+      "opening_hours": [
+        {
+          "close_time": "2000",
+          "day_of_week": "MONDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "TUESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "THURSDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "FRIDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "SATURDAY",
+          "open_time": "0900"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "098482 20308",
+        "e164_number": "+919848220308"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "2324068485056053": {
+    "details": {
+      "address": {
+        "city": "Dirsenacherla",
+        "country": "IN",
+        "postalcode": null,
+        "stateprovince": "Telangana",
+        "streetaddress": null
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.85791957,
+        "longitude": 79.7066012
+      },
+      "name": "Gowrishanker Fertilizer &Pesticides",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "2330759100632177": {
+    "details": {
+      "address": {
+        "city": "Garidepalli",
+        "country": "IN",
+        "postalcode": "508201",
+        "stateprovince": "TS",
+        "streetaddress": "Garidepalli Road"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.89260474,
+        "longitude": 79.73678045
+      },
+      "name": "Ramanjaneya fertilizer pesticides and seeds garidepalli",
+      "opening_hours": [
+        {
+          "close_time": "2000",
+          "day_of_week": "SUNDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "MONDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "TUESDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "THURSDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "FRIDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "SATURDAY",
+          "open_time": "0700"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "096429 39983",
+        "e164_number": "+919642939983"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "2890921114621772": {
+    "details": {
+      "address": {
+        "city": "Huzurnagar",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "Lingagiri Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.89434805,
+        "longitude": 79.87037518
+      },
+      "name": "Annadatha Agro Traders",
+      "opening_hours": [
+        {
+          "close_time": "2100",
+          "day_of_week": "SUNDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "MONDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "TUESDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "THURSDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "FRIDAY",
+          "open_time": "0700"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "SATURDAY",
+          "open_time": "0700"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "093913 59670",
+        "e164_number": "+919391359670"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "3018905824916618": {
+    "details": {
+      "address": {
+        "city": "Thirumalgiri",
+        "country": "IN",
+        "postalcode": "508223",
+        "stateprovince": "TS",
+        "streetaddress": "No 3-22, Shop, Thorrur - Thirumalagiri Rd, opposite Red Bucket Biryani Centre"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.46929861,
+        "longitude": 79.44833447
+      },
+      "name": "Sri Varalakshmi Fertilisers",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": {
+        "display_number": "095730 18649",
+        "e164_number": "+919573018649"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "3979873215575976": {
+    "details": {
+      "address": {
+        "city": "Kodad",
+        "country": "IN",
+        "postalcode": "508206",
+        "stateprovince": "TS",
+        "streetaddress": "5-127/2, opp. RAMALAYAM"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": true,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.99910668,
+        "longitude": 79.96494549
+      },
+      "name": "Kanakadurga Seeds, Fertilizer and Pesticides",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "4012605982349445": {
+    "details": {
+      "address": {
+        "city": "Huzurnagar",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "Lingagiri Rd, opposite JK Hospital"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.89442616,
+        "longitude": 79.87021723
+      },
+      "name": "Sri Sai Divya Pesticides and Seeds",
+      "opening_hours": [
+        {
+          "close_time": "2130",
+          "day_of_week": "MONDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2130",
+          "day_of_week": "TUESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2130",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2130",
+          "day_of_week": "THURSDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2130",
+          "day_of_week": "FRIDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2130",
+          "day_of_week": "SATURDAY",
+          "open_time": "0800"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "099491 30128",
+        "e164_number": "+919949130128"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "431784776451992": {
+    "details": {
+      "address": {
+        "city": "Thirumalgiri",
+        "country": "IN",
+        "postalcode": "508223",
+        "stateprovince": "TS",
+        "streetaddress": "3/2/1, 7-211/3/2/1, Jangaon - Tirumalagiri - Suryapet Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [
+        {
+          "id": "margmart.com",
+          "type": "website",
+          "url": "https://margmart.com/srithirumalafertilizersttgiri"
+        }
+      ],
+      "location": {
+        "latitude": 17.46933172,
+        "longitude": 79.44859864
+      },
+      "name": "Sri Thirumala Fertilizers and GM",
+      "opening_hours": [
+        {
+          "close_time": "1900",
+          "day_of_week": "SUNDAY",
+          "open_time": "0900"
+        },
+        {
+          "close_time": "1900",
+          "day_of_week": "MONDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "1900",
+          "day_of_week": "TUESDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "1900",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "1900",
+          "day_of_week": "THURSDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "1900",
+          "day_of_week": "FRIDAY",
+          "open_time": "0600"
+        },
+        {
+          "close_time": "1900",
+          "day_of_week": "SATURDAY",
+          "open_time": "0600"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "099492 75594",
+        "e164_number": "+919949275594"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "444290825377408": {
+    "details": {
+      "address": {
+        "city": "Thirumalgiri",
+        "country": "IN",
+        "postalcode": "508223",
+        "stateprovince": "TS",
+        "streetaddress": "Gundal - Yellandu Rd"
+      },
+      "categories": [
+        {
+          "category_id": "1727285527537943",
+          "display_name": "Food Wholesaler",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "1574325646194878",
+          "display_name": "Agriculture",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.4685624,
+        "longitude": 79.4491822
+      },
+      "name": "Sri Santhosh fertilizers",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "581620271213026": {
+    "details": {
+      "address": {
+        "city": "Thirumalgiri",
+        "country": "IN",
+        "postalcode": "508223",
+        "stateprovince": "TS",
+        "streetaddress": "Shop 4, Jangaon - Suryapet Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.46897376,
+        "longitude": 79.44860237
+      },
+      "name": "Hemadri Fertilizers and Pesticides",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": {
+        "display_number": "098852 18618",
+        "e164_number": "+919885218618"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "621419104027605": {
+    "details": {
+      "address": {
+        "city": "Kodad",
+        "country": "IN",
+        "postalcode": "508206",
+        "stateprovince": "TS",
+        "streetaddress": "Backside, Krishna Priya Theatre Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": true,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.9959009,
+        "longitude": 79.97233871
+      },
+      "name": "Sri lakshmi Fertilizers",
+      "opening_hours": [
+        {
+          "close_time": "2000",
+          "day_of_week": "MONDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "TUESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "THURSDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "FRIDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2000",
+          "day_of_week": "SATURDAY",
+          "open_time": "0800"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "704567899215198": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "1-6-122, near Nallalbavi"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.14029694,
+        "longitude": 79.62255336
+      },
+      "name": "Sainath Traders | Best Pesticides Store in Jammigadda",
+      "opening_hours": [
+        {
+          "close_time": "2030",
+          "day_of_week": "MONDAY",
+          "open_time": "0930"
+        },
+        {
+          "close_time": "2030",
+          "day_of_week": "TUESDAY",
+          "open_time": "0930"
+        },
+        {
+          "close_time": "2030",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0930"
+        },
+        {
+          "close_time": "2030",
+          "day_of_week": "THURSDAY",
+          "open_time": "0930"
+        },
+        {
+          "close_time": "2030",
+          "day_of_week": "FRIDAY",
+          "open_time": "0930"
+        },
+        {
+          "close_time": "2030",
+          "day_of_week": "SATURDAY",
+          "open_time": "0930"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "094403 62907",
+        "e164_number": "+919440362907"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "781258648342886": {
+    "details": {
+      "address": {
+        "city": "Garidepalli",
+        "country": "IN",
+        "postalcode": "508201",
+        "stateprovince": "TS",
+        "streetaddress": "శ్రీ సాయిరాం పెస్టిసైడ్స్ shop"
+      },
+      "categories": [
+        {
+          "category_id": "1574325646194878",
+          "display_name": "Agriculture",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "191334714243008",
+          "display_name": "Chemical Company",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.9186965,
+        "longitude": 79.80246103
+      },
+      "name": "శ్రీ సాయిరాం పెస్టిసైడ్స్ shop ↑",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "850696820518986": {
+    "details": {
+      "address": {
+        "city": "Suryapet",
+        "country": "IN",
+        "postalcode": "508213",
+        "stateprovince": "TS",
+        "streetaddress": "Jammigadda Rd"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "200600219953504",
+          "display_name": "Shopping & Retail",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.13682553,
+        "longitude": 79.62571261
+      },
+      "name": "ShivaSai Agencies",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "884539327162378": {
+    "details": {
+      "address": {
+        "city": "Huzurnagar",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "MANA GROMOR"
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": true,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.89839094,
+        "longitude": 79.87456416
+      },
+      "name": "Mana Gromor",
+      "opening_hours": [],
+      "opening_status": "UNKNOWN",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "920842436269715": {
+    "details": {
+      "address": {
+        "city": "Kethepally mandal",
+        "country": "IN",
+        "postalcode": "508211",
+        "stateprovince": "Telangana",
+        "streetaddress": null
+      },
+      "categories": [
+        {
+          "category_id": "189323644423254",
+          "display_name": "Agricultural Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 17.1085856,
+        "longitude": 79.52909687
+      },
+      "name": "Sai Siri Agencies Fertilisers and Pesticides",
+      "opening_hours": [
+        {
+          "close_time": null,
+          "day_of_week": "SUNDAY",
+          "open_time": "0000"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "099895 35657",
+        "e164_number": "+919989535657"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "932580729645169": {
+    "details": {
+      "address": {
+        "city": "Huzurnagar",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "Mattampally Road"
+      },
+      "categories": [
+        {
+          "category_id": "177939525582614",
+          "display_name": "Pest Control Service",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": false,
+      "links": [],
+      "location": {
+        "latitude": 16.8845021,
+        "longitude": 79.87004931
+      },
+      "name": "Vm Agro Traders",
+      "opening_hours": [
+        {
+          "close_time": "2100",
+          "day_of_week": "SUNDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "MONDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "TUESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "WEDNESDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "THURSDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "FRIDAY",
+          "open_time": "0800"
+        },
+        {
+          "close_time": "2100",
+          "day_of_week": "SATURDAY",
+          "open_time": "0800"
+        }
+      ],
+      "opening_status": "OPEN",
+      "phone_numbers": {
+        "display_number": "085199 19920",
+        "e164_number": "+918519919920"
+      },
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "939687884239032": {
+    "details": {
+      "address": {
+        "city": "Huzurnagar",
+        "country": "IN",
+        "postalcode": "508204",
+        "stateprovince": "TS",
+        "streetaddress": "Miryalaguda - Kodad Rd"
+      },
+      "categories": [
+        {
+          "category_id": "1727285527537943",
+          "display_name": "Food Wholesaler",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "1574325646194878",
+          "display_name": "Agriculture",
+          "top_level_category_name": "NotAvailable"
+        },
+        {
+          "category_id": "200600219953504",
+          "display_name": "Shopping & Retail",
+          "top_level_category_name": "NotAvailable"
+        }
+      ],
+      "is_permanently_closed": false,
+      "is_temporarily_closed": true,
+      "links": [],
+      "location": {
+        "latitude": 16.90249965,
+        "longitude": 79.87089473
+      },
+      "name": "Sri Anjaneya Agro Traders",
+      "opening_hours": [],
+      "opening_status": "CLOSED",
+      "phone_numbers": null,
+      "price_level": null,
+      "rating": null,
+      "rich_offerings": []
+    }
+  },
+  "_meta": {
+    "data": {
+      "fbids": [
+        399035203299406,
+        431784776451992,
+        444290825377408,
+        581620271213026,
+        621419104027605,
+        704567899215198,
+        781258648342886,
+        850696820518986,
+        884539327162378,
+        920842436269715,
+        932580729645169,
+        939687884239032,
+        1017859290142390,
+        1078995874248359,
+        1102030137911830,
+        1133513198120355,
+        1169484698181686,
+        1242725206934797,
+        1254131869229311,
+        1301525712041942,
+        1311928864293294,
+        1670430247494087,
+        1841233076626814,
+        2039726676471985,
+        2324068485056053,
+        2330759100632177,
+        2890921114621772,
+        3018905824916618,
+        3979873215575976,
+        4012605982349445
+      ],
+      "message_ids": []
+    },
+    "tool_call_id": "call_01a282dbcafd77fbae0beee49e88bf35"
+  }
+}

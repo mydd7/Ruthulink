@@ -6,7 +6,11 @@ import {
   Row, Caption, SegmentedControl, BottomActionBar, Banner, SuccessOverlay, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { apiOrQueue, deliveryFeePaise, demoProducts, demoShops, demoVillages, rupees, useSession, DEMO_MODE, type Order } from '@rythulink/api';
+import {
+  apiOrQueue, deliveryFeePaise, demoProducts, demoShops, rupees,
+  useSession, DEMO_MODE, type Order,
+} from '@rythulink/api';
+import { nearbyRealShops, locationLabel } from '../src/location';
 import { useFarmer, cartTotalPaise } from '../src/store';
 
 const Dashed = () => (
@@ -18,18 +22,22 @@ export default function Checkout() {
   const router = useRouter();
   const session = useSession();
   const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, addOrder, clearCart } = useFarmer();
+  const realShop = nearbyRealShops(session).find((s) => s.id === cartShopId);
   const shop = demoShops.find((s) => s.id === cartShopId) ?? demoShops[0]!;
+  const shopId = realShop ? realShop.id : shop.id;
+  const shopName = cartShopName || (realShop ? realShop.name : shop.name);
   const hasSubsidised = cart.some((l) => l.subsidised);
-  const fee = fulfilment === 'delivery' ? deliveryFeePaise(shop.distanceKm ?? 3) : 0;
-  const village = demoVillages.find((v) => v.id === session.villageId) ?? demoVillages[0]!;
+  const fee = fulfilment === 'delivery'
+    ? deliveryFeePaise(realShop ? realShop.distanceKm : shop.distanceKm ?? 3) : 0;
+  const villageName = session.villageName || session.mandal || 'Suryapet';
   const itemTotal = cartTotalPaise(cart);
   const [placedId, setPlacedId] = useState<string | null>(null);
 
   const send = async () => {
     const order: Order = {
       id: `o-${Date.now()}`, farmerName: session.name || 'Demo Farmer 1',
-      farmerPhone: session.phone || '9000000020', shopId: shop.id, shopName: shop.name,
-      villageId: village.id, villageName: village.name, fulfilment, state: 'requested',
+      farmerPhone: session.phone || '9000000020', shopId, shopName,
+      villageId: session.villageId, villageName, fulfilment, state: 'requested',
       items: cart.map((l) => ({ productId: l.productId, productName: l.productName, qty: l.qty, pricePaise: l.pricePaise, weightKg: l.weightKg })),
       itemTotalPaise: itemTotal, deliveryFeePaise: fee,
       pickupCode: String(1000 + Math.floor(Math.random() * 9000)),
@@ -37,7 +45,7 @@ export default function Checkout() {
       address: address || undefined, createdAt: 'just now',
     };
     if (!DEMO_MODE) {
-      await apiOrQueue('/orders', { shop_id: shop.id, fulfilment, village_id: village.id, address, items: order.items }).catch(() => undefined);
+      await apiOrQueue('/orders', { shop_id: shopId, fulfilment, village_id: session.villageId, address, items: order.items }).catch(() => undefined);
     }
     addOrder(order); clearCart();
     setPlacedId(order.id);
@@ -70,7 +78,7 @@ export default function Checkout() {
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Caption>{t('deliverTo')}</Caption>
-                <Title>{lang === 'te' ? village.nameTe : village.name}</Title>
+                <Title>{locationLabel(t, session)}</Title>
                 <Caption>{t('driverWillCall')}: {session.phone || '9000000020'}</Caption>
               </View>
             </Row>
@@ -114,7 +122,7 @@ export default function Checkout() {
         <Row>
           <View style={{ flex: 1 }}>
             <Title>{t('totalToShop')}</Title>
-            <Caption>{shop.name}</Caption>
+            <Caption>{shopName}</Caption>
           </View>
           <Title>₹{rupees(itemTotal)}</Title>
         </Row>

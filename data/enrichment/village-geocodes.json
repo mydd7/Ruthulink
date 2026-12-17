@@ -1,0 +1,5067 @@
+{
+ "Ananthagiri, Suryapet district, Telangana": [
+  {
+   "place_id": 249173077,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11993378509,
+   "lat": "16.9990185",
+   "lon": "79.9518039",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Ananthagiri (Kodad-XIV)",
+   "display_name": "Ananthagiri (Kodad-XIV), NH65, Kodada, Kodad mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "16.9989685",
+    "16.9990685",
+    "79.9517539",
+    "79.9518539"
+   ]
+  },
+  {
+   "place_id": 249075309,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817843,
+   "lat": "17.0576244",
+   "lon": "79.9702140",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.21822785325192331,
+   "addresstype": "county",
+   "name": "Ananthagiri mandal",
+   "display_name": "Ananthagiri mandal, Suryapet, Telangana, 508234, India",
+   "boundingbox": [
+    "16.9820680",
+    "17.1331323",
+    "79.9021254",
+    "80.0619641"
+   ]
+  }
+ ],
+ "Atmakur, Suryapet district, Telangana": [
+  {
+   "place_id": 250764629,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 1803362799,
+   "lat": "17.2334484",
+   "lon": "79.6958156",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14671238956282898,
+   "addresstype": "village",
+   "name": "Atmakur",
+   "display_name": "Atmakur, Atmakur (S) mandal, Suryapet, Telangana, 508111, India",
+   "boundingbox": [
+    "17.2134484",
+    "17.2534484",
+    "79.6758156",
+    "79.7158156"
+   ]
+  },
+  {
+   "place_id": 247348753,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817587,
+   "lat": "17.2515761",
+   "lon": "79.7006764",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.2328416436185146,
+   "addresstype": "county",
+   "name": "Atmakur (S) mandal",
+   "display_name": "Atmakur (S) mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.1875752",
+    "17.3157224",
+    "79.5914582",
+    "79.8148570"
+   ]
+  }
+ ],
+ "Chilkur, Suryapet district, Telangana": [
+  {
+   "place_id": 249065413,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817874,
+   "lat": "16.9651657",
+   "lon": "79.8586073",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.21822785325192331,
+   "addresstype": "county",
+   "name": "Chilkur mandal",
+   "display_name": "Chilkur mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.9057185",
+    "17.0244664",
+    "79.7900561",
+    "79.9353196"
+   ]
+  }
+ ],
+ "Chinthalapalem, Suryapet district, Telangana": [
+  {
+   "place_id": 249164524,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11991338684,
+   "lat": "16.7587948",
+   "lon": "79.9862925",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Chinthalapalem-III",
+   "display_name": "Chinthalapalem-III, Kothagudem, Chinthala Palem, Chinthala palem mandal, Suryapet, Telangana, 508246, India",
+   "boundingbox": [
+    "16.7587448",
+    "16.7588448",
+    "79.9862425",
+    "79.9863425"
+   ]
+  },
+  {
+   "place_id": 249267956,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11975950961,
+   "lat": "16.7618000",
+   "lon": "79.9809086",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Chinthalapalem-II",
+   "display_name": "Chinthalapalem-II, Chinthala Palem, Chinthala palem mandal, Suryapet, Telangana, 508246, India",
+   "boundingbox": [
+    "16.7617500",
+    "16.7618500",
+    "79.9808586",
+    "79.9809586"
+   ]
+  },
+  {
+   "place_id": 249360967,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11964592891,
+   "lat": "16.7592861",
+   "lon": "79.9809915",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Chinthalapalem-IV",
+   "display_name": "Chinthalapalem-IV, Chinthala Palem, Chinthala palem mandal, Suryapet, Telangana, 508246, India",
+   "boundingbox": [
+    "16.7592361",
+    "16.7593361",
+    "79.9809415",
+    "79.9810415"
+   ]
+  }
+ ],
+ "Chivemla, Suryapet district, Telangana": [
+  {
+   "place_id": 249682760,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 1853840009,
+   "lat": "17.1529571",
+   "lon": "79.6864283",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.09078915819201436,
+   "addresstype": "village",
+   "name": "Chivemla",
+   "display_name": "Chivemla, Chivvemla mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.1329571",
+    "17.1729571",
+    "79.6664283",
+    "79.7064283"
+   ]
+  }
+ ],
+ "Garidepally, Suryapet district, Telangana": [
+  {
+   "place_id": 249054780,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11984623038,
+   "lat": "16.8954407",
+   "lon": "79.7417885",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Garidepally-5",
+   "display_name": "Garidepally-5, NH167, L.B.Nagar, Garidepalli mandal, Suryapet, Telangana, 508201, India",
+   "boundingbox": [
+    "16.8953907",
+    "16.8954907",
+    "79.7417385",
+    "79.7418385"
+   ]
+  },
+  {
+   "place_id": 249099986,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11991273528,
+   "lat": "16.8931178",
+   "lon": "79.7375156",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Garidepally-3",
+   "display_name": "Garidepally-3, NH167, L.B.Nagar, Garidepalli mandal, Suryapet, Telangana, 508201, India",
+   "boundingbox": [
+    "16.8930678",
+    "16.8931678",
+    "79.7374656",
+    "79.7375656"
+   ]
+  },
+  {
+   "place_id": 249299899,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11992010083,
+   "lat": "16.8828035",
+   "lon": "79.7482977",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Garidepally-1",
+   "display_name": "Garidepally-1, NH167, L.B.Nagar, Garidepalli mandal, Suryapet, Telangana, 508201, India",
+   "boundingbox": [
+    "16.8827535",
+    "16.8828535",
+    "79.7482477",
+    "79.7483477"
+   ]
+  }
+ ],
+ "Huzurnagar, Suryapet district, Telangana": [
+  {
+   "place_id": 249638546,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 678483925,
+   "lat": "16.9003733",
+   "lon": "79.8745838",
+   "class": "place",
+   "type": "town",
+   "place_rank": 18,
+   "importance": 0.2901765588551152,
+   "addresstype": "town",
+   "name": "Huzurnagar",
+   "display_name": "Huzurnagar, Huzur nagar mandal, Suryapet, Telangana, 508204, India",
+   "boundingbox": [
+    "16.8603733",
+    "16.9403733",
+    "79.8345838",
+    "79.9145838"
+   ]
+  }
+ ],
+ "Arvapally, Suryapet district, Telangana": [
+  {
+   "place_id": 249166031,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4456010371,
+   "lat": "17.3351726",
+   "lon": "79.5145643",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Arvapally",
+   "display_name": "Arvapally, Jajireddigudem mandal, Suryapet, Telangana, 508224, India",
+   "boundingbox": [
+    "17.3151726",
+    "17.3551726",
+    "79.4945643",
+    "79.5345643"
+   ]
+  }
+ ],
+ "Kodad, Suryapet district, Telangana": [
+  {
+   "place_id": 249945111,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 245639211,
+   "lat": "16.9947802",
+   "lon": "79.9749826",
+   "class": "place",
+   "type": "town",
+   "place_rank": 18,
+   "importance": 0.29960026554141705,
+   "addresstype": "town",
+   "name": "Kodada",
+   "display_name": "Kodada, Kodad mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "16.9547802",
+    "17.0347802",
+    "79.9349826",
+    "80.0149826"
+   ]
+  }
+ ],
+ "Maddirala, Suryapet district, Telangana": [
+  {
+   "place_id": 249158092,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 3384060033,
+   "lat": "17.4217160",
+   "lon": "79.7057685",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.04539457909600718,
+   "addresstype": "village",
+   "name": "Maddirala",
+   "display_name": "Maddirala, Maddirala mandal, Suryapet, Telangana, 508280, India",
+   "boundingbox": [
+    "17.4017160",
+    "17.4417160",
+    "79.6857685",
+    "79.7257685"
+   ]
+  },
+  {
+   "place_id": 249267724,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817306,
+   "lat": "17.4114081",
+   "lon": "79.7063869",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22052600253021823,
+   "addresstype": "county",
+   "name": "Maddirala mandal",
+   "display_name": "Maddirala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.3518348",
+    "17.4710907",
+    "79.6301474",
+    "79.7977496"
+   ]
+  }
+ ],
+ "Mattampally, Suryapet district, Telangana": [
+  {
+   "place_id": 249401791,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6641379826,
+   "lat": "16.7827279",
+   "lon": "79.8563038",
+   "class": "railway",
+   "type": "station",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "railway",
+   "name": "Mattampally",
+   "display_name": "Mattampally, Teegalachervu Thanda, Avirenikunta Thanda, Mattampalli mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.7777279",
+    "16.7877279",
+    "79.8513038",
+    "79.8613038"
+   ]
+  },
+  {
+   "place_id": 249157949,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11936106726,
+   "lat": "16.8981100",
+   "lon": "79.8767890",
+   "class": "amenity",
+   "type": "doctors",
+   "place_rank": 30,
+   "importance": 3.913710231169631e-05,
+   "addresstype": "amenity",
+   "name": "Government Homoeo Dispensary, Mattampally (NRHM)",
+   "display_name": "Government Homoeo Dispensary, Mattampally (NRHM), NH167, Huzurnagar, Huzur nagar mandal, Suryapet, Telangana, 508204, India",
+   "boundingbox": [
+    "16.8980600",
+    "16.8981600",
+    "79.8767390",
+    "79.8768390"
+   ]
+  }
+ ],
+ "Mellachervu, Suryapet district, Telangana": [
+  {
+   "place_id": 246479242,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9818004,
+   "lat": "16.8217637",
+   "lon": "79.9507891",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.21822785325192331,
+   "addresstype": "county",
+   "name": "Mellachervu mandal",
+   "display_name": "Mellachervu mandal, Suryapet, Telangana, 508246, India",
+   "boundingbox": [
+    "16.7476673",
+    "16.8975897",
+    "79.8637927",
+    "80.0466656"
+   ]
+  }
+ ],
+ "Mothey, Suryapet district, Telangana": [
+  {
+   "place_id": 249765572,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 245639860,
+   "lat": "17.1688508",
+   "lon": "79.8031059",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.11734328469919902,
+   "addresstype": "village",
+   "name": "Mothey",
+   "display_name": "Mothey, Mothey mandal, Suryapet, Telangana, 508212, India",
+   "boundingbox": [
+    "17.1488508",
+    "17.1888508",
+    "79.7831059",
+    "79.8231059"
+   ]
+  },
+  {
+   "place_id": 249958150,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817594,
+   "lat": "17.1964386",
+   "lon": "79.8123577",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.21584611680957558,
+   "addresstype": "county",
+   "name": "Mothey mandal",
+   "display_name": "Mothey mandal, Suryapet, Telangana, 508212, India",
+   "boundingbox": [
+    "17.0977527",
+    "17.2951330",
+    "79.7260255",
+    "79.9016979"
+   ]
+  }
+ ],
+ "Munagala, Suryapet district, Telangana": [
+  {
+   "place_id": 249081710,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4588567308,
+   "lat": "17.0514347",
+   "lon": "79.8356585",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Munagala",
+   "display_name": "Munagala, Munagala mandal, Suryapet, Telangana, 508233, India",
+   "boundingbox": [
+    "17.0314347",
+    "17.0714347",
+    "79.8156585",
+    "79.8556585"
+   ]
+  }
+ ],
+ "Nadigudem, Suryapet district, Telangana": [
+  {
+   "place_id": 249770068,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177959,
+   "lat": "17.0891019",
+   "lon": "79.8677387",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Nadigudem",
+   "display_name": "Nadigudem, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0691019",
+    "17.1091019",
+    "79.8477387",
+    "79.8877387"
+   ]
+  },
+  {
+   "place_id": 250070141,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 312176023,
+   "lat": "17.0722077",
+   "lon": "79.9128510",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08003750133516438,
+   "addresstype": "residential",
+   "name": "Nadigudem",
+   "display_name": "Nadigudem, Yadava Nagar/Ratnavaram Colony, Ratna Varam, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0697873",
+    "17.0746487",
+    "79.9097364",
+    "79.9173539"
+   ]
+  },
+  {
+   "place_id": 249573575,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817817,
+   "lat": "17.1030648",
+   "lon": "79.8799812",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22052600253021823,
+   "addresstype": "county",
+   "name": "Nadigudem mandal",
+   "display_name": "Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0310141",
+    "17.1745469",
+    "79.8147912",
+    "79.9485796"
+   ]
+  }
+ ],
+ "Nagaram, Suryapet district, Telangana": [
+  {
+   "place_id": 248942081,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 7133391514,
+   "lat": "17.3959784",
+   "lon": "79.4881654",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Nagaram",
+   "display_name": "Nagaram, Nagaram mandal, Suryapet, Telangana, 508279, India",
+   "boundingbox": [
+    "17.3759784",
+    "17.4159784",
+    "79.4681654",
+    "79.5081654"
+   ]
+  },
+  {
+   "place_id": 249047950,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817254,
+   "lat": "17.3997847",
+   "lon": "79.4917769",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22489365626900393,
+   "addresstype": "county",
+   "name": "Nagaram mandal",
+   "display_name": "Nagaram mandal, Suryapet, Telangana, 508279, India",
+   "boundingbox": [
+    "17.3412485",
+    "17.4579037",
+    "79.4125349",
+    "79.5715547"
+   ]
+  }
+ ],
+ "Nereducherla, Suryapet district, Telangana": [
+  {
+   "place_id": 246434570,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817910,
+   "lat": "16.9061851",
+   "lon": "79.6672919",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22274623325780465,
+   "addresstype": "county",
+   "name": "Nereducherla mandal",
+   "display_name": "Nereducherla mandal, Suryapet, Telangana, 508218, India",
+   "boundingbox": [
+    "16.8286065",
+    "16.9842071",
+    "79.6142487",
+    "79.7280725"
+   ]
+  }
+ ],
+ "Nuthanakal, Suryapet district, Telangana": [],
+ "Nuthanakal mandal, Suryapet, Telangana": [],
+ "Palakeedu, Suryapet district, Telangana": [
+  {
+   "place_id": 249048448,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5630049894,
+   "lat": "16.8002105",
+   "lon": "79.7055664",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Palakeedu",
+   "display_name": "Palakeedu, Palakeedu mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.7802105",
+    "16.8202105",
+    "79.6855664",
+    "79.7255664"
+   ]
+  },
+  {
+   "place_id": 249591901,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11944266208,
+   "lat": "16.8233286",
+   "lon": "79.6999094",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Palakeedu",
+   "display_name": "Palakeedu, NH167, Ghandhi Nagar, Chillepalli, Nereducherla mandal, Suryapet, Telangana, 508218, India",
+   "boundingbox": [
+    "16.8232786",
+    "16.8233786",
+    "79.6998594",
+    "79.6999594"
+   ]
+  },
+  {
+   "place_id": 249627956,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9818020,
+   "lat": "16.7630373",
+   "lon": "79.7297611",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22274623325780465,
+   "addresstype": "county",
+   "name": "Palakeedu mandal",
+   "display_name": "Palakeedu mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.6897645",
+    "16.8366155",
+    "79.6662021",
+    "79.7936808"
+   ]
+  }
+ ],
+ "Penpahad, Suryapet district, Telangana": [
+  {
+   "place_id": 249524744,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 7133434387,
+   "lat": "17.0258164",
+   "lon": "79.6828830",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.04539457909600718,
+   "addresstype": "village",
+   "name": "Penpahad",
+   "display_name": "Penpahad, Penpahad mandal, Suryapet, Telangana, 508214, India",
+   "boundingbox": [
+    "17.0058164",
+    "17.0458164",
+    "79.6628830",
+    "79.7028830"
+   ]
+  },
+  {
+   "place_id": 249777046,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817904,
+   "lat": "17.0247427",
+   "lon": "79.6793742",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22697289548003588,
+   "addresstype": "county",
+   "name": "Penpahad mandal",
+   "display_name": "Penpahad mandal, Suryapet, Telangana, 508214, India",
+   "boundingbox": [
+    "16.9581339",
+    "17.0910973",
+    "79.5928928",
+    "79.8136267"
+   ]
+  }
+ ],
+ "Suryapet, Suryapet district, Telangana": [
+  {
+   "place_id": 246254947,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 571122167,
+   "lat": "17.1405328",
+   "lon": "79.6225105",
+   "class": "place",
+   "type": "city",
+   "place_rank": 16,
+   "importance": 0.38288639822487014,
+   "addresstype": "city",
+   "name": "Suryapet",
+   "display_name": "Suryapet, Suryapet mandal, Suryapet, Telangana, 508213, India",
+   "boundingbox": [
+    "16.9805328",
+    "17.3005328",
+    "79.4625105",
+    "79.7825105"
+   ]
+  }
+ ],
+ "Thirumalagiri, Suryapet district, Telangana": [
+  {
+   "place_id": 248943083,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177935,
+   "lat": "17.1037942",
+   "lon": "79.7395756",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14671238956282898,
+   "addresstype": "village",
+   "name": "Thirumalagiri",
+   "display_name": "Thirumalagiri, Chivvemla mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0837942",
+    "17.1237942",
+    "79.7195756",
+    "79.7595756"
+   ]
+  }
+ ],
+ "Thungaturthy, Suryapet district, Telangana": [],
+ "Thungaturthy mandal, Suryapet, Telangana": [],
+ "CHANDU, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "KHANAPURAM, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "KANAKADURGA, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "Gondriyala, Ananthagiri mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 250723866,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11978171607,
+   "lat": "17.0067062",
+   "lon": "80.0397831",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Gondriyala-I",
+   "display_name": "Gondriyala-I, Kodad Bypass, Bandapalem, T.B.Palem, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0066562",
+    "17.0067562",
+    "80.0397331",
+    "80.0398331"
+   ]
+  },
+  {
+   "place_id": 250577799,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11987109542,
+   "lat": "17.0082118",
+   "lon": "80.0351067",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Gondriyala-II",
+   "display_name": "Gondriyala-II, Kodad Bypass, Bandapalem, T.B.Palem, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0081618",
+    "17.0082618",
+    "80.0350567",
+    "80.0351567"
+   ]
+  },
+  {
+   "place_id": 250469187,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6555679548,
+   "lat": "17.0061128",
+   "lon": "80.0359222",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Gondriyala",
+   "display_name": "SubCentre, Gondriyala, Kodad Bypass, Bandapalem, T.B.Palem, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0060628",
+    "17.0061628",
+    "80.0358722",
+    "80.0359722"
+   ]
+  }
+ ],
+ "Anantha Giri, Ananthagiri mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249010238,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5611760860,
+   "lat": "17.0531590",
+   "lon": "79.9838133",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670689936675055,
+   "addresstype": "village",
+   "name": "Anantha Giri",
+   "display_name": "Anantha Giri, Ananthagiri mandal, Suryapet, Telangana, 508234, India",
+   "boundingbox": [
+    "17.0331590",
+    "17.0731590",
+    "79.9638133",
+    "80.0038133"
+   ]
+  }
+ ],
+ "KAMADHENU, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "GONDRIYALA, Ananthagiri mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 250723866,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11978171607,
+   "lat": "17.0067062",
+   "lon": "80.0397831",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Gondriyala-I",
+   "display_name": "Gondriyala-I, Kodad Bypass, Bandapalem, T.B.Palem, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0066562",
+    "17.0067562",
+    "80.0397331",
+    "80.0398331"
+   ]
+  },
+  {
+   "place_id": 250577799,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11987109542,
+   "lat": "17.0082118",
+   "lon": "80.0351067",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Gondriyala-II",
+   "display_name": "Gondriyala-II, Kodad Bypass, Bandapalem, T.B.Palem, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0081618",
+    "17.0082618",
+    "80.0350567",
+    "80.0351567"
+   ]
+  },
+  {
+   "place_id": 250469187,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6555679548,
+   "lat": "17.0061128",
+   "lon": "80.0359222",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Gondriyala",
+   "display_name": "SubCentre, Gondriyala, Kodad Bypass, Bandapalem, T.B.Palem, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0060628",
+    "17.0061628",
+    "80.0358722",
+    "80.0359722"
+   ]
+  }
+ ],
+ "MANEESWARA, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "SINGAVARAM, Ananthagiri mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249678867,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177924,
+   "lat": "17.0541172",
+   "lon": "79.9370482",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670689936675055,
+   "addresstype": "village",
+   "name": "Voil Singavaram",
+   "display_name": "Voil Singavaram, Ananthagiri mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "17.0341172",
+    "17.0741172",
+    "79.9170482",
+    "79.9570482"
+   ]
+  }
+ ],
+ "NARASIMHA, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "SRINIVASA, Ananthagiri mandal, Suryapet district, Telangana": [],
+ "Athmakurs, Atmakur mandal, Suryapet district, Telangana": [],
+ "Athmakur, Atmakur mandal, Suryapet district, Telangana": [],
+ "aipoor, Atmakur mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249084780,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11966789447,
+   "lat": "17.2938088",
+   "lon": "79.7761980",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 9.99999999995449e-06,
+   "addresstype": "amenity",
+   "name": "Aipoor (Boda thanda)",
+   "display_name": "Aipoor (Boda thanda), Atmakur (S) mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.2937588",
+    "17.2938588",
+    "79.7761480",
+    "79.7762480"
+   ]
+  }
+ ],
+ "Bopparam, Atmakur mandal, Suryapet district, Telangana": [],
+ "kotapahad, Atmakur mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248905323,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 1853910862,
+   "lat": "17.2377670",
+   "lon": "79.7620053",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.04539457909600718,
+   "addresstype": "village",
+   "name": "Kotapahad",
+   "display_name": "Kotapahad, Atmakur (S) mandal, Suryapet, Telangana, 508212, India",
+   "boundingbox": [
+    "17.2177670",
+    "17.2577670",
+    "79.7420053",
+    "79.7820053"
+   ]
+  }
+ ],
+ "kandagatla, Atmakur mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249055204,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655178036,
+   "lat": "17.2681624",
+   "lon": "79.6283286",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.04539457909600718,
+   "addresstype": "village",
+   "name": "Kandagatla",
+   "display_name": "Kandagatla, Atmakur (S) mandal, Suryapet, Telangana, 508224, India",
+   "boundingbox": [
+    "17.2481624",
+    "17.2881624",
+    "79.6083286",
+    "79.6483286"
+   ]
+  }
+ ],
+ "Narayanapuram, Chilkur mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249469871,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6183929498,
+   "lat": "16.9347026",
+   "lon": "79.9258029",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670689936675055,
+   "addresstype": "village",
+   "name": "Paleannaram And Narayanapuram",
+   "display_name": "Paleannaram And Narayanapuram, Chilkur mandal, Suryapet, Telangana, 508238, India",
+   "boundingbox": [
+    "16.9147026",
+    "16.9547026",
+    "79.9058029",
+    "79.9458029"
+   ]
+  }
+ ],
+ "Karunakar, Chilkur mandal, Suryapet district, Telangana": [],
+ "Keerthi, Chilkur mandal, Suryapet district, Telangana": [],
+ "GRANDALAYAM CHILKUR, Chilkur mandal, Suryapet district, Telangana": [],
+ "Pale annaram, Chilkur mandal, Suryapet district, Telangana": [],
+ "RAMAPURAM BRANCH, Chilkur mandal, Suryapet district, Telangana": [],
+ "ANJANEYA, Chilkur mandal, Suryapet district, Telangana": [],
+ "kenram, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "Bhaskara, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "raod dondapadu, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "Siri enterprizes, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "Balaji enterprizes, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "fertiliers, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "kodundarama, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "laksmi narasimha, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "manjunatha, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "sharada enterprizes, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "srinivasa, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "enterprizes, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "Swapna entrprizes, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "Balaji, Chivemla mandal, Suryapet district, Telangana": [],
+ "Gaddipally, Garidepally mandal, Suryapet district, Telangana": [],
+ "PONUGODU, Garidepally mandal, Suryapet district, Telangana": [],
+ "RAYNAGUDEM, Garidepally mandal, Suryapet district, Telangana": [],
+ "Sadguru, Garidepally mandal, Suryapet district, Telangana": [],
+ "ferliser, Garidepally mandal, Suryapet district, Telangana": [],
+ "Shhiva shanvi, Garidepally mandal, Suryapet district, Telangana": [],
+ "Hanuman, Garidepally mandal, Suryapet district, Telangana": [],
+ "Maruthi, Garidepally mandal, Suryapet district, Telangana": [],
+ "COROMANDEL INTERNATIONAL, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "MANA GROMOR, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "VISHNU VAMSHI, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "KARAKKAYALAGUDEM, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "NANDINI, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "Amaravaram, Huzurnagar mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249910121,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11998030699,
+   "lat": "16.8578354",
+   "lon": "79.8243981",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.913710231169631e-05,
+   "addresstype": "amenity",
+   "name": "Amaravaram-1",
+   "display_name": "Amaravaram-1, NH167, Gopalapuram, Huzur nagar mandal, Suryapet, Telangana, 508204, India",
+   "boundingbox": [
+    "16.8577854",
+    "16.8578854",
+    "79.8243481",
+    "79.8244481"
+   ]
+  },
+  {
+   "place_id": 250514623,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11927840372,
+   "lat": "16.8340913",
+   "lon": "79.8170749",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Amaravaram",
+   "display_name": "SubCentre, Amaravaram, Amara Varam, Huzur nagar mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.8340413",
+    "16.8341413",
+    "79.8170249",
+    "79.8171249"
+   ]
+  },
+  {
+   "place_id": 249691492,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11993327303,
+   "lat": "16.8299110",
+   "lon": "79.8251640",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Amaravaram-2",
+   "display_name": "Amaravaram-2, Amara Varam, Huzur nagar mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.8298610",
+    "16.8299610",
+    "79.8251140",
+    "79.8252140"
+   ]
+  }
+ ],
+ "LINGAGIRI, Huzurnagar mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 251892438,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11932021486,
+   "lat": "16.9016036",
+   "lon": "79.8719949",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.913710231169631e-05,
+   "addresstype": "amenity",
+   "name": "Lingagiri govt building",
+   "display_name": "Lingagiri govt building, NH167, Huzurnagar, Huzur nagar mandal, Suryapet, Telangana, 508204, India",
+   "boundingbox": [
+    "16.9015536",
+    "16.9016536",
+    "79.8719449",
+    "79.8720449"
+   ]
+  },
+  {
+   "place_id": 249631113,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6557231765,
+   "lat": "16.8775477",
+   "lon": "79.8139324",
+   "class": "amenity",
+   "type": "clinic",
+   "place_rank": 30,
+   "importance": 3.913710231169631e-05,
+   "addresstype": "amenity",
+   "name": "Primary Health Centre, Lingagiri",
+   "display_name": "Primary Health Centre, Lingagiri, Lingagiri, Huzur nagar mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.8774977",
+    "16.8775977",
+    "79.8138824",
+    "79.8139824"
+   ]
+  },
+  {
+   "place_id": 248861102,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6543749863,
+   "lat": "16.8796331",
+   "lon": "79.8169103",
+   "class": "amenity",
+   "type": "clinic",
+   "place_rank": 30,
+   "importance": 3.913710231169631e-05,
+   "addresstype": "amenity",
+   "name": "Primary Health Centre, Lingagiri",
+   "display_name": "Primary Health Centre, Lingagiri, NH167, Kattakommu Thanda, New Appannapeta, Garidepalli mandal, Nalgonda, Telangana, 508204, India",
+   "boundingbox": [
+    "16.8795831",
+    "16.8796831",
+    "79.8168603",
+    "79.8169603"
+   ]
+  }
+ ],
+ "VEPALA SINGARAM, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "Vepalasingaram, Huzurnagar mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 246451555,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11982518247,
+   "lat": "16.8633652",
+   "lon": "79.9119195",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.913710231169631e-05,
+   "addresstype": "amenity",
+   "name": "Vepalasingaram-3",
+   "display_name": "Vepalasingaram-3, Yapala Singaram, Huzur nagar mandal, Suryapet, Telangana, 508204, India",
+   "boundingbox": [
+    "16.8633152",
+    "16.8634152",
+    "79.9118695",
+    "79.9119695"
+   ]
+  }
+ ],
+ "RAMAKRISHNA HUZURNAGAR, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "Srinivasa, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "Jajireddygudem, Arvapally mandal, Suryapet district, Telangana": [],
+ "Nadigudem Vill, Arvapally mandal, Suryapet district, Telangana": [],
+ "Manikanta, Arvapally mandal, Suryapet district, Telangana": [],
+ "Siripuram Vill, Arvapally mandal, Suryapet district, Telangana": [],
+ "Nadigudem, Arvapally mandal, Suryapet district, Telangana": [],
+ "Surya, Arvapally mandal, Suryapet district, Telangana": [],
+ "Ramalayam Veedhi, Arvapally mandal, Suryapet district, Telangana": [],
+ "Veeranarasimha fertilizersD, Arvapally mandal, Suryapet district, Telangana": [],
+ "Vill, Arvapally mandal, Suryapet district, Telangana": [],
+ "AYYAPPA, Kodad mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249568301,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 265430047,
+   "lat": "16.9889139",
+   "lon": "79.9495637",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Ayyappa Swami Dhevalayam",
+   "display_name": "Ayyappa Swami Dhevalayam, NH167, Teachers Colony, Janakinagar, Kodad mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "16.9883495",
+    "16.9895114",
+    "79.9488613",
+    "79.9505611"
+   ]
+  }
+ ],
+ "Chandrakala, Kodad mandal, Suryapet district, Telangana": [],
+ "IFFCO BAZAR, Kodad mandal, Suryapet district, Telangana": [],
+ "Chandra, Kodad mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248706071,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5611760848,
+   "lat": "17.0149610",
+   "lon": "79.9683005",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337356603341724,
+   "addresstype": "hamlet",
+   "name": "Chandra Nagar",
+   "display_name": "Chandra Nagar, Kodada, Kodad mandal, Suryapet, Telangana, 508206, India",
+   "boundingbox": [
+    "16.9949610",
+    "17.0349610",
+    "79.9483005",
+    "79.9883005"
+   ]
+  }
+ ],
+ "Kanaka, Kodad mandal, Suryapet district, Telangana": [],
+ "MADHURI, Kodad mandal, Suryapet district, Telangana": [],
+ "KONDAPURAM BRANCH, Kodad mandal, Suryapet district, Telangana": [],
+ "GANAPAVARAM BRANCH, Kodad mandal, Suryapet district, Telangana": [],
+ "THOGARRAI BRANCH, Kodad mandal, Suryapet district, Telangana": [],
+ "KUCHIPUDI BRANCH, Kodad mandal, Suryapet district, Telangana": [],
+ "GUDIBANDA BRANCH, Kodad mandal, Suryapet district, Telangana": [],
+ "KANAKADURGA, Kodad mandal, Suryapet district, Telangana": [],
+ "SRINIVASA, Kodad mandal, Suryapet district, Telangana": [],
+ "Poojitha, Kodad mandal, Suryapet district, Telangana": [],
+ "Rajya, Kodad mandal, Suryapet district, Telangana": [],
+ "Rama, Kodad mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249275538,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6830204380,
+   "lat": "16.9979995",
+   "lon": "79.9593234",
+   "class": "amenity",
+   "type": "hospital",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Sri Rama Children's Hospital",
+   "display_name": "Sri Rama Children's Hospital, Old NH9, Naya Nagar, Kodada, Kodad mandal, Nalgonda, Telangana, 508206, India",
+   "boundingbox": [
+    "16.9979495",
+    "16.9980495",
+    "79.9592734",
+    "79.9593734"
+   ]
+  }
+ ],
+ "VENKATARAMANA, Kodad mandal, Suryapet district, Telangana": [],
+ "RAJA RAJESHWARI, Maddirala mandal, Suryapet district, Telangana": [],
+ "Ayyappa Agenccies, Mattampally mandal, Suryapet district, Telangana": [],
+ "Mattampalli, Mattampally mandal, Suryapet district, Telangana": [],
+ "PRASANNA, Mattampally mandal, Suryapet district, Telangana": [],
+ "Pedaveedu, Mattampally mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249320066,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 10994522206,
+   "lat": "16.7617178",
+   "lon": "79.8412313",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Pedaveedu",
+   "display_name": "SubCentre, Pedaveedu, Chintalamma Gudem, Pedda Veedu, Mattampalli mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.7616678",
+    "16.7617678",
+    "79.8411813",
+    "79.8412813"
+   ]
+  }
+ ],
+ "Raghunathapalem, Mattampally mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249999173,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11936584289,
+   "lat": "16.7442812",
+   "lon": "79.8960274",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Raghunathapalem",
+   "display_name": "SubCentre, Raghunathapalem, Raghunadha Palem, Mattampalli mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.7442312",
+    "16.7443312",
+    "79.8959774",
+    "79.8960774"
+   ]
+  }
+ ],
+ "MERCHANRS, Mattampally mandal, Suryapet district, Telangana": [],
+ "laksmi, Chinthalapalem mandal, Suryapet district, Telangana": [],
+ "VAMSHI, Huzurnagar mandal, Suryapet district, Telangana": [],
+ "Fertilise, Kodad mandal, Suryapet district, Telangana": [],
+ "Agenccies, Mattampally mandal, Suryapet district, Telangana": [],
+ "LAXMIGANAPATHI, Mattampally mandal, Suryapet district, Telangana": [],
+ "ADARSHA PESTICIEDS, Mellachervu mandal, Suryapet district, Telangana": [],
+ "BHAVANI CHEMICHALS, Mellachervu mandal, Suryapet district, Telangana": [],
+ "ANNADHATA, Mellachervu mandal, Suryapet district, Telangana": [],
+ "MALLIKARJUNA, Mellachervu mandal, Suryapet district, Telangana": [],
+ "SAINADHA, Mellachervu mandal, Suryapet district, Telangana": [],
+ "Batchu ramakrishna, Mothey mandal, Suryapet district, Telangana": [],
+ "Managromor, Mothey mandal, Suryapet district, Telangana": [],
+ "sirikonda, Mothey mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249425861,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655178000,
+   "lat": "17.1939015",
+   "lon": "79.7775942",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Sirikonda",
+   "display_name": "Sirikonda, Mothey mandal, Suryapet, Telangana, 508212, India",
+   "boundingbox": [
+    "17.1739015",
+    "17.2139015",
+    "79.7575942",
+    "79.7975942"
+   ]
+  }
+ ],
+ "Siri chandana, Mothey mandal, Suryapet district, Telangana": [],
+ "annarigudem, Mothey mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 247349126,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177982,
+   "lat": "17.2274206",
+   "lon": "79.8769254",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Annarigudem",
+   "display_name": "Annarigudem, Mothey mandal, Suryapet, Telangana, 507157, India",
+   "boundingbox": [
+    "17.2074206",
+    "17.2474206",
+    "79.8569254",
+    "79.8969254"
+   ]
+  },
+  {
+   "place_id": 247350177,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11993254741,
+   "lat": "17.2267157",
+   "lon": "79.8741656",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Annarigudem",
+   "display_name": "Annarigudem, Suryapet - Khammam Expressway, Kothagudem, Mothey mandal, Suryapet, Telangana, 507157, India",
+   "boundingbox": [
+    "17.2266657",
+    "17.2267657",
+    "79.8741156",
+    "79.8742156"
+   ]
+  }
+ ],
+ "sivasai, Mothey mandal, Suryapet district, Telangana": [],
+ "Kudali, Mothey mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249623093,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11967470994,
+   "lat": "17.2761307",
+   "lon": "79.8130251",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Kudali",
+   "display_name": "Kudali, Mothey mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.2760807",
+    "17.2761807",
+    "79.8129751",
+    "79.8130751"
+   ]
+  }
+ ],
+ "munagala manda, Munagala mandal, Suryapet district, Telangana": [],
+ "akupamula, Munagala mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 250066156,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6552418422,
+   "lat": "17.0111768",
+   "lon": "79.9019258",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Akupamula",
+   "display_name": "SubCentre, Akupamula, NH65, Narasimhapuram, Aakupamula, Munagala mandal, Suryapet, Telangana, 508234, India",
+   "boundingbox": [
+    "17.0111268",
+    "17.0112268",
+    "79.9018758",
+    "79.9019758"
+   ]
+  },
+  {
+   "place_id": 249808942,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11990764246,
+   "lat": "17.0131963",
+   "lon": "79.9044986",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Akupamula-III",
+   "display_name": "Akupamula-III, NH65, Narasimhapuram, Aakupamula, Munagala mandal, Suryapet, Telangana, 508234, India",
+   "boundingbox": [
+    "17.0131463",
+    "17.0132463",
+    "79.9044486",
+    "79.9045486"
+   ]
+  },
+  {
+   "place_id": 249484981,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11992508157,
+   "lat": "17.0112426",
+   "lon": "79.9039115",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 4.023270008387911e-05,
+   "addresstype": "amenity",
+   "name": "Akupamula-I",
+   "display_name": "Akupamula-I, NH65, Narasimhapuram, Aakupamula, Munagala mandal, Suryapet, Telangana, 508234, India",
+   "boundingbox": [
+    "17.0111926",
+    "17.0112926",
+    "79.9038615",
+    "79.9039615"
+   ]
+  }
+ ],
+ "tadvai, Munagala mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249249729,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4588567328,
+   "lat": "17.0556094",
+   "lon": "79.8033969",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Tadvai",
+   "display_name": "Tadvai, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0356094",
+    "17.0756094",
+    "79.7833969",
+    "79.8233969"
+   ]
+  }
+ ],
+ "mukundapuram, Munagala mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248754608,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177906,
+   "lat": "17.0101189",
+   "lon": "79.8720263",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Mukundapuram",
+   "display_name": "Mukundapuram, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.9901189",
+    "17.0301189",
+    "79.8520263",
+    "79.8920263"
+   ]
+  }
+ ],
+ "kalakova munagala, Munagala mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249028150,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 10989058477,
+   "lat": "17.0910293",
+   "lon": "79.8278578",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Kalakova",
+   "display_name": "SubCentre, Kalakova, NH65, Tadvai Thanda, Munagala, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0909793",
+    "17.0910793",
+    "79.8278078",
+    "79.8279078"
+   ]
+  },
+  {
+   "place_id": 249059909,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11959689345,
+   "lat": "17.0942609",
+   "lon": "79.8306526",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Kalakova-I",
+   "display_name": "Kalakova-I, NH65, Tadvai Thanda, Tadvai, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0942109",
+    "17.0943109",
+    "79.8306026",
+    "79.8307026"
+   ]
+  },
+  {
+   "place_id": 248682992,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177951,
+   "lat": "17.0927363",
+   "lon": "79.8303563",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Kalakova",
+   "display_name": "Kalakova, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0727363",
+    "17.1127363",
+    "79.8103563",
+    "79.8503563"
+   ]
+  }
+ ],
+ "NAGASAI, Munagala mandal, Suryapet district, Telangana": [],
+ "PESTISIDE, Munagala mandal, Suryapet district, Telangana": [],
+ "PURAM, Nadigudem mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248960976,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6183929505,
+   "lat": "17.1524887",
+   "lon": "79.8850024",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Kagitaramachandra Puram",
+   "display_name": "Kagitaramachandra Puram, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.1324887",
+    "17.1724887",
+    "79.8650024",
+    "79.9050024"
+   ]
+  },
+  {
+   "place_id": 248936727,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177912,
+   "lat": "17.1254504",
+   "lon": "79.9265449",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Valla Puram",
+   "display_name": "Valla Puram, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.1054504",
+    "17.1454504",
+    "79.9065449",
+    "79.9465449"
+   ]
+  },
+  {
+   "place_id": 248673890,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177961,
+   "lat": "17.1028636",
+   "lon": "79.8627378",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Brundavan Puram",
+   "display_name": "Brundavan Puram, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0828636",
+    "17.1228636",
+    "79.8427378",
+    "79.8827378"
+   ]
+  }
+ ],
+ "TELLABELLY, Nadigudem mandal, Suryapet district, Telangana": [],
+ "Manikanta, Nadigudem mandal, Suryapet district, Telangana": [],
+ "Surya, Nadigudem mandal, Suryapet district, Telangana": [],
+ "SANTHOSH, Nagaram mandal, Suryapet district, Telangana": [],
+ "Dhanavarsha, Nagaram mandal, Suryapet district, Telangana": [],
+ "Dirsencherla, Nereducherla mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249109501,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5630049881,
+   "lat": "16.8582957",
+   "lon": "79.7048662",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Dirsencherla",
+   "display_name": "Dirsencherla, Nereducherla mandal, Suryapet, Telangana, 508218, India",
+   "boundingbox": [
+    "16.8382957",
+    "16.8782957",
+    "79.6848662",
+    "79.7248662"
+   ]
+  }
+ ],
+ "Chaitanya, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Coromandal International, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Mana Gromor, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Rama, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Dirisinapally, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Ramakrishna, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Pesticid, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Venkateshwara Treders, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Nuthan, Nuthanakal mandal, Suryapet district, Telangana": [],
+ "Suryapet, Palakeedu mandal, Suryapet district, Telangana": [],
+ "Lingala, Penpahad mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248363332,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6554579707,
+   "lat": "16.9788748",
+   "lon": "79.6940464",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Lingala",
+   "display_name": "SubCentre, Lingala, Penpahad mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.9788248",
+    "16.9789248",
+    "79.6939964",
+    "79.6940964"
+   ]
+  }
+ ],
+ "Aira Vaishnavi, Penpahad mandal, Suryapet district, Telangana": [],
+ "CHEDELLA PENPAHAD, Penpahad mandal, Suryapet district, Telangana": [],
+ "NARAYANAGUDA ANANTHARAM, Penpahad mandal, Suryapet district, Telangana": [],
+ "SHRESHTA CHEEDELLA, Penpahad mandal, Suryapet district, Telangana": [],
+ "Rama, Penpahad mandal, Suryapet district, Telangana": [],
+ "SINGAREDDY, Penpahad mandal, Suryapet district, Telangana": [],
+ "Coromandel International, Suryapet mandal, Suryapet district, Telangana": [],
+ "block, Suryapet mandal, Suryapet district, Telangana": [],
+ "Muncipal complex, Suryapet mandal, Suryapet district, Telangana": [],
+ "ANNADATA, Suryapet mandal, Suryapet district, Telangana": [],
+ "Kuda Kuda, Suryapet mandal, Suryapet district, Telangana": [],
+ "Bhongiri Pandaiah, Suryapet mandal, Suryapet district, Telangana": [],
+ "Rukmadhar, Suryapet mandal, Suryapet district, Telangana": [],
+ "Commission, Suryapet mandal, Suryapet district, Telangana": [],
+ "Navodaya, Suryapet mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249076480,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 149463855,
+   "lat": "17.2092705",
+   "lon": "79.9198806",
+   "class": "amenity",
+   "type": "school",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Jawahar Navodaya Vidyalaya, Palair",
+   "display_name": "Jawahar Navodaya Vidyalaya, Palair, Suryapet - Khammam Expressway, Valia Thanda, Paleru, Kusumanchi mandal, Khammam, Telangana, 507157, India",
+   "boundingbox": [
+    "17.2077980",
+    "17.2107404",
+    "79.9172548",
+    "79.9230371"
+   ]
+  }
+ ],
+ "Pillalamarri, Suryapet mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249954869,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4462555263,
+   "lat": "17.1680521",
+   "lon": "79.5832854",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14671238956282898,
+   "addresstype": "village",
+   "name": "Pillalamarri",
+   "display_name": "Pillalamarri, Suryapet mandal, Suryapet, Telangana, 508376, India",
+   "boundingbox": [
+    "17.1480521",
+    "17.1880521",
+    "79.5632854",
+    "79.6032854"
+   ]
+  }
+ ],
+ "Raja Rajeswari, Suryapet mandal, Suryapet district, Telangana": [],
+ "Vasavi Trading, Suryapet mandal, Suryapet district, Telangana": [],
+ "Surya, Suryapet mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248693434,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655178003,
+   "lat": "17.1640301",
+   "lon": "79.6770999",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337905622949567,
+   "addresstype": "hamlet",
+   "name": "Surya Thanda",
+   "display_name": "Surya Thanda, Chivemla, Chivvemla mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.1440301",
+    "17.1840301",
+    "79.6570999",
+    "79.6970999"
+   ]
+  }
+ ],
+ "Vuppala Sravan, Suryapet mandal, Suryapet district, Telangana": [],
+ "Suryaept, Suryapet mandal, Suryapet district, Telangana": [],
+ "Meela satyanarayana, Suryapet mandal, Suryapet district, Telangana": [],
+ "Janardhan, Suryapet mandal, Suryapet district, Telangana": [],
+ "Raghavendra, Suryapet mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 248931074,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 600740187,
+   "lat": "17.1500904",
+   "lon": "79.6235101",
+   "class": "amenity",
+   "type": "restaurant",
+   "place_rank": 30,
+   "importance": 4.5722896162310484e-05,
+   "addresstype": "amenity",
+   "name": "Sri  Raghavendra  Hotel",
+   "display_name": "Sri  Raghavendra  Hotel, Service Road, Suryapet, Suryapet mandal, Suryapet, Telangana, 508213, India",
+   "boundingbox": [
+    "17.1499916",
+    "17.1501289",
+    "79.6234540",
+    "79.6236530"
+   ]
+  }
+ ],
+ "Nikhitha, Suryapet mandal, Suryapet district, Telangana": [],
+ "Yendlapally, Suryapet mandal, Suryapet district, Telangana": [
+  {
+   "place_id": 249197211,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6557262492,
+   "lat": "17.2019276",
+   "lon": "79.5386690",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 4.5722896162310484e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre,Yendlapally",
+   "display_name": "SubCentre,Yendlapally, NH65, Chikatigudem, Kethepally mandal, Suryapet, Telangana, 508376, India",
+   "boundingbox": [
+    "17.2018776",
+    "17.2019776",
+    "79.5386190",
+    "79.5387190"
+   ]
+  }
+ ],
+ "Vuppala Ramamurthy, Suryapet mandal, Suryapet district, Telangana": [],
+ "ANNADATHA, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Kamakshi Trraders, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Bhavani, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Vigneshwara, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Velishala, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Sahara, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Sindhuoriya, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "RajaRajeswari Trading, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Mothkur, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Vralaxmi, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Vasavi, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Mainroad, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Vndana, Thirumalagiri mandal, Suryapet district, Telangana": [],
+ "Karshak, Thungaturthy mandal, Suryapet district, Telangana": [],
+ "Pesticeds, Thungaturthy mandal, Suryapet district, Telangana": [],
+ "vasavi, Thungaturthy mandal, Suryapet district, Telangana": [],
+ "Nuthankal, Telangana": [
+  {
+   "place_id": 249012789,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2151840055,
+   "lat": "17.3286300",
+   "lon": "79.6967444",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Nuthankal",
+   "display_name": "Nuthankal, Noothankal mandal, Suryapet, Telangana, 508221, India",
+   "boundingbox": [
+    "17.3086300",
+    "17.3486300",
+    "79.6767444",
+    "79.7167444"
+   ]
+  },
+  {
+   "place_id": 248968387,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4327435844,
+   "lat": "17.6816378",
+   "lon": "78.4420006",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Nuthankal",
+   "display_name": "Nuthankal, Medchal mandal, Medchal\u2013Malkajgiri, Telangana, India",
+   "boundingbox": [
+    "17.6616378",
+    "17.7016378",
+    "78.4220006",
+    "78.4620006"
+   ]
+  }
+ ],
+ "Thungathurthi, Telangana": [
+  {
+   "place_id": 249534890,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11034058775,
+   "lat": "18.0547079",
+   "lon": "78.2757600",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 5.183566033412707e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Thungathurthi",
+   "display_name": "SubCentre, Thungathurthi, NH765D, Medak, Medak mandal, Medak, Telangana, 502110, India",
+   "boundingbox": [
+    "18.0546579",
+    "18.0547579",
+    "78.2757100",
+    "78.2758100"
+   ]
+  },
+  {
+   "place_id": 249672082,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6541393209,
+   "lat": "17.4134207",
+   "lon": "79.5893249",
+   "class": "amenity",
+   "type": "clinic",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Primary Health Centre, Thungathurthi",
+   "display_name": "Primary Health Centre, Thungathurthi, NH365, Thungathurthy, Thungathurthy mandal, Nalgonda, Telangana, 508280, India",
+   "boundingbox": [
+    "17.4133707",
+    "17.4134707",
+    "79.5892749",
+    "79.5893749"
+   ]
+  }
+ ],
+ "Thungaturthy, Telangana": [],
+ "KHANAPURAM, Telangana": [
+  {
+   "place_id": 249858546,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 1869619985,
+   "lat": "17.1033718",
+   "lon": "80.3630963",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Khanapuram",
+   "display_name": "Khanapuram, Wyra mandal, Khammam, Telangana, India",
+   "boundingbox": [
+    "17.0833718",
+    "17.1233718",
+    "80.3430963",
+    "80.3830963"
+   ]
+  },
+  {
+   "place_id": 248899522,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11962025563,
+   "lat": "17.6319584",
+   "lon": "79.6911147",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Khanapuram",
+   "display_name": "Khanapuram, NH930P, Thorrur, Thorrur mandal, Mahabubabad, Telangana, 506163, India",
+   "boundingbox": [
+    "17.6319084",
+    "17.6320084",
+    "79.6910647",
+    "79.6911647"
+   ]
+  }
+ ],
+ "Athmakurs, Telangana": [],
+ "Athmakur, Telangana": [
+  {
+   "place_id": 249239070,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 3041942889,
+   "lat": "18.7490517",
+   "lon": "78.6213135",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Athmakur",
+   "display_name": "Athmakur, Metpalli mandal, Jagtial, Telangana, 505325, India",
+   "boundingbox": [
+    "18.7290517",
+    "18.7690517",
+    "78.6013135",
+    "78.6413135"
+   ]
+  },
+  {
+   "place_id": 248497859,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 7132920487,
+   "lat": "17.4674060",
+   "lon": "79.1366243",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Athmakur",
+   "display_name": "Athmakur, Athmakur (M) mandal, Yadadri Bhuvanagiri, Telangana, India",
+   "boundingbox": [
+    "17.4474060",
+    "17.4874060",
+    "79.1166243",
+    "79.1566243"
+   ]
+  },
+  {
+   "place_id": 248754050,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11964240458,
+   "lat": "17.6551199",
+   "lon": "77.9325954",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.885786221098676e-05,
+   "addresstype": "amenity",
+   "name": "Athmakur (Mini)",
+   "display_name": "Athmakur (Mini), Pune - Machilipatnam Highway, Sadasivpet, Sadasivpet mandal, Sangareddy, Telangana, 502291, India",
+   "boundingbox": [
+    "17.6550699",
+    "17.6551699",
+    "77.9325454",
+    "77.9326454"
+   ]
+  }
+ ],
+ "Bopparam, Telangana": [
+  {
+   "place_id": 249837623,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 161510758,
+   "lat": "17.1498478",
+   "lon": "80.1680695",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14672038529030285,
+   "addresstype": "village",
+   "name": "Bopparam",
+   "display_name": "Bopparam, Chintakani mandal, Khammam, Telangana, India",
+   "boundingbox": [
+    "17.1479826",
+    "17.1509710",
+    "80.1662920",
+    "80.1709162"
+   ]
+  },
+  {
+   "place_id": 248588277,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5405762484,
+   "lat": "18.6247027",
+   "lon": "79.9754155",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Bopparam",
+   "display_name": "Bopparam, Kataram mandal, Jayashankar Bhupalapally, Telangana, 505503, India",
+   "boundingbox": [
+    "18.6047027",
+    "18.6447027",
+    "79.9554155",
+    "79.9954155"
+   ]
+  },
+  {
+   "place_id": 249161401,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11968324634,
+   "lat": "18.9834849",
+   "lon": "79.8634057",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 9.99999999995449e-06,
+   "addresstype": "amenity",
+   "name": "Bopparam",
+   "display_name": "Bopparam, Kotapalle mandal, Mancherial, Telangana, 504214, India",
+   "boundingbox": [
+    "18.9834349",
+    "18.9835349",
+    "79.8633557",
+    "79.8634557"
+   ]
+  }
+ ],
+ "GRANDALAYAM CHILKUR, Telangana": [],
+ "Pale annaram, Telangana": [],
+ "RAMAPURAM BRANCH, Telangana": [],
+ "kenram, Telangana": [],
+ "Bhaskara, Telangana": [
+  {
+   "place_id": 249219948,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 742764808,
+   "lat": "17.5976596",
+   "lon": "78.1257627",
+   "class": "building",
+   "type": "dormitory",
+   "place_rank": 30,
+   "importance": 3.970931563282242e-05,
+   "addresstype": "building",
+   "name": "RECREATION ROOM",
+   "display_name": "RECREATION ROOM, Old Hostel outer path, Tumikigadda Thanda, Mamidipalle, Kandi mandal, Sangareddy, Telangana, 502001, India",
+   "boundingbox": [
+    "17.5975918",
+    "17.5977196",
+    "78.1256958",
+    "78.1258299"
+   ]
+  },
+  {
+   "place_id": 249157852,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1409690570,
+   "lat": "17.3464692",
+   "lon": "78.5232273",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "residential",
+   "name": "Sai Tirumala and Bhaskara Towers",
+   "display_name": "Sai Tirumala and Bhaskara Towers, Ward 38 IS Sadan, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, India",
+   "boundingbox": [
+    "17.3458391",
+    "17.3471327",
+    "78.5229663",
+    "78.5239590"
+   ]
+  }
+ ],
+ "raod dondapadu, Telangana": [],
+ "Siri enterprizes, Telangana": [],
+ "enterprizes, Telangana": [],
+ "fertiliers, Telangana": [],
+ "kodundarama, Telangana": [],
+ "laksmi, Telangana": [
+  {
+   "place_id": 249382302,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6273556437,
+   "lat": "17.2891132",
+   "lon": "78.5424639",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08005369878690773,
+   "addresstype": "neighbourhood",
+   "name": "Marri Laksmi Nagar",
+   "display_name": "Marri Laksmi Nagar, Nadergul, Balapur mandal, Ranga Reddy, Telangana, 501510, India",
+   "boundingbox": [
+    "17.2791132",
+    "17.2991132",
+    "78.5324639",
+    "78.5524639"
+   ]
+  }
+ ],
+ "manjunatha, Telangana": [
+  {
+   "place_id": 248939058,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6837577388,
+   "lat": "17.5359525",
+   "lon": "78.2618173",
+   "class": "shop",
+   "type": "department_store",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Sri Manjunatha Kirana & General Store",
+   "display_name": "Sri Manjunatha Kirana & General Store, Chaitanya nagar, Patancheru, Ward 113 Patancheruvu, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Patancheruvu mandal, Sangareddy, Telangana, 502319, India",
+   "boundingbox": [
+    "17.5359025",
+    "17.5360025",
+    "78.2617673",
+    "78.2618673"
+   ]
+  },
+  {
+   "place_id": 248724103,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6830428523,
+   "lat": "18.4693300",
+   "lon": "78.8667600",
+   "class": "amenity",
+   "type": "hospital",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Manjunatha Hospital",
+   "display_name": "Manjunatha Hospital, Chekkapelli Road, Vemulawada, Vemulawada mandal, Rajanna Sircilla, Telangana, 505302, India",
+   "boundingbox": [
+    "18.4692800",
+    "18.4693800",
+    "78.8667100",
+    "78.8668100"
+   ]
+  }
+ ],
+ "sharada enterprizes, Telangana": [],
+ "Swapna entrprizes, Telangana": [],
+ "Gaddipally, Telangana": [
+  {
+   "place_id": 247707655,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6555749150,
+   "lat": "16.9658695",
+   "lon": "79.7155416",
+   "class": "amenity",
+   "type": "clinic",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Sub Centre, Gaddipally",
+   "display_name": "Sub Centre, Gaddipally, Gandhinagar, Gaddi Palli, Garidepalli mandal, Nalgonda, Telangana, 508201, India",
+   "boundingbox": [
+    "16.9658195",
+    "16.9659195",
+    "79.7154916",
+    "79.7155916"
+   ]
+  }
+ ],
+ "PONUGODU, Telangana": [
+  {
+   "place_id": 250336349,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6211766618,
+   "lat": "16.9545362",
+   "lon": "79.0973863",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Ponugodu",
+   "display_name": "Ponugodu, Kanagal mandal, Nalgonda, Telangana, 508255, India",
+   "boundingbox": [
+    "16.9345362",
+    "16.9745362",
+    "79.0773863",
+    "79.1173863"
+   ]
+  },
+  {
+   "place_id": 249154849,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4588567309,
+   "lat": "16.9241097",
+   "lon": "79.7334234",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Ponugodu",
+   "display_name": "Ponugodu, Garidepalli mandal, Suryapet, Telangana, 508201, India",
+   "boundingbox": [
+    "16.9041097",
+    "16.9441097",
+    "79.7134234",
+    "79.7534234"
+   ]
+  }
+ ],
+ "RAYNAGUDEM, Telangana": [],
+ "Sadguru, Telangana": [
+  {
+   "place_id": 247579720,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 343669359,
+   "lat": "17.5049528",
+   "lon": "78.3868384",
+   "class": "building",
+   "type": "apartments",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Vertex Sadguru Krupa",
+   "display_name": "Vertex Sadguru Krupa, Nizampet Road, Nagarjuna Homes, Satavahana Nagar, Ward 123 Hydernagar, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Kukatpally mandal, Medchal\u2013Malkajgiri, Telangana, 500085, India",
+   "boundingbox": [
+    "17.5046362",
+    "17.5052426",
+    "78.3866296",
+    "78.3871566"
+   ]
+  },
+  {
+   "place_id": 247267772,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6830806513,
+   "lat": "18.3263894",
+   "lon": "78.3393219",
+   "class": "amenity",
+   "type": "hospital",
+   "place_rank": 30,
+   "importance": 4.0588235294072134e-05,
+   "addresstype": "amenity",
+   "name": "SADGURU HOSPITAL",
+   "display_name": "SADGURU HOSPITAL, siricilla road, Kamareddy, Kamareddy mandal, Kamareddy, Telangana, 503111, India",
+   "boundingbox": [
+    "18.3263394",
+    "18.3264394",
+    "78.3392719",
+    "78.3393719"
+   ]
+  },
+  {
+   "place_id": 248988988,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6840090888,
+   "lat": "18.3270906",
+   "lon": "78.3395381",
+   "class": "shop",
+   "type": "department_store",
+   "place_rank": 30,
+   "importance": 4.0588235294072134e-05,
+   "addresstype": "shop",
+   "name": "Sadguru Kiranam",
+   "display_name": "Sadguru Kiranam, siricilla road, Kamareddy, Kamareddy mandal, Kamareddy, Telangana, 503111, India",
+   "boundingbox": [
+    "18.3270406",
+    "18.3271406",
+    "78.3394881",
+    "78.3395881"
+   ]
+  }
+ ],
+ "ferliser, Telangana": [],
+ "Shhiva shanvi, Telangana": [],
+ "Hanuman, Telangana": [
+  {
+   "place_id": 249126134,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1492049402,
+   "lat": "17.5001799",
+   "lon": "78.4292439",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "hanuman",
+   "display_name": "hanuman, Jagadgirigutta Road, Ward 126 Jagathgirigutta, Greater Hyderabad Municipal Corporation North Zone, Hyderabad, Kukatpally mandal, Medchal\u2013Malkajgiri, Telangana, 500047, India",
+   "boundingbox": [
+    "17.5001184",
+    "17.5002496",
+    "78.4291717",
+    "78.4293185"
+   ]
+  },
+  {
+   "place_id": 249019079,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 13673477671,
+   "lat": "17.5036315",
+   "lon": "78.4258750",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "hanuman",
+   "display_name": "hanuman, Road Number 7, Maisamma Nagar, Jagadgirigutta, Ward 126 Jagathgirigutta, Greater Hyderabad Municipal Corporation North Zone, Hyderabad, Kukatpally mandal, Medchal\u2013Malkajgiri, Telangana, 500047, India",
+   "boundingbox": [
+    "17.5035815",
+    "17.5036815",
+    "78.4258250",
+    "78.4259250"
+   ]
+  },
+  {
+   "place_id": 249201140,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2217968822,
+   "lat": "17.4119618",
+   "lon": "78.3955516",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Hanuman",
+   "display_name": "Hanuman, Old Bombay Highway, Aziz Bagh, Shaikpet, Ward 94 Shaikpet, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Gandipet mandal, Ranga Reddy, Telangana, 500110, India",
+   "boundingbox": [
+    "17.4119118",
+    "17.4120118",
+    "78.3955016",
+    "78.3956016"
+   ]
+  }
+ ],
+ "Maruthi, Telangana": [
+  {
+   "place_id": 246264113,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 112129324,
+   "lat": "17.4408962",
+   "lon": "78.3901471",
+   "class": "shop",
+   "type": "car_repair",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Maruthi",
+   "display_name": "Maruthi, Durgam Cheruvu Road, Kavuri Hills, Madhapur, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500081, India",
+   "boundingbox": [
+    "17.4406851",
+    "17.4411530",
+    "78.3899434",
+    "78.3903503"
+   ]
+  },
+  {
+   "place_id": 245920026,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5362931244,
+   "lat": "19.6992916",
+   "lon": "78.8391808",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Maruthi Guda",
+   "display_name": "Maruthi Guda, Ponnala, Bela mandal, Adilabad, Telangana, India",
+   "boundingbox": [
+    "19.6792916",
+    "19.7192916",
+    "78.8191808",
+    "78.8591808"
+   ]
+  },
+  {
+   "place_id": 249013673,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5362931112,
+   "lat": "19.6375226",
+   "lon": "78.7943771",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Kundi Maruthi Guda",
+   "display_name": "Kundi Maruthi Guda, Gadiguda mandal, Adilabad, Telangana, India",
+   "boundingbox": [
+    "19.6175226",
+    "19.6575226",
+    "78.7743771",
+    "78.8143771"
+   ]
+  }
+ ],
+ "COROMANDEL INTERNATIONAL, Telangana": [],
+ "MANA GROMOR, Telangana": [],
+ "VAMSHI, Telangana": [
+  {
+   "place_id": 250157771,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 410522252,
+   "lat": "17.4191805",
+   "lon": "78.4904900",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "vamshi",
+   "display_name": "vamshi, rd number 5, Bholakpur, Zamistanpur, Ward 88 Bholakpur, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Musheerabad mandal, Hyderabad, Telangana, 500080, India",
+   "boundingbox": [
+    "17.4191174",
+    "17.4192434",
+    "78.4904050",
+    "78.4905749"
+   ]
+  },
+  {
+   "place_id": 250148152,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 4537067584,
+   "lat": "17.3162684",
+   "lon": "78.6225838",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08004307240405888,
+   "addresstype": "neighbourhood",
+   "name": "Surya Vamshi Garden City",
+   "display_name": "Surya Vamshi Garden City, Abdullapurmet mandal, Ranga Reddy, Telangana, 501505, India",
+   "boundingbox": [
+    "17.3062684",
+    "17.3262684",
+    "78.6125838",
+    "78.6325838"
+   ]
+  }
+ ],
+ "KARAKKAYALAGUDEM, Telangana": [
+  {
+   "place_id": 250288841,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5630048788,
+   "lat": "16.9490530",
+   "lon": "79.8699189",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670580376897838,
+   "addresstype": "village",
+   "name": "Karakkayalagudem",
+   "display_name": "Karakkayalagudem, Huzur nagar mandal, Suryapet, Telangana, 508204, India",
+   "boundingbox": [
+    "16.9290530",
+    "16.9690530",
+    "79.8499189",
+    "79.8899189"
+   ]
+  },
+  {
+   "place_id": 249002659,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177983,
+   "lat": "17.2291773",
+   "lon": "79.8566187",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Karakkayalagudem",
+   "display_name": "Karakkayalagudem, Mothey mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.2091773",
+    "17.2491773",
+    "79.8366187",
+    "79.8766187"
+   ]
+  }
+ ],
+ "NANDINI, Telangana": [
+  {
+   "place_id": 247401390,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 9369555762,
+   "lat": "17.4527443",
+   "lon": "78.5647251",
+   "class": "amenity",
+   "type": "hospital",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Nandini",
+   "display_name": "Nandini, NFC Main Road, Thirumala Nagar, Ward 4 Meerpet H.B Colony, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Uppal mandal, Medchal\u2013Malkajgiri, Telangana, 500040, India",
+   "boundingbox": [
+    "17.4526943",
+    "17.4527943",
+    "78.5646751",
+    "78.5647751"
+   ]
+  },
+  {
+   "place_id": 258558808,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 9918770078,
+   "lat": "17.7985373",
+   "lon": "79.7615645",
+   "class": "shop",
+   "type": "wine",
+   "place_rank": 30,
+   "importance": 4.0000762951049326e-05,
+   "addresstype": "shop",
+   "name": "Nandini",
+   "display_name": "Nandini, Choutapally - Chinta nekkonda road, Lambadi Thanda, Chinta Nekkonda, Parvathagiri mandal, Warangal, Telangana, 506331, India",
+   "boundingbox": [
+    "17.7984873",
+    "17.7985873",
+    "79.7615145",
+    "79.7616145"
+   ]
+  },
+  {
+   "place_id": 249388729,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5391667016,
+   "lat": "16.9426518",
+   "lon": "78.7358165",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Nandini Thanda",
+   "display_name": "Nandini Thanda, Polepalle Ramnagar, Chinthapally mandal, Nalgonda, Telangana, India",
+   "boundingbox": [
+    "16.9226518",
+    "16.9626518",
+    "78.7158165",
+    "78.7558165"
+   ]
+  }
+ ],
+ "VEPALA SINGARAM, Telangana": [],
+ "RAMAKRISHNA HUZURNAGAR, Telangana": [],
+ "Jajireddygudem, Telangana": [
+  {
+   "place_id": 249478205,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11956250175,
+   "lat": "17.3260092",
+   "lon": "79.4854537",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Jajireddygudem",
+   "display_name": "Jajireddygudem, NH365, Jajireddigudem, Jajireddigudem mandal, Suryapet, Telangana, 508224, India",
+   "boundingbox": [
+    "17.3259592",
+    "17.3260592",
+    "79.4854037",
+    "79.4855037"
+   ]
+  }
+ ],
+ "Nadigudem Vill, Telangana": [],
+ "Manikanta, Telangana": [
+  {
+   "place_id": 249416475,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 356020010,
+   "lat": "17.4447094",
+   "lon": "78.3877895",
+   "class": "tourism",
+   "type": "guest_house",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "tourism",
+   "name": "Manikanta PG, Mens Hostel",
+   "display_name": "Manikanta PG, Mens Hostel, Madhapur Flyover Link, Bollineni Homes, HITEC City, Ward 107 Madhapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500081, India",
+   "boundingbox": [
+    "17.4446233",
+    "17.4447774",
+    "78.3876777",
+    "78.3878773"
+   ]
+  },
+  {
+   "place_id": 248711629,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 416910353,
+   "lat": "17.4603370",
+   "lon": "78.3547900",
+   "class": "building",
+   "type": "retail",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Shri Manikanta Tiffin Center",
+   "display_name": "Shri Manikanta Tiffin Center, Swami Vivekanand Lane, Sriram Nagar, Kothaguda, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500084, India",
+   "boundingbox": [
+    "17.4602693",
+    "17.4604046",
+    "78.3547394",
+    "78.3548406"
+   ]
+  },
+  {
+   "place_id": 249374900,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 748715031,
+   "lat": "17.4310064",
+   "lon": "78.4418438",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Sai Manikanta Men's PG",
+   "display_name": "Sai Manikanta Men's PG, Yellareddyguda Road, Yellareddyguda, Somajiguda, Ward 97 Somajiguda, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Khairatabad mandal, Hyderabad, Telangana, 500073, India",
+   "boundingbox": [
+    "17.4309607",
+    "17.4310466",
+    "78.4417809",
+    "78.4419048"
+   ]
+  }
+ ],
+ "Siripuram Vill, Telangana": [],
+ "Nadigudem, Telangana": [
+  {
+   "place_id": 249770068,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177959,
+   "lat": "17.0891019",
+   "lon": "79.8677387",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Nadigudem",
+   "display_name": "Nadigudem, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0691019",
+    "17.1091019",
+    "79.8477387",
+    "79.8877387"
+   ]
+  },
+  {
+   "place_id": 250070141,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 312176023,
+   "lat": "17.0722077",
+   "lon": "79.9128510",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08003750133516438,
+   "addresstype": "residential",
+   "name": "Nadigudem",
+   "display_name": "Nadigudem, Yadava Nagar/Ratnavaram Colony, Ratna Varam, Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0697873",
+    "17.0746487",
+    "79.9097364",
+    "79.9173539"
+   ]
+  },
+  {
+   "place_id": 249573575,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9817817,
+   "lat": "17.1030648",
+   "lon": "79.8799812",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22052600253021823,
+   "addresstype": "county",
+   "name": "Nadigudem mandal",
+   "display_name": "Nadigudem mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0310141",
+    "17.1745469",
+    "79.8147912",
+    "79.9485796"
+   ]
+  }
+ ],
+ "Surya, Telangana": [
+  {
+   "place_id": 250346891,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2154685737,
+   "lat": "17.5283903",
+   "lon": "80.2823145",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670771114671546,
+   "addresstype": "village",
+   "name": "Surya Thanda",
+   "display_name": "Surya Thanda, Singareni mandal, Khammam, Telangana, 507122, India",
+   "boundingbox": [
+    "17.5083903",
+    "17.5483903",
+    "80.2623145",
+    "80.3023145"
+   ]
+  },
+  {
+   "place_id": 249595862,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5358504725,
+   "lat": "19.4029227",
+   "lon": "78.3323800",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Surya Nagar",
+   "display_name": "Surya Nagar, Boath mandal, Adilabad, Telangana, 504304, India",
+   "boundingbox": [
+    "19.3829227",
+    "19.4229227",
+    "78.3123800",
+    "78.3523800"
+   ]
+  },
+  {
+   "place_id": 249471800,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5368311507,
+   "lat": "19.4957729",
+   "lon": "78.5462272",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Surya Guda",
+   "display_name": "Surya Guda, Gudihathnur mandal, Adilabad, Telangana, 504308, India",
+   "boundingbox": [
+    "19.4757729",
+    "19.5157729",
+    "78.5262272",
+    "78.5662272"
+   ]
+  }
+ ],
+ "Ramalayam Veedhi, Telangana": [
+  {
+   "place_id": 249013432,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11991616870,
+   "lat": "17.9703067",
+   "lon": "79.6048163",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 5.770275425340684e-05,
+   "addresstype": "amenity",
+   "name": "Ramalayam Veedhi",
+   "display_name": "Ramalayam Veedhi, shivanagar road, Khila Warangal mandal, Warangal, Telangana, 506002, India",
+   "boundingbox": [
+    "17.9702567",
+    "17.9703567",
+    "79.6047663",
+    "79.6048663"
+   ]
+  }
+ ],
+ "Veeranarasimha fertilizersD, Telangana": [],
+ "Vill, Telangana": [
+  {
+   "place_id": 248615022,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11490153805,
+   "lat": "18.1079940",
+   "lon": "79.2956928",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "village",
+   "display_name": "village, Bheemadevarapalli mandal, Hanumakonda, Telangana, India",
+   "boundingbox": [
+    "18.0879940",
+    "18.1279940",
+    "79.2756928",
+    "79.3156928"
+   ]
+  }
+ ],
+ "Chandrakala, Telangana": [
+  {
+   "place_id": 250242820,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 354534764,
+   "lat": "17.4675083",
+   "lon": "78.4282422",
+   "class": "amenity",
+   "type": "cinema",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Chandrakala (Asian Lakshmikala)",
+   "display_name": "Chandrakala (Asian Lakshmikala), Moosapet Road, Bhavani Nagar, Bharath Nagar, Ward 118 Fateh Nagar, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Kukatpally mandal, Medchal\u2013Malkajgiri, Telangana, 500018, India",
+   "boundingbox": [
+    "17.4674583",
+    "17.4675583",
+    "78.4281922",
+    "78.4282922"
+   ]
+  }
+ ],
+ "IFFCO BAZAR, Telangana": [],
+ "Fertilise, Telangana": [],
+ "Kanaka, Telangana": [
+  {
+   "place_id": 249490078,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2942982512,
+   "lat": "17.3788061",
+   "lon": "78.4306087",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "Kanaka Durga Colony",
+   "display_name": "Kanaka Durga Colony, Langar Hauz, Ward 65 Karwan, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Golconda mandal, Hyderabad, Telangana, 500008, India",
+   "boundingbox": [
+    "17.3688061",
+    "17.3888061",
+    "78.4206087",
+    "78.4406087"
+   ]
+  },
+  {
+   "place_id": 246711493,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 10280090361,
+   "lat": "17.3011341",
+   "lon": "78.4369464",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Vijaya Kanaka Durga Temple",
+   "display_name": "Vijaya Kanaka Durga Temple, Temple Road, Katedan, Ward 59 Mailardevpally, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Rajendranagar mandal, Ranga Reddy, Telangana, 500077, India",
+   "boundingbox": [
+    "17.3010841",
+    "17.3011841",
+    "78.4368964",
+    "78.4369964"
+   ]
+  },
+  {
+   "place_id": 246249189,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 10277113909,
+   "lat": "17.4444891",
+   "lon": "78.4417672",
+   "class": "tourism",
+   "type": "hostel",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "tourism",
+   "name": "Kanaka Durga Hostel",
+   "display_name": "Kanaka Durga Hostel, sai baba temple road, SR Nagar, Ward 98 Ameerpet, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Khairatabad mandal, Hyderabad, Telangana, 500038, India",
+   "boundingbox": [
+    "17.4444391",
+    "17.4445391",
+    "78.4417172",
+    "78.4418172"
+   ]
+  }
+ ],
+ "MADHURI, Telangana": [
+  {
+   "place_id": 249965254,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1043717023,
+   "lat": "18.8259897",
+   "lon": "78.8575733",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 4.200579842827523e-05,
+   "addresstype": "amenity",
+   "name": "madhuri",
+   "display_name": "madhuri, NH63, Tatipalle, Jagityal_Rural mandal, Jagtial, Telangana, India",
+   "boundingbox": [
+    "18.8259447",
+    "18.8260312",
+    "78.8574937",
+    "78.8576435"
+   ]
+  },
+  {
+   "place_id": 250062764,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 354060577,
+   "lat": "17.4074309",
+   "lon": "78.5848434",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.053387032120241054,
+   "addresstype": "residential",
+   "name": "Madhuri 6th Street",
+   "display_name": "Madhuri 6th Street, Mallikarjuna Nagar, Boduppal, Medipally mandal, Medchal\u2013Malkajgiri, Telangana, 500092, India",
+   "boundingbox": [
+    "17.4067487",
+    "17.4080204",
+    "78.5833103",
+    "78.5864183"
+   ]
+  }
+ ],
+ "KONDAPURAM BRANCH, Telangana": [],
+ "GANAPAVARAM BRANCH, Telangana": [],
+ "THOGARRAI BRANCH, Telangana": [],
+ "KUCHIPUDI BRANCH, Telangana": [],
+ "GUDIBANDA BRANCH, Telangana": [],
+ "Poojitha, Telangana": [
+  {
+   "place_id": 246431496,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1413070671,
+   "lat": "17.4495651",
+   "lon": "78.4381146",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "residential",
+   "name": "Poojitha Estates",
+   "display_name": "Poojitha Estates, Sanath Nagar, Ward 100 Sanath Nagar, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Ameerpet mandal, Hyderabad, Telangana, 500018, India",
+   "boundingbox": [
+    "17.4490816",
+    "17.4500350",
+    "78.4376960",
+    "78.4385321"
+   ]
+  },
+  {
+   "place_id": 248711296,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 596492995,
+   "lat": "17.4664857",
+   "lon": "78.3497582",
+   "class": "building",
+   "type": "residential",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Poojitha Enclaves",
+   "display_name": "Poojitha Enclaves, 136, zippr road, Gouthami Colony, Kothaguda, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500084, India",
+   "boundingbox": [
+    "17.4663225",
+    "17.4666054",
+    "78.3495212",
+    "78.3499854"
+   ]
+  },
+  {
+   "place_id": 246817128,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 355671279,
+   "lat": "17.5067344",
+   "lon": "78.3365333",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "VSPs Poojitha Homes",
+   "display_name": "VSPs Poojitha Homes, Road No 7, PJR Layout Main Road, Madhavapuri Colony, Ward 110 Chandanagar, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Ameenpur mandal, Sangareddy, Telangana, 500050, India",
+   "boundingbox": [
+    "17.5066402",
+    "17.5068284",
+    "78.3363958",
+    "78.3366708"
+   ]
+  }
+ ],
+ "Rajya, Telangana": [
+  {
+   "place_id": 246213134,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5295658470,
+   "lat": "17.9292934",
+   "lon": "79.7972631",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Rajya Thanda",
+   "display_name": "Rajya Thanda, Madhira Mandapalle, Duggondi mandal, Warangal, Telangana, 506332, India",
+   "boundingbox": [
+    "17.9092934",
+    "17.9492934",
+    "79.7772631",
+    "79.8172631"
+   ]
+  },
+  {
+   "place_id": 247980673,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5297632590,
+   "lat": "17.7025007",
+   "lon": "79.7356330",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Rajya Thanda",
+   "display_name": "Rajya Thanda, Burugumala, Parvathagiri mandal, Warangal, Telangana, 506369, India",
+   "boundingbox": [
+    "17.6825007",
+    "17.7225007",
+    "79.7156330",
+    "79.7556330"
+   ]
+  },
+  {
+   "place_id": 248433213,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6163446114,
+   "lat": "18.0068988",
+   "lon": "78.4307795",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Rajya Thanda",
+   "display_name": "Rajya Thanda, Shankarampet_R mandal, Medak, Telangana, 502248, India",
+   "boundingbox": [
+    "17.9868988",
+    "18.0268988",
+    "78.4107795",
+    "78.4507795"
+   ]
+  }
+ ],
+ "Rama, Telangana": [
+  {
+   "place_id": 249863628,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11984924414,
+   "lat": "17.5599515",
+   "lon": "80.6092314",
+   "class": "shop",
+   "type": "bakery",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "shop",
+   "name": "Rama",
+   "display_name": "Rama, NH30, Kothagudem, Kothagudem mandal, Bhadradri Kothagudem, Telangana, 507101, India",
+   "boundingbox": [
+    "17.5599015",
+    "17.5600015",
+    "80.6091814",
+    "80.6092814"
+   ]
+  },
+  {
+   "place_id": 249312234,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2930536689,
+   "lat": "17.4114232",
+   "lon": "78.5076081",
+   "class": "place",
+   "type": "suburb",
+   "place_rank": 19,
+   "importance": 0.3668857539234569,
+   "addresstype": "suburb",
+   "name": "Ram Nagar",
+   "display_name": "Ram Nagar, Ward 86 Musheerabad, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Musheerabad mandal, Hyderabad, Telangana, 500020, India",
+   "boundingbox": [
+    "17.3914232",
+    "17.4314232",
+    "78.4876081",
+    "78.5276081"
+   ]
+  },
+  {
+   "place_id": 249927555,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 13885806,
+   "lat": "17.3490645",
+   "lon": "80.6327745",
+   "class": "waterway",
+   "type": "canal",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "canal",
+   "name": "Sita Rama Lift Irrigation Project",
+   "display_name": "Sita Rama Lift Irrigation Project, Telangana, India",
+   "boundingbox": [
+    "17.2338195",
+    "17.8805750",
+    "79.9199581",
+    "81.1129267"
+   ]
+  }
+ ],
+ "VENKATARAMANA, Telangana": [
+  {
+   "place_id": 249126972,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2949077685,
+   "lat": "17.3324130",
+   "lon": "78.5570829",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "New Venkataramana Colony",
+   "display_name": "New Venkataramana Colony, Vanasthalipuram, Hayathnagar mandal, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Ranga Reddy, Telangana, 500070, India",
+   "boundingbox": [
+    "17.3224130",
+    "17.3424130",
+    "78.5470829",
+    "78.5670829"
+   ]
+  },
+  {
+   "place_id": 247534195,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5285768369,
+   "lat": "17.4153286",
+   "lon": "78.4537168",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "Venkataramana Colony",
+   "display_name": "Venkataramana Colony, Banjara Hills, Ward 91 Khairatabad, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Shaikpet mandal, Hyderabad, Telangana, 500034, India",
+   "boundingbox": [
+    "17.4053286",
+    "17.4253286",
+    "78.4437168",
+    "78.4637168"
+   ]
+  },
+  {
+   "place_id": 247548950,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 814837648,
+   "lat": "17.4563309",
+   "lon": "78.3651266",
+   "class": "shop",
+   "type": "car",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Venkataramana Motors",
+   "display_name": "Venkataramana Motors, 2-15&16/A, Sy No.34, Gachibowli - Miyapur Highway, Whitefields, Kothaguda, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500084, India",
+   "boundingbox": [
+    "17.4561359",
+    "17.4565258",
+    "78.3648833",
+    "78.3653699"
+   ]
+  }
+ ],
+ "RAJA RAJESHWARI, Telangana": [
+  {
+   "place_id": 250050071,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 274209087,
+   "lat": "17.4822822",
+   "lon": "78.4793139",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.053387032120241054,
+   "addresstype": "residential",
+   "name": "RAJA RAJESHWARI",
+   "display_name": "RAJA RAJESHWARI, Maithri Vanam, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Balanagar mandal, Medchal\u2013Malkajgiri, Telangana, 500067, India",
+   "boundingbox": [
+    "17.4798582",
+    "17.4823085",
+    "78.4755414",
+    "78.4807836"
+   ]
+  },
+  {
+   "place_id": 250239033,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1190099407,
+   "lat": "17.4808699",
+   "lon": "78.4752785",
+   "class": "highway",
+   "type": "track",
+   "place_rank": 26,
+   "importance": 0.053387032120241054,
+   "addresstype": "track",
+   "name": "RAJA RAJESHWARI",
+   "display_name": "RAJA RAJESHWARI, Nandamuri Nagar, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Balanagar mandal, Medchal\u2013Malkajgiri, Telangana, 500067, India",
+   "boundingbox": [
+    "17.4801649",
+    "17.4816074",
+    "78.4750514",
+    "78.4753666"
+   ]
+  },
+  {
+   "place_id": 249809712,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 943729037,
+   "lat": "17.4793053",
+   "lon": "78.4805327",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.053387032120241054,
+   "addresstype": "residential",
+   "name": "RAJA RAJESHWARI",
+   "display_name": "RAJA RAJESHWARI, HAL Colony, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Balanagar mandal, Medchal\u2013Malkajgiri, Telangana, 500067, India",
+   "boundingbox": [
+    "17.4787531",
+    "17.4798582",
+    "78.4804653",
+    "78.4805900"
+   ]
+  }
+ ],
+ "Agenccies, Telangana": [],
+ "Mattampalli, Telangana": [
+  {
+   "place_id": 247742860,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9818062,
+   "lat": "16.7512497",
+   "lon": "79.8632253",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.22274623325780465,
+   "addresstype": "county",
+   "name": "Mattampalli mandal",
+   "display_name": "Mattampalli mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.6573047",
+    "16.8422445",
+    "79.7603122",
+    "79.9475046"
+   ]
+  }
+ ],
+ "PRASANNA, Telangana": [
+  {
+   "place_id": 250138199,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 265035282,
+   "lat": "17.3639081",
+   "lon": "78.5287084",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Sri Prasanna Anjaneya Swami Temple",
+   "display_name": "Sri Prasanna Anjaneya Swami Temple, vv nagar rd, Vivekananda Nagar, Ward 23 Gaddiannaram, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500060, India",
+   "boundingbox": [
+    "17.3638265",
+    "17.3639836",
+    "78.5286147",
+    "78.5287922"
+   ]
+  },
+  {
+   "place_id": 249996743,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 357589456,
+   "lat": "17.3705367",
+   "lon": "78.5418327",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Lakshmi prasanna nilayam",
+   "display_name": "Lakshmi prasanna nilayam, New Nagole Main Road, SBI Colony, Chaitanyapuri, Ward 21 Kothapet, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500035, India",
+   "boundingbox": [
+    "17.3704595",
+    "17.3706138",
+    "78.5417569",
+    "78.5419085"
+   ]
+  },
+  {
+   "place_id": 435071632,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 14489282737,
+   "lat": "17.5094640",
+   "lon": "78.4074670",
+   "class": "amenity",
+   "type": "pharmacy",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Prasanna Medicals",
+   "display_name": "Prasanna Medicals, Yellammabanda Road, Gandhi Statue;Yellamma Banda, Gajularamaram, Ward 124 Alwyn Colony, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Quthbullapur mandal, Medchal\u2013Malkajgiri, Telangana, 500072, India",
+   "boundingbox": [
+    "17.5094140",
+    "17.5095140",
+    "78.4074170",
+    "78.4075170"
+   ]
+  }
+ ],
+ "Pedaveedu, Telangana": [
+  {
+   "place_id": 247741364,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11997966602,
+   "lat": "16.7603602",
+   "lon": "79.8416985",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Pedaveedu (Mini)",
+   "display_name": "Pedaveedu (Mini), Chintalamma Gudem, Pedda Veedu, Mattampalli mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.7603102",
+    "16.7604102",
+    "79.8416485",
+    "79.8417485"
+   ]
+  }
+ ],
+ "Raghunathapalem, Telangana": [
+  {
+   "place_id": 249999173,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11936584289,
+   "lat": "16.7442812",
+   "lon": "79.8960274",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Raghunathapalem",
+   "display_name": "SubCentre, Raghunathapalem, Raghunadha Palem, Mattampalli mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.7442312",
+    "16.7443312",
+    "79.8959774",
+    "79.8960774"
+   ]
+  }
+ ],
+ "MERCHANRS, Telangana": [],
+ "LAXMIGANAPATHI, Telangana": [],
+ "ADARSHA PESTICIEDS, Telangana": [],
+ "BHAVANI CHEMICHALS, Telangana": [],
+ "ANNADHATA, Telangana": [],
+ "MALLIKARJUNA, Telangana": [
+  {
+   "place_id": 248865919,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 12536257514,
+   "lat": "17.4735585",
+   "lon": "78.5700198",
+   "class": "shop",
+   "type": "hardware",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Mallikarjuna",
+   "display_name": "Mallikarjuna, Sainikpuri-ECIL Main Road, DAE Colony, Ward 2 Dr A S Rao Nagar, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Kapra mandal, Medchal\u2013Malkajgiri, Telangana, 500062, India",
+   "boundingbox": [
+    "17.4735085",
+    "17.4736085",
+    "78.5699698",
+    "78.5700698"
+   ]
+  },
+  {
+   "place_id": 249126172,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 3534979424,
+   "lat": "17.5523537",
+   "lon": "78.2145904",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Mallikarjuna colony",
+   "display_name": "Mallikarjuna colony, Chitkul, Patancheruvu mandal, Sangareddy, Telangana, 502307, India",
+   "boundingbox": [
+    "17.5323537",
+    "17.5723537",
+    "78.1945904",
+    "78.2345904"
+   ]
+  },
+  {
+   "place_id": 249094554,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5522739581,
+   "lat": "17.5544181",
+   "lon": "78.1639173",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Mallikarjuna Colony",
+   "display_name": "Mallikarjuna Colony, Rudraram, Patancheruvu mandal, Sangareddy, Telangana, 502329, India",
+   "boundingbox": [
+    "17.5344181",
+    "17.5744181",
+    "78.1439173",
+    "78.1839173"
+   ]
+  }
+ ],
+ "SAINADHA, Telangana": [],
+ "Batchu ramakrishna, Telangana": [],
+ "Managromor, Telangana": [],
+ "Siri chandana, Telangana": [],
+ "sivasai, Telangana": [
+  {
+   "place_id": 248990408,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 12410904327,
+   "lat": "17.5112874",
+   "lon": "78.4065029",
+   "class": "shop",
+   "type": "general",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Sivasai Kirana",
+   "display_name": "Sivasai Kirana, Yellammabanda Road, Gandhi Statue;Yellamma Banda, Gajularamaram, Ward 124 Alwyn Colony, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Quthbullapur mandal, Medchal\u2013Malkajgiri, Telangana, 500072, India",
+   "boundingbox": [
+    "17.5112374",
+    "17.5113374",
+    "78.4064529",
+    "78.4065529"
+   ]
+  }
+ ],
+ "munagala manda, Telangana": [],
+ "kalakova munagala, Telangana": [
+  {
+   "place_id": 247355782,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11959689345,
+   "lat": "17.0942609",
+   "lon": "79.8306526",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "Kalakova-I",
+   "display_name": "Kalakova-I, NH65, Tadvai Thanda, Tadvai, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0942109",
+    "17.0943109",
+    "79.8306026",
+    "79.8307026"
+   ]
+  },
+  {
+   "place_id": 247778869,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 10989058477,
+   "lat": "17.0910293",
+   "lon": "79.8278578",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Kalakova",
+   "display_name": "SubCentre, Kalakova, NH65, Tadvai Thanda, Munagala, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0909793",
+    "17.0910793",
+    "79.8278078",
+    "79.8279078"
+   ]
+  },
+  {
+   "place_id": 247350824,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6655177951,
+   "lat": "17.0927363",
+   "lon": "79.8303563",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Kalakova",
+   "display_name": "Kalakova, Munagala mandal, Suryapet, Telangana, India",
+   "boundingbox": [
+    "17.0727363",
+    "17.1127363",
+    "79.8103563",
+    "79.8503563"
+   ]
+  }
+ ],
+ "NAGASAI, Telangana": [
+  {
+   "place_id": 249822503,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 355943461,
+   "lat": "17.2893369",
+   "lon": "78.5908859",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.053370834668497714,
+   "addresstype": "residential",
+   "name": "Nagasai-shivalayam Road",
+   "display_name": "Nagasai-shivalayam Road, Injapur, Abdullapurmet mandal, Ranga Reddy, Telangana, 501505, India",
+   "boundingbox": [
+    "17.2890141",
+    "17.2896584",
+    "78.5907759",
+    "78.5909922"
+   ]
+  },
+  {
+   "place_id": 249336857,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6853248936,
+   "lat": "16.3646700",
+   "lon": "78.0590883",
+   "class": "amenity",
+   "type": "hospital",
+   "place_rank": 30,
+   "importance": 3.885786221098676e-05,
+   "addresstype": "amenity",
+   "name": "Nagasai Clinic (Dr. Nagaraju)",
+   "display_name": "Nagasai Clinic (Dr. Nagaraju), towrds kotakota -mahaboobnagar, Nagavaram Thanda, Nagavaram, Wanaparthy mandal, Wanaparthy, Telangana, 509103, India",
+   "boundingbox": [
+    "16.3646200",
+    "16.3647200",
+    "78.0590383",
+    "78.0591383"
+   ]
+  }
+ ],
+ "PESTISIDE, Telangana": [],
+ "TELLABELLY, Telangana": [],
+ "SANTHOSH, Telangana": [
+  {
+   "place_id": 249228250,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6295708288,
+   "lat": "16.9832938",
+   "lon": "79.5858992",
+   "class": "shop",
+   "type": "convenience",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "shop",
+   "name": "Santhosh",
+   "display_name": "Santhosh, 10, Miryalaguda mandal, Tadkamalla, Miryalaguda mandal, Nalgonda, Telangana, 508217, India",
+   "boundingbox": [
+    "16.9832438",
+    "16.9833438",
+    "79.5858492",
+    "79.5859492"
+   ]
+  },
+  {
+   "place_id": 248971830,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 7861531,
+   "lat": "17.3486971",
+   "lon": "78.5035865",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 20,
+   "importance": 0.1334016960402838,
+   "addresstype": "suburb",
+   "name": "Ward 39 Santhosh Nagar",
+   "display_name": "Ward 39 Santhosh Nagar, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Bandlaguda mandal, Hyderabad, Telangana, India",
+   "boundingbox": [
+    "17.3421999",
+    "17.3551160",
+    "78.4930619",
+    "78.5085690"
+   ]
+  },
+  {
+   "place_id": 248845733,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5515818387,
+   "lat": "17.1514808",
+   "lon": "78.9666248",
+   "class": "place",
+   "type": "hamlet",
+   "place_rank": 20,
+   "importance": 0.13337083466849772,
+   "addresstype": "hamlet",
+   "name": "Santhosh Nagar",
+   "display_name": "Santhosh Nagar, Gujja, Narayanapoor mandal, Yadadri Bhuvanagiri, Telangana, India",
+   "boundingbox": [
+    "17.1314808",
+    "17.1714808",
+    "78.9466248",
+    "78.9866248"
+   ]
+  }
+ ],
+ "Dhanavarsha, Telangana": [],
+ "Chaitanya, Telangana": [
+  {
+   "place_id": 249277225,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2949077674,
+   "lat": "17.3198663",
+   "lon": "78.5586617",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "Chaitanya Nagar",
+   "display_name": "Chaitanya Nagar, Hayathnagar mandal, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Ranga Reddy, Telangana, 500070, India",
+   "boundingbox": [
+    "17.3098663",
+    "17.3298663",
+    "78.5486617",
+    "78.5686617"
+   ]
+  },
+  {
+   "place_id": 249271194,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2924193104,
+   "lat": "17.4908462",
+   "lon": "78.4114501",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "Chaitanya Nagar",
+   "display_name": "Chaitanya Nagar, Kukatpally, Ward 122 Vivekananda Nagar Colony, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Kukatpally mandal, Medchal\u2013Malkajgiri, Telangana, 500072, India",
+   "boundingbox": [
+    "17.4808462",
+    "17.5008462",
+    "78.4014501",
+    "78.4214501"
+   ]
+  },
+  {
+   "place_id": 249219232,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6273556441,
+   "lat": "17.2989835",
+   "lon": "78.5011552",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08005369878690773,
+   "addresstype": "neighbourhood",
+   "name": "Sri Chaitanya Homes",
+   "display_name": "Sri Chaitanya Homes, Barkas, Balapur, Balapur mandal, Ranga Reddy, Telangana, 500021, India",
+   "boundingbox": [
+    "17.2889835",
+    "17.3089835",
+    "78.4911552",
+    "78.5111552"
+   ]
+  }
+ ],
+ "Coromandal International, Telangana": [],
+ "Mana Gromor, Telangana": [],
+ "Dirisinapally, Telangana": [],
+ "Ramakrishna, Telangana": [
+  {
+   "place_id": 250389421,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 474869173,
+   "lat": "18.1967545",
+   "lon": "80.6127778",
+   "class": "building",
+   "type": "house",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "building",
+   "name": "RAMAKRISHNA",
+   "display_name": "RAMAKRISHNA, PALAIGUDEM,COLONY,LINE1, Palaigudem, Mangapet mandal, Mulugu, Telangana, 506172, India",
+   "boundingbox": [
+    "18.1966991",
+    "18.1968184",
+    "80.6127081",
+    "80.6128485"
+   ]
+  },
+  {
+   "place_id": 250137171,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 765992118,
+   "lat": "17.4886363",
+   "lon": "78.5336339",
+   "class": "landuse",
+   "type": "education",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "education",
+   "name": "Bharatiya Vidhya Bhavans Sri Ramakrishna Vidhyalaya",
+   "display_name": "Bharatiya Vidhya Bhavans Sri Ramakrishna Vidhyalaya, Ward 136 Neredmet, Greater Hyderabad Municipal Corporation North Zone, Hyderabad, Malkajgiri mandal, Medchal\u2013Malkajgiri, Telangana, India",
+   "boundingbox": [
+    "17.4849182",
+    "17.4922379",
+    "78.5317768",
+    "78.5353509"
+   ]
+  },
+  {
+   "place_id": 247451906,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 331355534,
+   "lat": "17.3966257",
+   "lon": "78.5211089",
+   "class": "leisure",
+   "type": "park",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "park",
+   "name": "RAMAKRISHNA NAGAR PARK",
+   "display_name": "RAMAKRISHNA NAGAR PARK, Ward 84 Bagh Amberpet, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Amberpet mandal, Hyderabad, Telangana, 500013, India",
+   "boundingbox": [
+    "17.3963375",
+    "17.3967330",
+    "78.5208216",
+    "78.5216727"
+   ]
+  }
+ ],
+ "Pesticid, Telangana": [],
+ "Venkateshwara Treders, Telangana": [],
+ "Nuthan, Telangana": [
+  {
+   "place_id": 249224778,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 321156108,
+   "lat": "17.4652409",
+   "lon": "78.4762166",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.053387032120241054,
+   "addresstype": "residential",
+   "name": "Nuthan colony road",
+   "display_name": "Nuthan colony road, Padmavathi Colony, Rasoolpura, Tirumalagiri mandal, Hyderabad, Telangana, 500011, India",
+   "boundingbox": [
+    "17.4649594",
+    "17.4655655",
+    "78.4750320",
+    "78.4774126"
+   ]
+  },
+  {
+   "place_id": 247261515,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6840090715,
+   "lat": "18.7385843",
+   "lon": "78.7462288",
+   "class": "shop",
+   "type": "tailor",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "shop",
+   "name": "Nuthan Tailors",
+   "display_name": "Nuthan Tailors, Mannegudem, Medipalle mandal, Jagtial, Telangana, 505306, India",
+   "boundingbox": [
+    "18.7385343",
+    "18.7386343",
+    "78.7461788",
+    "78.7462788"
+   ]
+  }
+ ],
+ "Suryapet, Telangana": [
+  {
+   "place_id": 251641573,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 7699215,
+   "lat": "17.0800139",
+   "lon": "79.7925330",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 10,
+   "importance": 0.416605097114494,
+   "addresstype": "state_district",
+   "name": "Suryapet",
+   "display_name": "Suryapet, Telangana, India",
+   "boundingbox": [
+    "16.6312842",
+    "17.5293824",
+    "79.3605179",
+    "80.0731101"
+   ]
+  },
+  {
+   "place_id": 247353045,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 571122167,
+   "lat": "17.1405328",
+   "lon": "79.6225105",
+   "class": "place",
+   "type": "city",
+   "place_rank": 16,
+   "importance": 0.38288639822487014,
+   "addresstype": "city",
+   "name": "Suryapet",
+   "display_name": "Suryapet, Suryapet mandal, Suryapet, Telangana, 508213, India",
+   "boundingbox": [
+    "16.9805328",
+    "17.3005328",
+    "79.4625105",
+    "79.7825105"
+   ]
+  }
+ ],
+ "Lingala, Telangana": [
+  {
+   "place_id": 250605802,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 1528753896,
+   "lat": "17.1552154",
+   "lon": "80.5130664",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Lingala",
+   "display_name": "Lingala, Kalluru mandal, Khammam, Telangana, 507209, India",
+   "boundingbox": [
+    "17.1352154",
+    "17.1752154",
+    "80.4930664",
+    "80.5330664"
+   ]
+  },
+  {
+   "place_id": 249744640,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5308466343,
+   "lat": "19.1766053",
+   "lon": "79.7648620",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Lingala",
+   "display_name": "Lingala, Kannepalli mandal, Mancherial, Telangana, India",
+   "boundingbox": [
+    "19.1566053",
+    "19.1966053",
+    "79.7448620",
+    "79.7848620"
+   ]
+  },
+  {
+   "place_id": 247954084,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2082932777,
+   "lat": "17.4176867",
+   "lon": "80.2402704",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Lingala",
+   "display_name": "Lingala, Kamepally mandal, Khammam, Telangana, India",
+   "boundingbox": [
+    "17.3976867",
+    "17.4376867",
+    "80.2202704",
+    "80.2602704"
+   ]
+  }
+ ],
+ "Aira Vaishnavi, Telangana": [],
+ "CHEDELLA PENPAHAD, Telangana": [],
+ "NARAYANAGUDA ANANTHARAM, Telangana": [],
+ "SHRESHTA CHEEDELLA, Telangana": [],
+ "SINGAREDDY, Telangana": [
+  {
+   "place_id": 250529560,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6557956224,
+   "lat": "17.1004816",
+   "lon": "80.0526980",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre, Singareddy palem",
+   "display_name": "SubCentre, Singareddy palem, NH365A, Kotha Kothuru, Nela Kondapalli, Nelakondapally mandal, Khammam, Telangana, 507160, India",
+   "boundingbox": [
+    "17.1004316",
+    "17.1005316",
+    "80.0526480",
+    "80.0527480"
+   ]
+  }
+ ],
+ "Coromandel International, Telangana": [],
+ "block, Telangana": [
+  {
+   "place_id": 249374306,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 7401499020,
+   "lat": "17.4832930",
+   "lon": "78.3300281",
+   "class": "amenity",
+   "type": "university",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "sharada vidyaniketan",
+   "display_name": "sharada vidyaniketan, 1764, Papireddy Nagar, Chanda Nagar, Hyderabad, Telangana 500050, Diamonds block walkway, Aarambh Township, Lingampally, Ward 106 Serilingampally, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500019, India",
+   "boundingbox": [
+    "17.4832430",
+    "17.4833430",
+    "78.3299781",
+    "78.3300781"
+   ]
+  }
+ ],
+ "Muncipal complex, Telangana": [],
+ "ANNADATA, Telangana": [],
+ "Kuda Kuda, Telangana": [
+  {
+   "place_id": 249212642,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 443390670,
+   "lat": "18.0146344",
+   "lon": "79.5622400",
+   "class": "highway",
+   "type": "unclassified",
+   "place_rank": 26,
+   "importance": 0.05339103608758675,
+   "addresstype": "unclassified",
+   "name": "KUDA Warangal Naim nagar",
+   "display_name": "KUDA Warangal Naim nagar, Kumarpally, Naim Nagar, Hanamkonda, Hanamkonda mandal, Hanumakonda, Telangana, 506009, India",
+   "boundingbox": [
+    "18.0145502",
+    "18.0147185",
+    "79.5621461",
+    "79.5623338"
+   ]
+  },
+  {
+   "place_id": 246054406,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 1339839173,
+   "lat": "18.0065626",
+   "lon": "79.5650556",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 5.770275425340684e-05,
+   "addresstype": "building",
+   "name": "KUDA Head Office",
+   "display_name": "KUDA Head Office, Old NH202, Kakaji Nagar Colony, Laxmipuram, Nakkala Gutta, Hanamkonda, Hanamkonda mandal, Hanumakonda, Telangana, 506371, India",
+   "boundingbox": [
+    "18.0065126",
+    "18.0066126",
+    "79.5650056",
+    "79.5651056"
+   ]
+  }
+ ],
+ "Bhongiri Pandaiah, Telangana": [],
+ "Rukmadhar, Telangana": [],
+ "Commission, Telangana": [
+  {
+   "place_id": 247649312,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 913402576,
+   "lat": "17.4025704",
+   "lon": "78.4599126",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.05340169604028378,
+   "addresstype": "residential",
+   "name": "Central Water Commission",
+   "display_name": "Central Water Commission, AC Guards, Vijay Nagar Colony, Ward 75 Red Hills, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Asif Nagar mandal, Hyderabad, Telangana, 500004, India",
+   "boundingbox": [
+    "17.4022054",
+    "17.4029684",
+    "78.4599056",
+    "78.4600184"
+   ]
+  },
+  {
+   "place_id": 250274272,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1292295073,
+   "lat": "17.4019150",
+   "lon": "78.4600728",
+   "class": "highway",
+   "type": "service",
+   "place_rank": 27,
+   "importance": 0.040068362706950474,
+   "addresstype": "road",
+   "name": "Central Water Commission",
+   "display_name": "Central Water Commission, AC Guards, Vijay Nagar Colony, Ward 75 Red Hills, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Asif Nagar mandal, Hyderabad, Telangana, 500004, India",
+   "boundingbox": [
+    "17.4016412",
+    "17.4022032",
+    "78.4600691",
+    "78.4601337"
+   ]
+  },
+  {
+   "place_id": 250099434,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 12171344880,
+   "lat": "17.4180939",
+   "lon": "78.4509391",
+   "class": "office",
+   "type": "diplomatic",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "office",
+   "name": "British Deputy High Commission",
+   "display_name": "British Deputy High Commission, Road Number 1, Banjara Hills, Ward 91 Khairatabad, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Shaikpet mandal, Hyderabad, Telangana, 500034, India",
+   "boundingbox": [
+    "17.4180439",
+    "17.4181439",
+    "78.4508891",
+    "78.4509891"
+   ]
+  }
+ ],
+ "Navodaya, Telangana": [
+  {
+   "place_id": 249230633,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1083199708,
+   "lat": "17.4582063",
+   "lon": "78.3078466",
+   "class": "building",
+   "type": "school",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Navodaya",
+   "display_name": "Navodaya, Nallagandla Road, Ward 105 Gachibowli, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500019, India",
+   "boundingbox": [
+    "17.4577148",
+    "17.4586977",
+    "78.3074233",
+    "78.3082699"
+   ]
+  },
+  {
+   "place_id": 249052136,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2921521005,
+   "lat": "17.5003010",
+   "lon": "78.4096616",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "Navodaya Colony",
+   "display_name": "Navodaya Colony, Ward 124 Alwyn Colony, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Kukatpally mandal, Medchal\u2013Malkajgiri, Telangana, 500072, India",
+   "boundingbox": [
+    "17.4903010",
+    "17.5103010",
+    "78.3996616",
+    "78.4196616"
+   ]
+  }
+ ],
+ "Raja Rajeswari, Telangana": [],
+ "Vasavi Trading, Telangana": [],
+ "Vuppala Sravan, Telangana": [],
+ "Suryaept, Telangana": [],
+ "Meela satyanarayana, Telangana": [],
+ "Janardhan, Telangana": [
+  {
+   "place_id": 250198397,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 357184010,
+   "lat": "17.3944494",
+   "lon": "78.4641069",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Janardhan Arcade",
+   "display_name": "Janardhan Arcade, Dargah Road, Red Hills, Nampally, Ward 75 Red Hills, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Nampally mandal, Hyderabad, Telangana, 500001, India",
+   "boundingbox": [
+    "17.3943478",
+    "17.3945509",
+    "78.4639787",
+    "78.4642352"
+   ]
+  },
+  {
+   "place_id": 250228597,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6651585139,
+   "lat": "17.4947961",
+   "lon": "78.3282759",
+   "class": "tourism",
+   "type": "artwork",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "tourism",
+   "name": "P Janardhan Reddy",
+   "display_name": "P Janardhan Reddy, Gangaram - Chandanagar Road - Mumbai highway, Sri Ram Nagar Colony, Ward 109 Hafeezpet, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500050, India",
+   "boundingbox": [
+    "17.4947461",
+    "17.4948461",
+    "78.3282259",
+    "78.3283259"
+   ]
+  },
+  {
+   "place_id": 248903121,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6853248928,
+   "lat": "17.0577631",
+   "lon": "79.2755087",
+   "class": "amenity",
+   "type": "clinic",
+   "place_rank": 30,
+   "importance": 5.360570687414385e-05,
+   "addresstype": "amenity",
+   "name": "V Janardhan Reddy Clinic",
+   "display_name": "V Janardhan Reddy Clinic, TGSRTC Nalgonda Bus Depot Inner Road, TGSRTC Bus Depot , Nalgonda, Nalgonda, Nalgonda mandal, Nalgonda, Telangana, 508001, India",
+   "boundingbox": [
+    "17.0577131",
+    "17.0578131",
+    "79.2754587",
+    "79.2755587"
+   ]
+  }
+ ],
+ "Raghavendra, Telangana": [
+  {
+   "place_id": 250263873,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 721878490,
+   "lat": "17.5008643",
+   "lon": "78.3522923",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "residential",
+   "name": "Raghavendra Panchajanya Apartments",
+   "display_name": "Raghavendra Panchajanya Apartments, Miyapur, Ward 108 Miyapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500049, India",
+   "boundingbox": [
+    "17.5002776",
+    "17.5014651",
+    "78.3516527",
+    "78.3529141"
+   ]
+  },
+  {
+   "place_id": 250296791,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 756205438,
+   "lat": "17.5035927",
+   "lon": "78.3561755",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "residential",
+   "name": "Raghavendra Mirra Panchajanya",
+   "display_name": "Raghavendra Mirra Panchajanya, Miyapur, Ward 108 Miyapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500049, India",
+   "boundingbox": [
+    "17.5028438",
+    "17.5041209",
+    "78.3557877",
+    "78.3566044"
+   ]
+  },
+  {
+   "place_id": 249979856,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1409509927,
+   "lat": "17.4042791",
+   "lon": "78.5157614",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "residential",
+   "name": "Raghavendra Golden Heights",
+   "display_name": "Raghavendra Golden Heights, Ram Nagar, Ward 84 Bagh Amberpet, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Musheerabad mandal, Hyderabad, Telangana, 500020, India",
+   "boundingbox": [
+    "17.4040466",
+    "17.4045039",
+    "78.5155720",
+    "78.5159403"
+   ]
+  }
+ ],
+ "Nikhitha, Telangana": [],
+ "Yendlapally, Telangana": [
+  {
+   "place_id": 249197211,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6557262492,
+   "lat": "17.2019276",
+   "lon": "79.5386690",
+   "class": "amenity",
+   "type": "health_post",
+   "place_rank": 30,
+   "importance": 4.5722896162310484e-05,
+   "addresstype": "amenity",
+   "name": "SubCentre,Yendlapally",
+   "display_name": "SubCentre,Yendlapally, NH65, Chikatigudem, Kethepally mandal, Suryapet, Telangana, 508376, India",
+   "boundingbox": [
+    "17.2018776",
+    "17.2019776",
+    "79.5386190",
+    "79.5387190"
+   ]
+  }
+ ],
+ "Vuppala Ramamurthy, Telangana": [],
+ "ANNADATHA, Telangana": [],
+ "Kamakshi Trraders, Telangana": [],
+ "Bhavani, Telangana": [
+  {
+   "place_id": 248599205,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6982993987,
+   "lat": "17.3623060",
+   "lon": "78.4327880",
+   "class": "shop",
+   "type": "hairdresser",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Bhavani",
+   "display_name": "Bhavani, Hyderguda road, Rambagh Colony, Attapur, Ward 61 Attapur, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Rajendranagar mandal, Ranga Reddy, Telangana, 500052, India",
+   "boundingbox": [
+    "17.3622560",
+    "17.3623560",
+    "78.4327380",
+    "78.4328380"
+   ]
+  },
+  {
+   "place_id": 247207830,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5362931240,
+   "lat": "19.6857785",
+   "lon": "78.8426649",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Bhavani Guda",
+   "display_name": "Bhavani Guda, Bela mandal, Adilabad, Telangana, India",
+   "boundingbox": [
+    "19.6657785",
+    "19.7057785",
+    "78.8226649",
+    "78.8626649"
+   ]
+  },
+  {
+   "place_id": 250609679,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 5362931227,
+   "lat": "19.7078190",
+   "lon": "78.7682605",
+   "class": "place",
+   "type": "village",
+   "place_rank": 19,
+   "importance": 0.14670416800183103,
+   "addresstype": "village",
+   "name": "Bhavani Guda",
+   "display_name": "Bhavani Guda, Bela mandal, Adilabad, Telangana, 504309, India",
+   "boundingbox": [
+    "19.6878190",
+    "19.7278190",
+    "78.7482605",
+    "78.7882605"
+   ]
+  }
+ ],
+ "Vigneshwara, Telangana": [
+  {
+   "place_id": 249517250,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 784494355,
+   "lat": "17.5030333",
+   "lon": "78.4796136",
+   "class": "building",
+   "type": "yes",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "building",
+   "name": "Sri Vigneshwara Residency",
+   "display_name": "Sri Vigneshwara Residency, Nizamabad Road, Ramaraju Nagar, Jeedimetla Village, Ward 132 Jeedimetla, Greater Hyderabad Municipal Corporation North Zone, Hyderabad, Quthbullapur mandal, Medchal\u2013Malkajgiri, Telangana, 500009, India",
+   "boundingbox": [
+    "17.5028387",
+    "17.5032279",
+    "78.4794009",
+    "78.4798262"
+   ]
+  },
+  {
+   "place_id": 246085163,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1123854180,
+   "lat": "17.4604437",
+   "lon": "78.5634180",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "amenity",
+   "name": "Vigneshwara Swamy Temple",
+   "display_name": "Vigneshwara Swamy Temple, Temple Entrance, APHB Colony, Ward 4 Meerpet H.B Colony, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Uppal mandal, Medchal\u2013Malkajgiri, Telangana, 500040, India",
+   "boundingbox": [
+    "17.4603451",
+    "17.4605400",
+    "78.5632592",
+    "78.5635769"
+   ]
+  },
+  {
+   "place_id": 249268716,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 357051887,
+   "lat": "17.3604049",
+   "lon": "78.5438921",
+   "class": "shop",
+   "type": "mall",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "vigneshwara silks",
+   "display_name": "vigneshwara silks, Vijaywada Highway, Laxmi Nagar Colony, Saroor Nagar, Ward 19 Saroornagar, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500102, India",
+   "boundingbox": [
+    "17.3603530",
+    "17.3604567",
+    "78.5437932",
+    "78.5439911"
+   ]
+  }
+ ],
+ "Velishala, Telangana": [
+  {
+   "place_id": 249250519,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11957867558,
+   "lat": "17.3339953",
+   "lon": "79.5152195",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "X-Road Velishala",
+   "display_name": "X-Road Velishala, NH365B, Arvapally, Jajireddigudem mandal, Suryapet, Telangana, 508224, India",
+   "boundingbox": [
+    "17.3339453",
+    "17.3340453",
+    "79.5151695",
+    "79.5152695"
+   ]
+  },
+  {
+   "place_id": 248936466,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 6559169867,
+   "lat": "17.4761444",
+   "lon": "79.5203492",
+   "class": "amenity",
+   "type": "clinic",
+   "place_rank": 30,
+   "importance": 9.99999999995449e-06,
+   "addresstype": "amenity",
+   "name": "Primay Health Centre Velishala",
+   "display_name": "Primay Health Centre Velishala, Velishala, Tirumalagiri mandal, Suryapet, Telangana, 508223, India",
+   "boundingbox": [
+    "17.4760944",
+    "17.4761944",
+    "79.5202992",
+    "79.5203992"
+   ]
+  },
+  {
+   "place_id": 249186256,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 11951250419,
+   "lat": "17.4770951",
+   "lon": "79.5219969",
+   "class": "amenity",
+   "type": "childcare",
+   "place_rank": 30,
+   "importance": 9.99999999995449e-06,
+   "addresstype": "amenity",
+   "name": "Velishala-2",
+   "display_name": "Velishala-2, NH930P, Tirumalagiri, Tirumalagiri mandal, Suryapet, Telangana, 508223, India",
+   "boundingbox": [
+    "17.4770451",
+    "17.4771451",
+    "79.5219469",
+    "79.5220469"
+   ]
+  }
+ ],
+ "Sahara, Telangana": [
+  {
+   "place_id": 246112618,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1413041811,
+   "lat": "17.3469002",
+   "lon": "78.5718001",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "neighbourhood",
+   "name": "Sahara Estate",
+   "display_name": "Sahara Estate, Mansoorabad, Ward 12 Mansoorabad, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500068, India",
+   "boundingbox": [
+    "17.3432096",
+    "17.3506656",
+    "78.5650968",
+    "78.5764197"
+   ]
+  },
+  {
+   "place_id": 248771335,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 874580320,
+   "lat": "17.3484776",
+   "lon": "78.5712387",
+   "class": "leisure",
+   "type": "park",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "park",
+   "name": "Sahara Estates Garden",
+   "display_name": "Sahara Estates Garden, Mansoorabad, Ward 12 Mansoorabad, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500070, India",
+   "boundingbox": [
+    "17.3478631",
+    "17.3490690",
+    "78.5708231",
+    "78.5716546"
+   ]
+  },
+  {
+   "place_id": 249276801,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 874580321,
+   "lat": "17.3481610",
+   "lon": "78.5695769",
+   "class": "shop",
+   "type": "supermarket",
+   "place_rank": 30,
+   "importance": 6.836270695043896e-05,
+   "addresstype": "shop",
+   "name": "Sahara Shopping Complex",
+   "display_name": "Sahara Shopping Complex, Road No 2, Sahara Estate, Mansoorabad, Ward 12 Mansoorabad, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500068, India",
+   "boundingbox": [
+    "17.3479553",
+    "17.3483667",
+    "78.5692402",
+    "78.5699136"
+   ]
+  }
+ ],
+ "Sindhuoriya, Telangana": [],
+ "RajaRajeswari Trading, Telangana": [],
+ "Mothkur, Telangana": [
+  {
+   "place_id": 249961416,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "relation",
+   "osm_id": 9820787,
+   "lat": "17.4278329",
+   "lon": "79.2642694",
+   "class": "boundary",
+   "type": "administrative",
+   "place_rank": 12,
+   "importance": 0.24002958800640875,
+   "addresstype": "county",
+   "name": "Mothkur mandal",
+   "display_name": "Mothkur mandal, Yadadri Bhuvanagiri, Telangana, 508277, India",
+   "boundingbox": [
+    "17.3566358",
+    "17.4990133",
+    "79.1788655",
+    "79.3450576"
+   ]
+  }
+ ],
+ "Vralaxmi, Telangana": [],
+ "Vasavi, Telangana": [
+  {
+   "place_id": 249565488,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2705373681,
+   "lat": "17.2476568",
+   "lon": "80.1514149",
+   "class": "shop",
+   "type": "stationery",
+   "place_rank": 30,
+   "importance": 5.371862363617941e-05,
+   "addresstype": "shop",
+   "name": "vasavi",
+   "display_name": "vasavi, Wyra Road, Kaviraj Nagar, Khammam, Khammam Urban mandal, Khammam, Telangana, 507002, India",
+   "boundingbox": [
+    "17.2476068",
+    "17.2477068",
+    "80.1513649",
+    "80.1514649"
+   ]
+  },
+  {
+   "place_id": 249044627,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2948197416,
+   "lat": "17.3659999",
+   "lon": "78.5482787",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.36831991052132845,
+   "addresstype": "neighbourhood",
+   "name": "Vasavi Colony",
+   "display_name": "Vasavi Colony, Ward 20 RK Puram, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500102, India",
+   "boundingbox": [
+    "17.3559999",
+    "17.3759999",
+    "78.5382787",
+    "78.5582787"
+   ]
+  },
+  {
+   "place_id": 248951678,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1409960421,
+   "lat": "17.4343117",
+   "lon": "78.4448557",
+   "class": "landuse",
+   "type": "commercial",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "commercial",
+   "name": "Vasavi MPM Grand",
+   "display_name": "Vasavi MPM Grand, Somajiguda, Ward 97 Somajiguda, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Khairatabad mandal, Hyderabad, Telangana, 500082, India",
+   "boundingbox": [
+    "17.4337895",
+    "17.4348520",
+    "78.4443507",
+    "78.4453710"
+   ]
+  }
+ ],
+ "Mainroad, Telangana": [
+  {
+   "place_id": 248799685,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 680394490,
+   "lat": "18.0613003",
+   "lon": "79.7695940",
+   "class": "amenity",
+   "type": "school",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "government high school",
+   "display_name": "government high school, mainroad, NH163, Brahmanpalle, Atmakur, Atmakur mandal, Hanumakonda, Telangana, 506342, India",
+   "boundingbox": [
+    "18.0609439",
+    "18.0621629",
+    "79.7692629",
+    "79.7699182"
+   ]
+  },
+  {
+   "place_id": 248730448,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 680385490,
+   "lat": "18.0578414",
+   "lon": "79.7686582",
+   "class": "amenity",
+   "type": "place_of_worship",
+   "place_rank": 30,
+   "importance": 3.750133516437045e-05,
+   "addresstype": "amenity",
+   "name": "venugopala swamy temple",
+   "display_name": "venugopala swamy temple, mainroad, NH163, Brahmanpalle, Atmakur, Atmakur mandal, Hanumakonda, Telangana, 506342, India",
+   "boundingbox": [
+    "18.0577657",
+    "18.0579145",
+    "79.7685473",
+    "79.7687735"
+   ]
+  },
+  {
+   "place_id": 249274306,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 356442449,
+   "lat": "17.5573297",
+   "lon": "78.5045042",
+   "class": "highway",
+   "type": "residential",
+   "place_rank": 26,
+   "importance": 0.053387032120241054,
+   "addresstype": "residential",
+   "name": "Little England Layout Mainroad",
+   "display_name": "Little England Layout Mainroad, Shamirpet mandal, Medchal\u2013Malkajgiri, Telangana, 500100, India",
+   "boundingbox": [
+    "17.5543626",
+    "17.5614027",
+    "78.5042940",
+    "78.5059317"
+   ]
+  }
+ ],
+ "Vndana, Telangana": [],
+ "Karshak, Telangana": [],
+ "Pesticeds, Telangana": [],
+ "vasavi, Telangana": [
+  {
+   "place_id": 250174251,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2705373681,
+   "lat": "17.2476568",
+   "lon": "80.1514149",
+   "class": "shop",
+   "type": "stationery",
+   "place_rank": 30,
+   "importance": 5.371862363617941e-05,
+   "addresstype": "shop",
+   "name": "vasavi",
+   "display_name": "vasavi, Wyra Road, Kaviraj Nagar, Khammam, Khammam Urban mandal, Khammam, Telangana, 507002, India",
+   "boundingbox": [
+    "17.2476068",
+    "17.2477068",
+    "80.1513649",
+    "80.1514649"
+   ]
+  },
+  {
+   "place_id": 250070927,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "node",
+   "osm_id": 2948197416,
+   "lat": "17.3659999",
+   "lon": "78.5482787",
+   "class": "place",
+   "type": "neighbourhood",
+   "place_rank": 24,
+   "importance": 0.36831991052132845,
+   "addresstype": "neighbourhood",
+   "name": "Vasavi Colony",
+   "display_name": "Vasavi Colony, Ward 20 RK Puram, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Saroornagar mandal, Ranga Reddy, Telangana, 500102, India",
+   "boundingbox": [
+    "17.3559999",
+    "17.3759999",
+    "78.5382787",
+    "78.5582787"
+   ]
+  },
+  {
+   "place_id": 249088842,
+   "licence": "Data \u00a9 OpenStreetMap contributors, ODbL 1.0. http://osm.org/copyright",
+   "osm_type": "way",
+   "osm_id": 1408626315,
+   "lat": "17.3365023",
+   "lon": "78.5559891",
+   "class": "landuse",
+   "type": "residential",
+   "place_rank": 24,
+   "importance": 0.08006836270695046,
+   "addresstype": "residential",
+   "name": "VASAVI'S SRI NILAYAM",
+   "display_name": "VASAVI'S SRI NILAYAM, Vanasthalipuram, Hayathnagar mandal, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Ranga Reddy, Telangana, 500070, India",
+   "boundingbox": [
+    "17.3353607",
+    "17.3376413",
+    "78.5546116",
+    "78.5572536"
+   ]
+  }
+ ]
+}
