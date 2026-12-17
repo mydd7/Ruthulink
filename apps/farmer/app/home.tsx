@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { FlashList } from '@shopify/flash-list';
 import Animated, {
   interpolate, useAnimatedScrollHandler, useAnimatedStyle,
   useReducedMotion, useSharedValue,
@@ -165,63 +164,57 @@ export default function Home() {
   );
 
   return (
-    <Screen scroll={false} bottom={cart.length ? (
-      <BottomActionBar
-        totalLabel={`${t('cart')} · ${cart.reduce((n, l) => n + l.qty, 0)} ${t('items')}`}
-        totalValue={`₹${rupees(cartTotalPaise(cart))}`}
-        actionLabel={t('viewCart')} icon="cart-outline"
-        onAction={() => router.push('/cart')}
-      />
-    ) : undefined}>
-      <View style={{ flex: 1, marginHorizontal: -14, marginTop: -14 }}>
-        <FlashList
-          data={filtered}
-          numColumns={2}
-          keyExtractor={(p) => p.id}
-          ListHeaderComponent={header}
-          ListFooterComponent={footer}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true);
-            refetch().finally(() => setTimeout(() => setRefreshing(false), 500));
-          }}
-          contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }}
-          renderItem={({ item: p, index }) => {
-            const offer = bestOffer(p.id);
-            const price = offer?.stock.pricePaise ?? null;
-            const savings = price !== null && price < p.mrpPaise
-              ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
-            return (
-              <View style={{ flex: 1, padding: 4 }}>
-                <ProductCard
-                  index={index}
-                  name={lang === 'te' ? p.nameTe : p.name}
-                  category={p.category}
-                  seed={seedFor(p)}
-                  pastel={pastelFor(p.id)}
-                  priceLabel={price !== null ? `₹${rupees(price)}` : t('outOfStock')}
-                  {...(price !== null && price < p.mrpPaise ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
-                  {...(savings ? { savingsLabel: savings } : {})}
-                  perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}` : t('mrp', { price: rupees(p.mrpPaise) })}
-                  badge={p.availabilityOnly
-                    ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
-                    : p.subsidised
-                      ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
-                      : undefined}
-                  qty={cartQty(p.id)}
-                  addLabel={t('add')}
-                  disabled={price === null || p.availabilityOnly}
-                  onAdd={() => (p.availabilityOnly ? router.push(`/product/${p.id}`) : addProduct(p))}
-                  onQtyChange={(q) => setQty(p.id, q)}
-                  onPress={() => router.push(`/product/${p.id}`)}
-                />
-              </View>
-            );
-          }}
+    <Screen
+      onRefresh={() => {
+        setRefreshing(true);
+        refetch().finally(() => setTimeout(() => setRefreshing(false), 500));
+      }}
+      refreshing={refreshing}
+      bottom={cart.length ? (
+        <BottomActionBar
+          totalLabel={`${t('cart')} · ${cart.reduce((n, l) => n + l.qty, 0)} ${t('items')}`}
+          totalValue={`₹${rupees(cartTotalPaise(cart))}`}
+          actionLabel={t('viewCart')} icon="cart-outline"
+          onAction={() => router.push('/cart')}
         />
+      ) : undefined}
+    >
+      {header}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+        {filtered.map((p, index) => {
+          const offer = bestOffer(p.id);
+          const price = offer?.stock.pricePaise ?? null;
+          const savings = price !== null && price < p.mrpPaise
+            ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
+          return (
+            <View key={p.id} style={{ width: '50%', padding: 4 }}>
+              <ProductCard
+                index={index}
+                name={lang === 'te' ? p.nameTe : p.name}
+                category={p.category}
+                seed={seedFor(p)}
+                pastel={pastelFor(p.id)}
+                priceLabel={price !== null ? `₹${rupees(price)}` : t('outOfStock')}
+                {...(price !== null && price < p.mrpPaise ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
+                {...(savings ? { savingsLabel: savings } : {})}
+                perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}` : t('mrp', { price: rupees(p.mrpPaise) })}
+                badge={p.availabilityOnly
+                  ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
+                  : p.subsidised
+                    ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
+                    : undefined}
+                qty={cartQty(p.id)}
+                addLabel={t('add')}
+                disabled={price === null || p.availabilityOnly}
+                onAdd={() => (p.availabilityOnly ? router.push(`/product/${p.id}`) : addProduct(p))}
+                onQtyChange={(q) => setQty(p.id, q)}
+                onPress={() => router.push(`/product/${p.id}`)}
+              />
+            </View>
+          );
+        })}
       </View>
+      {footer}
     </Screen>
   );
 }

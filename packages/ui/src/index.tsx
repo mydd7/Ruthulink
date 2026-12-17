@@ -506,7 +506,7 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
 }) {
   const theme = useTheme();
   return (
-    <Animated.View layout={LinearTransition.springify().damping(19).stiffness(240)} style={s.addWrap}>
+    <View style={s.addWrap}>
       {qty <= 0 ? (
         <AnimatedPressable accessibilityLabel={addLabel} disabled={disabled} onPress={onAdd} scaleTo={0.92}>
           <View style={[s.addBtn, tokens.shadowSm, disabled && { opacity: 0.45 }]}>
@@ -527,7 +527,7 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
           </AnimatedPressable>
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -541,7 +541,6 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, priceLabe
 }) {
   const p = tokens.pastels[pastel % tokens.pastels.length]!;
   return (
-    <FadeInView index={index ?? 0} style={{ flex: 1 }}>
       <View style={[s.productCard, tokens.shadowSm]}>
         <AnimatedPressable accessibilityLabel={name} onPress={onPress} scaleTo={0.98}>
           <View style={[s.productVisual, { backgroundColor: p.bg }]}>
@@ -561,7 +560,6 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, priceLabe
           <AddButton qty={qty} addLabel={addLabel} onAdd={onAdd} onChange={onQtyChange} disabled={disabled} />
         </View>
       </View>
-    </FadeInView>
   );
 }
 
@@ -1243,14 +1241,14 @@ const s = StyleSheet.create({
   stepBtnSm: { width: 42, height: 42, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   stepValue: { fontSize: 21, fontWeight: '800', minWidth: 44, textAlign: 'center' },
   stepValueSm: { fontSize: 18, fontWeight: '800', minWidth: 36, textAlign: 'center' },
-  addWrap: { alignItems: 'flex-end' },
+  addWrap: { alignSelf: 'stretch' },
   addBtn: {
-    minHeight: 48, minWidth: 92, borderRadius: 15, backgroundColor: tokens.amber,
+    minHeight: 52, width: '100%', borderRadius: 15, backgroundColor: tokens.amber,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 14,
   },
   addBtnText: { fontSize: 16, fontWeight: '800', color: tokens.ink, letterSpacing: 0.6 },
   addStepper: {
-    minHeight: 48, minWidth: 118, borderRadius: 15, flexDirection: 'row',
+    minHeight: 52, width: '100%', borderRadius: 15, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4,
   },
   addStepBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
@@ -1266,7 +1264,7 @@ const s = StyleSheet.create({
   productEmoji: { fontSize: 54 },
   productBadge: { position: 'absolute', left: 8, top: 8 },
   productName: { fontSize: 16, fontWeight: '800', color: tokens.ink, lineHeight: 22, minHeight: 44 },
-  productFoot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  productFoot: { flexDirection: 'column', alignItems: 'stretch', gap: 8, marginTop: 'auto' },
   shopCard: {
     backgroundColor: tokens.surface, borderRadius: 24, borderWidth: 1, borderColor: tokens.border,
     padding: 16, gap: 10,
