@@ -24,7 +24,7 @@ export default function History() {
           <StatCard index={1} icon="cash-multiple" pastel={0}
             value={`₹${rupees(amountPaise)}`} label={t('statSalesToday')} />
           <StatCard index={2} icon="receipt-text-check-outline" pastel={3}
-            value={String(completed.length)} label={t('orders')} sub={t('todaySales', { orders: completed.length, amount: rupees(amountPaise) })} />
+            value={String(completed.length)} label={t('orders')} />
         </View>
       </FadeInView>
       <SectionTitle>{t('orderHistory')}</SectionTitle>

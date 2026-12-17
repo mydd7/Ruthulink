@@ -1282,7 +1282,7 @@ const s = StyleSheet.create({
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   statCard: {
     backgroundColor: tokens.surface, borderRadius: 24, borderWidth: 1, borderColor: tokens.border,
-    padding: 14, gap: 5,
+    padding: 14, gap: 5, flex: 1,
   },
   statWell: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   statValue: { fontSize: 22, fontWeight: '800', color: tokens.ink, lineHeight: 29 },
