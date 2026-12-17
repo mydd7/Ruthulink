@@ -63,3 +63,16 @@ export async function apiOrQueue<T>(path: string, body?: unknown): Promise<{ que
     return { queued: true };
   }
 }
+
+import type { Product } from './types';
+/** Live catalogue from backend; demo/offline fallback handled by caller. */
+export async function fetchProducts(): Promise<Product[]> {
+  const rows = await api<Array<Record<string, unknown>>>('/products');
+  return rows.map((r) => ({
+    id: String(r.id), name: String(r.name), nameTe: String(r.nameTe ?? ''),
+    category: String(r.category), unit: String(r.unit ?? 'bag'),
+    weightKg: Number(r.weightKg ?? 0), mrpPaise: Number(r.mrpPaise ?? 0),
+    subsidised: Boolean(r.subsidised), availabilityOnly: Boolean(r.availabilityOnly),
+    description: String(r.description ?? ''),
+  }));
+}

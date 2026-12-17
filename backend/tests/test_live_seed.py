@@ -16,7 +16,8 @@ async def test_real_seed_counts(ctx):
         urea = await s.get(Product, "urea-45")
     assert result["shops_total"] == 272 and shops == 272 and pending == 272
     assert result["mandals"] == 23 and villages >= 302
-    assert urea.availability_only and urea.mrp_paise is None
+    assert urea.availability_only and urea.mrp_paise == 26650
+    assert result["products"] == 57
 
 def test_production_config_fails_loud(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")

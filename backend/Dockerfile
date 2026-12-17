@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/alembic ./alembic
 COPY backend/alembic.ini .
-COPY data/suryapet-fertiliser-shops.json data/suryapet-villages.json ./data/
+COPY data/suryapet-fertiliser-shops.json data/suryapet-villages.json data/products.json ./data/
 ENV SEED_DATA_DIR=/app/data UPLOAD_DIR=/app/uploads
 RUN mkdir -p /app/uploads
 EXPOSE 8000

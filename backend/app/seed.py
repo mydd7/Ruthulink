@@ -107,20 +107,11 @@ async def seed(session):
 
 
 # ---- Real seed (live) ----
-# Generic catalogue; MRP null until confirmed from official price/MRP lists.
-# Urea availability-only; subsidised = pickup-only per product rules.
-REAL_PRODUCTS = [
-    ("urea-45", "Urea 45kg", "యూరియా 45 కిలోలు", "fertiliser", 45, True, True),
-    ("dap-50", "DAP 50kg", "DAP 50 కిలోలు", "fertiliser", 50, True, False),
-    ("mop-50", "MOP Potash 50kg", "MOP పొటాష్ 50 కిలోలు", "fertiliser", 50, True, False),
-    ("ssp-50", "SSP 50kg", "SSP 50 కిలోలు", "fertiliser", 50, True, False),
-    ("npk-20-20-0-50", "NPK 20:20:0 50kg", "NPK 20:20:0 50 కిలోలు", "fertiliser", 50, True, False),
-    ("npk-10-26-26-50", "NPK 10:26:26 50kg", "NPK 10:26:26 50 కిలోలు", "fertiliser", 50, True, False),
-    ("npk-12-32-16-50", "NPK 12:32:16 50kg", "NPK 12:32:16 50 కిలోలు", "fertiliser", 50, True, False),
-    ("zinc-sulphate-10", "Zinc Sulphate 10kg", "జింక్ సల్ఫేట్ 10 కిలోలు", "fertiliser", 10, False, False),
-    ("neem-cake-25", "Neem Cake 25kg", "వేప పిండి 25 కిలోలు", "organic", 25, False, False),
-    ("vermicompost-25", "Vermicompost 25kg", "వానపాము ఎరువు 25 కిలోలు", "organic", 25, False, False),
-]
+# Catalogue source of truth: data/products.json (57 fertilisers; MRP only
+# where statutory/verifiable — urea + DAP; see data/README-products.md).
+def _load_products(data: Path):
+    doc = json.loads((data / "products.json").read_text())
+    return doc["products"]
 
 def _data_dir() -> Path:
     candidates = [settings.seed_data_dir, os.getenv("SEED_DATA_DIR", ""),
@@ -148,12 +139,17 @@ async def seed_real(session):
                 session.add(Village(id=vid, name=name, name_te="", mandal=mandal["name"],
                                     lat=centre.get("lat", 0), lng=centre.get("lng", 0)))
                 n_villages += 1
-    for pid, name, te, cat, wt, sub, avail in REAL_PRODUCTS:
-        if not await session.get(Product, pid):
-            session.add(Product(id=pid, name=name, name_te=te, category=cat, unit="bag",
-                                weight_kg=wt, mrp_paise=None, subsidised=sub,
-                                availability_only=avail,
-                                description="MRP to be confirmed; shop price must not exceed printed MRP."))
+    products = _load_products(data)
+    for row in products:  # idempotent upsert by id
+        prod = await session.get(Product, row["id"])
+        if not prod:
+            prod = Product(id=row["id"]); session.add(prod)
+        prod.name = row["name"]; prod.name_te = row["name_te"]
+        prod.category = row["category"]; prod.unit = row["unit"]
+        prod.weight_kg = row["weight_kg"]; prod.mrp_paise = row["mrp_paise"]
+        prod.subsidised = row["subsidised"]
+        prod.availability_only = row["availability_only"]
+        prod.description = row["description"]
     await session.flush()
     n_shops = 0
     for i, row in enumerate(shops_doc, 1):
@@ -180,7 +176,7 @@ async def seed_real(session):
         session.add(FeeRule(base_paise=10000, per_km_paise=2000, round_to_paise=1000, active=True))
     await session.commit()
     return {"mandals": len(villages_doc["mandals"]), "villages_added": n_villages,
-            "products": len(REAL_PRODUCTS), "shops_added": n_shops, "shops_total": len(shops_doc)}
+            "products": len(products), "shops_added": n_shops, "shops_total": len(shops_doc)}
 
 async def main():
     await init_db()

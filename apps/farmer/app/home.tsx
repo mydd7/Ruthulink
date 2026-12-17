@@ -15,15 +15,16 @@ import {
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
   demoProducts, demoShops, demoStock, rupees, shopVisible,
-  useSession, REAL_SHOPS, type Product,
+  useSession, REAL_SHOPS, fetchProducts, DEMO_MODE, type Product,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, locationLabel } from '../src/location';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS, pastelFor, seedFor } from '../src/visuals';
 
 const CATEGORIES = [
-  ['all', 'allProducts'], ['fertiliser', 'catFertiliser'], ['organic', 'catOrganic'],
-  ['seed', 'catSeed'], ['pesticide', 'catPesticide'], ['tools', 'catTools'],
+  ['all', 'allProducts'], ['straight', 'catStraight'], ['complex', 'catComplex'],
+  ['water_soluble', 'catWaterSoluble'], ['micronutrient', 'catMicronutrient'],
+  ['organic', 'catOrganic'], ['biofertiliser', 'catBiofertiliser'],
 ] as const;
 
 export default function Home() {
@@ -52,7 +53,7 @@ export default function Home() {
 
   const { data: products, isLoading, refetch } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => demoProducts, // demo/offline seed; API replaces when configured
+    queryFn: async () => { if (DEMO_MODE) return demoProducts; try { return await fetchProducts(); } catch { return demoProducts; } },
   });
   const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
   const realShops = nearbyRealShops(session);

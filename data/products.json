@@ -1,0 +1,1016 @@
+{
+ "source": "RythuLink catalogue compiled 2026-12-17; see data/README-products.md",
+ "products": [
+  {
+   "id": "urea-45",
+   "name": "Urea 45kg",
+   "name_te": "యూరియా 45 కిలోలు",
+   "category": "straight",
+   "grade": "46:0:0",
+   "unit": "bag",
+   "weight_kg": 45,
+   "pack_sizes_kg": [
+    45
+   ],
+   "subsidised": true,
+   "availability_only": true,
+   "mrp_paise": 26650,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "Grade 46:0:0. Common packs: 45kg. Availability only — book via Telangana Fertilizer Booking App / MeeSeva. Shop price must not exceed MRP."
+  },
+  {
+   "id": "dap-50",
+   "name": "DAP 18:46:0 50kg",
+   "name_te": "DAP 18:46:0 50 కిలోలు",
+   "category": "straight",
+   "grade": "18:46:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": 135000,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP."
+  },
+  {
+   "id": "map-50",
+   "name": "MAP 11:52:0 50kg",
+   "name_te": "MAP 11:52:0 50 కిలోలు",
+   "category": "straight",
+   "grade": "11:52:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 11:52:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "tsp-50",
+   "name": "TSP 0:46:0 50kg",
+   "name_te": "TSP 0:46:0 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:46:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "ssp-50",
+   "name": "SSP 16% 50kg",
+   "name_te": "SSP 16% 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:16:0:11S",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:16:0:11S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "mop-50",
+   "name": "MOP Potash 0:0:60 50kg",
+   "name_te": "MOP పొటాష్ 0:0:60 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:0:60",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:0:60. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "ammonium-sulphate-50",
+   "name": "Ammonium Sulphate 21:0:0 50kg",
+   "name_te": "అమ్మోనియం సల్ఫేట్ 21:0:0 50 కిలోలు",
+   "category": "straight",
+   "grade": "21:0:0:24S",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 21:0:0:24S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "can-50",
+   "name": "CAN 25:0:0 50kg",
+   "name_te": "CAN 25:0:0 50 కిలోలు",
+   "category": "straight",
+   "grade": "25:0:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 25:0:0. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "rock-phosphate-50",
+   "name": "Rock Phosphate 50kg",
+   "name_te": "రాక్ ఫాస్ఫేట్ 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:18-20:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:18-20:0. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "gypsum-50",
+   "name": "Gypsum 50kg",
+   "name_te": "జిప్సం 50 కిలోలు",
+   "category": "straight",
+   "grade": "Ca 23% S 18%",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Ca 23% S 18%. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "bentonite-sulphur-25",
+   "name": "Bentonite Sulphur 90% 25kg",
+   "name_te": "బెంటోనైట్ సల్ఫర్ 90% 25 కిలోలు",
+   "category": "straight",
+   "grade": "S 90%",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade S 90%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-20-20-0-50",
+   "name": "NPK 20:20:0:13 50kg",
+   "name_te": "NPK 20:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "20:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-10-26-26-50",
+   "name": "NPK 10:26:26 50kg",
+   "name_te": "NPK 10:26:26 50 కిలోలు",
+   "category": "complex",
+   "grade": "10:26:26",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 10:26:26. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-12-32-16-50",
+   "name": "NPK 12:32:16 50kg",
+   "name_te": "NPK 12:32:16 50 కిలోలు",
+   "category": "complex",
+   "grade": "12:32:16",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 12:32:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-14-35-14-50",
+   "name": "NPK 14:35:14 50kg",
+   "name_te": "NPK 14:35:14 50 కిలోలు",
+   "category": "complex",
+   "grade": "14:35:14",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 14:35:14. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-16-20-0-13-50",
+   "name": "NPK 16:20:0:13 50kg",
+   "name_te": "NPK 16:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "16:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 16:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-28-28-0-50",
+   "name": "NPK 28:28:0 50kg",
+   "name_te": "NPK 28:28:0 50 కిలోలు",
+   "category": "complex",
+   "grade": "28:28:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 28:28:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-24-24-0-50",
+   "name": "NPK 24:24:0 50kg",
+   "name_te": "NPK 24:24:0 50 కిలోలు",
+   "category": "complex",
+   "grade": "24:24:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 24:24:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-23-23-0-50",
+   "name": "NPK 23:23:0 50kg",
+   "name_te": "NPK 23:23:0 50 కిలోలు",
+   "category": "complex",
+   "grade": "23:23:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 23:23:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-15-15-15-50",
+   "name": "NPK 15:15:15 50kg",
+   "name_te": "NPK 15:15:15 50 కిలోలు",
+   "category": "complex",
+   "grade": "15:15:15",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 15:15:15. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-17-17-17-50",
+   "name": "NPK 17:17:17 50kg",
+   "name_te": "NPK 17:17:17 50 కిలోలు",
+   "category": "complex",
+   "grade": "17:17:17",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 17:17:17. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-16-16-16-50",
+   "name": "NPK 16:16:16 50kg",
+   "name_te": "NPK 16:16:16 50 కిలోలు",
+   "category": "complex",
+   "grade": "16:16:16",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 16:16:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-20-20-20-50",
+   "name": "NPK 20:20:20 50kg",
+   "name_te": "NPK 20:20:20 50 కిలోలు",
+   "category": "complex",
+   "grade": "20:20:20",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 20:20:20. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-19-19-19-50",
+   "name": "NPK 19:19:19 50kg",
+   "name_te": "NPK 19:19:19 50 కిలోలు",
+   "category": "complex",
+   "grade": "19:19:19",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 19:19:19. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-19-19-19-1",
+   "name": "Water Soluble 19:19:19 1kg",
+   "name_te": "నీటిలో కరిగే 19:19:19 1 కిలో",
+   "category": "water_soluble",
+   "grade": "19:19:19",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 19:19:19. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-20-20-20-1",
+   "name": "Water Soluble 20:20:20 1kg",
+   "name_te": "నీటిలో కరిగే 20:20:20 1 కిలో",
+   "category": "water_soluble",
+   "grade": "20:20:20",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 20:20:20. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-13-0-45-1",
+   "name": "Potassium Nitrate 13:0:45 1kg",
+   "name_te": "పొటాషియం నైట్రేట్ 13:0:45 1 కిలో",
+   "category": "water_soluble",
+   "grade": "13:0:45",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 13:0:45. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-0-0-50-1",
+   "name": "SOP 0:0:50 1kg",
+   "name_te": "SOP 0:0:50 1 కిలో",
+   "category": "water_soluble",
+   "grade": "0:0:50",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:0:50. Common packs: 1kg, 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-12-61-0-1",
+   "name": "MAP Water Soluble 12:61:0 1kg",
+   "name_te": "నీటిలో కరిగే MAP 12:61:0 1 కిలో",
+   "category": "water_soluble",
+   "grade": "12:61:0",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 12:61:0. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-0-52-34-1",
+   "name": "MKP 0:52:34 1kg",
+   "name_te": "MKP 0:52:34 1 కిలో",
+   "category": "water_soluble",
+   "grade": "0:52:34",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:52:34. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "calcium-nitrate-25",
+   "name": "Calcium Nitrate 15.5:0:0 25kg",
+   "name_te": "కాల్షియం నైట్రేట్ 15.5:0:0 25 కిలోలు",
+   "category": "water_soluble",
+   "grade": "15.5:0:0",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 15.5:0:0. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-18-18-18-1",
+   "name": "Water Soluble 18:18:18 1kg",
+   "name_te": "నీటిలో కరిగే 18:18:18 1 కిలో",
+   "category": "water_soluble",
+   "grade": "18:18:18",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 18:18:18. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "wsf-0-0-23-1",
+   "name": "Potassium Schoenite 0:0:23 1kg",
+   "name_te": "పొటాషియం షోనైట్ 0:0:23 1 కిలో",
+   "category": "water_soluble",
+   "grade": "0:0:23",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade 0:0:23. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "zinc-sulphate-10",
+   "name": "Zinc Sulphate 21% 10kg",
+   "name_te": "జింక్ సల్ఫేట్ 21% 10 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Zn 21%",
+   "unit": "bag",
+   "weight_kg": 10,
+   "pack_sizes_kg": [
+    5,
+    10,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Zn 21%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "zinc-sulphate-33-5",
+   "name": "Zinc Sulphate 33% 5kg",
+   "name_te": "జింక్ సల్ఫేట్ 33% 5 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Zn 33%",
+   "unit": "bag",
+   "weight_kg": 5,
+   "pack_sizes_kg": [
+    5,
+    10
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Zn 33%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "ferrous-sulphate-10",
+   "name": "Ferrous Sulphate 10kg",
+   "name_te": "ఫెర్రస్ సల్ఫేట్ 10 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Fe 19%",
+   "unit": "bag",
+   "weight_kg": 10,
+   "pack_sizes_kg": [
+    5,
+    10,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Fe 19%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "manganese-sulphate-5",
+   "name": "Manganese Sulphate 5kg",
+   "name_te": "మాంగనీస్ సల్ఫేట్ 5 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Mn 30.5%",
+   "unit": "bag",
+   "weight_kg": 5,
+   "pack_sizes_kg": [
+    5,
+    10
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Mn 30.5%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "copper-sulphate-5",
+   "name": "Copper Sulphate 5kg",
+   "name_te": "కాపర్ సల్ఫేట్ 5 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Cu 24%",
+   "unit": "bag",
+   "weight_kg": 5,
+   "pack_sizes_kg": [
+    5,
+    10
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Cu 24%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "borax-5",
+   "name": "Borax 5kg",
+   "name_te": "బోరాక్స్ 5 కిలోలు",
+   "category": "micronutrient",
+   "grade": "B 10.5%",
+   "unit": "bag",
+   "weight_kg": 5,
+   "pack_sizes_kg": [
+    5,
+    10,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade B 10.5%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "boron-20-5",
+   "name": "Boron 20% (Solubor) 5kg",
+   "name_te": "బోరాన్ 20% 5 కిలోలు",
+   "category": "micronutrient",
+   "grade": "B 20%",
+   "unit": "bag",
+   "weight_kg": 5,
+   "pack_sizes_kg": [
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade B 20%. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "magnesium-sulphate-10",
+   "name": "Magnesium Sulphate 10kg",
+   "name_te": "మెగ్నీషియం సల్ఫేట్ 10 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Mg 9.6% S 12%",
+   "unit": "bag",
+   "weight_kg": 10,
+   "pack_sizes_kg": [
+    10,
+    25,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Mg 9.6% S 12%. Common packs: 10kg, 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "chelated-zinc-edta-500g",
+   "name": "Chelated Zinc EDTA 12% 500g",
+   "name_te": "చెలేటెడ్ జింక్ EDTA 12% 500 గ్రా",
+   "category": "micronutrient",
+   "grade": "Zn EDTA 12%",
+   "unit": "pack",
+   "weight_kg": 0.5,
+   "pack_sizes_kg": [
+    0.5,
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Zn EDTA 12%. Common packs: 0.5kg, 1kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "chelated-iron-edta-500g",
+   "name": "Chelated Iron EDTA 12% 500g",
+   "name_te": "చెలేటెడ్ ఐరన్ EDTA 12% 500 గ్రా",
+   "category": "micronutrient",
+   "grade": "Fe EDTA 12%",
+   "unit": "pack",
+   "weight_kg": 0.5,
+   "pack_sizes_kg": [
+    0.5,
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Fe EDTA 12%. Common packs: 0.5kg, 1kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "micronutrient-mixture-10",
+   "name": "Micronutrient Mixture 10kg",
+   "name_te": "సూక్ష్మ పోషక మిశ్రమం 10 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Zn Fe Mn Cu B",
+   "unit": "bag",
+   "weight_kg": 10,
+   "pack_sizes_kg": [
+    5,
+    10,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Zn Fe Mn Cu B. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "neem-cake-25",
+   "name": "Neem Cake 25kg",
+   "name_te": "వేప పిండి 25 కిలోలు",
+   "category": "organic",
+   "grade": "N 4-5%",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25,
+    40,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade N 4-5%. Common packs: 25kg, 40kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "vermicompost-25",
+   "name": "Vermicompost 25kg",
+   "name_te": "వానపాము ఎరువు 25 కిలోలు",
+   "category": "organic",
+   "grade": "NPK ~1.5:1:1.5",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25,
+    40,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade NPK ~1.5:1:1.5. Common packs: 25kg, 40kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "fym-compost-50",
+   "name": "FYM / Compost 50kg",
+   "name_te": "పశువుల ఎరువు / కంపోస్ట్ 50 కిలోలు",
+   "category": "organic",
+   "grade": "NPK ~0.5:0.2:0.5",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade NPK ~0.5:0.2:0.5. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "prom-50",
+   "name": "PROM (Phosphate Rich Organic Manure) 50kg",
+   "name_te": "PROM సేంద్రీయ ఎరువు 50 కిలోలు",
+   "category": "organic",
+   "grade": "P 10.4%",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade P 10.4%. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "humic-acid-1",
+   "name": "Humic Acid 1kg",
+   "name_te": "హ్యూమిక్ యాసిడ్ 1 కిలో",
+   "category": "organic",
+   "grade": "Humic 98%",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    5,
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Humic 98%. Common packs: 1kg, 5kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "seaweed-extract-1",
+   "name": "Seaweed Extract 1L",
+   "name_te": "సీవీడ్ సారం 1 లీ",
+   "category": "organic",
+   "grade": "Seaweed",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    0.5,
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade Seaweed. Common packs: 0.5kg, 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "castor-cake-25",
+   "name": "Castor Cake 25kg",
+   "name_te": "ఆముదం పిండి 25 కిలోలు",
+   "category": "organic",
+   "grade": "N 4%",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade N 4%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "bone-meal-25",
+   "name": "Bone Meal 25kg",
+   "name_te": "ఎముకల పిండి 25 కిలోలు",
+   "category": "organic",
+   "grade": "P 20%",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25,
+    50
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade P 20%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "azospirillum-1",
+   "name": "Azospirillum Biofertiliser 1kg",
+   "name_te": "అజోస్పిరిల్లమ్ జీవ ఎరువు 1 కిలో",
+   "category": "biofertiliser",
+   "grade": "N-fixing",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade N-fixing. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "psb-1",
+   "name": "PSB Biofertiliser 1kg",
+   "name_te": "PSB జీవ ఎరువు 1 కిలో",
+   "category": "biofertiliser",
+   "grade": "P-solubilising",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade P-solubilising. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "kmb-1",
+   "name": "KMB Biofertiliser 1kg",
+   "name_te": "KMB జీవ ఎరువు 1 కిలో",
+   "category": "biofertiliser",
+   "grade": "K-mobilising",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade K-mobilising. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "rhizobium-1",
+   "name": "Rhizobium Biofertiliser 1kg",
+   "name_te": "రైజోబియం జీవ ఎరువు 1 కిలో",
+   "category": "biofertiliser",
+   "grade": "N-fixing (pulses)",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade N-fixing (pulses). Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  },
+  {
+   "id": "npk-biofertiliser-1",
+   "name": "NPK Biofertiliser Consortium 1L",
+   "name_te": "NPK జీవ ఎరువు 1 లీ",
+   "category": "biofertiliser",
+   "grade": "N+P+K consortium",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1,
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Grade N+P+K consortium. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+  }
+ ]
+}

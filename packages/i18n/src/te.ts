@@ -35,7 +35,7 @@ export const te: Record<TranslationKey, string> = {
   searchPlaceholder: 'ఎరువు వెతకండి, ఉదా: DAP', searchProducts: 'ఉత్పత్తులు వెతకండి',
   categories: 'రకాలు', nearbyShops: 'దగ్గరలోని దుకాణాలు', reorder: 'మళ్ళీ ఆర్డర్ చేయండి',
   allProducts: 'అన్ని ఉత్పత్తులు', catFertiliser: 'ఎరువులు', catPesticide: 'పురుగుమందులు',
-  catSeed: 'విత్తనాలు', catOrganic: 'సేంద్రీయం', catTools: 'పనిముట్లు',
+  catStraight: 'స్ట్రెయిట్ ఎరువులు', catComplex: 'కాంప్లెక్స్ NPK', catWaterSoluble: 'నీటిలో కరిగేవి', catMicronutrient: 'సూక్ష్మ పోషకాలు', catBiofertiliser: 'జీవ ఎరువులు', catSeed: 'విత్తనాలు', catOrganic: 'సేంద్రీయం', catTools: 'పనిముట్లు',
   perBag: 'బస్తాకు', inStock: '{count} బస్తాలు నిల్వ ఉన్నాయి', outOfStock: 'నిల్వ లేదు',
   lowStock: 'కేవలం {count} బస్తాలే మిగిలాయి', updatedAt: '{time} నవీకరించారు', kmAway: '{km} కి.మీ దూరం',
   mrp: 'MRP ₹{price}', licenceNo: 'లైసెన్స్ నం. {no}', openNow: 'ఇప్పుడు తెరిచి ఉంది', closedNow: 'మూసి ఉంది',
