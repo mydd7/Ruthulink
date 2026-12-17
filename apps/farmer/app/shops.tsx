@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  Screen, AppHeader, Card, Body, Caption, Row, Icon, Badge, SearchBar, tokens,
+  Screen, AppHeader, Card, Body, Caption, Row, Icon, SearchBar, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { useSession } from '@rythulink/api';
@@ -37,7 +37,6 @@ export default function Shops() {
               <Body bold>{s.name}</Body>
               <Caption>{s.village ? `${s.village} · ` : ''}{s.mandal} · {distanceLabel(t, s)}</Caption>
             </View>
-            <Badge label={distanceLabel(t, s)} tone="ok" icon="map-marker-outline" />
           </Row>
         </Card>
       ))}

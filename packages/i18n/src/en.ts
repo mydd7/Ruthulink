@@ -24,7 +24,7 @@ export const en = {
   orPickManually: 'Or pick manually', district: 'District', mandal: 'Mandal',
   townVillage: 'Town / Village', comingSoon: 'Coming soon',
   searchMandal: 'Search mandal', searchVillage: 'Search village',
-  changeLocation: 'Change location', inArea: 'in {mandal} area · ~{km} km',
+  changeLocation: 'Change location', inArea: 'in {mandal} area · ~{km} km', inAreaOnly: 'in {mandal} area',
   approxKm: '~{km} km away', shopsNearYou: 'shops near you',
   allShops: 'All shops near you', searchShopList: 'Search shop or town',
   stockDemoNote: 'Live stock and prices appear when this shop joins RythuLink. Showing demo products.',

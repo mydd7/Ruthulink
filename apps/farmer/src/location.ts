@@ -26,7 +26,9 @@ export function nearbyRealShops(
 export function distanceLabel(t: T, shop: ShopWithDistance): string {
   const km = shop.distanceKm < 10
     ? shop.distanceKm.toFixed(1) : String(Math.round(shop.distanceKm));
-  if (shop.precision === 'mandal') return t('inArea', { mandal: shop.mandal, km });
+  if (shop.precision === 'mandal') return shop.distanceKm < 1
+    ? t('inAreaOnly', { mandal: shop.mandal })
+    : t('inArea', { mandal: shop.mandal, km });
   if (shop.precision === 'village') return t('approxKm', { km });
   return t('kmAway', { km });
 }

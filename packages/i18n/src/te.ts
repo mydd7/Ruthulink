@@ -25,7 +25,7 @@ export const te: Record<TranslationKey, string> = {
   orPickManually: 'లేదా మీరే ఎంచుకోండి', district: 'జిల్లా', mandal: 'మండలం',
   townVillage: 'పట్టణం / ఊరు', comingSoon: 'త్వరలో వస్తుంది',
   searchMandal: 'మండలం వెతకండి', searchVillage: 'ఊరు వెతకండి',
-  changeLocation: 'స్థానం మార్చండి', inArea: '{mandal} ప్రాంతంలో · ~{km} కి.మీ',
+  changeLocation: 'స్థానం మార్చండి', inArea: '{mandal} ప్రాంతంలో · ~{km} కి.మీ', inAreaOnly: '{mandal} ప్రాంతంలో',
   approxKm: '~{km} కి.మీ దూరం', shopsNearYou: 'మీ దగ్గరలో దుకాణాలు',
   allShops: 'మీ దగ్గరలోని అన్ని దుకాణాలు', searchShopList: 'దుకాణం లేదా పట్టణం వెతకండి',
   stockDemoNote: 'ఈ దుకాణం RythuLink లో చేరినప్పుడు నిజమైన నిల్వ, ధరలు కనిపిస్తాయి. డెమో ఉత్పత్తులు చూపిస్తున్నాము.',

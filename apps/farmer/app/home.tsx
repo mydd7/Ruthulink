@@ -197,11 +197,10 @@ export default function Home() {
           contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
           {realShops.slice(0, 8).map((s, i) => (
             <ShopCard key={s.id} index={i} width={262} name={s.name}
-              meta={`${s.village ? `${s.village} · ` : ''}${s.mandal}`}
+              meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s)}`}
               pills={(
                 <>
-                  <Badge label={distanceLabel(t, s)} tone="ok" icon="map-marker-outline" />
-                  {s.phone ? <Badge label={t('callShop')} tone="neutral" icon="phone-outline" /> : null}
+                        {s.phone ? <Badge label={t('callShop')} tone="neutral" icon="phone-outline" /> : null}
                 </>
               )}
               onPress={() => router.push(`/shop/${s.id}`)} />
