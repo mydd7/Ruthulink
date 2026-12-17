@@ -7,8 +7,8 @@ import type { Role } from './types';
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 const env = (k: string) => (typeof process !== 'undefined' ? process.env?.[k] : undefined);
 
-export const GOOGLE_WEB_CLIENT_ID = env('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') || '';
-export const GOOGLE_IOS_CLIENT_ID = env('EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID') || '';
+export const GOOGLE_WEB_CLIENT_ID = env('EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID') || '475172629489-tooh242f106stlde8lrurdb5ip12hjfu.apps.googleusercontent.com';
+export const GOOGLE_IOS_CLIENT_ID = env('EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID') || '475172629489-5b44keq5g06dbhrhb52kmj4hemo04p3e.apps.googleusercontent.com';
 export const GOOGLE_ANDROID_CLIENT_ID = env('EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID') || '';
 export const googleConfigured = Boolean(
   GOOGLE_WEB_CLIENT_ID || GOOGLE_IOS_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID);

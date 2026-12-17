@@ -3,9 +3,9 @@
 // unreachable API falls back to seeded demo data so the apps run keyless.
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 export const API_BASE =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || 'http://localhost:8000/api/v1';
+  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || 'https://rythulink-api.onrender.com/api/v1';
 export const DEMO_MODE =
-  typeof process === 'undefined' || process.env?.EXPO_PUBLIC_DEMO_MODE !== '0';
+  typeof process === 'undefined' || process.env?.EXPO_PUBLIC_DEMO_MODE === '1';
 
 let token: string | null = null;
 export const setToken = (t: string | null) => { token = t; };
