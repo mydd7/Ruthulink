@@ -13,7 +13,16 @@ def make_engine(url=None):
         url = "postgresql+asyncpg://" + url[len("postgres://"):]
     elif url.startswith("postgresql://"):
         url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+    # Neon URLs carry channel_binding/sslmode params asyncpg rejects.
+    if "asyncpg" in url and "?" in url:
+        from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+        parts = urlsplit(url)
+        q = [(k, v) for k, v in parse_qsl(parts.query)
+             if k not in ("channel_binding", "sslmode")]
+        url = urlunsplit(parts._replace(query=urlencode(q)))
     kwargs = {}
+    if "asyncpg" in url:
+        kwargs["connect_args"] = {"ssl": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"timeout": 30}
     engine = create_async_engine(url, **kwargs)

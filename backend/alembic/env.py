@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from logging.config import fileConfig
 from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
-from app.db import Base
+from app.db import Base, make_engine
 from app import models  # noqa: F401  (registers tables)
 
 config = context.config
@@ -32,7 +32,7 @@ def do_run(connection):
         context.run_migrations()
 
 async def run_migrations_online():
-    engine = create_async_engine(get_url())
+    engine = make_engine(get_url())
     async with engine.connect() as connection:
         await connection.run_sync(do_run)
     await engine.dispose()
