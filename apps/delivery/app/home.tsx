@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, EmptyState, Notice, PrimaryButton, Screen, SecondaryButton,
-  SectionHeader, StatCard, ToggleRow, Card, FadeInView, Banner,
+  SectionHeader, StatCard, Card, FadeInView, Banner,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { rupees } from '@rythulink/api';
@@ -15,7 +15,6 @@ export default function Home() {
   const { t } = useT();
   const router = useRouter();
   const isOnline = useDelivery((s) => s.isOnline);
-  const setOnline = useDelivery((s) => s.setOnline);
   const orders = useDelivery((s) => s.orders);
   const progress = useDelivery((s) => s.progress);
   const updateOrder = useDelivery((s) => s.updateOrder);
@@ -54,17 +53,6 @@ export default function Home() {
             value={String(offers.length)} label={t('statOffers')} />
         </View>
       </FadeInView>
-      <Card index={2}>
-        <ToggleRow
-          label={isOnline ? t('online') : t('offline')}
-          sub={t('deliveryHomeSub')}
-          value={isOnline}
-          onChange={(online) => {
-            setOnline(online);
-            void syncAction('/drivers/me', 'PATCH', { is_online: online });
-          }}
-        />
-      </Card>
       {active.length > 0 ? (
         <>
           <SectionHeader title={t('activeTrip')} />
