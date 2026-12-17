@@ -63,3 +63,10 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None):
             "shop_deadline": iso(o.shop_deadline), "driver_deadline": iso(o.driver_deadline),
             "payment_deadline": iso(o.payment_deadline),
             "created_at": iso(o.created_at), "createdAt": iso(o.created_at), "updated_at": iso(o.updated_at)}
+
+# Fields never exposed to guests/farmers browsing: licence document path,
+# UPI id (shown only on an order after acceptance), subscription internals.
+_SHOP_PRIVATE = {"document_url", "upi_id", "upiId", "subscription_status", "subscription_plan"}
+
+def shop_out_public(s, distance_km=None):
+    return {k: v for k, v in shop_out(s, distance_km).items() if k not in _SHOP_PRIVATE}

@@ -112,7 +112,9 @@ async def test_role_access_403(ctx, farmer, shop, driver):
     assert (await c.post("/api/v1/orders", headers=shop, json={})).status_code == 403
     assert (await c.get("/api/v1/shops/me", headers=farmer)).status_code == 403
     assert (await c.get("/api/v1/driver/offers", headers=farmer)).status_code == 403
-    assert (await c.get("/api/v1/products")).status_code == 401
+    # Catalogue reads are public for guest browsing; profile stays authed.
+    assert (await c.get("/api/v1/products")).status_code == 200
+    assert (await c.get("/api/v1/me")).status_code == 401
 
 async def test_otp_wrong_expired_and_mock_dev_only(ctx, monkeypatch):
     c = ctx["client"]

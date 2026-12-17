@@ -8,7 +8,7 @@ from .config import settings
 from .db import get_session
 from .models import *
 from .schemas import *
-from .security import require, current_user, make_token, hash_code, valid_phone, norm_phone, verify_file_token
+from .security import require, current_user, optional_user, make_token, hash_code, valid_phone, norm_phone, verify_file_token
 from .serializers import *
 from .services import haversine_km, delivery_fee_paise, shop_visible, shop_deadline, audit, notify, reserve_stock, release_stock, aware
 from .sms import send_sms_otp, SmsError
@@ -124,19 +124,30 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 
 # ---- Catalogue ----
 @router.get("/villages")
-async def villages(user: User = Depends(ANY), session: AsyncSession = Depends(get_session), limit: int = 500, offset: int = 0):
+async def villages(session: AsyncSession = Depends(get_session), limit: int = 500, offset: int = 0):
     rows = (await session.execute(select(Village).limit(limit).offset(offset))).scalars().all()
     return [village_out(v) for v in rows]
 
+@router.get("/mandals")
+async def mandals(session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(select(Village.mandal).distinct())).scalars().all()
+    return sorted(m for m in rows if m)
+
+@router.get("/products/{product_id}")
+async def product_detail(product_id: str, session: AsyncSession = Depends(get_session)):
+    product = await session.get(Product, product_id)
+    if not product: raise HTTPException(404, "Product not found")
+    return product_out(product)
+
 @router.get("/products")
-async def products(user: User = Depends(ANY), session: AsyncSession = Depends(get_session), limit: int = 100, offset: int = 0, q: str = ""):
+async def products(session: AsyncSession = Depends(get_session), limit: int = 100, offset: int = 0, q: str = ""):
     stmt = select(Product)
     if q: stmt = stmt.where(Product.name.ilike(f"%{q}%"))
     rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     return [product_out(p) for p in rows]
 
 @router.get("/products/{product_id}/shops")
-async def product_shops(product_id: str, user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+async def product_shops(product_id: str, session: AsyncSession = Depends(get_session),
                         village_id: str = None, lat: float = None, lng: float = None):
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
@@ -149,36 +160,36 @@ async def product_shops(product_id: str, user: User = Depends(ANY), session: Asy
     for st, shop in rows:
         if not shop_visible(shop): continue
         dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat else 0.0
-        out.append({"shop": shop_out(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
+        out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
                     "price_paise": st.price_paise, "qty": st.qty, "stock_updated_at": iso(st.updated_at)})
     out.sort(key=lambda x: x["distance_km"])
     return out
 
 @router.get("/shops/nearby")
-async def shops_nearby(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+async def shops_nearby(session: AsyncSession = Depends(get_session),
                        lat: float = None, lng: float = None, village_id: str = None):
     village = await session.get(Village, village_id) if village_id else None
     olat = lat if lat is not None else (village.lat if village else None)
     olng = lng if lng is not None else (village.lng if village else None)
     shops = (await session.execute(select(Shop))).scalars().all()
-    out = [shop_out(s, haversine_km(olat, olng, s.lat, s.lng) if olat else 0.0) for s in shops if shop_visible(s)]
+    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat else 0.0) for s in shops if shop_visible(s)]
     out.sort(key=lambda x: x["distance_km"])
     return out
 
 
 @router.get("/shops/directory")
-async def shops_directory(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+async def shops_directory(session: AsyncSession = Depends(get_session),
                           lat: float = None, lng: float = None, limit: int = 300, offset: int = 0):
     """All listings incl. unclaimed/pending (browsable, not orderable until
     claimed + licence-verified + approved)."""
     shops = (await session.execute(select(Shop))).scalars().all()
-    out = [shop_out(s, haversine_km(lat, lng, s.lat, s.lng) if lat else 0.0) for s in shops]
+    out = [shop_out_public(s, haversine_km(lat, lng, s.lat, s.lng) if lat else 0.0) for s in shops]
     out.sort(key=lambda x: x["distance_km"])
     return out[offset:offset + limit]
 
 
 @router.post("/delivery-fee/quote")
-async def fee_quote(body: FeeQuote, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, body.shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
     village = await session.get(Village, body.village_id) if body.village_id else None
@@ -457,11 +468,14 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     return stock_out(st)
 
 @router.get("/shops/{shop_id}")
-async def shop_detail(shop_id: str, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+async def shop_detail(shop_id: str, user: User = Depends(optional_user), session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
-    if not shop_visible(shop) and user.role == "farmer": raise HTTPException(404, "Shop not available")
-    return shop_out(shop)
+    # Directory listings (incl. unclaimed/pending) are browsable by guests;
+    # ordering still requires approved + unexpired authorisation.
+    if user and (user.role == "admin" or shop.owner_id == user.id):
+        return shop_out(shop)
+    return shop_out_public(shop)
 
 # ---- Driver ----
 @router.post("/drivers/register", status_code=201)

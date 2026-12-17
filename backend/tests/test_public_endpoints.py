@@ -1,0 +1,53 @@
+"""Guest-first browsing: catalogue reads public, everything else authed."""
+import pytest
+
+PRIVATE_SHOP_FIELDS = {"document_url", "upi_id", "upiId",
+                       "subscription_status", "subscription_plan"}
+
+
+@pytest.mark.asyncio
+async def test_public_catalogue_without_token(ctx):
+    c = ctx["client"]
+    for path in ("/api/v1/shops/directory", "/api/v1/products",
+                 "/api/v1/villages", "/api/v1/mandals", "/api/v1/shops/nearby"):
+        r = await c.get(path)
+        assert r.status_code == 200, (path, r.text)
+        assert isinstance(r.json(), list) and r.json(), path
+
+
+@pytest.mark.asyncio
+async def test_public_product_and_shop_detail(ctx):
+    c = ctx["client"]
+    product = (await c.get("/api/v1/products")).json()[0]
+    r = await c.get(f"/api/v1/products/{product['id']}")
+    assert r.status_code == 200 and r.json()["id"] == product["id"]
+    r = await c.get(f"/api/v1/products/{product['id']}/shops")
+    assert r.status_code == 200
+
+    shop = (await c.get("/api/v1/shops/directory")).json()[0]
+    assert not (PRIVATE_SHOP_FIELDS & shop.keys()), shop.keys()
+    assert "phone" in shop  # farmer call button
+    r = await c.get(f"/api/v1/shops/{shop['id']}")
+    assert r.status_code == 200, r.text
+    assert not (PRIVATE_SHOP_FIELDS & r.json().keys())
+
+
+@pytest.mark.asyncio
+async def test_guest_with_stale_token_still_browses(ctx):
+    r = await ctx["client"].get("/api/v1/shops/directory",
+                                 headers={"Authorization": "Bearer stale.invalid.token"})
+    assert r.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_protected_endpoints_still_401(ctx):
+    c = ctx["client"]
+    for method, path in (("GET", "/api/v1/me"), ("GET", "/api/v1/orders"),
+                         ("POST", "/api/v1/orders"), ("GET", "/api/v1/shops/me"),
+                         ("GET", "/api/v1/shops/me/stock"),
+                         ("PUT", "/api/v1/shops/me/stock/x"),
+                         ("GET", "/api/v1/drivers/me"),
+                         ("GET", "/api/v1/admin/shops"),
+                         ("GET", "/api/v1/admin/products")):
+        r = await c.request(method, path, json={} if method in ("POST", "PUT") else None)
+        assert r.status_code == 401, (method, path, r.status_code, r.text)

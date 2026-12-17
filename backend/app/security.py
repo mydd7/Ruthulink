@@ -44,3 +44,11 @@ def sign_file(upload_id):
 
 def verify_file_token(upload_id, token):
     return hmac.compare_digest(sign_file(upload_id), token or "")
+
+async def optional_user(request: Request, session: AsyncSession = Depends(get_session)):
+    """Guest browsing: user if a valid bearer token is present, else None.
+    Never raises — a stale/invalid token must not block public reads."""
+    try:
+        return await current_user(request, session)
+    except HTTPException:
+        return None
