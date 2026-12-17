@@ -1,4 +1,7 @@
+import logging
 import os
+
+log = logging.getLogger("rythulink")
 from dataclasses import dataclass, field
 
 WEAK_SECRETS = {"", "dev-secret-change-me", "secret", "changeme"}
@@ -49,8 +52,12 @@ class Settings:
             problems.append("ADMIN_PHONES must list the real admin phone(s)")
         if "9000000099" in self.admin_phones:
             problems.append("ADMIN_PHONES still contains the demo admin number")
+        # SMS is NOT a startup blocker: guest browsing (shops/products) goes
+        # live before MSG91/DLT approval lands. OTP login itself still fails
+        # loud per-request in production (see sms.py) until a provider is set.
         if not self.sms_configured:
-            problems.append("SMS OTP provider not configured (MSG91_AUTH_KEY+MSG91_TEMPLATE_ID or TWILIO_*)")
+            log.warning("SMS OTP provider not configured yet (MSG91_* or TWILIO_*); "
+                        "guest browsing works, OTP login will return an error")
         if self.seed_demo:
             problems.append("SEED_DEMO=1 is not allowed in production")
         if "*" in [o.strip() for o in self.cors_origins.split(",")]:

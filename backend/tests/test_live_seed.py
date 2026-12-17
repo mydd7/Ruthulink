@@ -26,7 +26,7 @@ def test_production_config_fails_loud(monkeypatch):
     with pytest.raises(RuntimeError) as e:
         s.validate()
     msg = str(e.value)
-    for needle in ("JWT_SECRET", "DATABASE_URL", "ADMIN_PHONES", "SMS", "SEED_DEMO", "CORS"):
+    for needle in ("JWT_SECRET", "DATABASE_URL", "ADMIN_PHONES", "SEED_DEMO", "CORS"):
         assert needle in msg
 
 def test_production_config_ok():
@@ -35,4 +35,15 @@ def test_production_config_ok():
                  jwt_secret="x" * 40, admin_phones="9876543210",
                  cors_origins="https://satishkodidela.github.io",
                  msg91_auth_key="k", msg91_template_id="t")
+    s.validate()  # no raise
+
+
+def test_production_config_ok_without_sms_yet():
+    # Guest-first launch: backend must start before MSG91/DLT approval;
+    # OTP login errors per-request until SMS is configured.
+    s = Settings(app_env="production",
+                 database_url="postgresql+asyncpg://u:p@host/db",
+                 jwt_secret="x" * 40, admin_phones="9876543210",
+                 cors_origins="https://satishkodidela.github.io")
+    assert not s.sms_configured
     s.validate()  # no raise
