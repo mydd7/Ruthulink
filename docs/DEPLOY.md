@@ -25,20 +25,27 @@ generic catalogue (MRP null = to be confirmed). No demo farmers/drivers/orders.
 | JWT_SECRET | auto-generated in blueprint (32+ chars) |
 | ADMIN_PHONES | Sathish's real mobile (comma-separated) |
 | CORS_ORIGINS | https://satishkodidela.github.io (+ custom domain later) |
-| MSG91_AUTH_KEY / MSG91_TEMPLATE_ID | from MSG91 (below) |
+| FAST2SMS_* or TWOFACTOR_* (or MSG91_*) | SMS OTP provider (below) |
 | PAYMENT_ADAPTER | off (platform never holds money) |
 
 Startup fails loud if JWT is weak, DB is not Postgres, admin phones missing/
 demo, SEED_DEMO=1, or CORS is `*`. SMS unconfigured does NOT block startup:
-guest browsing goes live first; OTP login errors per-request until MSG91 is set.
+guest browsing goes live first; OTP login errors per-request until an SMS provider is set.
 
-## 3. SMS OTP (MSG91 primary)
-1. Create MSG91 account; complete DLT registration (entity + header/sender ID
-   + OTP template approval — required for Indian SMS, takes days).
-2. Dashboard → Auth Key → `MSG91_AUTH_KEY`; template ID → `MSG91_TEMPLATE_ID`.
-3. Alternative: Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
-   `TWILIO_FROM_NUMBER`) — adapter implemented, MSG91 preferred for India.
-Mock OTP exists only when APP_ENV != production.
+## 3. SMS OTP (Fast2SMS recommended; MSG91 not working for us)
+Priority: Fast2SMS > 2Factor.in > MSG91 > Twilio. Force one with
+`SMS_PROVIDER=fast2sms|2factor|msg91|twilio`.
+1. **Fast2SMS** (cheapest, quick signup): fast2sms.com → Dev API key →
+   `FAST2SMS_API_KEY`; DLT sender ID → `FAST2SMS_SENDER_ID`; DLT OTP
+   template ID → `FAST2SMS_TEMPLATE_ID`. DLT registration (entity + header
+   + template) is still required for Indian SMS and takes days.
+2. **2Factor.in** (OTP-specialised): 2factor.in API key →
+   `TWOFACTOR_API_KEY`; optional template name → `TWOFACTOR_TEMPLATE`.
+3. MSG91 (`MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`) and Twilio
+   (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`)
+   adapters remain as fallbacks.
+Mock OTP exists only when APP_ENV != production; in production an
+unconfigured/failing provider raises per-request.
 
 ## 4. Point apps + admin at live API (after host URL known)
 - Farmer/shop/delivery EAS env: `EXPO_PUBLIC_API_URL=https://<host>/api/v1`,

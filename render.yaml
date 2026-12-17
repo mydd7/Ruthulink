@@ -23,6 +23,18 @@ services:
         sync: false  # Sathish's real mobile, comma-separated
       - key: CORS_ORIGINS
         value: https://satishkodidela.github.io
+      - key: SMS_PROVIDER
+        sync: false  # optional: fast2sms|2factor|msg91|twilio
+      - key: FAST2SMS_API_KEY
+        sync: false
+      - key: FAST2SMS_SENDER_ID
+        sync: false
+      - key: FAST2SMS_TEMPLATE_ID
+        sync: false
+      - key: TWOFACTOR_API_KEY
+        sync: false
+      - key: TWOFACTOR_TEMPLATE
+        sync: false
       - key: MSG91_AUTH_KEY
         sync: false
       - key: MSG91_TEMPLATE_ID

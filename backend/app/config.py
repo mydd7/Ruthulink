@@ -25,6 +25,13 @@ class Settings:
         "CORS_ORIGINS", "https://satishkodidela.github.io" if os.getenv("APP_ENV") == "production" else "*"))
     seed_demo: bool = field(default_factory=lambda: os.getenv("SEED_DEMO", "0") == "1")
     seed_data_dir: str = field(default_factory=lambda: os.getenv("SEED_DATA_DIR", ""))
+    # SMS OTP providers, priority Fast2SMS > 2Factor > MSG91 > Twilio.
+    sms_provider: str = field(default_factory=lambda: os.getenv("SMS_PROVIDER", ""))
+    fast2sms_api_key: str = field(default_factory=lambda: os.getenv("FAST2SMS_API_KEY", ""))
+    fast2sms_sender_id: str = field(default_factory=lambda: os.getenv("FAST2SMS_SENDER_ID", ""))
+    fast2sms_template_id: str = field(default_factory=lambda: os.getenv("FAST2SMS_TEMPLATE_ID", ""))
+    twofactor_api_key: str = field(default_factory=lambda: os.getenv("TWOFACTOR_API_KEY", ""))
+    twofactor_template: str = field(default_factory=lambda: os.getenv("TWOFACTOR_TEMPLATE", ""))
     msg91_auth_key: str = field(default_factory=lambda: os.getenv("MSG91_AUTH_KEY", ""))
     msg91_template_id: str = field(default_factory=lambda: os.getenv("MSG91_TEMPLATE_ID", ""))
     twilio_account_sid: str = field(default_factory=lambda: os.getenv("TWILIO_ACCOUNT_SID", ""))
@@ -36,7 +43,9 @@ class Settings:
 
     @property
     def sms_configured(self):
-        return bool((self.msg91_auth_key and self.msg91_template_id)
+        return bool((self.fast2sms_api_key and self.fast2sms_sender_id and self.fast2sms_template_id)
+                    or self.twofactor_api_key
+                    or (self.msg91_auth_key and self.msg91_template_id)
                     or (self.twilio_account_sid and self.twilio_auth_token and self.twilio_from_number))
 
     def validate(self):
@@ -56,7 +65,7 @@ class Settings:
         # live before MSG91/DLT approval lands. OTP login itself still fails
         # loud per-request in production (see sms.py) until a provider is set.
         if not self.sms_configured:
-            log.warning("SMS OTP provider not configured yet (MSG91_* or TWILIO_*); "
+            log.warning("SMS OTP provider not configured yet (FAST2SMS_*, TWOFACTOR_*, MSG91_* or TWILIO_*); "
                         "guest browsing works, OTP login will return an error")
         if self.seed_demo:
             problems.append("SEED_DEMO=1 is not allowed in production")
