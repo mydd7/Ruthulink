@@ -18,7 +18,12 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#065F56"
-      }
+      },
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "ios": {
       "bundleIdentifier": "in.rythulink.shop",
@@ -47,10 +52,22 @@
       "typedRoutes": false
     },
     "extra": {
-      "eas": {
-        "projectId": "REPLACE_WITH_EAS_PROJECT_ID"
+      "minSupportedVersion": "1.0.0",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
       },
-      "minSupportedVersion": "1.0.0"
+      "eas": {
+        "projectId": "44246039-f4e1-4da8-b947-83484629f95a"
+      }
+    },
+    "owner": "satish_1299",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/44246039-f4e1-4da8-b947-83484629f95a"
     }
   }
 }
