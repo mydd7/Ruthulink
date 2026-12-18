@@ -146,7 +146,10 @@ async def seed_real(session):
             prod = Product(id=row["id"]); session.add(prod)
         prod.name = row["name"]; prod.name_te = row["name_te"]
         prod.category = row["category"]; prod.unit = row["unit"]
-        prod.weight_kg = row["weight_kg"]; prod.mrp_paise = row["mrp_paise"]
+        prod.weight_kg = row["weight_kg"]
+        # Never overwrite an MRP set by admin; seed only fills a missing one.
+        if prod.mrp_paise is None:
+            prod.mrp_paise = row["mrp_paise"]
         prod.subsidised = row["subsidised"]
         prod.availability_only = row["availability_only"]
         prod.description = row["description"]
