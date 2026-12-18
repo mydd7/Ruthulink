@@ -20,7 +20,7 @@ database does not move. Render stays up as fallback until Cloudflare is proven.
   instance (the backend keeps in-process rate limits / login lockout /
   order-timeout loop, so it must be one process). It forwards Worker
   vars/secrets to the container as env vars and pins `PORT=8080`
-  (the Dockerfile CMD honours `$PORT`). Container sleeps after 30 min idle;
+  (the Dockerfile CMD honours `$PORT`). Container sleeps after 10 min idle;
   cold start is seconds.
 - On every container start the image runs `alembic upgrade head` + the
   idempotent real-data seed, exactly like Render.
@@ -141,9 +141,9 @@ and login lockout are per-host.
   (e.g. Cloudflare R2) is still the fix, before real shop approvals.
 - Single instance by design (see above). Scaling out needs Redis-backed
   rate limits/lockout and a separate timeout worker first.
-- Container sleeps after 30 min idle (`sleepAfter` in `src/index.ts`).
+- Container sleeps after 10 min idle (`sleepAfter` in `src/index.ts`), keeping pre-launch testing inside the Workers Paid included usage.
   For zero cold starts, uncomment the cron trigger in `wrangler.jsonc`
-  (pings `/health` every 25 min) — the container then runs ~24×7 and is
+  (pings `/health` every 8 min) — the container then runs ~24×7 and is
   billed accordingly.
 
 ## Local commands (optional)

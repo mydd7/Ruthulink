@@ -69,12 +69,15 @@ export class RythuLinkContainer extends Container<Env> {
   defaultPort = 8080;
   requiredPorts = [8080];
 
-  // Keep the container alive 30 minutes after the last request. Cold start
-  // after that is seconds (image is small, seed is idempotent), unlike
-  // Render free tier's 30-60s wake-up. Billed only while running; enable
-  // the cron trigger in wrangler.jsonc if zero cold starts matter more
-  // than the always-on cost.
-  sleepAfter = "30m";
+  // Keep the container alive 10 minutes after the last request. Billed
+  // only while running (memory/disk on the provisioned basic instance),
+  // and Workers Paid includes 25 GiB-hours/month, so a 10m tail keeps
+  // pre-launch testing inside the $5 minimum instead of paying for idle
+  // half-hours. Cold start after that is seconds (image is small, seed
+  // is idempotent), unlike Render free tier's 30-60s wake-up. Raise this
+  // (and/or enable the cron trigger in wrangler.jsonc) once real farmer
+  // traffic makes warm starts worth more than the idle cost.
+  sleepAfter = "10m";
 
   // Outbound internet is required: Neon Postgres, Google token
   // verification, and SMS providers are all external.

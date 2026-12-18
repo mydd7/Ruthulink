@@ -11,6 +11,7 @@
   // Non-secret configuration. Secrets (DATABASE_URL, JWT_SECRET, ...) are set
   // in the Cloudflare dashboard / `wrangler secret put` and forwarded to the
   // container by src/index.ts. Never put secret values in this file.
+  "keep_vars": true,
   "vars": {
     "APP_ENV": "production",
     "SEED_DEMO": "0",
@@ -71,10 +72,10 @@
     "enabled": true
   }
 
-  // Optional keep-warm: uncomment to ping /health every 25 minutes so the
-  // container rarely cold-starts (sleepAfter is 30m in src/index.ts).
+  // Optional keep-warm: uncomment to ping /health every 8 minutes so the
+  // container rarely cold-starts (sleepAfter is 10m in src/index.ts).
   // Trade-off: the container then runs ~24x7 and is billed while running.
   // Container cold start is seconds (not Render-free's 30-60s), so try
   // without this first.
-  // "triggers": { "crons": ["*/25 * * * *"] }
+  // "triggers": { "crons": ["*/8 * * * *"] }
 }

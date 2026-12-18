@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { API_URL, feeRuleBody, fetchLiveData, loginAdmin, mapDispute, mapFeeRule, setAdminToken } from './api';
+import { API_URL, feeRuleBody, fetchLiveData, loginAdmin, mapDispute, mapFeeRule, registerAdmin, setAdminToken } from './api';
 
 afterEach(() => { vi.unstubAllGlobals(); setAdminToken(null); });
 
 describe('admin API defaults', () => {
   it('defaults to the live backend, not localhost', () => {
-    expect(API_URL).toBe('https://rythulink-api.onrender.com/api/v1');
+    expect(API_URL).toBe('https://ruthulink.17211a04a5.workers.dev/api/v1');
   });
   it('fee rule body uses backend field names', () => {
     expect(feeRuleBody({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000 }))
@@ -45,6 +45,32 @@ describe('loginAdmin', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('down'); }));
     const res = await loginAdmin('9876543210', 'secret1');
     expect(res).toMatchObject({ ok: false, status: 0 });
+  });
+});
+
+describe('registerAdmin', () => {
+  it('posts name+phone+password with role admin to /auth/register', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      access_token: 'tok', token_type: 'bearer',
+      user: { id: 'u1', phone: '9876543210', name: 'Sathish', role: 'admin' },
+    }), { status: 201, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await registerAdmin(' Sathish ', '98765 43210', 'secret1');
+    expect(res.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${API_URL}/auth/register`);
+    expect(JSON.parse(String(init.body))).toEqual({
+      name: 'Sathish', phone: '9876543210', password: 'secret1', role: 'admin',
+    });
+  });
+
+  it('surfaces 409 when the admin account already exists', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ detail: 'This mobile number is already registered. Please log in.' }),
+      { status: 409 },
+    )));
+    const res = await registerAdmin('Sathish', '9876543210', 'secret1');
+    expect(res).toMatchObject({ ok: false, status: 409 });
   });
 });
 

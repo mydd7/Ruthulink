@@ -19,7 +19,7 @@ import {
 } from '@rythulink/api';
 import type { FeeRules } from './lib';
 
-export const LIVE_API_URL = 'https://rythulink-api.onrender.com/api/v1';
+export const LIVE_API_URL = 'https://ruthulink.17211a04a5.workers.dev/api/v1';
 export const API_URL: string =
   ((import.meta.env.VITE_API_URL as string | undefined) || LIVE_API_URL).replace(/\/+$/, '');
 
@@ -103,16 +103,38 @@ export interface AdminUser { id: string; phone: string | null; name: string; rol
  * 401/403 = server reached but credentials/allowlist rejected — that must
  * NOT silently fall back to demo.
  */
-export async function loginAdmin(phone: string, password: string): Promise<AdminResult<AdminUser>> {
-  const res = await adminPost<{ access_token: string; user: AdminUser }>('/auth/login', {
-    phone: phone.replace(/\s/g, ''), password, role: 'admin',
-  });
+async function adminAuth(
+  path: '/auth/login' | '/auth/register',
+  body: Record<string, string>,
+): Promise<AdminResult<AdminUser>> {
+  const res = await adminPost<{ access_token: string; user: AdminUser }>(path, body);
   if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
   if (res.data.user?.role !== 'admin' || !res.data.access_token) {
     return { ok: false, status: res.status, error: 'Server did not return an admin session.' };
   }
   setAdminToken(res.data.access_token);
   return { ok: true, status: res.status, data: res.data.user };
+}
+
+export async function loginAdmin(phone: string, password: string): Promise<AdminResult<AdminUser>> {
+  return adminAuth('/auth/login', {
+    phone: phone.replace(/\s/g, ''), password, role: 'admin',
+  });
+}
+
+/**
+ * First-time admin account creation. The backend only accepts role
+ * "admin" for phones on the ADMIN_PHONES allowlist (403 otherwise), and
+ * accounts are per phone+role — registering in the farmer app creates a
+ * farmer account and can never log in here, so this panel needs its own
+ * register path or the first admin can never get in.
+ */
+export async function registerAdmin(
+  name: string, phone: string, password: string,
+): Promise<AdminResult<AdminUser>> {
+  return adminAuth('/auth/register', {
+    name: name.trim(), phone: phone.replace(/\s/g, ''), password, role: 'admin',
+  });
 }
 
 export interface AdminDispute {

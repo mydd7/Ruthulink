@@ -29,7 +29,7 @@ import {
 } from '@rythulink/api';
 import {
   API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, getAdminToken,
-  loginAdmin, setAdminToken, type AdminAuditEntry, type AdminDispute, type AdminResult,
+  loginAdmin, registerAdmin, setAdminToken, type AdminAuditEntry, type AdminDispute, type AdminResult,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -424,26 +424,37 @@ export default function App() {
 /* ------------------------------- Login ------------------------------- */
 
 function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
+  const registering = mode === 'register';
 
   const submit = async () => {
     const cleanPhone = phone.replace(/\s/g, '');
+    if (registering && !name.trim()) {
+      setError('Enter your name.');
+      return;
+    }
     if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
       setError('Enter the 10-digit admin mobile number.');
       return;
     }
     if (password.length < 6) {
-      setError('Enter the admin password (at least 6 characters).');
+      setError(registering
+        ? 'Choose a password of at least 6 characters.'
+        : 'Enter the admin password (at least 6 characters).');
       return;
     }
     setBusy(true);
     setError('');
     setUnreachable(false);
-    const res = await loginAdmin(cleanPhone, password);
+    const res = registering
+      ? await registerAdmin(name, cleanPhone, password)
+      : await loginAdmin(cleanPhone, password);
     setBusy(false);
     if (res.ok && res.data) {
       props.onLiveLogin(res.data.name ? `${res.data.name} (${cleanPhone})` : cleanPhone);
@@ -454,11 +465,13 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
       setUnreachable(true);
       setError('Could not reach the server. It may still be waking up — try again in a minute, or continue in demo mode below.');
     } else if (res.status === 403) {
-      setError('This mobile number is not on the admin list (ADMIN_PHONES).');
+      setError('This mobile number is not on the admin list (ADMIN_PHONES on the server).');
+    } else if (res.status === 409) {
+      setError('This mobile number already has an admin account. Switch to Log in below.');
     } else if (res.status === 401) {
-      setError('Wrong mobile number or password. If the admin account has not been registered yet, register it in the farmer/shop app flow first with this number, or ask for it to be created.');
+      setError('Wrong mobile number or password. First time here? Use “Create admin account” below — registering in the farmer app does not create an admin account.');
     } else {
-      setError(res.error ?? 'Login failed.');
+      setError(res.error ?? (registering ? 'Could not create the admin account.' : 'Login failed.'));
     }
   };
 
@@ -467,9 +480,25 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
       <div className="login-card">
         <h1>RythuLink Admin</h1>
         <p className="meta">
-          Internal panel. Log in with the admin mobile number and password.
-          Farmer-facing apps are in English and Telugu.
+          {registering
+            ? 'Internal panel. Create the admin account with the mobile number listed in ADMIN_PHONES on the server.'
+            : 'Internal panel. Log in with the admin mobile number and password.'}
+          {' '}Farmer-facing apps are in English and Telugu.
         </p>
+
+        {registering && (
+          <>
+            <label htmlFor="admin-name">Your name</label>
+            <input
+              id="admin-name"
+              type="text"
+              autoComplete="name"
+              placeholder="Your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </>
+        )}
 
         <label htmlFor="admin-phone">Admin mobile number</label>
         <input
@@ -486,8 +515,8 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
         <input
           id="admin-password"
           type="password"
-          autoComplete="current-password"
-          placeholder="Admin password"
+          autoComplete={registering ? 'new-password' : 'current-password'}
+          placeholder={registering ? 'Choose a password (6+ characters)' : 'Admin password'}
           value={password}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'login-error' : undefined}
@@ -503,8 +532,20 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
         )}
 
         <button type="button" className="primary" disabled={busy} onClick={() => void submit()}>
-          {busy ? 'Logging in… (server may take up to a minute to wake)' : 'Log in'}
+          {busy
+            ? `${registering ? 'Creating account' : 'Logging in'}… (server may take up to a minute to wake)`
+            : registering ? 'Create admin account' : 'Log in'}
         </button>
+
+        <div className="row">
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => { setMode(registering ? 'login' : 'register'); setError(''); }}
+          >
+            {registering ? 'Already have an admin account? Log in' : 'First time? Create admin account'}
+          </button>
+        </div>
 
         <div className="row">
           <button type="button" className="secondary" onClick={props.onDemoLogin}>

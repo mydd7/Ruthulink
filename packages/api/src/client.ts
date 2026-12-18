@@ -1,6 +1,6 @@
 // Typed API client + offline action queue.
 //
-// Live mode is the default (rythulink-api.onrender.com). Demo mode is opt-in
+// Live mode is the default (ruthulink.17211a04a5.workers.dev). Demo mode is opt-in
 // via EXPO_PUBLIC_DEMO_MODE=1 only — a failed live request must surface as an
 // error+retry in the UI, never silently swap in demo products/prices/orders.
 //
@@ -13,7 +13,7 @@ import type {
 
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 export const API_BASE =
-  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || 'https://rythulink-api.onrender.com/api/v1';
+  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) || 'https://ruthulink.17211a04a5.workers.dev/api/v1';
 export const DEMO_MODE =
   typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_DEMO_MODE === '1';
 
