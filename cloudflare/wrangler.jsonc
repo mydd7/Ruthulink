@@ -1,0 +1,79 @@
+{
+  // RythuLink API on Cloudflare Containers.
+  // The Worker is a thin proxy; the real backend is the existing FastAPI
+  // Docker image (backend/Dockerfile), unchanged. See README-cloudflare.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rythulink-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+
+  // Non-secret configuration. Secrets (DATABASE_URL, JWT_SECRET, ...) are set
+  // in the Cloudflare dashboard / `wrangler secret put` and forwarded to the
+  // container by src/index.ts. Never put secret values in this file.
+  "vars": {
+    "APP_ENV": "production",
+    "SEED_DEMO": "0",
+    "PAYMENT_ADAPTER": "off",
+    "CORS_ORIGINS": "https://satishkodidela.github.io"
+  },
+
+  "containers": [
+    {
+      "class_name": "RythuLinkContainer",
+      // Default scheduling policy: one image/instance type for the app,
+      // Cloudflare rolls out updates. Immutable after first deploy.
+      "scheduling_policy": "default",
+      // Image is built by GitHub Actions (.github/workflows/docker-image.yml,
+      // repo-root context because backend/Dockerfile COPYs backend/... and
+      // data/...) and pushed to GHCR. Cloudflare pulls it from there, so
+      // deploys need no local Docker build. The GHCR package MUST be public
+      // (GitHub -> Packages -> rythulink-api -> Package settings -> Change
+      // visibility), otherwise Cloudflare cannot pull it without registry
+      // credentials. See README-cloudflare.md.
+      "image": "ghcr.io/satishkodidela/rythulink-api:latest",
+      // basic = 1/4 vCPU, 1 GiB RAM, 4 GB disk. "lite" (256 MiB) is too
+      // small for FastAPI + migrations + seed on boot.
+      "instance_type": "basic",
+      // Single instance on purpose: the backend's in-process rate limits,
+      // login lockout and order-timeout loop assume one process.
+      "max_instances": 1,
+      // Users are in India and Neon Postgres is in ap-southeast-1
+      // (Singapore); keep the container in APAC, near both.
+      "constraints": {
+        "regions": ["APAC"]
+      },
+      "observability": {
+        "enabled": true
+      }
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "RYTHULINK_CONTAINER",
+        "class_name": "RythuLinkContainer"
+      }
+    ]
+  },
+
+  // Container classes are SQLite-backed Durable Objects.
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RythuLinkContainer"]
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  }
+
+  // Optional keep-warm: uncomment to ping /health every 25 minutes so the
+  // container rarely cold-starts (sleepAfter is 30m in src/index.ts).
+  // Trade-off: the container then runs ~24x7 and is billed while running.
+  // Container cold start is seconds (not Render-free's 30-60s), so try
+  // without this first.
+  // "triggers": { "crons": ["*/25 * * * *"] }
+}

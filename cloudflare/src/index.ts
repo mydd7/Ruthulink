@@ -1,0 +1,131 @@
+// RythuLink API — Cloudflare Worker fronting a Cloudflare Container that
+// runs the existing FastAPI backend image (backend/Dockerfile) unchanged.
+//
+// Every request is proxied to ONE container instance ("singleton"): the
+// backend keeps in-process state (rate limits, login lockout, order timeout
+// loop), so it must run as a single process, exactly like on Render today.
+import { Container, getContainer } from "@cloudflare/containers";
+
+export interface Env {
+  RYTHULINK_CONTAINER: DurableObjectNamespace<RythuLinkContainer>;
+
+  // Non-secret vars (wrangler.jsonc "vars").
+  APP_ENV?: string;
+  SEED_DEMO?: string;
+  PAYMENT_ADAPTER?: string;
+  CORS_ORIGINS?: string;
+
+  // Secrets / dashboard-set variables. Forwarded to the container process
+  // as environment variables on start. Set them in the Cloudflare dashboard
+  // (Worker -> Settings -> Variables and Secrets) or with
+  // `wrangler secret put <NAME>`. Never commit values.
+  DATABASE_URL?: string; // Neon Postgres pooled connection string
+  JWT_SECRET?: string; // 32+ random chars; use the SAME value as Render
+  // so existing logins keep working after the switch.
+  ADMIN_PHONES?: string; // comma-separated admin mobile numbers
+  GOOGLE_CLIENT_IDS?: string; // comma-separated web,iOS,Android client IDs
+  // SMS OTP (parked until DLT; set whichever provider is configured):
+  SMS_PROVIDER?: string;
+  FAST2SMS_API_KEY?: string;
+  FAST2SMS_SENDER_ID?: string;
+  FAST2SMS_TEMPLATE_ID?: string;
+  TWOFACTOR_API_KEY?: string;
+  TWOFACTOR_TEMPLATE?: string;
+  MSG91_AUTH_KEY?: string;
+  MSG91_TEMPLATE_ID?: string;
+  TWILIO_ACCOUNT_SID?: string;
+  TWILIO_AUTH_TOKEN?: string;
+  TWILIO_FROM_NUMBER?: string;
+}
+
+// Everything the FastAPI app reads from its environment (backend/app/config.py),
+// plus PORT. Only defined values are forwarded, so unset optional providers
+// stay unset instead of becoming empty strings.
+const FORWARDED_ENV = [
+  "APP_ENV",
+  "SEED_DEMO",
+  "PAYMENT_ADAPTER",
+  "CORS_ORIGINS",
+  "DATABASE_URL",
+  "JWT_SECRET",
+  "ADMIN_PHONES",
+  "GOOGLE_CLIENT_IDS",
+  "SMS_PROVIDER",
+  "FAST2SMS_API_KEY",
+  "FAST2SMS_SENDER_ID",
+  "FAST2SMS_TEMPLATE_ID",
+  "TWOFACTOR_API_KEY",
+  "TWOFACTOR_TEMPLATE",
+  "MSG91_AUTH_KEY",
+  "MSG91_TEMPLATE_ID",
+  "TWILIO_ACCOUNT_SID",
+  "TWILIO_AUTH_TOKEN",
+  "TWILIO_FROM_NUMBER",
+] as const;
+
+export class RythuLinkContainer extends Container<Env> {
+  // backend/Dockerfile CMD honours $PORT (uvicorn --port ${PORT:-8000});
+  // we pin it to 8080 via envVars below and proxy to the same port.
+  defaultPort = 8080;
+  requiredPorts = [8080];
+
+  // Keep the container alive 30 minutes after the last request. Cold start
+  // after that is seconds (image is small, seed is idempotent), unlike
+  // Render free tier's 30-60s wake-up. Billed only while running; enable
+  // the cron trigger in wrangler.jsonc if zero cold starts matter more
+  // than the always-on cost.
+  sleepAfter = "30m";
+
+  // Outbound internet is required: Neon Postgres, Google token
+  // verification, and SMS providers are all external.
+  enableInternet = true;
+
+  // Readiness check during startup. FastAPI serves GET /health.
+  pingEndpoint = "localhost/health";
+
+  constructor(ctx: DurableObjectState<Env>, env: Env) {
+    super(ctx, env);
+    const envVars: Record<string, string> = { PORT: "8080" };
+    for (const key of FORWARDED_ENV) {
+      const value = env[key];
+      if (value !== undefined && value !== "") {
+        envVars[key] = value;
+      }
+    }
+    this.envVars = envVars;
+  }
+
+  override onStart(): void {
+    console.log("RythuLink container started");
+  }
+
+  override onStop(): void {
+    console.log("RythuLink container stopped");
+  }
+
+  override onError(error: unknown): void {
+    console.error("RythuLink container error", error);
+  }
+}
+
+function singleton(env: Env) {
+  // Fixed name = always the same Durable Object = same container instance.
+  return getContainer(env.RYTHULINK_CONTAINER, "rythulink-api");
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    return singleton(env).fetch(request);
+  },
+
+  // Optional keep-warm (cron trigger is commented out in wrangler.jsonc).
+  async scheduled(
+    _event: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<void> {
+    ctx.waitUntil(
+      singleton(env).fetch(new Request("http://container/health")),
+    );
+  },
+} satisfies ExportedHandler<Env>;

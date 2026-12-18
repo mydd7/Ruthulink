@@ -1,0 +1,161 @@
+# RythuLink API on Cloudflare Containers
+
+Why: Render free tier sleeps after ~15 min idle and takes 30–60s to wake.
+Cloudflare Containers runs the **same FastAPI Docker image** (`backend/Dockerfile`,
+unchanged) behind a thin Worker proxy (`src/index.ts`). The Neon Postgres
+database does not move. Render stays up as fallback until Cloudflare is proven.
+
+## How it fits together
+
+- `wrangler.jsonc` — Worker `rythulink-api` + one Container application
+  (`RythuLinkContainer`, default scheduling policy, `basic` instance =
+  1/4 vCPU / 1 GiB, `max_instances: 1`, APAC region constraint).
+- The image is built by **GitHub Actions**
+  (`.github/workflows/docker-image.yml`) with repo-root context — the
+  Dockerfile `COPY`s `backend/...` and `data/...` — and pushed to GHCR as
+  `ghcr.io/satishkodidela/rythulink-api:latest` (plus a `:sha-<commit>` tag).
+  `wrangler.jsonc` references that registry image, so Cloudflare deploys
+  never build Docker locally.
+- `src/index.ts` — proxies every request to a single named container
+  instance (the backend keeps in-process rate limits / login lockout /
+  order-timeout loop, so it must be one process). It forwards Worker
+  vars/secrets to the container as env vars and pins `PORT=8080`
+  (the Dockerfile CMD honours `$PORT`). Container sleeps after 30 min idle;
+  cold start is seconds.
+- On every container start the image runs `alembic upgrade head` + the
+  idempotent real-data seed, exactly like Render.
+
+## Requirements
+
+- **Workers Paid plan ($5/month)** — Cloudflare Containers is not on the
+  free plan. Container usage is billed while the container runs, on top.
+- Nothing else: no domain needed to start (you get a `*.workers.dev` URL).
+
+## Step 0 — Build the image and make the GHCR package public
+
+Cloudflare pulls the image from GHCR, so it must exist and be pullable
+**before** the first Cloudflare deploy:
+
+1. Push this code to `main` (or GitHub → **Actions** → **Docker image** →
+   **Run workflow**). The workflow builds `backend/Dockerfile` and pushes
+   `ghcr.io/satishkodidela/rythulink-api:latest` + `:sha-<commit>`.
+   Wait for the run to go green.
+2. **Make the package public** (one-time): GitHub profile/org →
+   **Packages** → **rythulink-api** → **Package settings** →
+   **Change visibility** → **Public**. Also link it to the `Ruthulink`
+   repository there if asked. A private package cannot be pulled by
+   Cloudflare without registry credentials, and the deploy will fail
+   pulling the image.
+   - The image contains no secrets (config comes from env vars at
+     runtime), so public is safe.
+3. Every later push to `main` touching `backend/**`, `data/**` or
+   `cloudflare/**` rebuilds and retags `:latest` automatically. After a
+   new image lands, redeploy the Worker (Workers Builds does this on push;
+   or dashboard → rythulink-api → Deployments → Retry) so Cloudflare pulls
+   the new `:latest` and rolls the container.
+
+## Deploy from the Cloudflare dashboard (Workers Builds)
+
+You are on: **Workers & Pages → Create → Select a repository**.
+
+1. Select the **`Ruthulink`** repository → **Next**.
+2. On the build settings screen:
+   - **Project / Worker name:** `rythulink-api` (must match `name` in
+     `wrangler.jsonc`).
+   - **Root directory:** `cloudflare`
+   - **Build command:** `npm install`
+   - **Deploy command:** `npx wrangler deploy`
+   - Production branch: `main`.
+3. Before the first deploy succeeds end-to-end, add the secrets (below).
+   The Worker will deploy without them, but the container will refuse to
+   start in production mode until `DATABASE_URL`, `JWT_SECRET` and
+   `ADMIN_PHONES` are set (that fail-loud check is deliberate).
+4. **Save and Deploy.** Cloudflare pulls the GHCR image (Step 0 must be
+   done first, package public). Later pushes to `main` redeploy
+   automatically; pushes touching `backend/**`/`data/**` also rebuild the
+   image via GitHub Actions — if the Worker deploy runs before the image
+   build finishes, it pulls the previous `:latest`; just retry the
+   deployment once the Actions run is green.
+
+## Secrets / variables to set
+
+Dashboard: **Workers & Pages → rythulink-api → Settings → Variables and
+Secrets**. Add as **Secret** (encrypted), copying the same values currently
+in Render (Render dashboard → rythulink-api → Environment):
+
+| Name | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | ✅ | Neon pooled connection string (same as Render) |
+| `JWT_SECRET` | ✅ | **Same value as Render**, so existing app logins keep working |
+| `ADMIN_PHONES` | ✅ | Admin mobile number(s), comma-separated |
+| `GOOGLE_CLIENT_IDS` | for Google login | `web,iOS` client IDs, comma-separated |
+| `SMS_PROVIDER`, `FAST2SMS_*`, `TWOFACTOR_*`, `MSG91_*`, `TWILIO_*` | later | Only when an SMS provider is configured (DLT pending) |
+
+Non-secrets (`APP_ENV=production`, `SEED_DEMO=0`, `PAYMENT_ADAPTER=off`,
+`CORS_ORIGINS`) are already in `wrangler.jsonc` `vars` — don't duplicate
+them in the dashboard.
+
+After adding/changing secrets, redeploy (Workers Builds → Retry deployment,
+or push any commit) so the container restarts with the new env.
+
+## Verify
+
+Your URL will look like `https://rythulink-api.<your-subdomain>.workers.dev`.
+
+1. Open `https://rythulink-api.<your-subdomain>.workers.dev/health`
+   → expect `{"status":"ok"}` (first hit may take a few seconds while the
+   container starts and seeds).
+2. Open `.../api/v1/products` → expect the 57-product list.
+3. Open `.../api/v1/shops/directory` → expect the 272 Suryapet shops.
+4. Compare response time with Render after 20+ min idle on both.
+
+Logs: dashboard → rythulink-api → **Logs** (Worker) and
+**Containers** (container stdout: migrations, seed, uvicorn).
+
+## Switch the apps to Cloudflare (only after verify passes)
+
+The API base URL is baked into the apps, defaulting to Render:
+
+- `packages/api/src/client.ts` — default `https://rythulink-api.onrender.com/api/v1`
+  (overridable at publish time with `EXPO_PUBLIC_API_URL`).
+- `apps/admin/src/api.ts` — `LIVE_API_URL` (and its test in `api.test.ts`).
+
+Change both defaults to `https://rythulink-api.<your-subdomain>.workers.dev/api/v1`,
+then republish the three Expo previews and redeploy the admin to GitHub
+Pages. Keep Render running for a few days as instant fallback.
+
+## Rollback to Render
+
+Render is untouched by this migration. To roll back, point the two files
+above back to `https://rythulink-api.onrender.com/api/v1` and republish —
+no data migration either way, both hosts use the same Neon database.
+Note: while both hosts run, both run the order-timeout loop against the
+same DB; that is safe (timeouts are idempotent state transitions), but
+don't leave both serving real traffic long-term — in-process rate limits
+and login lockout are per-host.
+
+## Known limits
+
+- Uploaded licence/bill photos live on the container's ephemeral disk and
+  vanish on redeploy/restart — same as Render today. Real object storage
+  (e.g. Cloudflare R2) is still the fix, before real shop approvals.
+- Single instance by design (see above). Scaling out needs Redis-backed
+  rate limits/lockout and a separate timeout worker first.
+- Container sleeps after 30 min idle (`sleepAfter` in `src/index.ts`).
+  For zero cold starts, uncomment the cron trigger in `wrangler.jsonc`
+  (pings `/health` every 25 min) — the container then runs ~24×7 and is
+  billed accordingly.
+
+## Local commands (optional)
+
+```sh
+cd cloudflare
+npm install
+npm run typecheck
+npm run deploy        # manual deploy instead of Workers Builds
+# npx wrangler dev    # local Worker; container image is pulled from GHCR
+```
+
+To build the image manually instead of via Actions:
+`docker build -f backend/Dockerfile -t ghcr.io/satishkodidela/rythulink-api:latest .`
+from the repo root, then push it to GHCR.
