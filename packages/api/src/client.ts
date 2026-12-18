@@ -287,6 +287,10 @@ export function normaliseOrder(raw: unknown): Order | null {
     rejectReason: str(r.reject_reason ?? r.rejectReason) || undefined,
     disputeReason: str(r.dispute_reason ?? r.disputeReason) || undefined,
     ...(numOrNull(r.rating) !== null ? { rating: num(r.rating) } : {}),
+    driverPhone: str(r.driverPhone ?? r.driver_phone) || undefined,
+    shopDeadline: str(r.shopDeadline ?? r.shop_deadline) || undefined,
+    paymentDeadline: str(r.paymentDeadline ?? r.payment_deadline) || undefined,
+    driverDeadline: str(r.driverDeadline ?? r.driver_deadline) || undefined,
   };
 }
 

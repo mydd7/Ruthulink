@@ -51,6 +51,10 @@ export interface Order {
   driverName?: string; address?: string; createdAt: string; billPhotoUrl?: string;
   shopUpiId?: string;
   rejectReason?: string; disputeReason?: string; rating?: number;
+  /** Driver's phone once a driver is assigned (hidden from offer browsers). */
+  driverPhone?: string;
+  /** ISO deadlines from the server: shop must accept / farmer must pay by. */
+  shopDeadline?: string; paymentDeadline?: string; driverDeadline?: string;
 }
 export interface Driver {
   id: string; name: string; phone: string; vehicleType: string; capacityKg: number;

@@ -4,8 +4,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { initPersistence, type KVAdapter } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
+import { useShop } from './store';
 
 const LANG_KEY = 'rythulink.lang.v1';
+const ALERTS_KEY = 'rythulink.shop.alerts.v1';
 
 function adapter(): KVAdapter {
   const web = () => (globalThis as { localStorage?: Storage }).localStorage;
@@ -33,4 +35,11 @@ export async function initAppPersistence(): Promise<void> {
   await initPersistence(kv);
   try { hydrateLang(await kv.get(LANG_KEY)); } catch { /* ignore */ }
   useLangStore.subscribe((s) => { void kv.set(LANG_KEY, s.lang).catch(() => undefined); });
+  try { useShop.getState().setAlertsOn((await kv.get(ALERTS_KEY)) === '1'); } catch { /* ignore */ }
+  let lastAlerts = useShop.getState().alertsOn;
+  useShop.subscribe((s) => {
+    if (s.alertsOn === lastAlerts) return;
+    lastAlerts = s.alertsOn;
+    void kv.set(ALERTS_KEY, s.alertsOn ? '1' : '0').catch(() => undefined);
+  });
 }

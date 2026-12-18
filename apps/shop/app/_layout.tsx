@@ -1,18 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   AppHeader, Body, OfflineBanner, PrimaryButton, Screen, ThemeProvider,
   TabBar, ToastHost, useAppFonts, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { api, ApiError, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, updateRequired, useSession } from '@rythulink/api';
 import { useShop } from '../src/store';
 import { initAppPersistence } from '../src/persist';
+import { useLiveShopOrders, useLiveShopProfile } from '../src/hooks';
+import { resetSeenOrders, setupForegroundAlerts } from '../src/alerts';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const queryClient = new QueryClient({
@@ -25,6 +27,32 @@ const queryClient = new QueryClient({
   },
 });
 const TAB_ROUTES = ['/home', '/orders', '/stock', '/profile', '/history'];
+
+/**
+ * App-wide background work, mounted once:
+ *  - polls orders for approved shops whatever tab is open, so new-order
+ *    alerts ring on the Stock/Profile tabs too (before, polling only ran on
+ *    Home/Orders and alerts never rang at all);
+ *  - on logout clears the query cache and the shop store, so the next
+ *    account never sees the previous shop's orders, stock or name.
+ */
+function ShopWatcher() {
+  const queryClient = useQueryClient();
+  const loggedIn = useSession((s) => s.loggedIn);
+  const profile = useLiveShopProfile();
+  useLiveShopOrders(true, Boolean(profile.data?.approved));
+  const wasLoggedIn = useRef(loggedIn);
+  useEffect(() => { setupForegroundAlerts(); }, []);
+  useEffect(() => {
+    if (wasLoggedIn.current && !loggedIn) {
+      queryClient.clear();
+      useShop.getState().reset();
+      resetSeenOrders();
+    }
+    wasLoggedIn.current = loggedIn;
+  }, [loggedIn, queryClient]);
+  return null;
+}
 
 function AppTabs() {
   const { t } = useT();
@@ -92,6 +120,7 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       </View>
       <View style={{ flex: 1 }}>{children}</View>
       <AppTabs />
+      <ShopWatcher />
       <ToastHost />
     </View>
   );

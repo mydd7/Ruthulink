@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEMO_MODE, demoOrders, demoStock, type Order, type ShopStock } from '@rythulink/api';
+import { DEMO_MODE, demoOrders, demoStock, type Order, type Shop, type ShopStock } from '@rythulink/api';
 import { MY_SHOP } from './lib';
 
 // Demo seed: this shop's orders from demoOrders, plus derived demo orders
@@ -12,7 +12,7 @@ const derived: Order[] = [
   {
     ...pickupSeed, id: 'o4', shopId: MY_SHOP.id, shopName: MY_SHOP.name,
     farmerName: 'Demo Farmer 3', farmerPhone: '9000000022',
-    state: 'awaiting_payment', paymentMethod: 'upi', createdAt: 'today 8:50 AM',
+    state: 'awaiting_payment', paymentMethod: 'upi', paymentDeclared: true, createdAt: 'today 8:50 AM',
   },
   {
     ...deliverySeed, id: 'o5', farmerName: 'Demo Farmer 4', farmerPhone: '9000000023',
@@ -38,28 +38,46 @@ const derived: Order[] = [
 interface ShopState {
   isOpen: boolean;
   shopName: string;
+  /** Full shop profile from GET /shops/me (live) or the demo shop. */
+  profile: Shop | null;
+  /** New-order sound/vibration alerts (persisted, see persist.ts). */
+  alertsOn: boolean;
   orders: Order[];
   stock: ShopStock[];
   setOpen: (open: boolean) => void;
   setShopName: (name: string) => void;
+  setProfile: (profile: Shop) => void;
+  setAlertsOn: (on: boolean) => void;
   updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
   setStock: (stock: ShopStock[]) => void;
+  /** Logout: drop everything belonging to the previous account. */
+  reset: () => void;
 }
 
-export const useShop = create<ShopState>((set) => ({
+const initial = () => ({
   isOpen: DEMO_MODE ? MY_SHOP.isOpen : false,
   shopName: DEMO_MODE ? MY_SHOP.name : '',
+  profile: DEMO_MODE ? MY_SHOP : null,
   // Live mode: orders/stock are fetched from the API, never demo-seeded.
   orders: DEMO_MODE ? [...base, ...derived] : [],
   stock: DEMO_MODE ? demoStock.filter((s) => s.shopId === MY_SHOP.id) : [],
-  setOpen: (isOpen) => set({ isOpen }),
+});
+
+export const useShop = create<ShopState>((set) => ({
+  ...initial(),
+  alertsOn: false,
+  setOpen: (isOpen) => set((s) => ({ isOpen, profile: s.profile ? { ...s.profile, isOpen } : s.profile })),
   setShopName: (shopName) => set({ shopName }),
+  setProfile: (profile) => set({ profile, isOpen: profile.isOpen, shopName: profile.name || '' }),
+  setAlertsOn: (alertsOn) => set({ alertsOn }),
   setOrders: (orders) => set({ orders }),
   updateOrder: (id, patch) => set((s) => ({
     orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
   })),
   setStock: (stock) => set({ stock }),
+  // alertsOn is a device preference, so it survives logout.
+  reset: () => set(initial()),
 }));
 
 export const ACTIVE_STATES = [
