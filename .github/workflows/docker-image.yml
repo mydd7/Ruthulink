@@ -1,0 +1,57 @@
+# Builds the RythuLink FastAPI backend image and pushes it to GHCR.
+# Cloudflare Containers pulls ghcr.io/satishkodidela/rythulink-api:latest
+# (see cloudflare/wrangler.jsonc), so no local Docker build is needed at
+# deploy time. The GHCR package must be PUBLIC for Cloudflare to pull it
+# without registry credentials — see cloudflare/README-cloudflare.md.
+name: Docker image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "data/**"
+      - "cloudflare/**"
+      - ".github/workflows/docker-image.yml"
+  workflow_dispatch:
+
+# GITHUB_TOKEN needs packages:write to push to GHCR; contents:read to check out.
+permissions:
+  contents: read
+  packages: write
+
+# One image build at a time per ref; newer pushes supersede queued ones.
+concurrency:
+  group: docker-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # backend/Dockerfile COPYs paths relative to the repo root
+      # (backend/..., data/...), so context must be "." (repo root).
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/satishkodidela/rythulink-api:latest
+            ghcr.io/satishkodidela/rythulink-api:sha-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
