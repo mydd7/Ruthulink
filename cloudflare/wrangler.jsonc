@@ -31,7 +31,8 @@
       // (GitHub -> Packages -> rythulink-api -> Package settings -> Change
       // visibility), otherwise Cloudflare cannot pull it without registry
       // credentials. See README-cloudflare.md.
-      "image": "ghcr.io/satishkodidela/rythulink-api:latest",
+      "image": "../backend/Dockerfile",
+      "image_build_context": "..",
       // basic = 1/4 vCPU, 1 GiB RAM, 4 GB disk. "lite" (256 MiB) is too
       // small for FastAPI + migrations + seed on boot.
       "instance_type": "basic",
