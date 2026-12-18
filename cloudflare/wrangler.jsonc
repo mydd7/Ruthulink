@@ -3,7 +3,7 @@
   // The Worker is a thin proxy; the real backend is the existing FastAPI
   // Docker image (backend/Dockerfile), unchanged. See README-cloudflare.md.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "rythulink-api",
+  "name": "ruthulink",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-18",
   "workers_dev": true,
