@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, Chip, EmptyState, ErrorState, Notice, PrimaryButton, Row,
   Screen, SearchBar, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
-  ProductArt, StockBar, tokens,
+  ProductArt, StockBar, tokens, AnimatedPressable, Icon,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -70,6 +70,14 @@ export default function Stock() {
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StockFilter>('all');
+  // Rows are compact (name, quantity, price) until the owner taps one to
+  // edit, so 50+ products fit in a short scroll instead of a very long one.
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const toggleRow = (id: string) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   // Live: real catalogue (57 products, mostly null MRP) + this shop's stock.
   const query = useQuery({
@@ -102,15 +110,18 @@ export default function Stock() {
   // block saving (previously every demo row was PUT with a price).
   const firstInvalid = changed.find((row) => !priceWithinMrp(pricePaise(row), row.product));
 
+  const matchesFilter = (r: DraftRow, f: StockFilter) => {
+    if (f === 'inStock') return r.qty > 0 && !r.outOfStock;
+    if (f === 'outOfStock') return r.listed && (r.qty === 0 || r.outOfStock);
+    if (f === 'notListed') return !r.listed;
+    return true;
+  };
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (q && !r.product.name.toLowerCase().includes(q)
         && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
-      if (filter === 'inStock') return r.qty > 0 && !r.outOfStock;
-      if (filter === 'outOfStock') return r.listed && (r.qty === 0 || r.outOfStock);
-      if (filter === 'notListed') return !r.listed;
-      return true;
+      return matchesFilter(r, filter);
     });
   }, [rows, search, filter]);
 
@@ -125,6 +136,7 @@ export default function Stock() {
     if (savingRef.current || changed.length === 0) return;
     if (firstInvalid) {
       setMessage(t('fixPriceFor', { name: productName(firstInvalid.product) }));
+      setExpanded((prev) => new Set(prev).add(firstInvalid.product.id));
       setMessageError(true);
       return;
     }
@@ -198,7 +210,8 @@ export default function Stock() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
             {FILTERS.map((f) => (
-              <Chip key={f.key} label={t(f.label)} selected={filter === f.key} onPress={() => setFilter(f.key)} />
+              <Chip key={f.key} selected={filter === f.key} onPress={() => setFilter(f.key)}
+                label={`${t(f.label)} (${rows.filter((r) => matchesFilter(r, f.key)).length})`} />
             ))}
           </ScrollView>
         </>
@@ -210,63 +223,77 @@ export default function Stock() {
         const aboveMrp = row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);
         const missingPrice = row.priceText === '' && isDirty(row);
         const pastel = tokens.pastels[index % tokens.pastels.length]!;
+        const open = expanded.has(row.product.id) || aboveMrp || missingPrice;
+        const inStock = row.qty > 0 && !row.outOfStock;
+        const summary = !row.listed && !isDirty(row)
+          ? t('filterNotListed')
+          : [inStock ? t('inStock', { count: row.qty }) : t('outOfStock'),
+            row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
         return (
-          <Card key={row.product.id} index={Math.min(index, 5)}>
-            <Row>
-              <View style={{
-                width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: pastel.bg,
-              }}>
-                <ProductArt category={row.product.category} seed={index} size={52} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Title>{productName(row.product)}</Title>
-                <Caption>{row.qty > 0 && !row.outOfStock
-                  ? t('inStock', { count: row.qty }) : t('outOfStock')}</Caption>
-              </View>
-              {row.product.mrpPaise !== null ? (
-                <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
-              ) : (
-                <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
-              )}
-            </Row>
-            {isDirty(row) ? <Badge label={t('unsaved')} tone="warn" icon="pencil-outline" /> : null}
-            <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
-            {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
-            {row.product.subsidised && !row.product.availabilityOnly
-              ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
-            <Row>
-              {/* Typing 150 is much faster than tapping + 150 times. */}
-              <View style={{ flex: 1 }}>
+          <Card key={row.product.id} index={Math.min(index, 5)}
+            style={isDirty(row) ? { borderColor: tokens.amber, borderWidth: 2 } : undefined}>
+            <AnimatedPressable onPress={() => toggleRow(row.product.id)} scaleTo={0.99}
+              accessibilityLabel={`${productName(row.product)}: ${summary}`}>
+              <Row>
+                <View style={{
+                  width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: pastel.bg,
+                }}>
+                  <ProductArt category={row.product.category} seed={index} size={48} />
+                </View>
+                <View style={{ flex: 1, minWidth: 140 }}>
+                  <Title>{productName(row.product)}</Title>
+                  <Caption>{summary}</Caption>
+                </View>
+                {isDirty(row) ? <Badge label={t('unsaved')} tone="warn" icon="pencil-outline" /> : null}
+                <Icon name={open ? 'chevron-up' : 'chevron-down'} size={26} color={tokens.muted} />
+              </Row>
+            </AnimatedPressable>
+            {open ? (
+              <>
+                {row.product.mrpPaise !== null ? (
+                  <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
+                ) : (
+                  <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
+                )}
+                <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
+                {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
+                {row.product.subsidised && !row.product.availabilityOnly
+                  ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
+                <Row>
+                  {/* Typing 150 is much faster than tapping + 150 times. */}
+                  <View style={{ flex: 1, minWidth: 120 }}>
+                    <TextField
+                      label={t('quantity')} icon="package-variant-closed"
+                      value={String(row.qty)}
+                      onChangeText={(text) => {
+                        const qty = Math.min(999, Number(text.replace(/\D/g, '')) || 0);
+                        patch(row.product.id, { qty });
+                      }}
+                      keyboardType="numeric" maxLength={3}
+                    />
+                  </View>
+                  <Stepper value={row.qty} min={0} max={999}
+                    onChange={(qty) => patch(row.product.id, { qty })} compact />
+                </Row>
                 <TextField
-                  label={t('quantity')} icon="package-variant-closed"
-                  value={String(row.qty)}
-                  onChangeText={(text) => {
-                    const qty = Math.min(999, Number(text.replace(/\D/g, '')) || 0);
-                    patch(row.product.id, { qty });
-                  }}
-                  keyboardType="numeric" maxLength={3}
+                  label={t('pricePerBag')} icon="currency-inr"
+                  value={row.priceText}
+                  onChangeText={(priceText) => patch(row.product.id, {
+                    priceText: priceText.replace(/[^0-9.]/g, ''),
+                  })}
+                  keyboardType="numeric"
+                  error={aboveMrp && row.product.mrpPaise !== null
+                    ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) })
+                    : aboveMrp || missingPrice ? t('enterPrice') : undefined}
                 />
-              </View>
-              <Stepper value={row.qty} min={0} max={999}
-                onChange={(qty) => patch(row.product.id, { qty })} />
-            </Row>
-            <TextField
-              label={t('pricePerBag')} icon="currency-inr"
-              value={row.priceText}
-              onChangeText={(priceText) => patch(row.product.id, {
-                priceText: priceText.replace(/[^0-9.]/g, ''),
-              })}
-              keyboardType="numeric"
-              error={aboveMrp && row.product.mrpPaise !== null
-                ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) })
-                : aboveMrp || missingPrice ? t('enterPrice') : undefined}
-            />
-            <ToggleRow
-              label={t('markOutOfStock')}
-              value={row.outOfStock}
-              onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
-            />
+                <ToggleRow
+                  label={t('markOutOfStock')}
+                  value={row.outOfStock}
+                  onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
+                />
+              </>
+            ) : null}
           </Card>
         );
       })}

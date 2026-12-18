@@ -276,4 +276,7 @@ export const te: Record<TranslationKey, string> = {
   statTotalSales: 'మొత్తం అమ్మకాలు',
   shopDetails: 'దుకాణం వివరాలు',
   saveShopDetails: 'దుకాణం వివరాలు సేవ్ చేయండి',
+  orderProgress: 'ఆర్డర్ పురోగతి',
+  orderAlerts: 'కొత్త ఆర్డర్లకు శబ్ద హెచ్చరిక',
+  orderAlertsOffHint: 'ఏ ఆర్డర్ మిస్ కాకుండా ఆన్ చేయండి',
 };

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import {
   AppHeader, EmptyState, ErrorState, Notice, PrimaryButton, Screen,
   SecondaryButton, SectionHeader, SkeletonCard, StatCard, Card, FadeInView,
-  BarChart, useTheme, showToast,
+  BarChart, useTheme, showToast, ToggleRow,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
@@ -93,25 +93,33 @@ export default function Home() {
         </Notice>
       ) : null}
 
+      {/* Two big numbers on one row, sales on its own row so long rupee
+          amounts and Telugu labels never squeeze into a third column. */}
       <FadeInView index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <StatCard index={1} icon="bell-ring-outline" pastel={1}
-            value={String(newOrders.length)} label={t('statNewOrders')} />
+            value={String(newOrders.length)} label={t('statNewOrders')}
+            onPress={() => router.replace('/orders?filter=new' as never)} />
           <StatCard index={2} icon="receipt-text-outline" pastel={3}
-            value={String(active.length)} label={t('statActiveOrders')} />
-          <StatCard index={3} icon="cash-multiple" pastel={0}
-            value={`₹${rupees(salesToday)}`} label={t('statSalesToday')} />
+            value={String(active.length)} label={t('statActiveOrders')}
+            onPress={() => router.replace('/orders' as never)} />
         </View>
       </FadeInView>
+      <StatCard index={3} icon="cash-multiple" pastel={0}
+        value={`₹${rupees(salesToday)}`} label={t('statSalesToday')}
+        onPress={() => router.push('/history')} />
 
-      {alertsOn
-        ? <Notice tone="ok" icon="bell-ring-outline">{t('soundAlertNote')}</Notice>
-        : (
-          <>
-            <SecondaryButton label={t('enableSoundAlert')} icon="bell-ring-outline" onPress={turnOnAlerts} />
-            {alertsDenied ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
-          </>
-        )}
+      {/* A switch (not a one-off button) so owners can see and change the
+          alert setting at any time. */}
+      <Card index={2}>
+        <ToggleRow
+          label={t('orderAlerts')}
+          sub={alertsOn ? t('soundAlertNote') : t('orderAlertsOffHint')}
+          value={alertsOn}
+          onChange={(on) => { if (on) turnOnAlerts(); else { setAlertsOn(false); setAlertsDenied(false); } }}
+        />
+        {alertsDenied ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
+      </Card>
 
       <SectionHeader title={todo.length ? t('needsAction', { count: todo.length }) : t('needsActionNone')}
         actionLabel={t('viewAll')} onAction={() => router.push('/orders')} />

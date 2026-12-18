@@ -365,8 +365,10 @@ export function TextField(props: {
 }
 
 /** Six-box OTP entry with a single underlying input. */
-export function OtpInput({ value, onChangeText, label, error, testID }: {
+export function OtpInput({ value, onChangeText, label, error, testID, length = 6 }: {
   value: string; onChangeText: (v: string) => void; label: string; error?: string; testID?: string;
+  /** Number of digit boxes (6 for sign-in OTPs, 4 for pickup codes). */
+  length?: number;
 }) {
   const theme = useTheme();
   const refs = useRef<Array<React.ElementRef<typeof TextInput> | null>>([]);
@@ -374,24 +376,24 @@ export function OtpInput({ value, onChangeText, label, error, testID }: {
   const setDigit = (i: number, raw: string) => {
     const digits = raw.replace(/[^0-9]/g, '');
     if (!digits) {
-      onChangeText((value.slice(0, i) + value.slice(i + 1)).slice(0, 6));
+      onChangeText((value.slice(0, i) + value.slice(i + 1)).slice(0, length));
       return;
     }
     // Paste / autofill of the full code into any box fills all boxes.
     if (digits.length > 1) {
-      onChangeText(digits.slice(0, 6));
-      refs.current[Math.min(digits.length, 5)]?.focus();
+      onChangeText(digits.slice(0, length));
+      refs.current[Math.min(digits.length, length - 1)]?.focus();
       return;
     }
-    const next = (value.slice(0, i) + digits + value.slice(i + 1)).slice(0, 6);
+    const next = (value.slice(0, i) + digits + value.slice(i + 1)).slice(0, length);
     onChangeText(next);
-    if (i < 5) refs.current[i + 1]?.focus();
+    if (i < length - 1) refs.current[i + 1]?.focus();
   };
   return (
     <View>
       <AppText style={s.fieldLabel}>{label}</AppText>
       <View style={s.otpRow}>
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length }).map((_, i) => (
           <TextInput
             key={i}
             ref={(r) => { refs.current[i] = r; }}
@@ -403,7 +405,7 @@ export function OtpInput({ value, onChangeText, label, error, testID }: {
               if (e.nativeEvent.key === 'Backspace' && !value[i] && i > 0) refs.current[i - 1]?.focus();
             }}
             onFocus={() => setFocused(i)} onBlur={() => setFocused(-1)}
-            keyboardType="number-pad" maxLength={6}
+            keyboardType="number-pad" maxLength={length}
             autoComplete={i === 0 ? 'sms-otp' : 'off'} textContentType={i === 0 ? 'oneTimeCode' : 'none'}
             selectTextOnFocus
             style={[
@@ -602,20 +604,27 @@ export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width 
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
 
-export function StatCard({ label, value, sub, icon, pastel = 0, index }: {
+export function StatCard({ label, value, sub, icon, pastel = 0, index, onPress }: {
   label: string; value: string; sub?: string; icon: IconName; pastel?: number; index?: number;
+  /** Optional: makes the card a button (e.g. jump to the matching list). */
+  onPress?: () => void;
 }) {
   const p = tokens.pastels[pastel % tokens.pastels.length]!;
+  const inner = (
+    <View style={[s.statCard, tokens.shadowSm, onPress ? { flex: undefined } : null]}>
+      <View style={[s.statWell, { backgroundColor: p.bg }]}>
+        <Icon name={icon} size={24} color={p.ink} />
+      </View>
+      <AppText style={[s.statValue, value.length > 5 && s.statValueLong]}>{value}</AppText>
+      <AppText style={s.statLabel}>{label}</AppText>
+      {sub ? <Caption>{sub}</Caption> : null}
+    </View>
+  );
   return (
     <FadeInView index={index ?? 0} style={{ flex: 1 }}>
-      <View style={[s.statCard, tokens.shadowSm]}>
-        <View style={[s.statWell, { backgroundColor: p.bg }]}>
-          <Icon name={icon} size={24} color={p.ink} />
-        </View>
-        <AppText style={[s.statValue, value.length > 5 && s.statValueLong]}>{value}</AppText>
-        <AppText style={s.statLabel}>{label}</AppText>
-        {sub ? <Caption>{sub}</Caption> : null}
-      </View>
+      {onPress
+        ? <AnimatedPressable onPress={onPress} accessibilityLabel={`${label}: ${value}`}>{inner}</AnimatedPressable>
+        : inner}
     </FadeInView>
   );
 }

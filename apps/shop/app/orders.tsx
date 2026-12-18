@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   AppHeader, Chip, EmptyState, ErrorState, Notice, Screen, SkeletonCard,
 } from '@rythulink/ui';
@@ -22,7 +22,13 @@ export default function Orders() {
     .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state)));
   const query = useLiveShopOrders(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<OrderFilter>('all');
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const [filter, setFilter] = useState<OrderFilter>(
+    FILTERS.includes(params.filter as OrderFilter) ? (params.filter as OrderFilter) : 'all');
+  // Home's stat cards link here with ?filter=…; follow later links too.
+  useEffect(() => {
+    if (FILTERS.includes(params.filter as OrderFilter)) setFilter(params.filter as OrderFilter);
+  }, [params.filter]);
   const orders = filterOrders(active, filter);
   return (
     <Screen

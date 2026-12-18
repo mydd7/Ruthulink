@@ -39,7 +39,6 @@ export default function Waiting() {
     )}>
       <AppHeader eyebrow={t('welcome')} title={t('waitingApproval')} subtitle={t('promoSub')} />
       <Banner index={1} icon="card-account-details-outline" title={t('waitingApproval')} subtitle={t('waitingApprovalHint')} />
-      <Notice tone="info" icon="shield-check-outline">{t('waitingApprovalHint')}</Notice>
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
       {DEMO_MODE ? <Body muted>{t('demoMode')}</Body> : null}
       <SecondaryButton label={t('logout')} icon="logout"

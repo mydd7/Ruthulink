@@ -6,7 +6,9 @@ import { orderBags, orderWeightKg, type Order } from '@rythulink/api';
 import { money, stateKey, stateTone } from './lib';
 import { minutesLeft, needsShopAction, nextStepKey } from './orders';
 
-/** One order in a list. Pure (no router/native imports) so it is unit-testable. */
+/** One order in a list. Pure (no router/native imports) so it is unit-testable.
+ *  Layout, top to bottom: who and how much; what they ordered; what the shop
+ *  does next (the line owners scan for); small facts as badges. */
 export function OrderCard({ order, onPress, index }: {
   order: Order; onPress?: () => void; index?: number;
 }) {
@@ -14,46 +16,57 @@ export function OrderCard({ order, onPress, index }: {
   const theme = useTheme();
   const isNew = order.state === 'requested';
   const step = nextStepKey(order);
+  const actionNeeded = needsShopAction(order);
   const acceptMins = isNew ? minutesLeft(order.shopDeadline) : null;
+  const urgent = acceptMins !== null && acceptMins <= 10;
+  const isDelivery = order.fulfilment === 'delivery';
   return (
     <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
       style={isNew ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
       <Row>
         <View style={{
-          width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+          width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
           backgroundColor: theme.tint,
         }}>
-          <Icon name={order.fulfilment === 'delivery' ? 'truck-delivery-outline' : 'storefront-outline'}
+          <Icon name={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'}
             size={26} color={theme.tintInk} />
         </View>
-        <View style={{ flex: 1 }}>
-          <Title>{order.farmerName || t('farmer')}</Title>
+        <View style={{ flex: 1, minWidth: 120 }}>
+          <Row>
+            {isNew ? <PulseDot /> : null}
+            <View style={{ flex: 1 }}><Title>{order.farmerName || t('farmer')}</Title></View>
+          </Row>
           <Caption>{`${order.villageName} • ${localiseTime(lang, order.createdAt)}`}</Caption>
         </View>
-        {isNew ? <PulseDot /> : null}
+        <Title>{money(order.itemTotalPaise)}</Title>
       </Row>
-      <Body>{order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}</Body>
+
+      <Body muted>{order.items.map((i) => `${i.productName} × ${i.qty}`).join(', ')}</Body>
+
       {step ? (
-        <Row>
-          <Icon name={needsShopAction(order) ? 'arrow-right-circle' : 'timer-sand'} size={18}
-            color={needsShopAction(order) ? theme.accent : tokens.muted} />
+        <View style={{
+          flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14,
+          paddingHorizontal: 12, paddingVertical: 10,
+          backgroundColor: actionNeeded ? theme.tint : tokens.bgWarm,
+        }}>
+          <Icon name={actionNeeded ? 'arrow-right-circle' : 'timer-sand'} size={22}
+            color={actionNeeded ? theme.tintInk : tokens.muted} />
           <View style={{ flex: 1 }}>
-            <Body bold={needsShopAction(order)}>{t(step)}</Body>
+            <Body bold={actionNeeded}>{t(step)}</Body>
           </View>
           {acceptMins !== null ? (
             <Badge label={acceptMins > 0 ? t('minutesLeft', { minutes: acceptMins }) : t('timeUp')}
-              tone={acceptMins > 10 ? 'neutral' : 'danger'} icon="timer-outline" />
+              tone={urgent ? 'danger' : 'neutral'} icon="timer-outline" />
           ) : null}
-        </Row>
+        </View>
       ) : null}
+
       <Row>
         <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
-        <Badge label={order.fulfilment === 'delivery' ? t('delivery') : t('pickup')}
-          tone="neutral" icon={order.fulfilment === 'delivery' ? 'truck-delivery-outline' : 'storefront-outline'} />
+        <Badge label={isDelivery ? t('delivery') : t('pickup')} tone="neutral"
+          icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
         <Badge label={`${t('bags', { count: orderBags(order) })} • ${t('weightKg', { kg: orderWeightKg(order) })}`}
           tone="neutral" icon="package-variant-closed" />
-        <View style={{ flex: 1 }} />
-        <Title>{money(order.itemTotalPaise)}</Title>
       </Row>
     </Card>
   );

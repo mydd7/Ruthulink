@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
-  Caption, Banner, PulseDot, showToast, tokens,
+  Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
@@ -22,6 +22,12 @@ const REJECT_REASONS: TranslationKey[] = [
 ];
 
 type Message = { text: string; tone: 'ok' | 'warn' | 'info' } | null;
+
+// The order's journey as the shop sees it, used for the progress card.
+const PICKUP_PATH: OrderState[] = ['requested', 'awaiting_payment', 'paid', 'ready', 'collected'];
+const DELIVERY_PATH: OrderState[] = [
+  'requested', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered',
+];
 
 export default function OrderDetail() {
   const { t, lang } = useT();
@@ -56,6 +62,7 @@ export default function OrderDetail() {
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+  const [showReject, setShowReject] = useState(false);
   const busyRef = useRef(false);
 
   if (!order) {
@@ -81,6 +88,7 @@ export default function OrderDetail() {
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
+  const path = isDelivery ? DELIVERY_PATH : PICKUP_PATH;
 
   const move = (
     state: OrderState, path: string, body?: unknown, patch?: object,
@@ -185,7 +193,8 @@ export default function OrderDetail() {
   return (
     <Screen bottom={bottom}>
       <AppHeader eyebrow={`${order.villageName} · ${localiseTime(lang, order.createdAt)}`}
-        title={t('viewOrder')} subtitle={order.farmerName}>
+        title={order.farmerName || t('farmer')}
+        subtitle={`${money(order.itemTotalPaise)} · ${t('bags', { count: orderBags(order) })}`}>
         <Row>
           {order.state === 'requested' ? <PulseDot /> : null}
           <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
@@ -258,7 +267,13 @@ export default function OrderDetail() {
         </Card>
       ) : null}
 
-      {order.state === 'requested' ? (
+      {order.state === 'requested' && !showReject ? (
+        <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy}
+          onPress={() => setShowReject(true)} />
+      ) : null}
+      {/* Reject is a deliberate second step so it can't be tapped by
+          mistake next to Accept. */}
+      {order.state === 'requested' && showReject ? (
         <Card index={2}>
           <Body bold>{t('rejectReason')}</Body>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -274,6 +289,8 @@ export default function OrderDetail() {
             error={rejectError || undefined}
           />
           <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy} onPress={reject} />
+          <SecondaryButton label={t('cancel')} icon="arrow-left" disabled={busy}
+            onPress={() => { setShowReject(false); setRejectError(''); }} />
         </Card>
       ) : null}
 
@@ -318,15 +335,18 @@ export default function OrderDetail() {
       {order.state === 'ready' ? (
         <Card index={2}>
           <Body muted>{isDelivery ? t('driverCodeHint') : t('farmerCodeHint')}</Body>
-          <TextField
-            label={isDelivery ? t('enterDriverCode') : t('enterFarmerCode')} icon="key-outline"
-            value={code}
-            onChangeText={(v) => { setCode(v.replace(/\D/g, '')); setCodeError(''); }}
-            placeholder={t('enterCode')}
-            keyboardType="numeric"
-            maxLength={6}
+          <OtpInput
+            label={isDelivery ? t('enterDriverCode') : t('enterFarmerCode')}
+            value={code} length={4}
+            onChangeText={(v) => { setCode(v); setCodeError(''); }}
             error={codeError || undefined}
           />
+        </Card>
+      ) : null}
+      {path.includes(order.state) ? (
+        <Card index={3}>
+          <SectionTitle>{t('orderProgress')}</SectionTitle>
+          <ProgressStepper steps={path.map((st) => t(stateKey[st]))} current={path.indexOf(order.state)} />
         </Card>
       ) : null}
     </Screen>

@@ -276,5 +276,8 @@ export const en = {
   statTotalSales: 'Total sales',
   shopDetails: 'Shop details',
   saveShopDetails: 'Save shop details',
+  orderProgress: 'Order progress',
+  orderAlerts: 'Sound alert for new orders',
+  orderAlertsOffHint: 'Turn on so you don\'t miss an order',
 } as const;
 export type TranslationKey = keyof typeof en;
