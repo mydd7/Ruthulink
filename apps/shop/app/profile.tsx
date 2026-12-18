@@ -40,7 +40,7 @@ export default function Profile() {
     setUpi(shop.upiId);
     const [o, c] = parseOpeningHours(shop.openingHours);
     setOpenHour(o); setCloseHour(c);
-  }, [shop?.upiId, shop?.openingHours, touched]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shop?.upiId, shop?.openingHours, touched]);
 
   const hoursText = openingHoursText(openHour, closeHour);
   const dirty = !!shop && (upi.trim() !== shop.upiId || hoursText !== shop.openingHours);

@@ -119,11 +119,11 @@ export function formatDateInput(text: string): string {
 export function parseOpeningHours(text: string | undefined): [number, number] {
   const found = [...(text ?? '').matchAll(/(\d{1,2})(?::\d{2})?\s*(AM|PM)/gi)].map((m) => {
     const h = Number(m[1]) % 12;
-    return m[2].toUpperCase() === 'PM' ? h + 12 : h;
+    return (m[2] ?? '').toUpperCase() === 'PM' ? h + 12 : h;
   });
-  if (found.length < 2) return [8, 20];
-  const open = found[0];
-  const close = found[1] === 0 ? 24 : found[1];
+  const [open, closeRaw] = found;
+  if (open === undefined || closeRaw === undefined) return [8, 20];
+  const close = closeRaw === 0 ? 24 : closeRaw;
   return close > open ? [open, close] : [8, 20];
 }
 
