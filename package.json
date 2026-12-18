@@ -6,14 +6,15 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "turbo run build",
+    "build": "cd cloudflare && npm install",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "farmer": "pnpm --filter @rythulink/farmer start",
     "shop": "pnpm --filter @rythulink/shop start",
     "delivery": "pnpm --filter @rythulink/delivery start",
-    "admin": "pnpm --filter @rythulink/admin dev"
+    "admin": "pnpm --filter @rythulink/admin dev",
+    "deploy": "cd cloudflare && npx wrangler deploy"
   },
   "devDependencies": {
     "@typescript-eslint/parser": "^8.76.0",
