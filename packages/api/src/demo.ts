@@ -34,7 +34,7 @@ const S = (id: string, name: string, villageId: string, dist: number, expiry = '
     id, name, villageId, villageName: v.name, authorisationNo: `DEMO-TS-${id.toUpperCase()}-0000`,
     authorisationExpiry: expiry, upiId: `${id}.demo@okdemo`, phone: '9000000000',
     openingHours: '8:00 AM – 8:00 PM', isOpen: true, approved: true,
-    lat: v.lat + 0.01, lng: v.lng + 0.01, distanceKm: dist, rating: 4.5,
+    lat: v.lat + 0.01, lng: v.lng + 0.01, distanceKm: dist, rating: 0, // no made-up ratings, even in demo (#105)
   };
 };
 export const demoShops: Shop[] = [

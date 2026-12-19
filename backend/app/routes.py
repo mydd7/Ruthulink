@@ -1063,7 +1063,8 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
     shop = Shop(owner_id=user.id, name=body.name.strip(), village_id=body.village_id, authorisation_no=body.authorisation_no,
                 authorisation_expiry=expiry, upi_id=body.upi_id, phone=phone, claimed=True,
                 opening_hours=body.opening_hours, open_hour=body.open_hour, close_hour=body.close_hour,
-                document_url=body.document_url, lat=body.lat, lng=body.lng, status="pending")
+                document_url=body.document_url, lat=body.lat, lng=body.lng, status="pending",
+                rating=0)  # no rating until a farmer gives one (#105)
     session.add(shop); await session.flush()
     await audit(session, user, "shop.register", "shop", shop.id)
     await session.commit(); await session.refresh(shop)

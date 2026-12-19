@@ -73,7 +73,8 @@ class Shop(Base):
     document_url: Mapped[str|None] = mapped_column(String, nullable=True)
     lat: Mapped[float] = mapped_column(Float, default=0)
     lng: Mapped[float] = mapped_column(Float, default=0)
-    rating: Mapped[float] = mapped_column(Float, default=4.5)
+    # Real average of farmer ratings only; 0 means "not rated yet" (#105).
+    rating: Mapped[float] = mapped_column(Float, default=0)
     mandal: Mapped[str] = mapped_column(String, default="")
     address: Mapped[str] = mapped_column(Text, default="")
     location_precision: Mapped[str] = mapped_column(String, default="mandal")  # exact|village|mandal

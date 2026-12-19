@@ -428,3 +428,37 @@ async def test_upload_type_aliases_are_normalised(ctx, farmer):
     r = await c.post("/api/v1/uploads", headers=farmer,
                      json={"filename": "x.svg", "content_type": "image/svg+xml"})
     assert r.status_code == 422
+
+
+async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
+    """#105: no shop starts with a rating no farmer gave."""
+    import importlib.util, pathlib
+    from sqlalchemy import text
+    from app.models import Shop
+    c = ctx["client"]
+    h = await login(c, "9000000035", "shop")
+    r = await c.post("/api/v1/shops/register", headers=h, json={
+        "name": "Fresh Shop", "authorisation_no": "X9",
+        "authorisation_expiry": "2027-03-31", "upi_id": "fresh@okbank"})
+    assert r.status_code == 201 and r.json()["rating"] == 0
+    assert (await c.get("/api/v1/shops/s1")).json()["rating"] == 0
+    # The data migration resets old 4.5 defaults but keeps real averages.
+    o = await make_order(c, farmer, "pickup")
+    await c.post(f"/api/v1/orders/{o['id']}/accept", headers=shop)
+    await c.post(f"/api/v1/orders/{o['id']}/pay", headers=farmer, json={"method": "cash"})
+    await c.post(f"/api/v1/orders/{o['id']}/confirm-payment", headers=shop)
+    await c.post(f"/api/v1/orders/{o['id']}/ready", headers=shop, json={})
+    await c.post(f"/api/v1/orders/{o['id']}/collect", headers=shop, json={"code": o["pickup_code"]})
+    await c.post(f"/api/v1/orders/{o['id']}/rate", headers=farmer, json={"stars": 3})
+    path = pathlib.Path(__file__).parents[1] / "alembic" / "versions" / "0014_shop_rating_unrated_zero.py"
+    spec = importlib.util.spec_from_file_location("m0014", path); mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    async with ctx["maker"]() as s:
+        fresh = (await s.execute(select(Shop).where(Shop.name == "Fresh Shop"))).scalar_one()
+        fresh.rating = 4.5  # as an older registration would have it
+        fresh_id = fresh.id
+        await s.commit()
+        await s.execute(text(mod.RESET_UNRATED)); await s.commit()
+        s.expire_all()
+        assert (await s.get(Shop, fresh_id)).rating == 0
+        assert (await s.get(Shop, "s1")).rating == 3.0
