@@ -28,6 +28,11 @@ class Settings:
     driver_offer_radius_km: float = field(default_factory=lambda: float(os.getenv("DRIVER_OFFER_RADIUS_KM", "25")))
     # Minutes a driver waits after "farmer not available" before returning.
     return_wait_minutes: int = field(default_factory=lambda: int(os.getenv("RETURN_WAIT_MINUTES", "10")))
+    # Admin live-trips board (#47): a driver-assigned trip not loaded at the
+    # shop after this many minutes, or on the road / returning longer than
+    # this, is flagged as stuck.
+    stuck_pickup_minutes: int = field(default_factory=lambda: int(os.getenv("STUCK_PICKUP_MINUTES", "60")))
+    stuck_delivery_minutes: int = field(default_factory=lambda: int(os.getenv("STUCK_DELIVERY_MINUTES", "120")))
     seed_demo: bool = field(default_factory=lambda: os.getenv("SEED_DEMO", "0") == "1")
     seed_data_dir: str = field(default_factory=lambda: os.getenv("SEED_DATA_DIR", ""))
     # SMS OTP providers, priority Fast2SMS > 2Factor > MSG91 > Twilio.

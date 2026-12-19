@@ -87,6 +87,7 @@ update: stock never goes negative, two orders never take the same stock.
 - GET /admin/shops?status= (full rows incl. upi/document) ;
   POST /admin/shops/{id}/approve|suspend
 - GET /admin/drivers?status= ; POST /admin/drivers/{id}/approve|suspend
+- GET /admin/trips/live -> {thresholds:{pickup_minutes, delivery_minutes}, trips:[order + minutes_in_state, stuck, stuck_reason (no_driver|not_paid|not_picked_up|delivery_slow|return_slow), has_report]}: active delivery trips, stuck first. POST /admin/orders/{id}/release-driver takes a trip off its driver before pickup.
 - POST /admin/products ; PATCH /admin/products/{id} — FULL replace: body is
   the complete ProductIn {name, name_te, category, unit, weight_kg,
   mrp_paise, subsidised, availability_only, description}; sending only

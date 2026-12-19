@@ -241,8 +241,10 @@ Migration `0008_driver_logistics` adds the new columns (runs on deploy).
   variables are set in production, uploads sit on the container's disk and
   are lost when it restarts (see `cloudflare/README-cloudflare.md`).
 - **Optional env:** `DRIVER_OFFER_RADIUS_KM` (default 25),
-  `RETURN_WAIT_MINUTES` (default 10). Both are forwarded by the Cloudflare
-  worker; set them under Worker -> Settings -> Variables to change them.
+  `RETURN_WAIT_MINUTES` (default 10), and for the admin "Live trips" board
+  `STUCK_PICKUP_MINUTES` (default 60) and `STUCK_DELIVERY_MINUTES` (default
+  120). All are forwarded by the Cloudflare worker; set them under
+  Worker -> Settings -> Variables to change them.
 
 ## Before launch checklist
 
