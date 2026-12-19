@@ -87,6 +87,7 @@ update: stock never goes negative, two orders never take the same stock.
 - GET /admin/shops?status= (full rows incl. upi/document) ;
   POST /admin/shops/{id}/approve|suspend
 - GET /admin/drivers?status= ; POST /admin/drivers/{id}/approve|suspend
+- POST /admin/orders/{id}/delivery-code {reason} -> {code, expires_at} (201): one-time 6-digit code for an out_for_delivery order when the farmer's phone is off; 30 min, single use, replaces earlier codes; audited with the reason, never the code. POST /orders/{id}/deliver accepts it in `otp`.
 - POST /admin/products ; PATCH /admin/products/{id} — FULL replace: body is
   the complete ProductIn {name, name_te, category, unit, weight_kg,
   mrp_paise, subsidised, availability_only, description}; sending only

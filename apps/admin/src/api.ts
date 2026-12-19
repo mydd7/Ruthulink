@@ -306,3 +306,16 @@ export function licenceState(expiry: string | undefined, now: Date = new Date())
   if (days <= 30) return 'soon';
   return 'ok';
 }
+
+// --- Delivery support code (#42) ---------------------------------------------
+
+export interface DeliveryCode { code: string; expiresAt: string }
+
+/** Issue a one-time 6-digit delivery code after confirming the handover with the farmer another way. */
+export async function issueDeliveryCode(orderId: string, reason: string): Promise<AdminResult<DeliveryCode>> {
+  const res = await adminPost<{ code: string; expires_at: string }>(
+    `/admin/orders/${orderId}/delivery-code`, { reason: reason.trim() },
+  );
+  if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: { code: res.data.code, expiresAt: res.data.expires_at } };
+}

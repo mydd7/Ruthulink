@@ -356,6 +356,7 @@ export const en = {
   feeMethodUpi: 'UPI',
   feeSaved: 'Fee recorded',
   tooHeavyForVehicle: 'Too heavy for your vehicle right now',
+  supportCodeHint: 'Farmer\u2019s phone off? Call support. After they check with the farmer, they can give you a one-time code to enter here instead.',
   offerOpenFor: 'Open for {min} more min',
   offerClosing: 'Closing now',
   farmerNotPaidYet: 'The farmer hasn\u2019t paid yet. {min} min left for them to pay.',
