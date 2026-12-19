@@ -225,6 +225,71 @@ async def password_login(body: PasswordLoginIn, request: Request, session: Async
     _login_failures.pop(key, None)
     return await _auth_response(session, user, "auth.login")
 
+# ---- Password reset, interim admin-assisted (#3) ----
+# SMS OTP is parked (DLT), so a user who forgot their password asks support;
+# an admin confirms who they are and issues a one-time code, which the user
+# types into the app with a new password. Codes: 8 digits, 30 min, 5 tries,
+# stored only as a keyed hash; issuing a new code voids older ones; a reset
+# signs out every existing session (users.session_version).
+RESET_CODE_TTL = timedelta(minutes=30)
+RESET_MAX_ATTEMPTS = 5
+RESET_GENERIC_ERROR = "Invalid or expired reset code"
+
+def _reset_hash(user_id, code):
+    return hmac.new(settings.jwt_secret.encode(), f"pwreset:{user_id}:{code}".encode(),
+                    "sha256").hexdigest()
+
+@router.post("/admin/users/password-reset", status_code=201)
+async def admin_issue_password_reset(body: AdminPasswordResetIn, user: User = Depends(ADMIN),
+                                     session: AsyncSession = Depends(get_session)):
+    rate_check(f"pwreset-issue:{user.id}", 30, 3600)
+    phone = norm_phone(body.phone)
+    if body.role not in ("farmer", "shop", "driver", "admin"): raise HTTPException(422, "Invalid role")
+    target = (await session.execute(select(User).where(
+        User.phone == phone, User.role == body.role))).scalars().first()
+    if not target: raise HTTPException(404, "No account with this mobile number and role")
+    if not target.is_active: raise HTTPException(409, "This account is inactive or deleted")
+    await session.execute(update(PasswordReset)
+                          .where(PasswordReset.user_id == target.id, PasswordReset.used_at.is_(None))
+                          .values(used_at=now()))
+    code = "".join(secrets.choice("0123456789") for _ in range(8))
+    expires = now() + RESET_CODE_TTL
+    session.add(PasswordReset(user_id=target.id, code_hash=_reset_hash(target.id, code),
+                              expires_at=expires, created_by=user.id))
+    # The code itself never goes in the audit log.
+    await audit(session, user, "admin.password_reset_issued", "user", target.id, target.role)
+    await session.commit()
+    return {"code": code, "expires_at": iso(expires),
+            "user": {"id": target.id, "name": target.name, "phone": target.phone, "role": target.role}}
+
+@router.post("/auth/password/reset")
+async def reset_password(body: PasswordResetIn, request: Request, session: AsyncSession = Depends(get_session)):
+    rate_check(f"pwreset-ip:{client_key(request)}", 20, 3600)
+    phone = norm_phone(body.phone)
+    if body.role not in ("farmer", "shop", "driver", "admin"): raise HTTPException(422, "Invalid role")
+    if len(body.new_password or "") < 6: raise HTTPException(422, "Password must be at least 6 characters")
+    rate_check(f"pwreset:{phone}:{body.role}", 10, 900)
+    code = (body.code or "").strip()
+    target = (await session.execute(select(User).where(
+        User.phone == phone, User.role == body.role))).scalars().first()
+    reset = None
+    if target and target.is_active:
+        reset = (await session.execute(select(PasswordReset).where(
+            PasswordReset.user_id == target.id, PasswordReset.used_at.is_(None))
+            .order_by(PasswordReset.created_at.desc()))).scalars().first()
+    if not reset or aware(reset.expires_at) <= now():
+        raise HTTPException(400, RESET_GENERIC_ERROR)
+    if not hmac.compare_digest(reset.code_hash, _reset_hash(target.id, code)):
+        reset.attempts = (reset.attempts or 0) + 1
+        if reset.attempts >= RESET_MAX_ATTEMPTS: reset.used_at = now()
+        await session.commit()
+        raise HTTPException(400, RESET_GENERIC_ERROR)
+    reset.used_at = now()
+    target.password_hash = hash_password(body.new_password)
+    target.session_version = (target.session_version or 0) + 1
+    _login_failures.pop(f"{phone}:{body.role}", None)
+    return await _auth_response(session, target, "auth.password_reset")
+
 @router.post("/auth/google")
 async def google_login(body: GoogleAuthIn, request: Request, session: AsyncSession = Depends(get_session)):
     if not configured_client_ids():
