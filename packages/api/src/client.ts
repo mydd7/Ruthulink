@@ -386,7 +386,7 @@ export async function fetchMyShop(): Promise<Shop> {
 
 /** Public directory incl. unclaimed listings — the claim search source. */
 export async function fetchDirectoryShops(): Promise<Shop[]> {
-  const rows = await api<unknown>('/shops/directory?limit=500');
+  const rows = await api<unknown>('/shops/directory?limit=500'); // = DIRECTORY_LIMIT (directory.ts)
   if (!Array.isArray(rows)) throw new Error('Unexpected directory response');
   return rows.map(normaliseShop).filter((s): s is Shop => s !== null);
 }

@@ -5,6 +5,7 @@ export * from './client';
 export * from './session';
 export * from './store-link';
 export * from './suryapet';
+export * from './directory';
 export * from './auth';
 export * from './persist';
 export * from './generated';

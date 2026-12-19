@@ -1,5 +1,5 @@
 import {
-  SURYAPET_CENTRE, shopsByDistance, type ShopWithDistance,
+  SURYAPET_CENTRE, directoryShopsByDistance, useDirectory, type ShopWithDistance,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
@@ -20,16 +20,19 @@ export function farmerPoint(session: { latitude: number | null; longitude: numbe
 }
 
 // Sorting 272 shops on every render is wasteful on low-cost phones; cache
-// by rounded point (location changes are the only invalidation needed).
-let cache: { key: string; shops: ShopWithDistance[] } | null = null;
+// by rounded point and directory version (bundled list + live overlay, #16).
+// Components that list shops also subscribe to useDirectory so they re-sort
+// when a live refresh lands.
+let cache: { key: string; source: unknown; shops: ShopWithDistance[] } | null = null;
 export function nearbyRealShops(
   session: { latitude: number | null; longitude: number | null },
 ): ShopWithDistance[] {
   const p = farmerPoint(session);
   const key = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
-  if (cache?.key === key) return cache.shops;
-  const shops = shopsByDistance(p.lat, p.lng);
-  cache = { key, shops };
+  const source = useDirectory.getState().shops;
+  if (cache?.key === key && cache.source === source) return cache.shops;
+  const shops = directoryShopsByDistance(p.lat, p.lng, source);
+  cache = { key, source, shops };
   return shops;
 }
 
