@@ -67,16 +67,40 @@ async def audit(session, actor, action, entity="", entity_id="", detail=""):
     session.add(AuditLog(actor_id=getattr(actor, "id", None), actor_role=getattr(actor, "role", None),
                          action=action, entity=entity, entity_id=str(entity_id), detail=detail))
 
-async def notify(session, user_id, title, body="", order_id=None):
+EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+# Android 8+ takes sound/importance from the channel, and Expo does NOT show
+# a push whose channelId the app never created. So a channel is only sent
+# for apps known to create it: the shop app creates "orders" at startup
+# (apps/shop/src/alerts.ts). Other roles get Expo's default channel unless
+# the caller names one their app creates. priority "high" lets FCM wake a
+# dozing phone for an alert instead of batching it.
+ROLE_DEFAULT_CHANNEL = {"shop": "orders"}
+
+def expo_push_message(token, title, body="", order_id=None, *, sound=False, channel_id=None, kind=None):
+    msg = {"to": token, "title": title, "body": body,
+           "data": {"order_id": order_id, **({"kind": kind} if kind else {})}}
+    if sound:
+        msg["sound"] = "default"; msg["priority"] = "high"
+    if channel_id:
+        msg["channelId"] = channel_id
+    return msg
+
+async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None):
+    """sound/channel_id default per role (shop alerts ring on "orders");
+    pass them to ring other apps on a channel those apps create."""
     if not user_id: return
     user = await session.get(User, user_id)
     channel = "mock"
     if user and user.push_token:
         channel = "expo"
+        role_channel = ROLE_DEFAULT_CHANNEL.get(user.role)
+        if channel_id is None: channel_id = role_channel
+        if sound is None: sound = role_channel is not None
         try:
             async with httpx.AsyncClient(timeout=3) as client:
-                await client.post("https://exp.host/--/api/v2/push/send",
-                    json={"to": user.push_token, "title": title, "body": body, "data": {"order_id": order_id}},
+                await client.post(EXPO_PUSH_URL,
+                    json=expo_push_message(user.push_token, title, body, order_id,
+                                           sound=sound, channel_id=channel_id, kind=kind),
                     headers={"Accept": "application/json", "Content-Type": "application/json"})
         except Exception as e:
             log.warning("Expo push failed (mock fallback): %s", e); channel = "mock"
