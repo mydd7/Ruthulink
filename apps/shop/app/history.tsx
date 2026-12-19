@@ -37,7 +37,7 @@ export default function History() {
       <FadeInView index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <StatCard index={1} icon="cash-multiple" pastel={0}
-            value={`₹${rupees(amountPaise)}`} label={t('statSalesToday')} />
+            value={`₹${rupees(amountPaise)}`} label={t('statTotalSales')} />
           <StatCard index={2} icon="receipt-text-check-outline" pastel={3}
             value={String(completed.length)} label={t('orders')} />
         </View>

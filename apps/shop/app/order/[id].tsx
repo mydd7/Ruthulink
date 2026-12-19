@@ -3,18 +3,31 @@ import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AppHeader, Badge, Body, Card, ErrorState, Notice, PrimaryButton, Row,
+  AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
-  Caption, Banner, PulseDot, tokens,
+  Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper,
 } from '@rythulink/ui';
-import { useT, localiseTime } from '@rythulink/i18n';
+import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
   DEMO_MODE, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
 } from '@rythulink/api';
 import {
-  money, MY_SHOP, pickPhoto, stateKey, stateTone, syncAction,
+  money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
+import { minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { useShop } from '../../src/store';
+
+const REJECT_REASONS: TranslationKey[] = [
+  'rejectReasonOutOfStock', 'rejectReasonClosed', 'rejectReasonNotInTime',
+];
+
+type Message = { text: string; tone: 'ok' | 'warn' | 'info' } | null;
+
+// The order's journey as the shop sees it, used for the progress card.
+const PICKUP_PATH: OrderState[] = ['requested', 'awaiting_payment', 'paid', 'ready', 'collected'];
+const DELIVERY_PATH: OrderState[] = [
+  'requested', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered',
+];
 
 export default function OrderDetail() {
   const { t, lang } = useT();
@@ -45,9 +58,11 @@ export default function OrderDetail() {
   const [rejectError, setRejectError] = useState('');
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
-  const [billPhoto, setBillPhoto] = useState<string | null>(null);
-  const [message, setMessage] = useState('');
+  const [billPhoto, setBillPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
+  const [showReject, setShowReject] = useState(false);
   const busyRef = useRef(false);
 
   if (!order) {
@@ -69,34 +84,51 @@ export default function OrderDetail() {
     );
   }
 
-  const move = (state: OrderState, path: string, body?: unknown, patch?: object, onError?: () => void) => {
+  const isDelivery = order.fulfilment === 'delivery';
+  const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
+  const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
+  const step = nextStepKey(order);
+  const path = isDelivery ? DELIVERY_PATH : PICKUP_PATH;
+
+  const move = (
+    state: OrderState, path: string, body?: unknown, patch?: object,
+    onError?: (key: TranslationKey) => void, successKey: TranslationKey = 'saved',
+  ) => {
     if (busyRef.current) return; // double-tap guard
     busyRef.current = true;
     setBusy(true);
+    setMessage(null);
     const previous = { state: order.state, rejectReason: order.rejectReason };
     updateOrder(order.id, { state, ...patch });
-    void syncAction(path, 'POST', body).then((result) => {
+    void syncActionDetailed(path, 'POST', body).then((outcome) => {
       busyRef.current = false;
       setBusy(false);
-      if (result === 'error') {
-        // Server rejected (wrong state/code): revert, don't look done.
+      if (outcome.result === 'error') {
+        // Server rejected (wrong state/code/stock): revert and say why.
         updateOrder(order.id, previous);
-        if (onError) onError();
-        else setMessage(t('errorGeneric'));
+        const key = syncErrorKey(outcome.status, outcome.message);
+        if (onError) onError(key);
+        else setMessage({ text: t(key), tone: 'warn' });
+        if (key === 'errOrderChanged') void query.refetch();
+      } else if (outcome.result === 'queued') {
+        setMessage({ text: t('queuedAction'), tone: 'info' });
       } else {
-        setMessage(result === 'queued' ? t('queuedAction') : t('saved'));
-        if (result === 'ok') void query.refetch();
+        setMessage({ text: t(successKey), tone: 'ok' });
+        showToast(t(successKey));
+        void query.refetch();
       }
     });
   };
 
   const accept = () => move(
-    order.fulfilment === 'delivery' ? 'awaiting_driver' : 'awaiting_payment',
-    `/orders/${order.id}/accept`,
+    isDelivery ? 'awaiting_driver' : 'awaiting_payment',
+    `/orders/${order.id}/accept`, undefined, undefined, undefined, 'orderAccepted',
   );
   const reject = () => {
     if (!rejectReason.trim()) { setRejectError(t('requiredField')); return; }
-    move('rejected', `/orders/${order.id}/reject`, { reason: rejectReason }, { rejectReason });
+    setRejectError('');
+    move('rejected', `/orders/${order.id}/reject`, { reason: rejectReason.trim() },
+      { rejectReason: rejectReason.trim() }, undefined, 'orderRejected');
   };
   const confirmHandover = () => {
     // Viewer-aware serializer: shops never receive pickup_code, so in live
@@ -109,12 +141,21 @@ export default function OrderDetail() {
     }
     setCodeError('');
     move(
-      order.fulfilment === 'delivery' ? 'out_for_delivery' : 'collected',
+      isDelivery ? 'out_for_delivery' : 'collected',
       `/orders/${order.id}/collect`,
       { code: entered },
       undefined,
-      () => setCodeError(t('wrongOtp')),
+      (key) => setCodeError(t(key)),
+      isDelivery ? 'handedToDriver' : 'handedToFarmer',
     );
+  };
+  const addBill = async () => {
+    const photo = await pickPhoto();
+    if (!photo) return;
+    setUploading(true);
+    const url = await uploadPhoto(photo);
+    setUploading(false);
+    setBillPhoto({ name: photo.name, url });
   };
 
   const bottom = (() => {
@@ -123,17 +164,23 @@ export default function OrderDetail() {
       case 'accepted':
         return <PrimaryButton label={busy ? t('loading') : t('acceptOrder')} icon="check-circle-outline" disabled={busy} onPress={accept} />;
       case 'awaiting_payment':
-        return (
+        // The server refuses confirmation until the farmer declares payment;
+        // say so up front instead of failing after the tap.
+        return order.paymentDeclared ? (
           <PrimaryButton
             label={busy ? t('loading') : t('confirmPayment')} icon="cash-check" disabled={busy}
-            onPress={() => move('paid', `/orders/${order.id}/confirm-payment`)}
+            onPress={() => move('paid', `/orders/${order.id}/confirm-payment`, undefined, undefined, undefined, 'paymentConfirmed')}
           />
+        ) : (
+          <PrimaryButton label={t('waitingForPayment')} icon="timer-sand" disabled />
         );
       case 'paid':
         return (
           <PrimaryButton
-            label={busy ? t('loading') : t('markReady')} icon="package-variant-closed-check" disabled={busy}
-            onPress={() => move('ready', `/orders/${order.id}/ready`, { bill_photo_url: billPhoto ?? undefined })}
+            label={busy ? t('loading') : uploading ? t('uploading') : t('markReady')}
+            icon="package-variant-closed-check" disabled={busy || uploading}
+            onPress={() => move('ready', `/orders/${order.id}/ready`,
+              { bill_photo_url: billPhoto?.url ?? undefined }, undefined, undefined, 'markedReady')}
           />
         );
       case 'ready':
@@ -146,15 +193,29 @@ export default function OrderDetail() {
   return (
     <Screen bottom={bottom}>
       <AppHeader eyebrow={`${order.villageName} · ${localiseTime(lang, order.createdAt)}`}
-        title={t('viewOrder')} subtitle={order.farmerName}>
+        title={order.farmerName || t('farmer')}
+        subtitle={`${money(order.itemTotalPaise)} · ${t('bags', { count: orderBags(order) })}`}>
         <Row>
           {order.state === 'requested' ? <PulseDot /> : null}
           <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
-          <Badge label={order.fulfilment === 'delivery' ? t('delivery') : t('pickup')}
-            tone="amber" icon={order.fulfilment === 'delivery' ? 'truck-delivery-outline' : 'storefront-outline'} />
+          <Badge label={isDelivery ? t('delivery') : t('pickup')}
+            tone="amber" icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
         </Row>
       </AppHeader>
-      {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
+      {message ? (
+        <Notice tone={message.tone}
+          icon={message.tone === 'warn' ? 'alert-circle-outline' : message.tone === 'info' ? 'cloud-upload-outline' : 'check-circle-outline'}>
+          {message.text}
+        </Notice>
+      ) : null}
+      {step ? (
+        <Notice tone="info" icon="arrow-right-circle">
+          {acceptMins !== null
+            ? `${t(step)} · ${acceptMins > 0 ? t('minutesLeft', { minutes: acceptMins }) : t('timeUp')}`
+            : t(step)}
+        </Notice>
+      ) : null}
+
       <Card index={1}>
         <SectionTitle>{t('billDetails')}</SectionTitle>
         {order.items.map((item, n) => (
@@ -182,33 +243,74 @@ export default function OrderDetail() {
           <Caption>{order.paymentMethod === 'upi' ? t('payUpi') : t('payCash')}</Caption>
         ) : null}
         {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${order.rejectReason}`}</Caption> : null}
+        {order.disputeReason ? <Caption>{`${t('problemReported')}: ${order.disputeReason}`}</Caption> : null}
       </Card>
       {order.farmerPhone ? (
         <SecondaryButton
-          label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
+          label={`${t('callFarmer')}: ${order.farmerPhone}`} icon="phone-outline"
           onPress={() => { Linking.openURL(`tel:${order.farmerPhone}`).catch(() => undefined); }}
         />
       ) : null}
-
-      {order.state === 'requested' ? (
+      {isDelivery && order.driverName ? (
         <Card index={2}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Caption>{t('driverLabel')}</Caption>
+              <Title>{order.driverName}</Title>
+            </View>
+            <Badge label={t('delivery')} tone="neutral" icon="truck-delivery-outline" />
+          </Row>
+          {order.driverPhone ? (
+            <SecondaryButton label={`${t('callDriver')}: ${order.driverPhone}`} icon="phone-outline"
+              onPress={() => { Linking.openURL(`tel:${order.driverPhone}`).catch(() => undefined); }} />
+          ) : null}
+        </Card>
+      ) : null}
+
+      {order.state === 'requested' && !showReject ? (
+        <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy}
+          onPress={() => setShowReject(true)} />
+      ) : null}
+      {/* Reject is a deliberate second step so it can't be tapped by
+          mistake next to Accept. */}
+      {order.state === 'requested' && showReject ? (
+        <Card index={2}>
+          <Body bold>{t('rejectReason')}</Body>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {REJECT_REASONS.map((key) => (
+              <Chip key={key} label={t(key)} selected={rejectReason === t(key)}
+                onPress={() => { setRejectReason(t(key)); setRejectError(''); }} />
+            ))}
+          </View>
           <TextField
-            label={t('rejectReason')} icon="close-circle-outline"
+            label={t('rejectReasonOther')} icon="close-circle-outline"
             value={rejectReason}
-            onChangeText={setRejectReason}
+            onChangeText={(v) => { setRejectReason(v); setRejectError(''); }}
             error={rejectError || undefined}
           />
           <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy} onPress={reject} />
+          <SecondaryButton label={t('cancel')} icon="arrow-left" disabled={busy}
+            onPress={() => { setShowReject(false); setRejectError(''); }} />
         </Card>
       ) : null}
 
       {order.state === 'awaiting_driver' ? (
-        <Banner index={2} icon="truck-check-outline" title={t('driverBeforePay')} />
+        <Banner index={2} icon="truck-check-outline" title={t('shopDriverSearch')} subtitle={t('shopDriverSearchHint')} />
       ) : null}
 
       {order.state === 'awaiting_payment' ? (
         <Card index={2}>
-          <Notice icon="clock-outline">{t('payWithin', { minutes: 60 })}</Notice>
+          {order.paymentDeclared ? (
+            <Notice tone="ok" icon="cash-check">
+              {order.paymentMethod === 'cash' ? t('farmerPaidCash') : t('farmerPaidUpi')}
+            </Notice>
+          ) : (
+            <Notice icon="clock-outline">
+              {payMins !== null
+                ? `${t('waitingForPaymentHint')} · ${payMins > 0 ? t('minutesLeft', { minutes: payMins }) : t('timeUp')}`
+                : t('waitingForPaymentHint')}
+            </Notice>
+          )}
           {(order.shopUpiId || (DEMO_MODE ? MY_SHOP.upiId : '')) ? (
             <Body muted>{t('shopUpiId', { upi: order.shopUpiId || MY_SHOP.upiId })}</Body>
           ) : null}
@@ -219,24 +321,32 @@ export default function OrderDetail() {
         <Card index={2}>
           <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
           <SecondaryButton
-            label={t('uploadBill')} icon="camera-outline"
-            onPress={() => { void pickPhoto().then(setBillPhoto); }}
+            label={uploading ? t('uploading') : billPhoto ? t('retakeBill') : t('uploadBill')}
+            icon="camera-outline" disabled={uploading}
+            onPress={() => { void addBill(); }}
           />
-          {billPhoto ? <Body muted>{`${t('billPhoto')}: ${billPhoto}`}</Body> : null}
+          {billPhoto?.url ? <Body muted>{`${t('billPhoto')}: ${billPhoto.name} ✓`}</Body> : null}
+          {billPhoto && !billPhoto.url ? (
+            <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice>
+          ) : null}
         </Card>
       ) : null}
 
       {order.state === 'ready' ? (
         <Card index={2}>
-          <TextField
-            label={t('enterPickupCode')} icon="key-outline"
-            value={code}
-            onChangeText={setCode}
-            placeholder={t('enterCode')}
-            keyboardType="numeric"
-            maxLength={6}
+          <Body muted>{isDelivery ? t('driverCodeHint') : t('farmerCodeHint')}</Body>
+          <OtpInput
+            label={isDelivery ? t('enterDriverCode') : t('enterFarmerCode')}
+            value={code} length={4}
+            onChangeText={(v) => { setCode(v); setCodeError(''); }}
             error={codeError || undefined}
           />
+        </Card>
+      ) : null}
+      {path.includes(order.state) ? (
+        <Card index={3}>
+          <SectionTitle>{t('orderProgress')}</SectionTitle>
+          <ProgressStepper steps={path.map((st) => t(stateKey[st]))} current={path.indexOf(order.state)} />
         </Card>
       ) : null}
     </Screen>

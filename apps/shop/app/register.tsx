@@ -1,33 +1,47 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
 import { Controller, useForm, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  AppHeader, Body, Notice, PrimaryButton, Screen, SecondaryButton, TextField, Banner,
-  type IconName,
+  AppHeader, Body, Caption, Card, Chip, Notice, PrimaryButton, Row, Screen, SearchBar,
+  SecondaryButton, Stepper, TextField, Title, Banner, type IconName,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
-import { DEMO_MODE, useSession } from '@rythulink/api';
-import { MY_SHOP, pickPhoto, syncAction } from '../src/lib';
+import {
+  DEMO_MODE, SURYAPET_MANDALS, nearestMandal, useSession,
+} from '@rythulink/api';
+import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
+import { formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 
 const schema = z.object({
-  shopName: z.string().min(2),
-  authorisationNo: z.string().min(3),
+  shopName: z.string().trim().min(2),
+  authorisationNo: z.string().trim().min(3),
   authorisationExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
     .refine((d) => new Date(`${d}T23:59:59`) >= new Date()),
-  upiId: z.string().regex(/^[\w.\-]{2,}@[a-zA-Z]{2,}$/),
-  openingHours: z.string().min(3),
+  upiId: z.string().trim().regex(/^[\w.\-]{2,}@[a-zA-Z]{2,}$/),
 });
 type Values = z.infer<typeof schema>;
 
-function Field({ control, name, labelKey, placeholder, error, icon }: {
+const ERROR_KEY: Record<keyof Values, TranslationKey> = {
+  shopName: 'requiredField',
+  authorisationNo: 'requiredField',
+  authorisationExpiry: 'expiryInvalid',
+  upiId: 'upiInvalid',
+};
+
+function Field({ control, name, labelKey, placeholder, error, icon, keyboardType, format, autoCapitalize }: {
   control: Control<Values>;
   name: keyof Values;
   labelKey: TranslationKey;
   placeholder?: string;
   error?: string;
   icon?: IconName;
+  keyboardType?: 'default' | 'numeric' | 'email-address';
+  format?: (v: string) => string;
+  autoCapitalize?: 'none' | 'sentences' | 'words';
 }) {
   const { t } = useT();
   return (
@@ -35,21 +49,34 @@ function Field({ control, name, labelKey, placeholder, error, icon }: {
       <TextField
         label={t(labelKey)} icon={icon}
         value={field.value}
-        onChangeText={field.onChange}
+        onChangeText={(v) => field.onChange(format ? format(v) : v)}
         placeholder={placeholder}
         error={error}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
       />
     )} />
   );
 }
 
+type ShopLocation = { lat: number; lng: number; label: string; source: 'gps' | 'mandal' };
+
 export default function Register() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [openHour, setOpenHour] = useState(8);
+  const [closeHour, setCloseHour] = useState(20);
+  const [location, setLocation] = useState<ShopLocation | null>(
+    DEMO_MODE ? { lat: MY_SHOP.lat, lng: MY_SHOP.lng, label: MY_SHOP.villageName || 'Suryapet', source: 'mandal' } : null,
+  );
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const [mandalQuery, setMandalQuery] = useState('');
   const { control, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     // Live registration starts blank — demo licence/UPI must never be
@@ -59,29 +86,71 @@ export default function Register() {
       authorisationNo: MY_SHOP.authorisationNo,
       authorisationExpiry: MY_SHOP.authorisationExpiry ?? '',
       upiId: MY_SHOP.upiId,
-      openingHours: MY_SHOP.openingHours,
     } : {
-      shopName: '', authorisationNo: '', authorisationExpiry: '',
-      upiId: '', openingHours: '8:00 AM – 8:00 PM',
+      shopName: '', authorisationNo: '', authorisationExpiry: '', upiId: '',
     },
   });
-  const err = (name: keyof Values) => (formState.errors[name] ? t('requiredField') : undefined);
+  const err = (name: keyof Values) => (formState.errors[name] ? t(ERROR_KEY[name]) : undefined);
+  const mandals = useMemo(() => {
+    const q = mandalQuery.trim().toLowerCase();
+    return SURYAPET_MANDALS.filter((m) => !q || m.name.toLowerCase().includes(q)).slice(0, 12);
+  }, [mandalQuery]);
+
+  // Without a real location a new shop was saved at 0,0 and sorted last
+  // ("thousands of km away") for every farmer. Ask for it here.
+  const useGps = async () => {
+    setLocationError('');
+    setLocating(true);
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') { setLocationError(t('gpsDenied')); return; }
+      const pos = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('gps-timeout')), 15_000)),
+      ]).catch(async () => {
+        const last = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!last) throw new Error('gps-unavailable');
+        return last;
+      });
+      const { latitude, longitude } = pos.coords;
+      setLocation({ lat: latitude, lng: longitude, label: nearestMandal(latitude, longitude).name, source: 'gps' });
+    } catch {
+      setLocationError(t('gpsFailed'));
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const addDocument = async () => {
+    const picked = await pickPhoto();
+    if (!picked) return;
+    setUploading(true);
+    const url = await uploadPhoto(picked);
+    setUploading(false);
+    setPhoto({ name: picked.name, url });
+  };
 
   const submit = async (values: Values) => {
-    if (busy) return;
+    if (busy || uploading) return;
+    if (!location) { setLocationError(t('shopLocationRequired')); return; }
     setBusy(true);
     setSubmitError('');
-    const result = await syncAction('/shops/register', 'POST', {
+    const outcome = await syncActionDetailed('/shops/register', 'POST', {
       name: values.shopName.trim(),
       authorisation_no: values.authorisationNo.trim(),
       authorisation_expiry: values.authorisationExpiry,
       upi_id: values.upiId.trim(),
-      opening_hours: values.openingHours.trim(),
+      opening_hours: openingHoursText(openHour, closeHour),
+      open_hour: openHour,
+      close_hour: closeHour,
+      lat: location.lat,
+      lng: location.lng,
       phone: session.phone || undefined,
-      document_url: photo ?? undefined,
+      document_url: photo?.url ?? undefined,
     });
     setBusy(false);
-    if (result === 'error') {
+    if (outcome.result === 'error') {
+      if (outcome.status === 409) { router.replace('/waiting'); return; } // already registered
       setSubmitError(t('errorGeneric'));
       return; // stay on the form; do not pretend registration succeeded
     }
@@ -90,26 +159,77 @@ export default function Register() {
   };
 
   return (
-    <Screen bottom={<PrimaryButton label={busy ? t('loading') : t('submitForApproval')} icon="send-outline" disabled={busy} onPress={handleSubmit(submit)} />}>
+    <Screen bottom={(
+      <PrimaryButton label={busy ? t('loading') : t('submitForApproval')} icon="send-outline"
+        disabled={busy || uploading} onPress={handleSubmit(submit)} />
+    )}>
       <AppHeader eyebrow={t('welcome')} title={t('shopRegisterTitle')} subtitle={t('shopHomeSub')} />
       <Banner index={1} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
-      <Field control={control} name="shopName" labelKey="shopName" icon="storefront-outline" error={err('shopName')} />
-      <Field control={control} name="authorisationNo" labelKey="authorisationNo" icon="shield-check-outline" error={err('authorisationNo')} />
+      <Field control={control} name="shopName" labelKey="shopName" icon="storefront-outline"
+        autoCapitalize="words" error={err('shopName')} />
+      <Field control={control} name="authorisationNo" labelKey="authorisationNo" icon="shield-check-outline"
+        autoCapitalize="none" error={err('authorisationNo')} />
       <Field
         control={control}
         name="authorisationExpiry"
         labelKey="authorisationExpiry"
         placeholder="YYYY-MM-DD" icon="calendar-outline"
+        keyboardType="numeric" format={formatDateInput}
         error={err('authorisationExpiry')}
       />
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
-        label={`${t('documentPhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
-        onPress={() => { void pickPhoto().then(setPhoto); }}
+        label={uploading ? t('uploading') : `${t('documentPhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
+        disabled={uploading}
+        onPress={() => { void addDocument(); }}
       />
-      {photo ? <Body muted>{`${t('documentPhoto')}: ${photo}`}</Body> : null}
-      <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check" error={err('upiId')} />
-      <Field control={control} name="openingHours" labelKey="openingHours" placeholder="8:00 AM – 8:00 PM" icon="clock-outline" error={err('openingHours')} />
+      {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
+      {photo && !photo.url ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
+      <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check"
+        autoCapitalize="none" keyboardType="email-address" error={err('upiId')} />
+
+      <Card index={2}>
+        <Title>{t('openingHours')}</Title>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Body bold>{t('opensAt')}</Body>
+            <Caption>{hourLabel(openHour)}</Caption>
+          </View>
+          <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)} onChange={setOpenHour} compact />
+        </Row>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Body bold>{t('closesAt')}</Body>
+            <Caption>{hourLabel(closeHour)}</Caption>
+          </View>
+          <Stepper value={closeHour} min={openHour + 1} max={24} onChange={setCloseHour} compact />
+        </Row>
+      </Card>
+
+      <Card index={3}>
+        <Title>{t('shopLocation')}</Title>
+        <Body muted>{t('shopLocationHint')}</Body>
+        {location ? (
+          <Notice tone="ok" icon="map-marker-check-outline">
+            {location.source === 'gps'
+              ? t('shopLocationGps', { area: location.label })
+              : t('shopLocationArea', { area: location.label })}
+          </Notice>
+        ) : null}
+        <SecondaryButton label={locating ? t('locating') : t('useShopLocation')} icon="crosshairs-gps"
+          disabled={locating} onPress={() => { void useGps(); }} />
+        {locationError ? <Notice tone="warn" icon="map-marker-alert-outline">{locationError}</Notice> : null}
+        <Caption>{t('orPickMandal')}</Caption>
+        <SearchBar value={mandalQuery} onChangeText={setMandalQuery}
+          placeholder={t('searchMandal')} label={t('searchMandal')} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {mandals.map((m) => (
+            <Chip key={m.name} label={m.name}
+              selected={location?.source === 'mandal' && location.label === m.name}
+              onPress={() => { setLocationError(''); setLocation({ lat: m.lat, lng: m.lng, label: m.name, source: 'mandal' }); }} />
+          ))}
+        </View>
+      </Card>
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
       <SecondaryButton label={t('claimTitle')} icon="magnify"
         onPress={() => router.replace('/claim')} />

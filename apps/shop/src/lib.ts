@@ -1,5 +1,5 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoShops, queueAction, rupees,
+  API_BASE, ApiError, api, apiOrQueue, DEMO_MODE, demoShops, queueAction, rupees,
   type OrderState,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -42,75 +42,109 @@ export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutra
  * Never throws.
  */
 export type SyncResult = 'ok' | 'queued' | 'error';
+export interface SyncOutcome { result: SyncResult; status?: number; message?: string }
+
+/** Like syncAction, but also returns the server's status/message on error
+ *  so screens can say *why* (e.g. not enough stock) instead of a generic
+ *  "something went wrong". Never throws. */
+export async function syncActionDetailed(
+  path: string,
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
+  body?: unknown,
+): Promise<SyncOutcome> {
+  if (DEMO_MODE) return { result: 'ok' };
+  try {
+    if (method === 'POST') {
+      const res = await apiOrQueue(path, body);
+      return { result: res.queued ? 'queued' : 'ok' };
+    }
+    await api(path, { method, body: body ? JSON.stringify(body) : undefined });
+    return { result: 'ok' };
+  } catch (e) {
+    if (e instanceof ApiError) return { result: 'error', status: e.status, message: e.message };
+    try { queueAction({ path, method, body }); return { result: 'queued' }; } catch { return { result: 'error' }; }
+  }
+}
+
 export async function syncAction(
   path: string,
   method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
   body?: unknown,
 ): Promise<SyncResult> {
-  if (DEMO_MODE) return 'ok';
-  try {
-    if (method === 'POST') {
-      const res = await apiOrQueue(path, body);
-      return res.queued ? 'queued' : 'ok';
-    }
-    await api(path, { method, body: body ? JSON.stringify(body) : undefined });
-    return 'ok';
-  } catch (e) {
-    if (e instanceof ApiError) return 'error';
-    try { queueAction({ path, method, body }); return 'queued'; } catch { return 'error'; }
-  }
+  return (await syncActionDetailed(path, method, body)).result;
 }
 
+type PickerResult = {
+  canceled: boolean;
+  assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[];
+};
 interface ImagePickerModule {
   requestCameraPermissionsAsync: () => Promise<{ status: string }>;
   requestMediaLibraryPermissionsAsync: () => Promise<{ status: string }>;
-  launchCameraAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null }[] }>;
-  launchImageLibraryAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null }[] }>;
+  launchCameraAsync: (opts: { quality: number }) => Promise<PickerResult>;
+  launchImageLibraryAsync: (opts: { quality: number }) => Promise<PickerResult>;
 }
+
+export interface PickedPhoto { uri: string; name: string; mimeType: string }
 
 /**
  * Photo pick, called only from a tap handler after the camera-reason notice
  * has been shown. Lazy-requires expo-image-picker so tests/web never load it
- * at import time. Returns a display name for the chosen photo, or null.
+ * at import time. Falls back to the gallery when the camera is refused.
  */
-export async function pickPhoto(): Promise<string | null> {
+export async function pickPhoto(): Promise<PickedPhoto | null> {
   try {
     const ImagePicker = require('expo-image-picker') as ImagePickerModule;
-    let result: { canceled: boolean; assets?: { uri: string; fileName?: string | null }[] } | null = null;
+    let result: PickerResult | null = null;
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
     } catch { result = null; }
     if (!result) {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (perm.status !== 'granted') return null;
-      result = await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
+      result = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 });
     }
     if (result.canceled) return null;
     const asset = result.assets?.[0];
     if (!asset) return null;
-    return asset.fileName ?? asset.uri.split('/').pop() ?? asset.uri;
+    const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
+    const mimeType = asset.mimeType
+      ?? (/\.png$/i.test(name) ? 'image/png' : /\.webp$/i.test(name) ? 'image/webp' : 'image/jpeg');
+    return { uri: asset.uri, name, mimeType };
   } catch {
     return null;
   }
 }
 
+/** Absolute URL for a server path like "/api/v1/uploads/..". */
+function serverUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  const origin = /^(https?:\/\/[^/]+)/.exec(API_BASE)?.[1] ?? '';
+  return `${origin}${path}`;
+}
+
 /**
- * Sound alert for new orders: asks for notification permission (only from a
- * tap handler) and schedules an immediate local notification with sound.
- * Lazy-require + try/catch: never crashes on web or without permission.
+ * Upload a picked photo to the backend's private storage (POST /uploads,
+ * then PUT the bytes to the signed upload URL). Returns the stored file URL
+ * to send with the order/registration, or null if the upload failed.
+ * Previously only the file *name* was sent, so bills and licence photos
+ * never reached the server. Demo mode returns the name without uploading.
  */
-export async function enableSoundAlert(title: string, body: string): Promise<void> {
+export async function uploadPhoto(photo: PickedPhoto): Promise<string | null> {
+  if (DEMO_MODE) return photo.name;
   try {
-    const Notifications = require('expo-notifications') as {
-      requestPermissionsAsync: () => Promise<{ status: string }>;
-      scheduleNotificationAsync: (req: unknown) => Promise<string>;
-    };
-    const perm = await Notifications.requestPermissionsAsync();
-    if (perm.status !== 'granted') return;
-    await Notifications.scheduleNotificationAsync({
-      content: { title, body, sound: true },
-      trigger: null,
+    const created = await api<{ upload_url: string; file_url: string }>('/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ filename: photo.name.slice(0, 200), content_type: photo.mimeType }),
     });
-  } catch { /* notifications unavailable (web/demo) — note on screen still applies */ }
+    const blob = await (await fetch(photo.uri)).blob();
+    const res = await fetch(serverUrl(created.upload_url), {
+      method: 'PUT', body: blob, headers: { 'Content-Type': photo.mimeType },
+    });
+    if (!res.ok) return null;
+    return created.file_url;
+  } catch {
+    return null;
+  }
 }

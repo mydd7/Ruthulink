@@ -4,37 +4,63 @@ import { useRouter } from 'expo-router';
 import {
   AppHeader, EmptyState, ErrorState, Notice, PrimaryButton, Screen,
   SecondaryButton, SectionHeader, SkeletonCard, StatCard, Card, FadeInView,
-  BarChart, useTheme,
+  BarChart, useTheme, showToast, ToggleRow,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
 import { OrderCard } from '../src/components';
-import { enableSoundAlert, MY_SHOP } from '../src/lib';
+import { MY_SHOP, syncAction } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
-import { useLiveShopOrders, useLiveShopProfile } from '../src/hooks';
+import { useLiveShopOrders } from '../src/hooks';
+import { enableOrderAlerts } from '../src/alerts';
+import { daysUntil, isToday, needsShopAction, sortByUrgency } from '../src/orders';
 
 export default function Home() {
   const { t } = useT();
   const router = useRouter();
   const orders = useShop((s) => s.orders);
   const shopName = useShop((s) => s.shopName);
+  const profile = useShop((s) => s.profile);
+  const isOpen = useShop((s) => s.isOpen);
+  const setOpen = useShop((s) => s.setOpen);
+  const alertsOn = useShop((s) => s.alertsOn);
+  const setAlertsOn = useShop((s) => s.setAlertsOn);
   const sessionName = useSession((s) => s.name);
   const ordersQuery = useLiveShopOrders(true);
-  useLiveShopProfile();
-  const [soundOn, setSoundOn] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [alertsDenied, setAlertsDenied] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const theme = useTheme();
+
   const newOrders = orders.filter((o) => o.state === 'requested');
   const active = orders.filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state));
-  const theme = useTheme();
-  const isToday = (createdAt: string) => {
-    if (createdAt.startsWith('today')) return true;
-    const d = new Date(createdAt);
-    return Number.isFinite(d.getTime()) && d.toDateString() === new Date().toDateString();
-  };
+  // One list of what the shop must do now, most urgent first (new requests,
+  // payments to check, packing, handover) instead of only new requests.
+  const todo = sortByUrgency(orders.filter(needsShopAction));
   const salesToday = orders
     .filter((o) => ['paid', 'ready', 'collected', 'delivered', 'out_for_delivery'].includes(o.state)
       && isToday(o.createdAt))
     .reduce((sum, o) => sum + o.itemTotalPaise, 0);
+  const licenceDays = daysUntil(profile?.authorisationExpiry);
+
+  const openShop = () => {
+    if (opening) return;
+    setOpening(true);
+    setOpen(true);
+    void syncAction('/shops/me', 'PATCH', { is_open: true }).then((result) => {
+      setOpening(false);
+      if (result === 'error') { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      else showToast(t('shopOpen'), 'storefront-outline');
+    });
+  };
+
+  const turnOnAlerts = () => {
+    setAlertsDenied(false);
+    void enableOrderAlerts().then((granted) => {
+      if (granted) setAlertsOn(true);
+      else setAlertsDenied(true);
+    });
+  };
 
   return (
     <Screen
@@ -53,52 +79,73 @@ export default function Home() {
       {!DEMO_MODE && ordersQuery.isError && orders.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void ordersQuery.refetch(); }} />
       ) : null}
+
+      {profile && !isOpen ? (
+        <Card index={0}>
+          <Notice tone="warn" icon="store-off-outline">{t('shopClosedBanner')}</Notice>
+          <SecondaryButton label={opening ? t('loading') : t('openShopNow')} icon="storefront-outline"
+            disabled={opening} onPress={openShop} />
+        </Card>
+      ) : null}
+      {licenceDays !== null && licenceDays <= 30 ? (
+        <Notice tone="warn" icon="shield-alert-outline">
+          {licenceDays < 0 ? t('licenceExpiredRenew') : t('licenceExpiresSoon', { days: licenceDays })}
+        </Notice>
+      ) : null}
+
+      {/* Two big numbers on one row, sales on its own row so long rupee
+          amounts and Telugu labels never squeeze into a third column. */}
       <FadeInView index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <StatCard index={1} icon="bell-ring-outline" pastel={1}
-            value={String(newOrders.length)} label={t('statNewOrders')} />
+            value={String(newOrders.length)} label={t('statNewOrders')}
+            onPress={() => router.replace('/orders?filter=new' as never)} />
           <StatCard index={2} icon="receipt-text-outline" pastel={3}
-            value={String(active.length)} label={t('statActiveOrders')} />
-          <StatCard index={3} icon="cash-multiple" pastel={0}
-            value={`₹${rupees(salesToday)}`} label={t('statSalesToday')} />
+            value={String(active.length)} label={t('statActiveOrders')}
+            onPress={() => router.replace('/orders' as never)} />
         </View>
       </FadeInView>
-      {DEMO_MODE ? (
+      <StatCard index={3} icon="cash-multiple" pastel={0}
+        value={`₹${rupees(salesToday)}`} label={t('statSalesToday')}
+        onPress={() => router.push('/history')} />
+
+      {/* A switch (not a one-off button) so owners can see and change the
+          alert setting at any time. */}
       <Card index={2}>
-        <SectionHeader title={t('last7DaysSales')} />
-        <BarChart
-          color={theme.accent}
-          data={[4200, 5100, 3800, 6400, 5900, 7200].map((v, i) => ({
-            label: t((['dayThu', 'dayFri', 'daySat', 'daySun', 'dayMon', 'dayTue'] as const)[i]!),
-            value: v, display: `₹${(v / 1000).toFixed(1)}k`,
-          })).concat([{
-            label: t('todayShort'),
-            value: Math.max(900, Math.round(salesToday / 100)),
-            display: `₹${(Math.max(900, Math.round(salesToday / 100)) / 1000).toFixed(1)}k`,
-          }])}
+        <ToggleRow
+          label={t('orderAlerts')}
+          sub={alertsOn ? t('soundAlertNote') : t('orderAlertsOffHint')}
+          value={alertsOn}
+          onChange={(on) => { if (on) turnOnAlerts(); else { setAlertsOn(false); setAlertsDenied(false); } }}
         />
+        {alertsDenied ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
       </Card>
-      ) : null}
-      <Notice icon="package-variant-closed">{t('stockReminder')}</Notice>
-      {soundOn
-        ? <Notice tone="ok" icon="bell-ring-outline">{t('soundAlertNote')}</Notice>
-        : (
-          <SecondaryButton
-            label={t('enableSoundAlert')} icon="bell-ring-outline"
-            onPress={() => {
-              setSoundOn(true);
-              void enableSoundAlert(t('newOrders'), t('soundAlertNote'));
-            }}
-          />
-        )}
-      <SectionHeader title={t('newOrders')} actionLabel={t('viewAll')}
-        onAction={() => router.push('/orders')} />
-      {newOrders.length === 0 ? (
-        <EmptyState title={t('noOrders')} kind="basket" />
-      ) : newOrders.map((order, i) => (
+
+      <SectionHeader title={todo.length ? t('needsAction', { count: todo.length }) : t('needsActionNone')}
+        actionLabel={t('viewAll')} onAction={() => router.push('/orders')} />
+      {todo.length === 0 ? (
+        <EmptyState title={t('allCaughtUp')} hint={t('stockReminder')} kind="basket" />
+      ) : todo.map((order, i) => (
         <OrderCard key={order.id} index={i + 3} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />
       ))}
+
+      {DEMO_MODE ? (
+        <Card index={2}>
+          <SectionHeader title={t('last7DaysSales')} />
+          <BarChart
+            color={theme.accent}
+            data={[4200, 5100, 3800, 6400, 5900, 7200].map((v, i) => ({
+              label: t((['dayThu', 'dayFri', 'daySat', 'daySun', 'dayMon', 'dayTue'] as const)[i]!),
+              value: v, display: `₹${(v / 1000).toFixed(1)}k`,
+            })).concat([{
+              label: t('todayShort'),
+              value: Math.max(900, Math.round(salesToday / 100)),
+              display: `₹${(Math.max(900, Math.round(salesToday / 100)) / 1000).toFixed(1)}k`,
+            }])}
+          />
+        </Card>
+      ) : null}
       <SecondaryButton label={t('history')} icon="history" onPress={() => router.push('/history')} />
     </Screen>
   );

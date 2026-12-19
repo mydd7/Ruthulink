@@ -1,21 +1,35 @@
-import React, { useState } from 'react';
-import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ScrollView } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, ErrorState, Notice, Screen, SkeletonCard,
+  AppHeader, Chip, EmptyState, ErrorState, Notice, Screen, SkeletonCard,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE } from '@rythulink/api';
 import { OrderCard } from '../src/components';
 import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders } from '../src/hooks';
+import {
+  FILTER_LABEL, filterOrders, sortByUrgency, type OrderFilter,
+} from '../src/orders';
+
+const FILTERS: OrderFilter[] = ['all', 'new', 'payment', 'pack', 'handover'];
 
 export default function Orders() {
   const { t } = useT();
   const router = useRouter();
-  const orders = useShop((s) => s.orders)
-    .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state));
+  const active = sortByUrgency(useShop((s) => s.orders)
+    .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state)));
   const query = useLiveShopOrders(true);
   const [refreshing, setRefreshing] = useState(false);
+  const params = useLocalSearchParams<{ filter?: string }>();
+  const [filter, setFilter] = useState<OrderFilter>(
+    FILTERS.includes(params.filter as OrderFilter) ? (params.filter as OrderFilter) : 'all');
+  // Home's stat cards link here with ?filter=…; follow later links too.
+  useEffect(() => {
+    if (FILTERS.includes(params.filter as OrderFilter)) setFilter(params.filter as OrderFilter);
+  }, [params.filter]);
+  const orders = filterOrders(active, filter);
   return (
     <Screen
       refreshing={refreshing || query.isRefetching}
@@ -24,12 +38,23 @@ export default function Orders() {
         query.refetch().finally(() => setRefreshing(false));
       } : undefined}>
       <AppHeader title={t('orders')} subtitle={t('shopHomeSub')} />
-      {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
+      {/* Filter by what the shop has to do: new / waiting payment / pack / hand over. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+        {FILTERS.map((f) => {
+          const count = filterOrders(active, f).length;
+          return (
+            <Chip key={f} selected={filter === f} onPress={() => setFilter(f)}
+              label={`${t(FILTER_LABEL[f])} (${count})`} />
+          );
+        })}
+      </ScrollView>
+      {!DEMO_MODE && query.isLoading && active.length === 0 ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
-      ) : !DEMO_MODE && query.isError && orders.length === 0 ? (
+      ) : !DEMO_MODE && query.isError && active.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : orders.length === 0 ? (
-        <EmptyState title={t('noOrders')} kind="basket" />
+        <EmptyState title={filter === 'all' ? t('noOrders') : t('noOrdersInFilter')} kind="basket" />
       ) : orders.map((order, i) => (
         <OrderCard key={order.id} index={i + 1} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />

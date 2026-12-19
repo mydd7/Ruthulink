@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AppHeader, Badge, Body, Card, ErrorState, Notice, PrimaryButton, Row,
-  Screen, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
-  ProductArt, StockBar, tokens,
+  AppHeader, Badge, Body, Card, Chip, EmptyState, ErrorState, Notice, PrimaryButton, Row,
+  Screen, SearchBar, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
+  ProductArt, StockBar, tokens, AnimatedPressable, Icon,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
   DEMO_MODE, demoProducts, fetchMyStock, fetchProducts, priceWithinMrp,
   rupees, useSession, type Product, type ShopStock,
 } from '@rythulink/api';
-import { syncAction } from '../src/lib';
+import { syncActionDetailed } from '../src/lib';
+import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 
 interface DraftRow {
@@ -19,9 +20,23 @@ interface DraftRow {
   qty: number;
   priceText: string;
   outOfStock: boolean;
+  /** Whether the shop already lists this product (has a stock row). */
+  listed: boolean;
   /** Snapshot at load, so Save only PUTs rows the shop actually changed. */
   initial: { qty: number; priceText: string; outOfStock: boolean };
 }
+
+type StockFilter = 'all' | 'inStock' | 'outOfStock' | 'notListed';
+const FILTERS: { key: StockFilter; label: 'filterAll' | 'filterInStock' | 'filterOutOfStock' | 'filterNotListed' }[] = [
+  { key: 'all', label: 'filterAll' },
+  { key: 'inStock', label: 'filterInStock' },
+  { key: 'outOfStock', label: 'filterOutOfStock' },
+  { key: 'notListed', label: 'filterNotListed' },
+];
+
+const isDirty = (r: DraftRow) => r.qty !== r.initial.qty
+  || r.priceText !== r.initial.priceText
+  || r.outOfStock !== r.initial.outOfStock;
 
 const buildRows = (products: Product[], stock: ShopStock[]): DraftRow[] =>
   products.map((product) => {
@@ -34,9 +49,12 @@ const buildRows = (products: Product[], stock: ShopStock[]): DraftRow[] =>
       qty: entry?.qty ?? 0,
       priceText,
       outOfStock: entry?.outOfStock ?? false,
+      listed: Boolean(entry),
     };
     return { ...row, initial: { qty: row.qty, priceText, outOfStock: row.outOfStock } };
-  });
+  })
+    // Products the shop already sells first, then the rest of the catalogue.
+    .sort((a, b) => Number(b.listed) - Number(a.listed) || a.product.name.localeCompare(b.product.name));
 
 export default function Stock() {
   const { t, lang } = useT();
@@ -50,6 +68,16 @@ export default function Stock() {
   const [rows, setRows] = useState<DraftRow[]>(() =>
     DEMO_MODE ? buildRows(demoProducts, stock) : []);
   const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<StockFilter>('all');
+  // Rows are compact (name, quantity, price) until the owner taps one to
+  // edit, so 50+ products fit in a short scroll instead of a very long one.
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const toggleRow = (id: string) => setExpanded((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   // Live: real catalogue (57 products, mostly null MRP) + this shop's stock.
   const query = useQuery({
@@ -61,32 +89,57 @@ export default function Stock() {
     },
   });
   useEffect(() => {
-    if (query.data) {
-      setRows(buildRows(query.data.products, query.data.myStock));
-      setStock(query.data.myStock);
-    }
+    if (!query.data) return;
+    // A background refetch or pull-to-refresh must not wipe edits the shop
+    // has not saved yet: keep dirty drafts on top of fresh server values.
+    setRows((prev) => {
+      const drafts = new Map(prev.filter(isDirty).map((r) => [r.product.id, r]));
+      return buildRows(query.data.products, query.data.myStock).map((fresh) => {
+        const draft = drafts.get(fresh.product.id);
+        return draft
+          ? { ...fresh, qty: draft.qty, priceText: draft.priceText, outOfStock: draft.outOfStock }
+          : fresh;
+      });
+    });
+    setStock(query.data.myStock);
   }, [query.data, setStock]);
 
   const pricePaise = (row: DraftRow) => Math.round((Number(row.priceText) || 0) * 100);
-  const changed = useMemo(
-    () => rows.filter((r) => r.qty !== r.initial.qty
-      || r.priceText !== r.initial.priceText
-      || r.outOfStock !== r.initial.outOfStock),
-    [rows],
-  );
+  const changed = useMemo(() => rows.filter(isDirty), [rows]);
   // Only changed rows need a valid price; untouched zero rows must not
   // block saving (previously every demo row was PUT with a price).
-  const invalid = changed.some((row) => !priceWithinMrp(pricePaise(row), row.product));
+  const firstInvalid = changed.find((row) => !priceWithinMrp(pricePaise(row), row.product));
+
+  const matchesFilter = (r: DraftRow, f: StockFilter) => {
+    if (f === 'inStock') return r.qty > 0 && !r.outOfStock;
+    if (f === 'outOfStock') return r.listed && (r.qty === 0 || r.outOfStock);
+    if (f === 'notListed') return !r.listed;
+    return true;
+  };
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (q && !r.product.name.toLowerCase().includes(q)
+        && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
+      return matchesFilter(r, filter);
+    });
+  }, [rows, search, filter]);
 
   const patch = (productId: string, change: Partial<DraftRow>) => {
     setMessage('');
     setRows((prev) => prev.map((r) => (r.product.id === productId ? { ...r, ...change } : r)));
   };
 
+  const productName = (p: Product) => (lang === 'te' ? (p.nameTe || p.name) : p.name);
+
   const save = async () => {
-    if (savingRef.current) return;
-    if (invalid) { setMessage(t('errorGeneric')); setMessageError(true); return; }
-    if (changed.length === 0) { setMessage(t('saved')); setMessageError(false); return; }
+    if (savingRef.current || changed.length === 0) return;
+    if (firstInvalid) {
+      setMessage(t('fixPriceFor', { name: productName(firstInvalid.product) }));
+      setExpanded((prev) => new Set(prev).add(firstInvalid.product.id));
+      setMessageError(true);
+      return;
+    }
     savingRef.current = true;
     setSaving(true);
     const entries: ShopStock[] = changed.map((row) => ({
@@ -97,27 +150,31 @@ export default function Stock() {
       outOfStock: row.outOfStock || row.qty === 0,
       updatedAt: new Date().toISOString(),
     }));
-    const results = await Promise.all(entries.map((entry) => syncAction(
+    const outcomes = await Promise.all(entries.map((entry) => syncActionDetailed(
       `/shops/me/stock/${entry.productId}`,
       'PUT',
       { qty: entry.qty, price_paise: entry.pricePaise, out_of_stock: entry.outOfStock },
     )));
     savingRef.current = false;
     setSaving(false);
-    if (results.some((r) => r === 'error')) {
-      setMessage(t('errorGeneric'));
-      setMessageError(true);
-      return; // keep drafts so the shop can retry
-    }
-    setStock([
-      ...stock.filter((s) => !entries.some((e) => e.productId === s.productId)),
-      ...entries,
-    ]);
-    setRows((prev) => prev.map((r) => ({
+    // Keep what saved; only failed rows stay as unsaved drafts to retry.
+    const savedIds = new Set(entries.filter((_, i) => outcomes[i]!.result !== 'error').map((e) => e.productId));
+    const saved = entries.filter((e) => savedIds.has(e.productId));
+    setStock([...stock.filter((s) => !savedIds.has(s.productId)), ...saved]);
+    setRows((prev) => prev.map((r) => (savedIds.has(r.product.id) ? {
       ...r,
-      initial: { qty: r.qty, priceText: r.priceText, outOfStock: r.outOfStock },
-    })));
-    setMessage(results.some((r) => r === 'queued') ? t('queuedAction') : t('saved'));
+      listed: true,
+      outOfStock: r.outOfStock || r.qty === 0,
+      initial: { qty: r.qty, priceText: r.priceText, outOfStock: r.outOfStock || r.qty === 0 },
+    } : r)));
+    const failed = outcomes.filter((o) => o.result === 'error');
+    if (failed.length > 0) {
+      const first = failed[0]!;
+      setMessage(`${t('stockSaveFailed', { count: failed.length })} ${t(syncErrorKey(first.status, first.message))}`);
+      setMessageError(true);
+      return;
+    }
+    setMessage(outcomes.some((o) => o.result === 'queued') ? t('queuedAction') : t('saved'));
     setMessageError(false);
   };
 
@@ -130,8 +187,8 @@ export default function Stock() {
       } : undefined}
       bottom={(
         <PrimaryButton
-          label={saving ? t('loading') : t('save')}
-          icon="content-save-outline" disabled={saving} onPress={save} />
+          label={saving ? t('loading') : changed.length ? t('saveChanges', { count: changed.length }) : t('noChanges')}
+          icon="content-save-outline" disabled={saving || changed.length === 0} onPress={save} />
       )}>
       <AppHeader title={t('stock')} subtitle={t('stockReminder')} />
       {message ? (
@@ -147,57 +204,96 @@ export default function Stock() {
       {!DEMO_MODE && query.isError ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : null}
-      {rows.map((row, index) => {
+      {rows.length > 0 ? (
+        <>
+          <SearchBar value={search} onChangeText={setSearch} placeholder={t('searchProducts')} label={t('searchProducts')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+            {FILTERS.map((f) => (
+              <Chip key={f.key} selected={filter === f.key} onPress={() => setFilter(f.key)}
+                label={`${t(f.label)} (${rows.filter((r) => matchesFilter(r, f.key)).length})`} />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+      {rows.length > 0 && visible.length === 0 ? (
+        <EmptyState title={t('noProductsMatch')} kind="basket" />
+      ) : null}
+      {visible.map((row, index) => {
         const aboveMrp = row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);
+        const missingPrice = row.priceText === '' && isDirty(row);
         const pastel = tokens.pastels[index % tokens.pastels.length]!;
+        const open = expanded.has(row.product.id) || aboveMrp || missingPrice;
+        const inStock = row.qty > 0 && !row.outOfStock;
+        const summary = !row.listed && !isDirty(row)
+          ? t('filterNotListed')
+          : [inStock ? t('inStock', { count: row.qty }) : t('outOfStock'),
+            row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
         return (
-          <Card key={row.product.id} index={Math.min(index, 5)}>
-            <Row>
-              <View style={{
-                width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: pastel.bg,
-              }}>
-                <ProductArt category={row.product.category} seed={index} size={52} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Title>{lang === 'te' ? (row.product.nameTe || row.product.name) : row.product.name}</Title>
-                <Caption>{row.qty > 0 && !row.outOfStock
-                  ? t('inStock', { count: row.qty }) : t('outOfStock')}</Caption>
-              </View>
-              {row.product.mrpPaise !== null ? (
-                <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
-              ) : (
-                <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
-              )}
-            </Row>
-            <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
-            {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
-            {row.product.subsidised && !row.product.availabilityOnly
-              ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
-            <Row>
-              <View style={{ flex: 1 }}>
-                <Body bold>{t('quantity')}</Body>
-                <Caption>{t('bags', { count: row.qty })}</Caption>
-              </View>
-              <Stepper value={row.qty} min={0} max={999}
-                onChange={(qty) => patch(row.product.id, { qty })} />
-            </Row>
-            <TextField
-              label={t('pricePerBag')} icon="currency-inr"
-              value={row.priceText}
-              onChangeText={(priceText) => patch(row.product.id, {
-                priceText: priceText.replace(/[^0-9.]/g, ''),
-              })}
-              keyboardType="numeric"
-              error={aboveMrp && row.product.mrpPaise !== null
-                ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) })
-                : aboveMrp ? t('requiredField') : undefined}
-            />
-            <ToggleRow
-              label={t('markOutOfStock')}
-              value={row.outOfStock}
-              onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
-            />
+          <Card key={row.product.id} index={Math.min(index, 5)}
+            style={isDirty(row) ? { borderColor: tokens.amber, borderWidth: 2 } : undefined}>
+            <AnimatedPressable onPress={() => toggleRow(row.product.id)} scaleTo={0.99}
+              accessibilityLabel={`${productName(row.product)}: ${summary}`}>
+              <Row>
+                <View style={{
+                  width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: pastel.bg,
+                }}>
+                  <ProductArt category={row.product.category} seed={index} size={48} />
+                </View>
+                <View style={{ flex: 1, minWidth: 140 }}>
+                  <Title>{productName(row.product)}</Title>
+                  <Caption>{summary}</Caption>
+                </View>
+                {isDirty(row) ? <Badge label={t('unsaved')} tone="warn" icon="pencil-outline" /> : null}
+                <Icon name={open ? 'chevron-up' : 'chevron-down'} size={26} color={tokens.muted} />
+              </Row>
+            </AnimatedPressable>
+            {open ? (
+              <>
+                {row.product.mrpPaise !== null ? (
+                  <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
+                ) : (
+                  <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
+                )}
+                <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
+                {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
+                {row.product.subsidised && !row.product.availabilityOnly
+                  ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
+                <Row>
+                  {/* Typing 150 is much faster than tapping + 150 times. */}
+                  <View style={{ flex: 1, minWidth: 120 }}>
+                    <TextField
+                      label={t('quantity')} icon="package-variant-closed"
+                      value={String(row.qty)}
+                      onChangeText={(text) => {
+                        const qty = Math.min(999, Number(text.replace(/\D/g, '')) || 0);
+                        patch(row.product.id, { qty });
+                      }}
+                      keyboardType="numeric" maxLength={3}
+                    />
+                  </View>
+                  <Stepper value={row.qty} min={0} max={999}
+                    onChange={(qty) => patch(row.product.id, { qty })} compact />
+                </Row>
+                <TextField
+                  label={t('pricePerBag')} icon="currency-inr"
+                  value={row.priceText}
+                  onChangeText={(priceText) => patch(row.product.id, {
+                    priceText: priceText.replace(/[^0-9.]/g, ''),
+                  })}
+                  keyboardType="numeric"
+                  error={aboveMrp && row.product.mrpPaise !== null
+                    ? t('priceAboveMrp', { mrp: rupees(row.product.mrpPaise) })
+                    : aboveMrp || missingPrice ? t('enterPrice') : undefined}
+                />
+                <ToggleRow
+                  label={t('markOutOfStock')}
+                  value={row.outOfStock}
+                  onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
+                />
+              </>
+            ) : null}
           </Card>
         );
       })}
