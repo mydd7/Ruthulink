@@ -1,5 +1,14 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+import re
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List
+
+# Photo URLs a client may attach must be our own signed upload links
+# (POST /uploads -> file_url), never arbitrary URLs shown to other users.
+OWN_FILE_URL = re.compile(r"^/api/v1/files/[A-Za-z0-9-]{1,64}\?token=[A-Za-z0-9._~%-]{1,512}$")
+def own_file_url(v):
+    if v is None or v == "": return None
+    if not OWN_FILE_URL.match(v): raise ValueError("photo must be an uploaded file URL")
+    return v
 
 # Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
 # huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
@@ -40,16 +49,34 @@ class OrderCreate(BaseModel):
     village_id: Optional[str] = Field(default=None, max_length=80)
     address: Optional[str] = Field(default=None, max_length=500)
     items: List[OrderItemIn] = Field(min_length=1, max_length=50)
+    # Optional farmer's pin for the drop point; village centre otherwise.
+    drop_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    drop_lng: Optional[float] = Field(default=None, ge=-180, le=180)
 class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
 class PayIn(BaseModel): method: str = Field(max_length=16)
 class ReadyIn(BaseModel): bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
 class CollectIn(BaseModel): code: str = Field(max_length=12)
-class DeliverIn(BaseModel): otp: str = Field(max_length=12); fee_received: bool = False
+class DeliverIn(BaseModel):
+    otp: str = Field(max_length=12); fee_received: bool = False
+    fee_method: Optional[str] = Field(default=None, max_length=8)
+class FeeReceivedIn(BaseModel):
+    received: bool = True; method: Optional[str] = Field(default=None, max_length=8)
+class ReleaseIn(BaseModel): reason: str = Field(default="", max_length=200)
+class LoadedIn(BaseModel):
+    bags_counted: int = Field(ge=0, le=10_000)
+    photo_url: Optional[str] = Field(default=None, max_length=1024)
+    @field_validator("photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class RateIn(BaseModel):
     stars: int = Field(ge=1, le=5); comment: Optional[str] = Field(default=None, max_length=500)
 class DisputeIn(BaseModel): reason: str = Field(min_length=1, max_length=1000)
 class ReportIn(BaseModel):
     kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=500)
+    photo_url: Optional[str] = Field(default=None, max_length=1024)
+    @field_validator("photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class ShopRegister(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     village_id: Optional[str] = Field(default=None, max_length=80)
@@ -91,6 +118,12 @@ class DriverRegister(BaseModel):
     capacity_kg: float = Field(default=0, ge=0, le=100_000)
     licence_photo_url: Optional[str] = Field(default=None, max_length=1024)
     village_id: Optional[str] = Field(default=None, max_length=80)
+    vehicle_number: str = Field(default="", max_length=20)
+    licence_number: str = Field(default="", max_length=30)
+    licence_expiry: Optional[str] = Field(default=None, max_length=10)
+    @field_validator("licence_photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class DriverPatch(BaseModel):
     is_online: Optional[bool] = None
     capacity_kg: Optional[float] = Field(default=None, ge=0, le=100_000)

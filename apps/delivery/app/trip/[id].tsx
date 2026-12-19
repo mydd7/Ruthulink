@@ -1,22 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppText,
-  AppHeader, Badge, Body, Card, ErrorState, Notice, PrimaryButton, Row,
+  AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, ToggleRow,
   Caption, Banner, TicketCard, ProgressStepper, useTheme,
 } from '@rythulink/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useT, localiseTime } from '@rythulink/i18n';
+import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, fetchOrder, orderBags, orderWeightKg, rupees, useSession,
+  DEMO_MODE, fetchOrder, isQueued, orderBags, orderWeightKg, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  mapsUrl, money, MY_DRIVER, stateKey, stateTone, syncAction, tripDistanceKm,
+  mapsUrl, money, MY_DRIVER, pickAndUploadPhoto, stateKey, stateTone, syncActionDetailed,
+  tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { progressFor, useDelivery } from '../../src/store';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
+const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
+  { key: 'reasonBreakdown', value: 'breakdown' },
+  { key: 'reasonTooFar', value: 'too far' },
+  { key: 'reasonShopClosed', value: 'shop closed' },
+  { key: 'reasonOther', value: 'other' },
+];
+/** Must match the server's RETURN_WAIT_MINUTES default; the server decides. */
+const RETURN_WAIT_MINUTES = 10;
+
+const isUrl = (v?: string) => !!v && (/^https?:\/\//.test(v) || v.startsWith('/'));
 
 export default function Trip() {
   const { t, lang } = useT();
@@ -30,12 +41,20 @@ export default function Trip() {
   const allOrders = useDelivery((s) => s.orders);
   const setProgress = useDelivery((s) => s.setProgress);
   const driverName = useDelivery((s) => s.driverName);
+  const capacityKg = useDelivery((s) => s.capacityKg);
   const sessionName = useSession((s) => s.name);
   const loggedIn = useSession((s) => s.loggedIn);
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');
   const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showRelease, setShowRelease] = useState(false);
+  const [showUnavailable, setShowUnavailable] = useState(false);
+  const [checked, setChecked] = useState<Record<number, boolean>>({});
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
+  const [, setTick] = useState(0);
   const busyRef = useRef(false);
   const isServerOrder = !DEMO_MODE && loggedIn
     && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id ?? ''));
@@ -52,6 +71,11 @@ export default function Trip() {
       updateOrder(query.data.id, query.data);
     }
   }, [query.data]);
+  // Re-render every 30s so the wait-for-farmer countdown moves.
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   const order = query.data ?? stored;
 
   if (!order) {
@@ -73,111 +97,200 @@ export default function Trip() {
     );
   }
 
-  const progress = progressFor(progressMap, order);
+  const progress = progressFor(progressMap, order, isQueued(`/orders/${order.id}/driver-accept`));
   const stage = progress.stage;
+  const pendingDelivery = progress.pendingDelivery || isQueued(`/orders/${order.id}/deliver`);
+  const bags = orderBags(order);
+  const weight = orderWeightKg(order);
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
+  const toFarmer = order.state === 'out_for_delivery';
+  const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
+  const paid = order.state === 'paid' || order.state === 'ready';
+  const allChecked = order.items.length > 0 && order.items.every((_, n) => checked[n]);
+  const waitLeftMin = (() => {
+    if (order.reportKind !== 'farmer_unavailable' || !order.reportAt) return null;
+    const at = new Date(order.reportAt).getTime();
+    if (!Number.isFinite(at)) return null;
+    return Math.max(0, Math.ceil((at + RETURN_WAIT_MINUTES * 60_000 - Date.now()) / 60_000));
+  })();
 
   const runSync = (
     path: string,
     body: unknown,
-    revert: () => void,
-    onOk?: () => void,
+    opts: { revert?: () => void; onDone?: (o: SyncOutcome) => void; queue?: boolean } = {},
   ) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    void syncAction(path, 'POST', body).then((result) => {
+    setError('');
+    void syncActionDetailed(path, 'POST', body, { queue: opts.queue ?? true }).then((outcome) => {
       busyRef.current = false;
       setBusy(false);
-      if (result === 'error') {
-        revert();
-        setMessage(t('errorGeneric'));
-        void query.refetch();
-      } else if (result === 'queued') {
+      if (outcome.result === 'error') {
+        opts.revert?.();
+        setError(t(outcome.errorKey ?? 'errorGeneric'));
+      } else if (outcome.result === 'queued') {
         setMessage(t('queuedAction'));
-      } else {
-        onOk?.();
-        void query.refetch();
       }
+      opts.onDone?.(outcome);
+      if (isServerOrder) void query.refetch();
+    });
+  };
+
+  const pickPhoto = () => {
+    setPhotoState('uploading');
+    void pickAndUploadPhoto().then(({ url, cancelled }) => {
+      if (cancelled) { setPhotoState(''); return; }
+      setPhotoUrl(url);
+      setPhotoState(url ? 'done' : 'failed');
     });
   };
 
   const accept = () => {
     if (busyRef.current) return;
+    if (order.capacityFits === false) { setError(t('errVehicleTooSmall')); return; }
     const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
     updateOrder(order.id, { state: 'awaiting_payment', driverName: name });
-    setProgress(order.id, { stage: 'toShop' });
-    runSync(`/orders/${order.id}/driver-accept`, undefined, () => {
-      updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined });
-      setProgress(order.id, { stage: 'offer' });
+    runSync(`/orders/${order.id}/driver-accept`, undefined, {
+      revert: () => updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined }),
+    });
+  };
+  const release = (reason: string) => {
+    // Needs the network: a hand-back must reach the server to free the trip.
+    runSync(`/orders/${order.id}/driver-release`, { reason }, {
+      queue: false,
+      onDone: (o) => {
+        if (o.result !== 'ok') return;
+        if (DEMO_MODE) updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined });
+        setShowRelease(false);
+        setMessage(t('tripHandedBack'));
+        router.replace('/trips');
+      },
     });
   };
   const confirmBags = () => {
-    // Shop enters the driver code; locally the trip moves out for delivery.
-    updateOrder(order.id, { state: 'out_for_delivery' });
-    setProgress(order.id, { stage: 'handover' });
+    runSync(`/orders/${order.id}/loaded`, { bags_counted: bags, photo_url: photoUrl ?? undefined }, {
+      onDone: (o) => {
+        if (o.result === 'error') return;
+        setMessage(t('bagsChecked'));
+        updateOrder(order.id, { loadedAt: new Date().toISOString() });
+        // Demo has no shop on the other side: simulate the pickup code entry.
+        if (DEMO_MODE) updateOrder(order.id, { state: 'out_for_delivery' });
+      },
+    });
   };
   const handover = () => {
     if (busyRef.current) return;
     // Viewer-aware serializer: drivers never receive delivery_otp, so in
-    // live mode the server /deliver response is the only OTP check (a 422
-    // reverts below). Demo orders carry the code locally.
+    // live mode the server /deliver response is the only OTP check. The trip
+    // only shows delivered once the server says so; a handover saved offline
+    // waits as "delivery waiting to sync" and is never shown as delivered.
     const entered = otp.trim();
     if (!entered || (DEMO_MODE && entered !== order.deliveryOtp)) {
       setOtpError(t('wrongOtp'));
       return;
     }
     setOtpError('');
-    updateOrder(order.id, { state: 'delivered' });
-    setProgress(order.id, { stage: 'done' });
+    if (DEMO_MODE) {
+      updateOrder(order.id, { state: 'delivered' });
+      setMessage(t('thankYou'));
+      return;
+    }
     runSync(`/orders/${order.id}/deliver`, {
       otp: entered,
       fee_received: progress.feeReceived,
-    }, () => {
-      updateOrder(order.id, { state: 'out_for_delivery' });
-      setProgress(order.id, { stage: 'handover' });
-      setOtpError(t('wrongOtp'));
-    }, () => setMessage(t('thankYou')));
+      fee_method: progress.feeReceived ? progress.feeMethod ?? 'cash' : undefined,
+    }, {
+      onDone: (o) => {
+        if (o.result === 'queued') {
+          setProgress(order.id, { pendingDelivery: true });
+          setMessage(t('deliveryPendingSync'));
+        } else if (o.result === 'ok') {
+          setMessage(t('thankYou'));
+        } else if (o.errorKey) {
+          setOtpError(t(o.errorKey));
+        }
+      },
+    });
   };
-  const report = (kind: 'damage' | 'farmer_unavailable') => {
-    if (busyRef.current) return;
+  const recordFee = (received: boolean, method?: 'cash' | 'upi') => {
+    const feeMethod = received ? method ?? progress.feeMethod ?? 'cash' : undefined;
+    setProgress(order.id, { feeReceived: received, ...(feeMethod ? { feeMethod } : {}) });
+    // Before handover the fee goes with /deliver; after, it syncs on its own.
+    if (stage === 'done') {
+      runSync(`/orders/${order.id}/fee-received`, { received, method: feeMethod }, {
+        revert: () => setProgress(order.id, { feeReceived: !received }),
+        onDone: (o) => { if (o.result === 'ok') setMessage(t('feeSaved')); },
+      });
+    }
+  };
+  const report = (kind: 'damage' | 'farmer_unavailable' | 'bag_mismatch') => {
     setProgress(order.id, { report: kind });
-    runSync(`/orders/${order.id}/report`, { kind },
-      () => setProgress(order.id, { report: undefined }),
-      () => setMessage(t('disputeSent')));
+    runSync(`/orders/${order.id}/report`, { kind, photo_url: photoUrl ?? undefined }, {
+      revert: () => setProgress(order.id, { report: undefined }),
+      onDone: (o) => {
+        if (o.result === 'error') return;
+        setMessage(t('disputeSent'));
+        setShowUnavailable(false);
+        if (kind === 'farmer_unavailable') {
+          updateOrder(order.id, { reportKind: kind, reportAt: new Date().toISOString() });
+        }
+      },
+    });
+  };
+  const startReturn = () => {
+    runSync(`/orders/${order.id}/return-start`, undefined, {
+      queue: false,
+      onDone: (o) => { if (o.result === 'ok' && DEMO_MODE) updateOrder(order.id, { state: 'returning' }); },
+    });
   };
 
   const bottom = (() => {
     switch (stage) {
       case 'offer':
-        return <PrimaryButton label={busy ? t('loading') : t('acceptTrip')} icon="check-circle-outline" disabled={busy} onPress={accept} />;
+        return (
+          <PrimaryButton
+            label={busy ? t('loading') : order.capacityFits === false ? t('tooHeavyForVehicle') : t('acceptTrip')}
+            icon="check-circle-outline" disabled={busy || order.capacityFits === false} onPress={accept} />
+        );
       case 'toShop':
         return <PrimaryButton label={t('atShop')} icon="storefront-outline" onPress={() => setProgress(order.id, { stage: 'bags' })} />;
       case 'bags':
-        return (
-          <PrimaryButton
-            label={t('confirmBagCount', { count: orderBags(order) })} icon="package-variant-closed-check"
-            onPress={confirmBags}
-          />
-        );
-      case 'handover':
-        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={handover} />;
-      default:
-        return progress.feeReceived
-          ? <PrimaryButton label={t('home')} icon="home-outline" onPress={() => router.replace('/home')} />
+        return order.loadedAt
+          ? <PrimaryButton label={t('waitingForShopCode')} icon="timer-sand" disabled onPress={() => undefined} />
           : (
             <PrimaryButton
-              label={t('markFeeReceived')} icon="cash-check"
-              onPress={() => setProgress(order.id, { feeReceived: true })}
+              label={busy ? t('loading') : t('confirmBagsChecked', { count: bags })} icon="package-variant-closed-check"
+              disabled={busy || !allChecked || !paid} onPress={confirmBags}
             />
           );
+      case 'handover':
+        return pendingDelivery
+          ? <PrimaryButton label={t('deliveryPendingSync')} icon="cloud-upload-outline" disabled onPress={() => undefined} />
+          : <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={handover} />;
+      default:
+        return <PrimaryButton label={t('home')} icon="home-outline" onPress={() => router.replace('/home')} />;
     }
   })();
 
   const stageLabels = [
-    t('newTripOffer'), t('atShop'), t('confirmBagCount', { count: orderBags(order) }),
-    t('handoverTitle'), t('state_delivered'),
+    t('newTripOffer'), t('atShop'), t('confirmBagCount', { count: bags }),
+    t('handoverTitle'), t(order.state === 'returned' ? 'state_returned' : 'state_delivered'),
   ];
+  const stepIndex = stage === 'returning' ? 3 : stage === 'closed' ? 0 : STAGES.indexOf(stage);
+
+  const photoLine = photoState === 'uploading' ? t('photoUploading')
+    : photoState === 'failed' ? t('photoUploadFailed')
+      : photoState === 'done' ? t('photoUploaded') : '';
+
+  const feeMethodChips = (
+    <Row>
+      <Chip label={t('feeMethodCash')} icon="cash" selected={(progress.feeMethod ?? 'cash') === 'cash'}
+        onPress={() => recordFee(true, 'cash')} />
+      <Chip label={t('feeMethodUpi')} icon="qrcode" selected={progress.feeMethod === 'upi'}
+        onPress={() => recordFee(true, 'upi')} />
+    </Row>
+  );
 
   return (
     <Screen bottom={bottom}>
@@ -191,10 +304,12 @@ export default function Trip() {
         </Row>
       </AppHeader>
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
+      {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+      {pendingDelivery ? <Notice tone="info" icon="cloud-upload-outline">{t('deliveryPendingSync')}</Notice> : null}
 
       <Card index={1}>
         <SectionTitle>{t('status')}</SectionTitle>
-        <ProgressStepper steps={stageLabels} current={STAGES.indexOf(stage)} />
+        <ProgressStepper steps={stageLabels} current={stepIndex} />
       </Card>
 
       <Card index={2}>
@@ -203,15 +318,15 @@ export default function Trip() {
           <Body key={`${item.productId}-${n}`}>{`${item.productName} × ${item.qty}`}</Body>
         ))}
         <Row>
-          <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
-          <Badge label={t('weightKg', { kg: orderWeightKg(order) })} tone="neutral" icon="weight-kilogram" />
-          {tripDistanceKm(order) > 0 ? (
-            <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
+          <Badge label={t('bags', { count: bags })} tone="neutral" icon="package-variant-closed" />
+          <Badge label={t('weightKg', { kg: weight })} tone="neutral" icon="weight-kilogram" />
+          {order.capacityFits === false ? (
+            <Badge label={t('tooHeavyForVehicle')} tone="danger" icon="alert-outline" />
           ) : null}
         </Row>
         <Caption>{`${t('shop')}: ${order.shopName}`}</Caption>
         <Caption>{`${t('village')}: ${order.villageName}`}</Caption>
-        <Caption>{`${t('farmer')}: ${order.farmerName}`}</Caption>
+        {order.farmerName ? <Caption>{`${t('farmer')}: ${order.farmerName}`}</Caption> : null}
         {order.address ? <Caption>{`${t('address')}: ${order.address}`}</Caption> : null}
         <View>
           <AppText style={{ fontSize: 27, fontWeight: '800', color: theme.accent, lineHeight: 35 }}>
@@ -221,8 +336,13 @@ export default function Trip() {
         </View>
       </Card>
 
-      <SecondaryButton label={t('navigate')} icon="navigation-variant-outline" onPress={() => open(mapsUrl(order))} />
-      {order.farmerPhone ? (
+      {stage !== 'done' && stage !== 'closed' && stage !== 'returning' ? (
+        <SecondaryButton
+          label={toFarmer ? t('navigateToFarmer') : t('navigateToShop')}
+          icon="navigation-variant-outline" onPress={() => open(mapsUrl(order))} />
+      ) : null}
+      {toFarmer && !order.address ? <Caption>{t('dropPointVillage')}</Caption> : null}
+      {order.farmerPhone && stage !== 'offer' ? (
         <SecondaryButton
           label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
           onPress={() => open(`tel:${order.farmerPhone}`)}
@@ -233,17 +353,47 @@ export default function Trip() {
         <Banner index={3} icon="truck-check-outline" title={t('driverBeforePay')} />
       ) : null}
 
-      {stage === 'toShop' || stage === 'bags' ? (
-        <>
-          {order.pickupCode ? (
-            <TicketCard title={t('showCodeAtShop')} code={order.pickupCode}
-              hint={t('confirmBagCount', { count: orderBags(order) })} />
-          ) : null}
-          <Body muted>{t('confirmBagCount', { count: orderBags(order) })}</Body>
-        </>
+      {(stage === 'toShop' || stage === 'bags') && order.pickupCode ? (
+        <TicketCard title={t('showCodeAtShop')} code={order.pickupCode}
+          hint={t('confirmBagCount', { count: bags })} />
       ) : null}
 
-      {stage === 'handover' ? (
+      {stage === 'bags' && !order.loadedAt ? (
+        <Card index={3}>
+          <SectionTitle>{t('bagCheckTitle')}</SectionTitle>
+          {!paid ? <Notice tone="info" icon="clock-outline">{t('state_awaiting_payment')}</Notice> : null}
+          <Caption>{t('bagCheckHint')}</Caption>
+          {order.items.map((item, n) => (
+            <ToggleRow key={`check-${item.productId}-${n}`}
+              label={`${item.productName} × ${item.qty}`}
+              value={!!checked[n]}
+              onChange={(v) => setChecked((c) => ({ ...c, [n]: v }))} />
+          ))}
+          <SecondaryButton label={t('loadingPhoto')} icon="camera-outline" onPress={pickPhoto} />
+          {photoLine ? <Caption>{photoLine}</Caption> : null}
+          <SecondaryButton label={t('bagsMismatch')} icon="alert-circle-outline" danger
+            disabled={busy} onPress={() => report('bag_mismatch')} />
+        </Card>
+      ) : null}
+      {stage === 'bags' && order.loadedAt ? (
+        <Notice tone="ok" icon="check-circle-outline">{t('bagsChecked')}</Notice>
+      ) : null}
+
+      {stage === 'bags' || stage === 'handover' ? (
+        <Card index={4}>
+          <SectionTitle>{t('safetyTitle')}</SectionTitle>
+          <Caption>{`• ${t('safetyBill')}`}</Caption>
+          <Caption>{`• ${t('safetyRain')}`}</Caption>
+          {capacityKg > 0 ? <Caption>{`• ${t('safetyLoad', { kg: capacityKg, load: weight })}`}</Caption> : null}
+          <Caption>{`• ${t('safetyPesticide')}`}</Caption>
+          {isUrl(order.billPhotoUrl) ? (
+            <SecondaryButton label={t('viewBill')} icon="file-document-outline"
+              onPress={() => open(serverUrl(order.billPhotoUrl!))} />
+          ) : null}
+        </Card>
+      ) : null}
+
+      {stage === 'handover' && !pendingDelivery ? (
         <Card index={3}>
           <SectionTitle>{t('handoverTitle')}</SectionTitle>
           <TextField
@@ -255,40 +405,76 @@ export default function Trip() {
             maxLength={6}
             error={otpError || undefined}
           />
-          <ToggleRow
-            label={t('feeReceived')}
-            value={progress.feeReceived}
-            onChange={(feeReceived) => setProgress(order.id, { feeReceived })}
-          />
-          {!progress.feeReceived ? (
-            <SecondaryButton
-              label={t('markFeeReceived')} icon="cash-check"
-              onPress={() => setProgress(order.id, { feeReceived: true })}
-            />
-          ) : null}
+          <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
+          {progress.feeReceived ? feeMethodChips : null}
+        </Card>
+      ) : null}
+
+      {stage === 'handover' && waitLeftMin !== null ? (
+        <Card index={5}>
+          <Notice tone="warn" icon="account-off-outline">{t('reportLabel_farmer_unavailable')}</Notice>
+          {waitLeftMin > 0 ? <Body>{t('waitForFarmer', { min: waitLeftMin })}</Body> : null}
+          <SecondaryButton label={t('returnToShop')} icon="keyboard-return"
+            disabled={busy || waitLeftMin > 0} onPress={startReturn} />
+        </Card>
+      ) : null}
+
+      {stage === 'returning' ? (
+        <Card index={3}>
+          <Notice tone="warn" icon="keyboard-return">{t('returningHint', { shop: order.shopName })}</Notice>
+          <SecondaryButton label={t('navigateToShop')} icon="navigation-variant-outline" onPress={() => open(mapsUrl(order))} />
         </Card>
       ) : null}
 
       {stage === 'done' ? (
         <Card index={3}>
-          <Notice tone="ok" icon="check-circle-outline">{t('state_delivered')}</Notice>
-          <ToggleRow
-            label={t('feeReceived')}
-            value={progress.feeReceived}
-            onChange={(feeReceived) => setProgress(order.id, { feeReceived })}
-          />
+          <Notice tone="ok" icon="check-circle-outline">{t(stateKey[order.state])}</Notice>
+          <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
+          {progress.feeReceived ? feeMethodChips : null}
         </Card>
       ) : null}
 
-      {stage !== 'offer' && stage !== 'done' ? (
-        <>
-          <SecondaryButton label={t('reportDamage')} icon="alert-circle-outline" danger onPress={() => report('damage')} />
+      {stage === 'closed' ? (
+        <Notice tone="warn" icon="information-outline">{t(stateKey[order.state])}</Notice>
+      ) : null}
+
+      {canRelease ? (
+        showRelease ? (
+          <Card index={6}>
+            <SectionTitle>{t('handBackReason')}</SectionTitle>
+            <View style={{ gap: 10 }}>
+              {RELEASE_REASONS.map((r) => (
+                <Chip key={r.value} label={t(r.key)} icon="truck-remove-outline"
+                  disabled={busy} onPress={() => release(r.value)} />
+              ))}
+            </View>
+            <SecondaryButton label={t('cancel')} icon="close" onPress={() => setShowRelease(false)} />
+          </Card>
+        ) : (
+          <SecondaryButton label={t('handBackTrip')} icon="truck-remove-outline" danger
+            onPress={() => setShowRelease(true)} />
+        )
+      ) : null}
+
+      {stage === 'handover' || stage === 'bags' ? (
+        <SecondaryButton label={t('reportDamage')} icon="alert-circle-outline" danger
+          disabled={busy} onPress={() => report('damage')} />
+      ) : null}
+      {stage === 'handover' && !pendingDelivery && order.reportKind !== 'farmer_unavailable' ? (
+        showUnavailable ? (
+          <Card index={6}>
+            <SectionTitle>{t('farmerUnavailable')}</SectionTitle>
+            <SecondaryButton label={t('spotPhoto')} icon="camera-outline" onPress={pickPhoto} />
+            {photoLine ? <Caption>{photoLine}</Caption> : null}
+            <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
+              disabled={busy || photoState === 'uploading'} onPress={() => report('farmer_unavailable')} />
+          </Card>
+        ) : (
           <SecondaryButton
-            label={t('farmerUnavailable')} icon="account-off-outline"
-            danger
-            onPress={() => report('farmer_unavailable')}
+            label={t('farmerUnavailable')} icon="account-off-outline" danger
+            onPress={() => setShowUnavailable(true)}
           />
-        </>
+        )
       ) : null}
     </Screen>
   );

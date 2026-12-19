@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
@@ -6,16 +6,26 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   AppHeader, Body, Chip, Notice, PrimaryButton, Screen, SecondaryButton,
-  SectionTitle, TextField, Banner,
+  SectionTitle, TextField, Banner, Caption,
 } from '@rythulink/ui';
+import { useQuery } from '@tanstack/react-query';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, useSession, vehicleFits } from '@rythulink/api';
+import { DEMO_MODE, demoVillages, fetchVillages, useSession, vehicleFits } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
-import { MY_DRIVER, pickPhoto, syncAction, VEHICLE_TYPES } from '../src/lib';
+import { MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, VEHICLE_TYPES } from '../src/lib';
 
+const futureDate = (v: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T23:59:59`);
+  return Number.isFinite(d.getTime()) && d >= new Date();
+};
 const schema = z.object({
   name: z.string().min(2),
   capacityKg: z.string().refine((v) => vehicleFits(Number(v) || 0, 1)),
+  // Admin checks these before approval; the server enforces the same.
+  vehicleNumber: z.string().refine((v) => v.replace(/\s/g, '').length >= 6),
+  licenceNumber: z.string().refine((v) => v.replace(/\s/g, '').length >= 6),
+  licenceExpiry: z.string().refine(futureDate),
 });
 type Values = z.infer<typeof schema>;
 
@@ -25,28 +35,57 @@ export default function Register() {
   const session = useSession();
   const [vehicleType, setVehicleType] = useState(DEMO_MODE ? MY_DRIVER.vehicleType : VEHICLE_TYPES[0]!);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed'>('');
+  const [villageId, setVillageId] = useState<string>(DEMO_MODE ? MY_DRIVER.villageId : '');
+  const [villageSearch, setVillageSearch] = useState('');
+  const villagesQuery = useQuery({
+    queryKey: ['villages'],
+    enabled: !DEMO_MODE,
+    queryFn: fetchVillages,
+    staleTime: 60 * 60_000,
+  });
+  const villages = DEMO_MODE ? demoVillages : (villagesQuery.data ?? []);
+  const matches = useMemo(() => {
+    const q = villageSearch.trim().toLowerCase();
+    const list = q
+      ? villages.filter((v) => `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(q))
+      : villages;
+    return list.slice(0, 8);
+  }, [villages, villageSearch]);
+  const village = villages.find((v) => v.id === villageId);
+  const [extraError, setExtraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const { control, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: DEMO_MODE
-      ? { name: MY_DRIVER.name, capacityKg: String(MY_DRIVER.capacityKg) }
-      : { name: session.name || '', capacityKg: '' },
+      ? { name: MY_DRIVER.name, capacityKg: String(MY_DRIVER.capacityKg),
+        vehicleNumber: 'TS 29 AB 1234', licenceNumber: 'TS2920200001234', licenceExpiry: '2030-03-31' }
+      : { name: session.name || '', capacityKg: '', vehicleNumber: '', licenceNumber: '', licenceExpiry: '' },
   });
 
   const submit = async (values: Values) => {
     if (busy) return;
+    setExtraError('');
+    if (!villageId) { setExtraError(t('homeVillage')); return; }
+    if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
     setBusy(true);
     setSubmitError('');
-    const result = await syncAction('/drivers/register', 'POST', {
+    // Not queued: approval needs the details to reach the server now.
+    const outcome = await syncActionDetailed('/drivers/register', 'POST', {
       name: values.name.trim(),
       vehicle_type: vehicleType,
       capacity_kg: Number(values.capacityKg),
-      licence_photo_url: photo ?? undefined,
-    });
+      licence_photo_url: photo,
+      village_id: villageId,
+      vehicle_number: values.vehicleNumber.trim(),
+      licence_number: values.licenceNumber.trim(),
+      licence_expiry: values.licenceExpiry.trim(),
+    }, { queue: false });
     setBusy(false);
-    if (result === 'error') {
-      setSubmitError(t('errorGeneric'));
+    if (outcome.result === 'error') {
+      // errorKey maps the server's specific reasons to translated text.
+      setSubmitError(t(outcome.errorKey ?? 'errorGeneric'));
       return;
     }
     session.set({ name: values.name.trim(), role: 'driver', loggedIn: true });
@@ -91,12 +130,58 @@ export default function Register() {
           error={formState.errors.capacityKg ? t('requiredField') : undefined}
         />
       )} />
+      <Controller control={control} name="vehicleNumber" render={({ field }) => (
+        <TextField
+          label={t('vehicleNumber')} icon="card-text-outline"
+          value={field.value}
+          onChangeText={field.onChange}
+          placeholder={t('vehicleNumberPlaceholder')}
+          error={formState.errors.vehicleNumber ? t('requiredField') : undefined}
+        />
+      )} />
+      <Controller control={control} name="licenceNumber" render={({ field }) => (
+        <TextField
+          label={t('licenceNumber')} icon="card-account-details-outline"
+          value={field.value}
+          onChangeText={field.onChange}
+          error={formState.errors.licenceNumber ? t('requiredField') : undefined}
+        />
+      )} />
+      <Controller control={control} name="licenceExpiry" render={({ field }) => (
+        <TextField
+          label={t('licenceExpiry')} icon="calendar-outline"
+          value={field.value}
+          onChangeText={field.onChange}
+          placeholder="2028-03-31"
+          error={formState.errors.licenceExpiry ? t('invalidDate') : undefined}
+        />
+      )} />
+      <SectionTitle>{t('homeVillage')}</SectionTitle>
+      {village ? <Body bold>{`${village.name} · ${village.mandal}`}</Body> : null}
+      <TextField label={t('searchVillage')} icon="magnify" value={villageSearch} onChangeText={setVillageSearch} />
+      <View style={{ gap: 10 }}>
+        {matches.map((v) => (
+          <Chip key={v.id} label={`${v.name} · ${v.mandal}`} icon="home-map-marker"
+            selected={v.id === villageId} onPress={() => setVillageId(v.id)} />
+        ))}
+      </View>
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
         label={`${t('licencePhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
-        onPress={() => { void pickPhoto().then(setPhoto); }}
+        disabled={photoState === 'uploading'}
+        onPress={() => {
+          setPhotoState('uploading');
+          void pickAndUploadPhoto().then(({ url, cancelled }) => {
+            if (cancelled) { setPhotoState(''); return; }
+            setPhoto(url);
+            setPhotoState(url ? '' : 'failed');
+          });
+        }}
       />
-      {photo ? <Body muted>{`${t('licencePhoto')}: ${photo}`}</Body> : null}
+      {photoState === 'uploading' ? <Caption>{t('photoUploading')}</Caption> : null}
+      {photoState === 'failed' ? <Caption>{t('photoUploadFailed')}</Caption> : null}
+      {photo ? <Body muted>{`${t('licencePhoto')}: ${t('photoUploaded')}`}</Body> : null}
+      {extraError ? <Notice tone="warn" icon="alert-circle-outline">{extraError}</Notice> : null}
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
     </Screen>
   );

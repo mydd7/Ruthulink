@@ -23,6 +23,11 @@ class Settings:
     # browser Origin for CORS; add web origins via CORS_ORIGINS.
     cors_origins: str = field(default_factory=lambda: os.getenv(
         "CORS_ORIGINS", "https://satishkodidela.github.io" if os.getenv("APP_ENV") == "production" else "*"))
+    # Drivers see and are alerted to trips from shops within this radius of
+    # their home village (drivers without a village see all trips).
+    driver_offer_radius_km: float = field(default_factory=lambda: float(os.getenv("DRIVER_OFFER_RADIUS_KM", "25")))
+    # Minutes a driver waits after "farmer not available" before returning.
+    return_wait_minutes: int = field(default_factory=lambda: int(os.getenv("RETURN_WAIT_MINUTES", "10")))
     seed_demo: bool = field(default_factory=lambda: os.getenv("SEED_DEMO", "0") == "1")
     seed_data_dir: str = field(default_factory=lambda: os.getenv("SEED_DATA_DIR", ""))
     # SMS OTP providers, priority Fast2SMS > 2Factor > MSG91 > Twilio.

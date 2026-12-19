@@ -23,6 +23,8 @@ export const stateKey: Record<OrderState, TranslationKey> = {
   cancelled: 'state_cancelled',
   expired: 'state_expired',
   disputed: 'state_disputed',
+  returning: 'state_returning',
+  returned: 'state_returned',
 };
 
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {

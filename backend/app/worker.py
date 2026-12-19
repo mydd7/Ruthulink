@@ -24,7 +24,9 @@ async def run_timeouts(session, now=None):
             await notify(session, o.farmer_id, "Order expired", "Shop did not accept in time", o.id)
             counts["shop_expired"] += 1
         elif o.state == "awaiting_driver" and o.driver_deadline and aware(o.driver_deadline) <= now:
-            if o.driver_timeout_offer and aware(o.driver_deadline) + timedelta(hours=24) <= now:
+            if o.driver_timeout_offer and o.payment_declared:
+                pass  # paid trip handed back: never expire paid goods; admin reassigns
+            elif o.driver_timeout_offer and aware(o.driver_deadline) + timedelta(hours=24) <= now:
                 # Farmer ignored pickup/cancel offer for a day: release stock.
                 await release_stock(session, o); o.state = "expired"
                 await audit(session, None, "order.expired", "order", o.id, "driver timeout, no farmer choice")

@@ -1,7 +1,8 @@
-import logging, math, os
+import asyncio, logging, math, os
 from datetime import datetime, timedelta, timezone, date
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
+from sqlalchemy.orm import Session
 from .models import AuditLog, Notification, ShopStock, User
 
 log = logging.getLogger("rythulink")
@@ -68,12 +69,15 @@ async def audit(session, actor, action, entity="", entity_id="", detail=""):
                          action=action, entity=entity, entity_id=str(entity_id), detail=detail))
 
 EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+EXPO_BATCH = 100  # Expo accepts up to 100 messages per request
+
 # Android 8+ takes sound/importance from the channel, and Expo does NOT show
 # a push whose channelId the app never created. So a channel is only sent
 # for apps known to create it: the shop app creates "orders" at startup
 # (apps/shop/src/alerts.ts). Other roles get Expo's default channel unless
-# the caller names one their app creates. priority "high" lets FCM wake a
-# dozing phone for an alert instead of batching it.
+# the caller names one their app creates (driver new-trip alerts pass
+# "trips", created in apps/delivery/src/alerts.ts). priority "high" lets FCM
+# wake a dozing phone for an alert instead of batching it.
 ROLE_DEFAULT_CHANNEL = {"shop": "orders"}
 
 def expo_push_message(token, title, body="", order_id=None, *, sound=False, channel_id=None, kind=None):
@@ -86,8 +90,11 @@ def expo_push_message(token, title, body="", order_id=None, *, sound=False, chan
     return msg
 
 async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None):
-    """sound/channel_id default per role (shop alerts ring on "orders");
-    pass them to ring other apps on a channel those apps create."""
+    """Record a notification and queue its push. sound/channel_id default per
+    role (shop alerts ring on "orders"). Pushes are sent only after the
+    session commits (see _after_commit), in batches and off the request
+    path: a slow Expo call can't hold the caller's transaction open, and a
+    rolled-back change never sends a phantom alert."""
     if not user_id: return
     user = await session.get(User, user_id)
     channel = "mock"
@@ -96,17 +103,47 @@ async def notify(session, user_id, title, body="", order_id=None, sound=None, ch
         role_channel = ROLE_DEFAULT_CHANNEL.get(user.role)
         if channel_id is None: channel_id = role_channel
         if sound is None: sound = role_channel is not None
-        try:
-            async with httpx.AsyncClient(timeout=3) as client:
-                await client.post(EXPO_PUSH_URL,
-                    json=expo_push_message(user.push_token, title, body, order_id,
-                                           sound=sound, channel_id=channel_id, kind=kind),
-                    headers={"Accept": "application/json", "Content-Type": "application/json"})
-        except Exception as e:
-            log.warning("Expo push failed (mock fallback): %s", e); channel = "mock"
+        session.info.setdefault(PENDING_PUSH_KEY, []).append(
+            expo_push_message(user.push_token, title, body, order_id,
+                              sound=sound, channel_id=channel_id, kind=kind))
     else:
         log.info("PUSH MOCK user=%s %s %s", user_id, title, body)
     session.add(Notification(user_id=user_id, title=title, body=body, order_id=order_id, channel=channel))
+
+PENDING_PUSH_KEY = "rythulink_pending_push"
+_push_tasks: set = set()  # keep references so tasks aren't garbage-collected
+
+async def send_push_batch(messages):
+    """POST queued messages to Expo, EXPO_BATCH per request. Never raises."""
+    for i in range(0, len(messages), EXPO_BATCH):
+        chunk = messages[i:i + EXPO_BATCH]
+        try:
+            async with httpx.AsyncClient(timeout=5) as client:
+                await client.post(EXPO_PUSH_URL, json=chunk,
+                                  headers={"Accept": "application/json", "Content-Type": "application/json"})
+        except Exception as e:
+            log.warning("Expo push failed for %d message(s): %s", len(chunk), e)
+
+def _after_commit(sync_session):
+    messages = sync_session.info.pop(PENDING_PUSH_KEY, None)
+    if not messages: return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        log.warning("No event loop to send %d push(es)", len(messages)); return
+    task = loop.create_task(send_push_batch(messages))
+    _push_tasks.add(task); task.add_done_callback(_push_tasks.discard)
+
+def _after_rollback(sync_session):
+    sync_session.info.pop(PENDING_PUSH_KEY, None)
+
+event.listen(Session, "after_commit", _after_commit)
+event.listen(Session, "after_rollback", _after_rollback)
+
+async def drain_pushes():
+    """Wait for pushes already handed to the event loop (tests, shutdown)."""
+    while _push_tasks:
+        await asyncio.gather(*list(_push_tasks), return_exceptions=True)
 
 async def reserve_stock(session, order):
     """Conditional atomic UPDATE per item: qty>=needed. No double-sell.

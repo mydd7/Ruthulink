@@ -10,7 +10,7 @@ export const FILTER_STATES: Record<Exclude<OrderFilter, 'all'>, readonly OrderSt
   new: ['requested', 'accepted'],
   payment: ['awaiting_driver', 'awaiting_payment'],
   pack: ['paid'],
-  handover: ['ready', 'out_for_delivery'],
+  handover: ['ready', 'out_for_delivery', 'returning'],
 };
 
 export const FILTER_LABEL: Record<OrderFilter, TranslationKey> = {
@@ -23,7 +23,7 @@ export const FILTER_LABEL: Record<OrderFilter, TranslationKey> = {
 
 /** True when the shop has to do something now (not waiting on others). */
 export function needsShopAction(o: Order): boolean {
-  if (o.state === 'requested' || o.state === 'paid' || o.state === 'ready') return true;
+  if (o.state === 'requested' || o.state === 'paid' || o.state === 'ready' || o.state === 'returning') return true;
   return o.state === 'awaiting_payment' && Boolean(o.paymentDeclared);
 }
 
@@ -36,12 +36,13 @@ export function nextStepKey(o: Order): TranslationKey | null {
     case 'paid': return 'stepPack';
     case 'ready': return o.fulfilment === 'delivery' ? 'stepHandoverDriver' : 'stepHandoverFarmer';
     case 'out_for_delivery': return 'stepWithDriver';
+    case 'returning': return 'confirmReturn';
     default: return null;
   }
 }
 
 const PRIORITY: Partial<Record<OrderState, number>> = {
-  requested: 0, awaiting_payment: 1, paid: 2, ready: 3,
+  requested: 0, awaiting_payment: 1, paid: 2, ready: 3, returning: 3,
 };
 
 /** Most urgent first (new requests, then payments to check, packing,

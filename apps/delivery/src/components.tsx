@@ -50,7 +50,13 @@ export function TripCard({ order, onPress, onAccept, index }: {
           <Caption>{t('deliveryFeeNote')}</Caption>
         </View>
       </Row>
-      {onAccept ? <PrimaryButton label={t('acceptTrip')} icon="check-circle-outline" onPress={onAccept} /> : null}
+      {onAccept && order.capacityFits === false ? (
+        <Badge label={t('tooHeavyForVehicle')} tone="danger" icon="alert-outline" />
+      ) : null}
+      {onAccept ? (
+        <PrimaryButton label={order.capacityFits === false ? t('tooHeavyForVehicle') : t('acceptTrip')}
+          icon="check-circle-outline" disabled={order.capacityFits === false} onPress={onAccept} />
+      ) : null}
     </Card>
   );
 }

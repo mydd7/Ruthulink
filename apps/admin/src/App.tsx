@@ -69,13 +69,22 @@ const TABS: Array<{ id: Tab; label: string }> = [
 const ORDER_STATES: OrderState[] = [
   'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready',
   'collected', 'out_for_delivery', 'delivered', 'rejected', 'cancelled', 'expired', 'disputed',
+  'returning', 'returned',
 ];
+/** Trips a driver holds before pickup: admin can take them off the driver. */
+const RELEASABLE: OrderState[] = ['awaiting_payment', 'paid', 'ready'];
+const REPORT_TEXT: Record<string, string> = {
+  damage: 'Driver reported damaged bags',
+  farmer_unavailable: 'Driver could not reach the farmer',
+  bag_mismatch: 'Driver says the bags do not match the order',
+};
 
 const stateLabel = (s: OrderState) => s.replace(/_/g, ' ');
 
 function stateBadgeClass(s: OrderState): string {
   if (s === 'delivered' || s === 'collected' || s === 'paid' || s === 'ready') return 'badge ok';
-  if (s === 'rejected' || s === 'cancelled' || s === 'expired' || s === 'disputed') return 'badge bad';
+  if (s === 'rejected' || s === 'cancelled' || s === 'expired' || s === 'disputed'
+    || s === 'returning' || s === 'returned') return 'badge bad';
   return 'badge warn';
 }
 
@@ -407,7 +416,20 @@ export default function App() {
           />
         )}
 
-        {tab === 'orders' && <Orders orders={orders} />}
+        {tab === 'orders' && (
+          <Orders
+            orders={orders}
+            onReleaseDriver={(order) => {
+              void act(
+                `Took order ${order.id} off its driver`,
+                sources.orders,
+                () => adminPost(`/admin/orders/${order.id}/release-driver`, { reason: 'reassigned by admin' }),
+                () => setOrders((prev) => prev.map((o) => (o.id === order.id
+                  ? { ...o, state: 'awaiting_driver', driverName: undefined } : o))),
+              );
+            }}
+          />
+        )}
 
         {tab === 'disputes' && (
           <Disputes
@@ -1331,7 +1353,7 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
 
 /* ------------------------------- Orders ------------------------------- */
 
-function Orders({ orders }: { orders: Order[] }) {
+function Orders({ orders, onReleaseDriver }: { orders: Order[]; onReleaseDriver: (o: Order) => void }) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 
@@ -1383,6 +1405,17 @@ function Orders({ orders }: { orders: Order[] }) {
               </p>
               {order.state === 'awaiting_driver' && (
                 <p className="hint">Driver must accept before the farmer is asked to pay.</p>
+              )}
+              {order.reportKind && (
+                <p className="hint">
+                  {REPORT_TEXT[order.reportKind] ?? order.reportKind}
+                  {order.reportNote ? `: ${order.reportNote}` : ''}
+                </p>
+              )}
+              {order.fulfilment === 'delivery' && order.driverName && RELEASABLE.includes(order.state) && (
+                <button type="button" className="secondary" onClick={() => onReleaseDriver(order)}>
+                  Take off driver {order.driverName} (find another)
+                </button>
               )}
             </article>
           ))}
