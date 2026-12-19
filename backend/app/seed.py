@@ -129,6 +129,13 @@ async def seed_real(session):
     data = _data_dir()
     villages_doc = json.loads((data / "suryapet-villages.json").read_text())
     shops_doc = json.loads((data / "suryapet-fertiliser-shops.json").read_text())
+    # Bulk-load existing ids: per-row session.get() meant ~660 sequential
+    # queries to Neon on every container start, which can outlive the
+    # Cloudflare container startup window and get the seed killed mid-run
+    # (observed 2026-12-19: migration applied, seed rolled back, 500s).
+    existing_villages = set((await session.execute(select(Village.id))).scalars())
+    existing_products = {p.id: p for p in (await session.execute(select(Product))).scalars()}
+    existing_shops = set((await session.execute(select(Shop.id))).scalars())
     village_ids = {}
     n_villages = 0
     for mandal in villages_doc["mandals"]:
@@ -136,13 +143,13 @@ async def seed_real(session):
         for name in mandal["villages"]:
             vid = f"v-{_slug(mandal['name'])}-{_slug(name)}"[:64]
             village_ids[(mandal["name"].lower(), name.lower())] = vid
-            if not await session.get(Village, vid):
+            if vid not in existing_villages:
                 session.add(Village(id=vid, name=name, name_te="", mandal=mandal["name"],
                                     lat=centre.get("lat", 0), lng=centre.get("lng", 0)))
                 n_villages += 1
     products = _load_products(data)
     for row in products:  # idempotent upsert by id
-        prod = await session.get(Product, row["id"])
+        prod = existing_products.get(row["id"])
         if not prod:
             prod = Product(id=row["id"]); session.add(prod)
         prod.name = row["name"]; prod.name_te = row["name_te"]
@@ -160,7 +167,7 @@ async def seed_real(session):
     n_shops = 0
     for i, row in enumerate(shops_doc, 1):
         sid = f"rl-{i:03d}"
-        if await session.get(Shop, sid):
+        if sid in existing_shops:
             continue
         village = (row.get("village_or_town") or "").strip()
         vid = village_ids.get((row["mandal"].lower(), village.lower())) if village else None
