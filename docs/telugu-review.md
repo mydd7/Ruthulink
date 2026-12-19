@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**499 strings** · **159 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**501 strings** · **161 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -148,11 +148,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetCodeInvalid` | Other (new strings — please still review) | code/OTP; error; legal/support |
 | `tooManyTries` | Other (new strings — please still review) | error |
 | `loginFailed` | Login, account & guest browsing | code/OTP; error |
+| `sessionExpired` | Other (new strings — please still review) | error |
 | `registerFailed` | Login, account & guest browsing | error |
 | `googleFailed` | Login, account & guest browsing | error |
 | `priceAtShop` | Home, search, shops & products | money |
 | `mrpOnBag` | Home, search, shops & products | money |
 | `networkError` | App, language & common actions | error |
+| `savedCatalogue` | Other (new strings — please still review) | money |
 | `orderFailed` | Cart, checkout & payment | error |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
@@ -736,7 +738,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
 
-## Other (new strings — please still review) (10)
+## Other (new strings — please still review) (12)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -750,3 +752,5 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetSubmit` | Set new password and log in | కొత్త పాస్‌వర్డ్ పెట్టి లాగిన్ అవ్వండి | code/OTP |  |
 | `resetCodeInvalid` | The code is wrong, expired or already used. Ask support for a new code. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. సపోర్ట్‌ను కొత్త కోడ్ అడగండి. | code/OTP; error; legal/support |  |
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
+| `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
+| `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |

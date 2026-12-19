@@ -10,7 +10,7 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import {
-  ApiError, DEMO_MODE, demoProducts, demoShops, demoStock, fetchProduct,
+  ApiError, DEMO_MODE, cachedProduct, demoProducts, demoShops, demoStock, fetchProduct,
   fetchProductShops, rupees, shopVisible, useSession, type ProductShopOffer,
 } from '@rythulink/api';
 import { useFarmer, MAX_QTY } from '../../src/store';
@@ -38,7 +38,15 @@ export default function ProductPage() {
         if (!demo) throw new ApiError(404, 'Product not found');
         return demo;
       }
-      return fetchProduct(String(id ?? ''));
+      try {
+        return await fetchProduct(String(id ?? ''));
+      } catch (e) {
+        // Offline / server down: show the saved catalogue entry (#14); shop
+        // offers below still need the network, so nothing stale is orderable.
+        const saved = !(e instanceof ApiError && e.status < 500) ? cachedProduct(String(id ?? '')) : undefined;
+        if (saved) return saved;
+        throw e;
+      }
     },
   });
   const product = productQuery.data;
