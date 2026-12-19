@@ -59,7 +59,7 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
   delivery -> out_for_delivery, pickup -> collected)
 - POST /orders/{id}/deliver {otp, fee_received: bool} (driver)
 - POST /orders/{id}/rate {stars, comment?} ; POST /orders/{id}/dispute {reason}
-- POST /orders/{id}/report {kind: damage|farmer_unavailable, note?} (driver)
+- POST /orders/{id}/report {kind, note?, photo_url?} (driver). kind: damage, farmer_unavailable, bag_mismatch, breakdown, wrong_items, shop_closed, road_blocked, accident, fee_dispute, emergency. accident and emergency also notify every admin (with the last driver point) and are allowed while returning. A later report never replaces a farmer_unavailable report; it is added to its note.
 
 State machine: requested -(shop accept)-> accepted -(delivery)-> awaiting_driver
 -(driver accept)-> awaiting_payment; pickup: accepted -> awaiting_payment.

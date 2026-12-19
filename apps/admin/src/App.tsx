@@ -80,6 +80,13 @@ const REPORT_TEXT: Record<string, string> = {
   damage: 'Driver reported damaged bags',
   farmer_unavailable: 'Driver could not reach the farmer',
   bag_mismatch: 'Driver says the bags do not match the order',
+  breakdown: "Driver's vehicle broke down",
+  wrong_items: 'Driver says the shop has the wrong items',
+  shop_closed: 'Driver found the shop closed',
+  road_blocked: 'Driver says the road is blocked',
+  accident: 'Driver reported an accident',
+  fee_dispute: 'Farmer disputes the delivery fee',
+  emergency: 'EMERGENCY: driver pressed the emergency button',
 };
 
 const stateLabel = (s: OrderState) => s.replace(/_/g, ' ');

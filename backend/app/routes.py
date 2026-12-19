@@ -825,26 +825,50 @@ async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FAR
 async def report_order(order_id: str, body: ReportIn, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
-    if o.state not in ("awaiting_payment", "paid", "ready", "out_for_delivery"):
-        raise HTTPException(409, f"Cannot report from {o.state}")
     if body.kind not in REPORT_KINDS: raise HTTPException(422, "Invalid report kind")
+    allowed = ("awaiting_payment", "paid", "ready", "out_for_delivery")
+    if body.kind in URGENT_REPORT_KINDS: allowed = allowed + ("returning",)
+    if o.state not in allowed:
+        raise HTTPException(409, f"Cannot report from {o.state}")
     if body.kind == "farmer_unavailable" and o.state != "out_for_delivery":
         raise HTTPException(409, "Report the farmer missing only at the drop point")
-    o.report_kind = body.kind; o.report_note = body.note
-    o.report_photo_url = body.photo_url; o.report_at = now()
-    await audit(session, user, "order.report", "order", o.id, body.kind)
+    if o.report_kind == "farmer_unavailable" and body.kind != "farmer_unavailable":
+        # Keep the "farmer not available" report (its time starts the return
+        # wait); add the newer problem to its note instead of replacing it.
+        o.report_note = " · ".join(x for x in (REPORT_KINDS[body.kind], body.note, o.report_note) if x)[:500]
+    else:
+        o.report_kind = body.kind; o.report_note = body.note
+        o.report_photo_url = body.photo_url; o.report_at = now()
+    where = (f" at {o.driver_lat:.5f},{o.driver_lng:.5f}" if o.driver_lat is not None and o.driver_lng is not None
+             and o.state in LIVE_LOCATION_STATES else "")
+    await audit(session, user, "order.report", "order", o.id, body.kind + where)
     # Reports used to be saved and shown to nobody: tell whoever must act.
     label = REPORT_KINDS[body.kind]
     shop = await session.get(Shop, o.shop_id)
     if shop and shop.owner_id: await notify(session, shop.owner_id, "Driver report", label, o.id)
     await notify(session, o.farmer_id, "Driver report", label, o.id)
+    if body.kind in URGENT_REPORT_KINDS:
+        admins = (await session.execute(select(User.id).where(
+            User.role == "admin", User.is_active == True))).scalars().all()  # noqa: E712
+        for admin_id in admins:
+            await notify(session, admin_id, "Urgent: " + label,
+                         f"{drv.name or 'Driver'} ({drv.phone or 'no phone'}), order {o.id}{where}", o.id)
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 REPORT_KINDS = {
     "damage": "Bags damaged",
     "farmer_unavailable": "Driver is at the drop point and cannot reach the farmer",
     "bag_mismatch": "Bags at the shop do not match the order",
+    "breakdown": "Driver's vehicle broke down",
+    "wrong_items": "Wrong items at the shop",
+    "shop_closed": "Driver found the shop closed",
+    "road_blocked": "Road to the farmer is blocked",
+    "accident": "Accident during the trip",
+    "fee_dispute": "Farmer disputes the delivery fee",
+    "emergency": "Driver pressed the emergency button",
 }
+# Reports that also go straight to the admins (#45).
+URGENT_REPORT_KINDS = ("accident", "emergency")
 
 async def release_trip(session, o, actor, reason):
     """Hand a trip back before pickup: the order waits for a new driver."""
