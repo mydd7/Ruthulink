@@ -39,6 +39,14 @@ export interface Env {
   TWILIO_ACCOUNT_SID?: string;
   TWILIO_AUTH_TOKEN?: string;
   TWILIO_FROM_NUMBER?: string;
+  // Private document storage (licence/bill photos). Cloudflare R2 via its
+  // S3 API: S3_ENDPOINT_URL=https://<account-id>.r2.cloudflarestorage.com,
+  // S3_REGION=auto. Unset = container's ephemeral disk (files vanish).
+  S3_BUCKET?: string;
+  S3_REGION?: string;
+  S3_ENDPOINT_URL?: string;
+  S3_ACCESS_KEY_ID?: string;
+  S3_SECRET_ACCESS_KEY?: string;
 }
 
 // Everything the FastAPI app reads from its environment (backend/app/config.py),
@@ -66,6 +74,11 @@ const FORWARDED_ENV = [
   "TWILIO_ACCOUNT_SID",
   "TWILIO_AUTH_TOKEN",
   "TWILIO_FROM_NUMBER",
+  "S3_BUCKET",
+  "S3_REGION",
+  "S3_ENDPOINT_URL",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
 ] as const;
 
 export class RythuLinkContainer extends Container<Env> {

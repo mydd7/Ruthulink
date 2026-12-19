@@ -137,8 +137,20 @@ and login lockout are per-host.
 ## Known limits
 
 - Uploaded licence/bill photos live on the container's ephemeral disk and
-  vanish on redeploy/restart — same as Render today. Real object storage
-  (e.g. Cloudflare R2) is still the fix, before real shop approvals.
+  vanish on redeploy/restart **until object storage is configured**. The
+  backend supports Cloudflare R2 (S3 API) out of the box; to turn it on:
+  1. Cloudflare dashboard -> R2 -> create a private bucket (e.g.
+     `rythulink-docs`, no public access, no custom domain).
+  2. R2 -> Manage API tokens -> create a token with **Object Read & Write**
+     scoped to that bucket only. Note the Access Key ID, Secret Access Key
+     and the S3 endpoint `https://<account-id>.r2.cloudflarestorage.com`.
+  3. Worker -> Settings -> Variables and Secrets: add `S3_BUCKET`,
+     `S3_REGION=auto`, `S3_ENDPOINT_URL`, and secrets `S3_ACCESS_KEY_ID`,
+     `S3_SECRET_ACCESS_KEY`. Redeploy; `POST /api/v1/uploads` then returns
+     `"storage": "s3"`.
+  R2 has a free monthly allowance (check current R2 pricing); licence and
+  bill photos are small. Files uploaded before the switch stay on the old
+  disk and are lost on the next restart, so ask affected shops to re-upload.
 - Single instance by design (see above). Scaling out needs Redis-backed
   rate limits/lockout and a separate timeout worker first.
 - Container sleeps after 10 min idle (`sleepAfter` in `src/index.ts`), keeping pre-launch testing inside the Workers Paid included usage.

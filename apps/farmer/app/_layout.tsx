@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
-  ThemeProvider, Screen, AppHeader, Body, OfflineBanner, PrimaryButton, TabBar, ToastHost,
+  ThemeProvider, Screen, AppHeader, Body, OfflineBanner, PrimaryButton, SecondaryButton, TabBar, ToastHost,
   useAppFonts, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { api, ApiError, DEMO_MODE, flushQueue, updateRequired } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, updateRequired } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 
@@ -51,6 +51,17 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   const { t } = useT();
   const [blocked, setBlocked] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [checking, setChecking] = useState(false);
+  // Re-checkable so "Try again" can unblock after an update / server fix
+  // without killing the app. A failed check never blocks (offline-safe).
+  const checkVersion = useCallback(() => {
+    if (DEMO_MODE) return;
+    setChecking(true);
+    api<{ min_version: string }>('/app/version')
+      .then((v) => setBlocked(updateRequired(v.min_version)))
+      .catch(() => undefined)
+      .finally(() => setChecking(false));
+  }, []);
   useEffect(() => {
     try {
       const g = globalThis as {
@@ -71,14 +82,17 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Restore session/cart/language, then retry queued offline actions.
     initAppPersistence().then(() => flushQueue()).catch(() => undefined);
-    if (DEMO_MODE) return;
-    api<{ min_version: string }>('/app/version')
-      .then((v) => setBlocked(updateRequired(v.min_version)))
-      .catch(() => undefined);
-  }, []);
+    checkVersion();
+  }, [checkVersion]);
   if (blocked) {
     return (
-      <Screen bottom={<PrimaryButton label={t('updateNow')} />}>
+      <Screen bottom={(
+        <View style={{ gap: 10 }}>
+          <PrimaryButton label={t('updateNow')} icon="download-outline"
+            onPress={() => { void openStoreListing('in.rythulink.farmer', Platform.OS, (url) => Linking.openURL(url)); }} />
+          <SecondaryButton label={t('retry')} icon="refresh" disabled={checking} onPress={checkVersion} />
+        </View>
+      )}>
         <AppHeader title={t('appFarmer')} />
         <Body>{t('updateRequired')}</Body>
       </Screen>
