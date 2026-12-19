@@ -44,11 +44,16 @@ def test_config_needs_bucket_and_both_keys(monkeypatch):
     assert S3Config.from_env() is None  # secret missing -> still local
     monkeypatch.setenv("S3_SECRET_ACCESS_KEY", "s")
     cfg = S3Config.from_env()
-    assert cfg and cfg.region == "auto" and cfg.endpoint_url == "https://s3.auto.amazonaws.com"
+    # No endpoint = AWS: never the non-existent s3.auto host (#67).
+    assert cfg and cfg.region == "us-east-1" and cfg.endpoint_url == "https://s3.us-east-1.amazonaws.com"
+    monkeypatch.setenv("S3_REGION", "auto")
+    assert S3Config.from_env().endpoint_url == "https://s3.us-east-1.amazonaws.com"
     monkeypatch.setenv("S3_REGION", "ap-south-1")
     assert S3Config.from_env().endpoint_url == "https://s3.ap-south-1.amazonaws.com"
     monkeypatch.setenv("S3_ENDPOINT_URL", "https://acct.r2.cloudflarestorage.com/")
+    monkeypatch.delenv("S3_REGION")
     cfg = S3Config.from_env()
+    assert cfg.region == "auto"  # R2 default when an endpoint is set
     assert cfg.object_url("uploads/x/a b.jpg") == \
         "https://acct.r2.cloudflarestorage.com/b/uploads/x/a%20b.jpg"
 
