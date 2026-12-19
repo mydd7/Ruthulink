@@ -410,6 +410,7 @@ export function normaliseOrder(raw: unknown): Order | null {
     reportKind: str(r.reportKind ?? r.report_kind) || undefined,
     reportNote: str(r.reportNote ?? r.report_note) || undefined,
     reportAt: str(r.reportAt ?? r.report_at) || undefined,
+    returnAfter: str(r.returnAfter ?? r.return_after) || undefined,
     reportPhotoUrl: str(r.reportPhotoUrl ?? r.report_photo_url) || undefined,
     loadedAt: str(r.loadedAt ?? r.loaded_at) || undefined,
     feeReceived: Boolean(r.feeReceived ?? r.fee_received),

@@ -1,6 +1,15 @@
-from .services import haversine_km
+from datetime import timedelta as _timedelta
+from .config import settings as _settings
+from .services import haversine_km, aware as _aware
 
 def iso(dt): return dt.isoformat() if dt else None
+
+def return_after(o):
+    """When the driver may start taking the bags back after reporting the
+    farmer not available: report time + RETURN_WAIT_MINUTES (the same rule
+    /return-start enforces), so the app's countdown follows the server."""
+    if o.report_kind != "farmer_unavailable" or not o.report_at: return None
+    return _aware(o.report_at) + _timedelta(minutes=_settings.return_wait_minutes)
 
 def user_out(u):
     return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id}
@@ -112,6 +121,8 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "reportPhotoUrl": o.report_photo_url if show_report else None,
             "report_at": iso(o.report_at) if show_report else None,
             "reportAt": iso(o.report_at) if show_report else None,
+            "return_after": iso(return_after(o)) if show_report else None,
+            "returnAfter": iso(return_after(o)) if show_report else None,
             "loaded_at": iso(o.loaded_at), "loadedAt": iso(o.loaded_at),
             "driver_timeout_offer": o.driver_timeout_offer,
             "offer_pickup_or_cancel": o.driver_timeout_offer,

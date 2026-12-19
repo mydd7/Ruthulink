@@ -203,3 +203,24 @@ export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
     return null;
   }
 }
+
+/** Fallback wait when the server doesn't send returnAfter (older backend). */
+export const DEFAULT_RETURN_WAIT_MINUTES = 10;
+
+/**
+ * Minutes left before the driver may take the bags back after reporting the
+ * farmer not available, or null when that report isn't on the trip. Uses the
+ * server's returnAfter, so the countdown follows RETURN_WAIT_MINUTES (#61).
+ */
+export function returnWaitLeftMin(
+  order: Pick<Order, 'reportKind' | 'reportAt' | 'returnAfter'>, now = Date.now(),
+): number | null {
+  if (order.reportKind !== 'farmer_unavailable' || !order.reportAt) return null;
+  let until = order.returnAfter ? new Date(order.returnAfter).getTime() : NaN;
+  if (!Number.isFinite(until)) {
+    const at = new Date(order.reportAt).getTime();
+    if (!Number.isFinite(at)) return null;
+    until = at + DEFAULT_RETURN_WAIT_MINUTES * 60_000;
+  }
+  return Math.max(0, Math.ceil((until - now) / 60_000));
+}

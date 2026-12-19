@@ -13,7 +13,7 @@ import {
 } from '@rythulink/api';
 import {
   mapsUrl, money, MY_DRIVER, pickAndUploadPhoto, stateKey, stateTone, syncActionDetailed,
-  tripDistanceKm, type SyncOutcome,
+  returnWaitLeftMin, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { progressFor, useDelivery } from '../../src/store';
 
@@ -24,8 +24,6 @@ const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
   { key: 'reasonShopClosed', value: 'shop closed' },
   { key: 'reasonOther', value: 'other' },
 ];
-/** Must match the server's RETURN_WAIT_MINUTES default; the server decides. */
-const RETURN_WAIT_MINUTES = 10;
 
 const isUrl = (v?: string) => !!v && (/^https?:\/\//.test(v) || v.startsWith('/'));
 
@@ -107,12 +105,7 @@ export default function Trip() {
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
   const paid = order.state === 'paid' || order.state === 'ready';
   const allChecked = order.items.length > 0 && order.items.every((_, n) => checked[n]);
-  const waitLeftMin = (() => {
-    if (order.reportKind !== 'farmer_unavailable' || !order.reportAt) return null;
-    const at = new Date(order.reportAt).getTime();
-    if (!Number.isFinite(at)) return null;
-    return Math.max(0, Math.ceil((at + RETURN_WAIT_MINUTES * 60_000 - Date.now()) / 60_000));
-  })();
+  const waitLeftMin = returnWaitLeftMin(order);
 
   const runSync = (
     path: string,
