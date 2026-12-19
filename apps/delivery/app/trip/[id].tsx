@@ -16,6 +16,7 @@ import {
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { progressFor, useDelivery } from '../../src/store';
+import { useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
 const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
@@ -75,6 +76,7 @@ export default function Trip() {
     return () => clearInterval(timer);
   }, []);
   const order = query.data ?? stored;
+  const location = useShareTripLocation(order);
 
   if (!order) {
     if (isServerOrder && query.isLoading) {
@@ -303,6 +305,18 @@ export default function Trip() {
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       {pendingDelivery ? <Notice tone="info" icon="cloud-upload-outline">{t('deliveryPendingSync')}</Notice> : null}
+      {location.active ? (
+        location.sharing ? (
+          <Notice tone="ok" icon="crosshairs-gps">{t('sharingLocation')}</Notice>
+        ) : (
+          <Card index={2}>
+            <SectionTitle>{t('shareLocationTitle')}</SectionTitle>
+            <Caption>{t('shareLocationHint')}</Caption>
+            <SecondaryButton label={t('shareLocationButton')} icon="crosshairs-gps"
+              onPress={() => { void location.enable(); }} />
+          </Card>
+        )
+      ) : null}
 
       <Card index={1}>
         <SectionTitle>{t('status')}</SectionTitle>

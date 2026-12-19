@@ -917,6 +917,20 @@ async def confirm_return(order_id: str, user: User = Depends(SHOP), session: Asy
     await transition(session, o, "returned", user, "goods back at shop")
     await session.commit(); return await enrich(session, o, viewer="shop")
 
+@router.post("/orders/{order_id}/driver-location")
+async def driver_location_update(order_id: str, body: DriverLocationIn, user: User = Depends(DRIVER),
+                                 session: AsyncSession = Depends(get_session)):
+    """The assigned driver's latest position while the trip is active (#39).
+    Only the newest point is kept (no history), and it is shown only to this
+    order's farmer, shop, driver and admin, and only during the trip."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if o.state not in LIVE_LOCATION_STATES:
+        raise HTTPException(409, f"Location is only shared during an active trip, not {o.state}")
+    o.driver_lat = body.lat; o.driver_lng = body.lng; o.driver_location_at = now()
+    await session.commit()
+    return {"ok": True, "at": iso(o.driver_location_at)}
+
 @router.post("/orders/{order_id}/fee-received")
 async def fee_received(order_id: str, body: FeeReceivedIn = Body(default_factory=FeeReceivedIn),
                        user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):

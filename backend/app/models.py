@@ -145,6 +145,10 @@ class Order(Base):
     # Drop point for navigation: farmer's pin, else the village centre.
     drop_lat: Mapped[float|None] = mapped_column(Float, nullable=True)
     drop_lng: Mapped[float|None] = mapped_column(Float, nullable=True)
+    # Latest driver position during an active trip (foreground only, #39).
+    driver_lat: Mapped[float|None] = mapped_column(Float, nullable=True)
+    driver_lng: Mapped[float|None] = mapped_column(Float, nullable=True)
+    driver_location_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Driver's bag check at the shop before leaving.
     loaded_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     loading_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
