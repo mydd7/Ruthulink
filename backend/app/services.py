@@ -86,8 +86,11 @@ def expo_push_message(token, title, body="", order_id=None, *, sound=False, chan
     return msg
 
 async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None):
-    """sound/channel_id default per role (shop alerts ring on "orders");
-    pass them to ring other apps on a channel those apps create."""
+    """Deliver one notification (Expo push + Notification row).
+    CONSUMER-ONLY since event phase 1 (#80): called by the outbox
+    notifications consumer in the relay, never from a request handler or
+    inside a state-change transaction. Handlers emit() an event instead.
+    sound/channel_id default per role (shop alerts ring on "orders")."""
     if not user_id: return
     user = await session.get(User, user_id)
     channel = "mock"

@@ -225,3 +225,36 @@ class PasswordReset(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_by: Mapped[str|None] = mapped_column(String, ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class OutboxEvent(Base):
+    """Transactional outbox (event-driven phase 1, #80): domain event written
+    in the SAME transaction as the state change, relayed afterwards to
+    idempotent consumers. Global autoincrement id is the processing order,
+    which preserves per-order ordering. See docs/ARCHITECTURE.md."""
+    __tablename__ = "outbox_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_id: Mapped[str] = mapped_column(String, unique=True, index=True, default=uid)
+    event_type: Mapped[str] = mapped_column(String, index=True)  # versioned, e.g. order.placed.v1
+    aggregate_type: Mapped[str] = mapped_column(String, index=True)  # order|shop|driver
+    aggregate_id: Mapped[str] = mapped_column(String, index=True)
+    correlation_id: Mapped[str] = mapped_column(String, index=True, default="")
+    payload: Mapped[str] = mapped_column(Text, default="{}")  # JSON
+    status: Mapped[str] = mapped_column(String, default="pending", index=True)  # pending|processing|done|dead
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    lease_until: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str|None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    processed_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    __table_args__ = (Index("ix_outbox_status_next", "status", "next_attempt_at"),
+                      Index("ix_outbox_aggregate", "aggregate_type", "aggregate_id", "id"))
+
+class ProcessedEvent(Base):
+    """Idempotent-consumer dedupe: one row per (consumer, event), written in
+    the same transaction as the consumer's own writes."""
+    __tablename__ = "processed_events"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    consumer_name: Mapped[str] = mapped_column(String, index=True)
+    event_id: Mapped[str] = mapped_column(String, index=True)
+    processed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    __table_args__ = (UniqueConstraint("consumer_name", "event_id"),)
