@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, ErrorState, Notice, PrimaryButton, Screen,
+  AppHeader, Body, EmptyState, ErrorState, Notice, PrimaryButton, Screen,
   SecondaryButton, SectionHeader, SkeletonCard, StatCard, Card, FadeInView,
   BarChart, useTheme, showToast, ToggleRow,
 } from '@rythulink/ui';
@@ -13,7 +13,9 @@ import { MY_SHOP, syncAction } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
-import { daysUntil, isToday, needsShopAction, sortByUrgency } from '../src/orders';
+import {
+  SALE_STATES, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, sortByUrgency,
+} from '../src/orders';
 
 export default function Home() {
   const { t } = useT();
@@ -38,10 +40,11 @@ export default function Home() {
   // payments to check, packing, handover) instead of only new requests.
   const todo = sortByUrgency(orders.filter(needsShopAction));
   const salesToday = orders
-    .filter((o) => ['paid', 'ready', 'collected', 'delivered', 'out_for_delivery'].includes(o.state)
-      && isToday(o.createdAt))
+    .filter((o) => SALE_STATES.includes(o.state) && isToday(o.createdAt))
     .reduce((sum, o) => sum + o.itemTotalPaise, 0);
   const licenceDays = daysUntil(profile?.authorisationExpiry);
+  const weekSales = salesByDay(orders);
+  const weekHasSales = weekSales.some((d) => d.paise > 0);
 
   const openShop = () => {
     if (opening) return;
@@ -144,6 +147,21 @@ export default function Home() {
               display: `₹${(Math.max(900, Math.round(salesToday / 100)) / 1000).toFixed(1)}k`,
             }])}
           />
+        </Card>
+      ) : weekHasSales ? (
+        <Card index={2}>
+          <SectionHeader title={t('last7DaysSales')} />
+          <BarChart
+            color={theme.accent}
+            data={weekSales.map((d) => ({
+              label: t(d.labelKey),
+              value: d.paise,
+              display: d.paise >= 100_000 ? `₹${(d.paise / 100_000).toFixed(1)}k` : `₹${rupees(d.paise)}`,
+            }))}
+          />
+          {salesWindowMayBeShort(orders) ? (
+            <Body muted>{t('salesChartRecentOnly')}</Body>
+          ) : null}
         </Card>
       ) : null}
       <SecondaryButton label={t('history')} icon="history" onPress={() => router.push('/history')} />

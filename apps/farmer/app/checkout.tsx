@@ -37,6 +37,7 @@ export default function Checkout() {
   const villageName = session.villageName || session.mandal || 'Suryapet';
   const itemTotal = cartTotalPaise(cart);
   const [placedId, setPlacedId] = useState<string | null>(null);
+  const [queuedOrder, setQueuedOrder] = useState(false);
   const [sendError, setSendError] = useState('');
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
@@ -63,8 +64,9 @@ export default function Checkout() {
       fulfilment: effectiveFulfilment, state: 'requested',
       items: cart.map((l) => ({ productId: l.productId, productName: l.productName, qty: l.qty, pricePaise: l.pricePaise, weightKg: l.weightKg })),
       itemTotalPaise: itemTotal, deliveryFeePaise: fee,
-      pickupCode: String(1000 + Math.floor(Math.random() * 9000)),
-      deliveryOtp: String(1000 + Math.floor(Math.random() * 9000)),
+      // Codes come from the server; only demo mode makes up its own (#74).
+      pickupCode: DEMO_MODE ? String(1000 + Math.floor(Math.random() * 9000)) : '',
+      deliveryOtp: DEMO_MODE ? String(1000 + Math.floor(Math.random() * 9000)) : '',
       address: address || undefined, createdAt: 'just now',
     };
     let placed = order;
@@ -84,7 +86,15 @@ export default function Checkout() {
         // Adopt the server order (real id, pickup code, shop UPI) when we got one.
         const serverOrder = res.data ? normaliseOrder(res.data) : null;
         if (serverOrder) placed = { ...serverOrder, villageName: order.villageName };
-        else if (res.queued) setSendError(t('queuedAction'));
+        else if (res.queued) {
+          // Offline: the order waits in the send queue. The shop doesn't
+          // have it yet, so no local order and no "sent" message (#74); the
+          // real order shows in My orders once it syncs.
+          setSendError('');
+          clearCart();
+          setQueuedOrder(true);
+          return;
+        }
       } catch (e) {
         // Server rejected the order (e.g. shop not orderable yet): do not
         // pretend it was sent. Network failures queue instead of throwing.
@@ -109,7 +119,7 @@ export default function Checkout() {
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('summary')} subtitle={t('payShopDirect')} />
       {sendError ? <Notice tone="warn" icon="alert-circle-outline">{sendError}</Notice> : null}
-      {cart.length === 0 && placedId === null ? (
+      {cart.length === 0 && placedId === null && !queuedOrder ? (
         <>
           <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket" />
           <PrimaryButton label={t('allProducts')} icon="apps" onPress={() => router.replace('/home')} />
@@ -191,6 +201,13 @@ export default function Checkout() {
         subtitle={t('orderPlacedSub')}
         actionLabel={t('trackMyOrder')}
         onAction={() => { if (placedId) router.replace(`/order/${placedId}`); }}
+      />
+      <SuccessOverlay
+        visible={queuedOrder}
+        title={t('orderQueuedTitle')}
+        subtitle={t('orderQueuedSub')}
+        actionLabel={t('orders')}
+        onAction={() => router.replace('/orders' as never)}
       />
     </Screen>
   );

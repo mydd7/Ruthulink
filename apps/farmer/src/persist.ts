@@ -4,7 +4,7 @@
 import * as SecureStore from 'expo-secure-store';
 import {
   initPersistence, kvGetChunked, kvSetChunked, parseDirectoryOverlay, setDirectoryOverlay,
-  useDirectory, type KVAdapter,
+  useDirectory, hydrateCatalogue, useCatalogue, type KVAdapter,
 } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
 import { useFarmer, type CartLine } from './store';
@@ -13,6 +13,8 @@ const LANG_KEY = 'rythulink.lang.v1';
 const CART_KEY = 'rythulink.farmer.cart.v1';
 // Live shop-directory overlay (#16): only what differs from the bundled list.
 const DIRECTORY_KEY = 'rythulink.farmer.directory.v1';
+// Last product list that loaded live (#14), for offline / slow network.
+const CATALOGUE_KEY = 'rythulink.farmer.catalogue.v1';
 
 function adapter(): KVAdapter {
   const web = () => (globalThis as { localStorage?: Storage }).localStorage;
@@ -53,6 +55,21 @@ export async function initAppPersistence(): Promise<void> {
     const cached = raw ? parseDirectoryOverlay(JSON.parse(raw)) : null;
     if (cached) setDirectoryOverlay(cached);
   } catch { /* corrupt cache: bundled list still works */ }
+  try {
+    const raw = await kvGetChunked(kv, CATALOGUE_KEY);
+    if (raw) hydrateCatalogue(JSON.parse(raw));
+  } catch { /* corrupt cache: live load still works */ }
+  // Save only when a new live list arrives (savedAt changes), not on every
+  // fallback; the list is ~25 KB, so skip identical copies.
+  let lastSavedJson = '';
+  useCatalogue.subscribe((st, prev) => {
+    if (!st.products || st.savedAt === null || st.savedAt === prev.savedAt) return;
+    const json = JSON.stringify(st.products);
+    if (json === lastSavedJson) return;
+    lastSavedJson = json;
+    void kvSetChunked(kv, CATALOGUE_KEY, JSON.stringify({ savedAt: st.savedAt, products: st.products }))
+      .catch(() => undefined);
+  });
   useDirectory.subscribe((st, prev) => {
     if (st.overlay && st.overlay !== prev.overlay) {
       void kvSetChunked(kv, DIRECTORY_KEY, JSON.stringify(st.overlay)).catch(() => undefined);

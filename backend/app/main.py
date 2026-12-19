@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from .config import settings
 from .db import init_db, SessionLocal
@@ -54,6 +55,10 @@ async def lifespan(app):
 # Interactive docs/OpenAPI are a free endpoint map in production; dev only.
 _docs = {} if settings.is_dev else {"openapi_url": None, "docs_url": None, "redoc_url": None}
 app = FastAPI(title="RythuLink API", version="1.0.0", lifespan=lifespan, **_docs)
+# Farmers are on low-cost phones and slow 3G (#14): JSON lists shrink ~10x
+# (shop directory 167 KB -> 13 KB, products 56 KB -> 5 KB). Small bodies are
+# left alone.
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware,
                    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])

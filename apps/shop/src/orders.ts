@@ -83,6 +83,60 @@ export function isToday(createdAt: string, now = new Date()): boolean {
   return Number.isFinite(d.getTime()) && d.toDateString() === now.toDateString();
 }
 
+/** Order states that count as a sale (paid, whether or not handed over yet). */
+export const SALE_STATES: readonly OrderState[] = ['paid', 'ready', 'collected', 'delivered', 'out_for_delivery'];
+
+const WEEKDAY_KEYS = ['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat'] as const;
+
+export interface DaySales {
+  /** Translation key for the bar label: a weekday, or todayShort for the last bar. */
+  labelKey: TranslationKey;
+  paise: number;
+}
+
+/**
+ * Paid sales per local day for the last 7 days (oldest first, today last),
+ * from the orders the app has loaded. Orders with no real date (demo
+ * "today 8:50 AM" strings count as today) or older than the window are left out.
+ */
+export function salesByDay(orders: Order[], now = new Date()): DaySales[] {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days: DaySales[] = [];
+  for (let back = 6; back >= 0; back -= 1) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() - back);
+    days.push({ labelKey: back === 0 ? 'todayShort' : WEEKDAY_KEYS[d.getDay()]!, paise: 0 });
+  }
+  for (const o of orders) {
+    if (!SALE_STATES.includes(o.state)) continue;
+    let index: number;
+    if (o.createdAt.startsWith('today')) {
+      index = 6;
+    } else {
+      const t = new Date(o.createdAt);
+      if (!Number.isFinite(t.getTime())) continue;
+      const day = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+      const diff = Math.round((start.getTime() - day.getTime()) / 86_400_000);
+      if (diff < 0 || diff > 6) continue;
+      index = 6 - diff;
+    }
+    days[index]!.paise += o.itemTotalPaise;
+  }
+  return days;
+}
+
+/**
+ * True when the loaded list may not reach back 7 days: the server returned a
+ * full page and even its oldest order is inside the window.
+ */
+export function salesWindowMayBeShort(orders: Order[], pageSize = 100, now = new Date()): boolean {
+  if (orders.length < pageSize) return false;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
+  return orders.every((o) => {
+    const t = new Date(o.createdAt).getTime();
+    return !Number.isFinite(t) || t >= start;
+  });
+}
+
 /** Turn a server rejection into a message the shop owner can act on. */
 export function syncErrorKey(status: number | undefined, message: string | undefined): TranslationKey {
   const m = (message ?? '').toLowerCase();
