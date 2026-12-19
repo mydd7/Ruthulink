@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { TripCard } from './components';
+import { BatchCard, TripCard } from './components';
+import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
 describe('delivery TripCard', () => {
@@ -52,5 +53,33 @@ describe('delivery TripCard', () => {
       </ThemeProvider>,
     );
     expect(screen.getByText('Closing now')).toBeTruthy();
+  });
+});
+
+describe('delivery BatchCard (#41)', () => {
+  const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+  const pair = [{ ...offer, id: 'b1', remainingCapacityKg: 1000 }, { ...offer, id: 'b2', remainingCapacityKg: 1000 }];
+
+  it('offers one button when the orders fit together', async () => {
+    const onAcceptAll = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(pair)[0]!} onAcceptAll={onAcceptAll} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText(`2 orders from ${offer.shopName}`)).toBeTruthy();
+    fireEvent.press(screen.getByText('Accept all 2'));
+    expect(onAcceptAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains when the orders are too heavy together', async () => {
+    const heavy = pair.map((o) => ({ ...o, remainingCapacityKg: 10 }));
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(heavy)[0]!} onAcceptAll={() => {}} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText('Accept all 2')).toBeNull();
+    expect(screen.getByText(/Too heavy to carry together/)).toBeTruthy();
   });
 });

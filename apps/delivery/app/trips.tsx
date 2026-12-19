@@ -4,8 +4,9 @@ import {
   AppHeader, EmptyState, ErrorState, Notice, Screen, SectionHeader, SkeletonCard,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE } from '@rythulink/api';
-import { TripCard } from '../src/components';
+import { DEMO_MODE, orderWeightKg } from '@rythulink/api';
+import { BatchCard, TripCard } from '../src/components';
+import { MY_DRIVER, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useLiveTrips } from '../src/hooks';
 
@@ -23,12 +24,16 @@ export default function Trips() {
       && (o.state === 'awaiting_driver' || o.state === 'requested')
       && progressFor(progress, o).stage === 'offer',
   );
-  const active = orders.filter((o) => {
+  const active = orderActiveStops(orders.filter((o) => {
     const stage = progressFor(progress, o).stage;
     return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
-  });
+  }), (o) => progressFor(progress, o).stage);
 
-  const { accept, acceptError } = useAcceptTrip(() => query.refetch());
+  const { accept, acceptBatch, acceptError } = useAcceptTrip(() => query.refetch());
+  // Demo mode has no server-side free capacity: use the demo vehicle less active loads.
+  const demoFreeKg = DEMO_MODE
+    ? Math.max(0, MY_DRIVER.capacityKg - active.reduce((s, o) => s + orderWeightKg(o), 0)) : null;
+  const batches = isOnline ? offerBatches(offers, demoFreeKg) : [];
 
   return (
     <Screen
@@ -64,14 +69,19 @@ export default function Trips() {
         </>
       ) : offers.length === 0 ? (
         <EmptyState title={t('noTrips')} kind="truck" />
-      ) : offers.map((order, i) => (
+      ) : null}
+      {batches.map((batch, i) => (
+        <BatchCard key={`batch-${batch.shopId}`} index={i + 2} batch={batch}
+          onAcceptAll={() => { void acceptBatch(batch.orders); }} />
+      ))}
+      {isOnline && offers.length > 0 ? offers.map((order, i) => (
         <TripCard
           key={order.id} index={i + 2}
           order={order}
           onPress={() => router.push(`/trip/${order.id}`)}
           onAccept={() => accept(order)}
         />
-      ))}
+      )) : null}
     </Screen>
   );
 }
