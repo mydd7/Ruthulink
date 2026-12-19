@@ -162,6 +162,8 @@ export const en = {
   promoSub: 'Prices never above MRP. You pay the shop directly.',
   shopByCategory: 'Shop by category', bestPrice: 'Best price nearby',
   add: 'ADD', viewCart: 'View cart', viewAll: 'View all',
+  deliveryFeeChecking: 'Checking the exact delivery fee…',
+  deliveryFeeEstimateNote: 'Estimate only — the exact fee is confirmed when you order. Pay it directly to the driver.',
   billDetails: 'Bill details', deliveryFeeDriver: 'Delivery fee (pay driver)',
   payShopDirect: 'You pay the shop directly. RythuLink never holds your money.',
   addMore: 'Add more items', cartFrom: 'From {shop}', totalWeight: 'Total weight',
