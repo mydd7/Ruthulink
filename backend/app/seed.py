@@ -107,7 +107,8 @@ async def seed(session):
 
 
 # ---- Real seed (live) ----
-# Catalogue source of truth: data/products.json (57 fertilisers; MRP only
+# Catalogue source of truth: data/products.json (generic grades + branded
+# Telangana shelf products; MRP only
 # where statutory/verifiable — urea + DAP; see data/README-products.md).
 def _load_products(data: Path):
     doc = json.loads((data / "products.json").read_text())
@@ -145,6 +146,8 @@ async def seed_real(session):
         if not prod:
             prod = Product(id=row["id"]); session.add(prod)
         prod.name = row["name"]; prod.name_te = row["name_te"]
+        prod.brand = row.get("brand", ""); prod.manufacturer = row.get("manufacturer", "")
+        prod.grade = row.get("grade", "")
         prod.category = row["category"]; prod.unit = row["unit"]
         prod.weight_kg = row["weight_kg"]
         # Never overwrite an MRP set by admin; seed only fills a missing one.

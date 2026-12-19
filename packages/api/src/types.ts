@@ -18,7 +18,8 @@ export type ApprovalStatus = 'pending' | 'approved' | 'suspended';
 
 export interface Village { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
 export interface Product {
-  id: string; name: string; nameTe: string; category: string; unit: string;
+  id: string; name: string; nameTe: string; brand?: string; manufacturer?: string;
+  grade?: string; category: string; unit: string;
   weightKg: number; mrpPaise: number | null; subsidised: boolean; availabilityOnly: boolean;
   description: string;
   descriptionTe?: string;

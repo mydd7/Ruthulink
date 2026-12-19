@@ -122,6 +122,54 @@ export function ProductArt({ category, seed = 0, size = 92 }: {
   );
 }
 
+const BRAND_BANDS = ['#0B5D2E', '#B34A00', '#0B4F6C', '#6D28D9', '#9D174D', '#854D0E', '#155E75'];
+
+/**
+ * Bag-style product visual drawn in-app (no copyrighted bag photos/logos):
+ * brand colour band + brand name, grade big, pack size — reads like the
+ * fertiliser bag on a shop shelf. Colour is stable per brand.
+ */
+export function ProductBag({ brand, grade, weightKg, size = 104 }: {
+  brand?: string; grade?: string; weightKg?: number; size?: number;
+}) {
+  const label = (brand || 'Fertiliser').trim();
+  let hash = 0;
+  for (let i = 0; i < label.length; i += 1) hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+  const band = BRAND_BANDS[hash % BRAND_BANDS.length]!;
+  const w = size * 0.78;
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{
+        width: w, height: size * 0.92, borderRadius: 10, overflow: 'hidden',
+        backgroundColor: '#FFFDF4', borderWidth: 1.5, borderColor: '#E4D9BE',
+      }}
+    >
+      <View style={{ backgroundColor: band, paddingHorizontal: 6, paddingVertical: size * 0.055 }}>
+        <Text numberOfLines={2} style={{
+          color: '#fff', fontWeight: '800', textAlign: 'center',
+          fontSize: Math.max(10, size * 0.115), lineHeight: Math.max(12, size * 0.13),
+        }}>{label}</Text>
+      </View>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, gap: 2 }}>
+        <Text numberOfLines={2} style={{
+          color: '#1A2E1F', fontWeight: '800', textAlign: 'center',
+          fontSize: Math.max(11, size * 0.14), lineHeight: Math.max(13, size * 0.16),
+        }}>{grade || ''}</Text>
+        <View style={{ width: '70%', height: 3, borderRadius: 2, backgroundColor: band, opacity: 0.35 }} />
+        {weightKg ? (
+          <Text style={{ color: '#5B6B5E', fontWeight: '700', fontSize: Math.max(10, size * 0.105) }}>
+            {weightKg} kg
+          </Text>
+        ) : null}
+      </View>
+      <View style={{
+        borderTopWidth: 1.5, borderTopColor: '#E4D9BE', borderStyle: 'dashed', height: size * 0.07,
+      }} />
+    </View>
+  );
+}
+
 /** Friendly empty-state illustration (basket + sprout / magnifier / truck). */
 export function EmptyArt({ kind = 'basket', size = 104 }: { kind?: string; size?: number }) {
   return (

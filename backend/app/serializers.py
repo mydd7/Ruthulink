@@ -7,7 +7,9 @@ def village_out(v):
     return {"id": v.id, "name": v.name, "name_te": v.name_te, "nameTe": v.name_te, "mandal": v.mandal, "lat": v.lat, "lng": v.lng}
 
 def product_out(p):
-    return {"id": p.id, "name": p.name, "name_te": p.name_te, "nameTe": p.name_te, "category": p.category,
+    return {"id": p.id, "name": p.name, "name_te": p.name_te, "nameTe": p.name_te,
+            "brand": getattr(p, "brand", "") or "", "manufacturer": getattr(p, "manufacturer", "") or "",
+            "grade": getattr(p, "grade", "") or "", "category": p.category,
             "unit": p.unit, "weight_kg": p.weight_kg, "weightKg": p.weight_kg, "mrp_paise": p.mrp_paise,
             "mrpPaise": p.mrp_paise, "subsidised": p.subsidised, "availability_only": p.availability_only,
             "availabilityOnly": p.availability_only, "description": p.description}

@@ -3,11 +3,15 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Body, Caption, Row, Icon, SearchBar, tokens,
-  EmptyState, SecondaryButton,
+  EmptyState, SecondaryButton, SegmentedControl,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { useSession } from '@rythulink/api';
-import { nearbyRealShops, distanceLabel, locationLabel } from '../src/location';
+import {
+  nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
+} from '../src/location';
+import { LocationBanner } from '../src/LocationBanner';
+import { ShopsMap } from '../src/ShopsMap';
 
 export default function Shops() {
   const { t } = useT();
@@ -15,6 +19,7 @@ export default function Shops() {
   const session = useSession();
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(60);
+  const [view, setView] = useState<'list' | 'map'>('list');
   const shops = useMemo(() => nearbyRealShops(session).filter((s) =>
     `${s.name} ${s.village} ${s.mandal}`.toLowerCase().includes(query.toLowerCase())),
   [session, query]);
@@ -27,8 +32,26 @@ export default function Shops() {
       <SearchBar label={t('searchShopList')} value={query}
         onChangeText={(v) => { setQuery(v); setLimit(60); }}
         placeholder={t('searchShopList')} />
+      <LocationBanner />
+      <SegmentedControl
+        value={view}
+        onChange={(v) => setView(v as 'list' | 'map')}
+        options={[
+          { key: 'list', label: t('listView'), icon: 'format-list-bulleted' },
+          { key: 'map', label: t('mapView'), icon: 'map-outline' },
+        ]}
+      />
+      {view === 'map' ? (
+        <ShopsMap
+          shops={shops}
+          centre={farmerPoint(session)}
+          farmerPoint={hasLocation(session)
+            ? { lat: session.latitude!, lng: session.longitude! } : null}
+          onOpenShop={(id) => router.push(`/shop/${id}`)}
+        />
+      ) : null}
       {shops.length === 0 ? <EmptyState title={t('noShops')} kind="search" /> : null}
-      {shops.slice(0, limit).map((s) => (
+      {view === 'list' ? shops.slice(0, limit).map((s) => (
         <Card key={s.id} onPress={() => router.push(`/shop/${s.id}`)}>
           <Row>
             <View style={{
@@ -43,8 +66,8 @@ export default function Shops() {
             </View>
           </Row>
         </Card>
-      ))}
-      {shops.length > limit ? (
+      )) : null}
+      {view === 'list' && shops.length > limit ? (
         <SecondaryButton
           label={`${t('showMore')} · ${t('shopsCount', { count: shops.length - limit })}`}
           icon="chevron-down" onPress={() => setLimit((n) => n + 60)} />

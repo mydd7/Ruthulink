@@ -82,7 +82,7 @@ export function formatPaise(paise: number): string {
   return `₹${text}`;
 }
 
-/** Catalogue categories used by the seeded 57 products / farmer app tiles. */
+/** Catalogue categories used by the seeded products / farmer app tiles. */
 export const PRODUCT_CATEGORIES = [
   'straight', 'complex', 'water_soluble', 'micronutrient', 'organic', 'biofertiliser',
 ] as const;
@@ -90,6 +90,9 @@ export const PRODUCT_CATEGORIES = [
 export interface NewProductInput {
   name: string;
   nameTe: string;
+  brand: string;
+  manufacturer: string;
+  grade: string;
   category: string;
   unit: string;
   weightKg: number;
@@ -121,6 +124,9 @@ export function productCreateBody(input: NewProductInput): Record<string, unknow
   return {
     name: input.name.trim(),
     name_te: input.nameTe.trim(),
+    brand: input.brand.trim(),
+    manufacturer: input.manufacturer.trim(),
+    grade: input.grade.trim(),
     category: input.category,
     unit: input.unit.trim(),
     weight_kg: input.weightKg,

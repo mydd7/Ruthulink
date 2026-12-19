@@ -15,8 +15,8 @@ const P = (id: string, name: string, nameTe: string, category: string, weightKg:
   descriptionTe: `${nameTe} — డెమో ఉత్పత్తి. లేబుల్ సూచనలు, నేల పరీక్ష సలహా పాటించండి.`,
 });
 export const demoProducts: Product[] = [
-  P('p1', 'Urea 45kg', 'యూరియా 45 కిలోలు', 'fertiliser', 45, 266, true, true),
-  P('p2', 'DAP 50kg', 'DAP 50 కిలోలు', 'fertiliser', 50, 1350, true),
+  { ...P('p1', 'Gromor Bharat Urea 45kg', 'Gromor Bharat యూరియా 45 కిలోలు', 'fertiliser', 45, 266, true, true), brand: 'Gromor', manufacturer: 'Coromandel International', grade: '46:0:0' },
+  { ...P('p2', 'Gromor Bharat DAP 50kg', 'Gromor Bharat DAP 50 కిలోలు', 'fertiliser', 50, 1350, true), brand: 'Gromor', manufacturer: 'Coromandel International', grade: '18:46:0' },
   P('p3', 'NPK 20:20:0 50kg', 'NPK 20:20:0 50 కిలోలు', 'fertiliser', 50, 1450, true),
   P('p4', 'MOP Potash 50kg', 'MOP పొటాష్ 50 కిలోలు', 'fertiliser', 50, 1700, true),
   P('p5', 'SSP 50kg', 'SSP 50 కిలోలు', 'fertiliser', 50, 560, true),

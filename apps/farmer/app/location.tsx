@@ -1,20 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as Location from 'expo-location';
 import {
   Screen, AppHeader, Card, Title, Body, Caption, Row, Icon, Notice,
   PrimaryButton, SearchBar, SectionHeader, Chip, Badge, tokens, showToast,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { SURYAPET_MANDALS, nearestMandal, useSession, type MandalInfo } from '@rythulink/api';
+import { SURYAPET_MANDALS, useSession, type MandalInfo } from '@rythulink/api';
+import { useGps } from '../src/useGps';
 
 export default function LocationPicker() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [locating, setLocating] = useState(false);
-  const [gpsError, setGpsError] = useState('');
   const [mandalQuery, setMandalQuery] = useState('');
   const [villageQuery, setVillageQuery] = useState('');
   const [mandal, setMandal] = useState<MandalInfo | null>(
@@ -26,42 +24,7 @@ export default function LocationPicker() {
     if (router.canGoBack()) router.back();
     else router.replace('/home');
   };
-
-  const useGps = async () => {
-    setGpsError('');
-    setLocating(true);
-    try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') { setGpsError(t('gpsDenied')); return; }
-      // getCurrentPositionAsync can hang indefinitely indoors; race a
-      // timeout and fall back to the last known position.
-      const pos = await Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('gps-timeout')), 15_000)),
-      ]).catch(async () => {
-        const last = await Location.getLastKnownPositionAsync().catch(() => null);
-        if (!last) throw new Error('gps-unavailable');
-        return last;
-      });
-      const { latitude, longitude } = pos.coords;
-      const near = nearestMandal(latitude, longitude);
-      let villageName = '';
-      try {
-        const places = await Location.reverseGeocodeAsync({ latitude, longitude });
-        villageName = places[0]?.city ?? places[0]?.subregion ?? '';
-      } catch { /* label is optional; exact coords are what matter */ }
-      session.set({
-        district: 'Suryapet', mandal: near.name, villageName,
-        latitude, longitude, locationSource: 'gps',
-      });
-      done();
-    } catch {
-      setGpsError(t('gpsFailed'));
-    } finally {
-      setLocating(false);
-    }
-  };
+  const { locating, gpsError, locate } = useGps(done);
 
   const pickVillage = (village: string) => {
     if (!mandal) return;
@@ -96,7 +59,7 @@ export default function LocationPicker() {
         </Row>
         <PrimaryButton
           label={locating ? t('locating') : t('useCurrentLocation')}
-          icon="crosshairs-gps" disabled={locating} onPress={useGps}
+          icon="crosshairs-gps" disabled={locating} onPress={locate}
         />
         {gpsError ? <Notice tone="warn" icon="alert-circle-outline">{gpsError}</Notice> : null}
       </Card>

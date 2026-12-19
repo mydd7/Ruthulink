@@ -27,6 +27,10 @@ class Village(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     name: Mapped[str] = mapped_column(String)
     name_te: Mapped[str] = mapped_column(String, default="")
+    # Brand as printed/asked for (e.g. Gromor, IFFCO); '' = generic grade.
+    brand: Mapped[str] = mapped_column(String, default="")
+    manufacturer: Mapped[str] = mapped_column(String, default="")
+    grade: Mapped[str] = mapped_column(String, default="")
     mandal: Mapped[str] = mapped_column(String, default="")
     lat: Mapped[float] = mapped_column(Float, default=0)
     lng: Mapped[float] = mapped_column(Float, default=0)
@@ -36,6 +40,10 @@ class Product(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     name: Mapped[str] = mapped_column(String)
     name_te: Mapped[str] = mapped_column(String, default="")
+    # Brand as printed/asked for (e.g. Gromor, IFFCO); '' = generic grade.
+    brand: Mapped[str] = mapped_column(String, default="")
+    manufacturer: Mapped[str] = mapped_column(String, default="")
+    grade: Mapped[str] = mapped_column(String, default="")
     category: Mapped[str] = mapped_column(String, default="fertiliser")
     unit: Mapped[str] = mapped_column(String, default="bag")
     weight_kg: Mapped[float] = mapped_column(Float, default=0)

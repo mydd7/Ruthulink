@@ -33,3 +33,61 @@ organic 8, biofertiliser 5. Compiled 2026-12-17 for Telangana retail.
 
 Telugu names are transliterations/standard terms; native-speaker review
 still pending (existing project caveat).
+
+## Branded shelf products (added 2026-12-19)
+
+92 products total: the 57 generic grades plus 35 branded variants farmers
+ask for by brand. Every brand+grade combination below was verified from a
+manufacturer/official source on 2026-12-19; pack sizes are the standard
+retail pack for the grade and should be confirmed from a physical bag at
+shop onboarding. Branded MRP is null except statutory urea (₹266.50/45kg)
+and DAP (₹1,350/50kg), which carry over to branded variants; P&K MRPs are
+decontrolled under NBS, so shops price at/below the printed bag MRP.
+
+**Bharat overlay:** since 24 Aug 2022 (PMBJP / One Nation One Fertilizer)
+subsidised urea, DAP, MOP and NPKS are sold under the common "BHARAT"
+brand with the company name/logo on one-third of the bag — hence names
+like "Gromor Bharat DAP". Source: PIB
+https://www.pib.gov.in/PressReleasePage.aspx?PRID=2294272&reg=48&lang=2
+
+Brand sources (manufacturer pages):
+- Coromandel Gromor/Godavari (HQ Secunderabad; strong Telangana):
+  urea https://www.coromandel.biz/gromar-urea/ ·
+  DAP https://www.coromandel.biz/gromor-godavari-dap/ ·
+  28:28:0 https://www.coromandel.biz/gromor-28-28-0/ ·
+  20:20:0:13 https://www.coromandel.biz/gromor-20-20-0-13/ ·
+  MOP https://www.coromandel.biz/gromor-mop/ ·
+  SSP https://www.coromandel.biz/gromor-ssp/ ·
+  range incl. Paramfos 16:20:0:13, 12:32:16, 15:15:15:9S, Gromor
+  Power/Spray WSF https://www.coromandel.biz/products-services/fertiliser-3/
+  and https://www.coromandel.biz/products-services/speciality-nutrients-2/ ·
+  10:26:26 via TN Govt Form-O listing
+  https://tnagriculture.in/femis/femis/app/webroot/uploads/FormO/15851854936383.pdf
+- IFFCO: urea https://www.iffco.in/en/urea-fertilizer · DAP/NPK range
+  https://www.iffco.in/en/primary-nutrients · 12:32:16
+  http://www.iffco.in/en/npk-12-32-16 · zinc sulphate 33%
+  https://www.iffco.in/en/zinc-sulphate-monohydrate-33
+- SPIC: range https://www.spic.in/products/primary-nutrients/ · DAP
+  https://www.spic.in/productcms/spic-dap-indigenous/ · 20:20:0:13
+  https://www.spic.in/productcms/spic-20-20-0-13/ · SPIC Super SSP
+  https://www.spic.in/productcms/spic-super/
+- Paradeep Phosphates Jai Kisaan Navratna (DAP, 28:28:0, 14:35:14):
+  https://jaikisaan.online/fertilizer and FY25 investor deck
+  https://www.paradeepphosphates.com/uploads/content/paradeep-phosphates-earnings-ppt-q3-fy25-04022025-final1047pm.pdf
+- FACT FACTAMFOS 20:20:0:13 + ammonium sulphate (FACT claims >30% South
+  India share in 20:20:0:13 incl. Telangana):
+  https://fact.co.in/home/Dynamicpages?MenuId=13
+- Indian Potash MOP: https://indianpotash.org/fertilisers.html
+- Mahadhan Smartek 10:26:26 (Deepak Fertilisers group, not Zuari):
+  https://mahadhan.co.in/smartek-npk-fertiliser/
+- Yara WSF (Krista K, Deltaspray): https://int.yara.in/crop-nutrition/fertiliser-choices/
+
+Deliberately NOT seeded: Tata/Paras (Tata exited fertilisers 2018; Paras
+sold to Indorama, east-weighted), Nagarjuna NFCL (plants stopped June
+2024, operations discontinued — do not list as orderable), NFL Kisan /
+Chambal Uttam / GNFC Narmada / RCF Suphala (north/west-weighted; add only
+if a Suryapet shop actually stocks them), Gromor 14:35:14 (no current
+manufacturer page found — Paradeep's verified 14:35:14 is seeded instead).
+Mangalore Chemicals merged into Paradeep Phosphates Oct 2025.
+No district-level brand availability source exists; which brands each
+shop stocks comes from shop onboarding.

@@ -1,5 +1,5 @@
 {
- "source": "RythuLink catalogue compiled 2026-12-17; see data/README-products.md",
+ "source": "RythuLink catalogue: 57 generic grades (2026-12-17) + branded Telangana shelf products verified from manufacturer sources (2026-12-19); see data/README-products.md",
  "products": [
   {
    "id": "urea-45",
@@ -16,7 +16,9 @@
    "availability_only": true,
    "mrp_paise": 26650,
    "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
-   "description": "Grade 46:0:0. Common packs: 45kg. Availability only — book via Telangana Fertilizer Booking App / MeeSeva. Shop price must not exceed MRP."
+   "description": "Grade 46:0:0. Common packs: 45kg. Availability only — book via Telangana Fertilizer Booking App / MeeSeva. Shop price must not exceed MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "dap-50",
@@ -33,7 +35,9 @@
    "availability_only": false,
    "mrp_paise": 135000,
    "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
-   "description": "Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP."
+   "description": "Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "map-50",
@@ -50,7 +54,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 11:52:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 11:52:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "tsp-50",
@@ -67,7 +73,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "ssp-50",
@@ -84,7 +92,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:16:0:11S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:16:0:11S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "mop-50",
@@ -101,7 +111,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:0:60. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:0:60. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "ammonium-sulphate-50",
@@ -118,7 +130,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 21:0:0:24S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 21:0:0:24S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "can-50",
@@ -135,7 +149,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 25:0:0. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 25:0:0. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "rock-phosphate-50",
@@ -152,7 +168,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:18-20:0. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:18-20:0. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "gypsum-50",
@@ -169,7 +187,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Ca 23% S 18%. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Ca 23% S 18%. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "bentonite-sulphur-25",
@@ -187,7 +207,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade S 90%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade S 90%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-20-20-0-50",
@@ -204,7 +226,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-10-26-26-50",
@@ -221,7 +245,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 10:26:26. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 10:26:26. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-12-32-16-50",
@@ -238,7 +264,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 12:32:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 12:32:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-14-35-14-50",
@@ -255,7 +283,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 14:35:14. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 14:35:14. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-16-20-0-13-50",
@@ -272,7 +302,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 16:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 16:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-28-28-0-50",
@@ -289,7 +321,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 28:28:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 28:28:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-24-24-0-50",
@@ -306,7 +340,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 24:24:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 24:24:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-23-23-0-50",
@@ -323,7 +359,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 23:23:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 23:23:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-15-15-15-50",
@@ -340,7 +378,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 15:15:15. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 15:15:15. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-17-17-17-50",
@@ -357,7 +397,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 17:17:17. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 17:17:17. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-16-16-16-50",
@@ -374,7 +416,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 16:16:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 16:16:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-20-20-20-50",
@@ -391,7 +435,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 20:20:20. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 20:20:20. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-19-19-19-50",
@@ -408,7 +454,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 19:19:19. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 19:19:19. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-19-19-19-1",
@@ -426,7 +474,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 19:19:19. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 19:19:19. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-20-20-20-1",
@@ -444,7 +494,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 20:20:20. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 20:20:20. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-13-0-45-1",
@@ -462,7 +514,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 13:0:45. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 13:0:45. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-0-0-50-1",
@@ -481,7 +535,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:0:50. Common packs: 1kg, 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:0:50. Common packs: 1kg, 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-12-61-0-1",
@@ -499,7 +555,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 12:61:0. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 12:61:0. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-0-52-34-1",
@@ -517,7 +575,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:52:34. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:52:34. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "calcium-nitrate-25",
@@ -535,7 +595,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 15.5:0:0. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 15.5:0:0. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-18-18-18-1",
@@ -553,7 +615,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 18:18:18. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 18:18:18. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "wsf-0-0-23-1",
@@ -571,7 +635,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade 0:0:23. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade 0:0:23. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "zinc-sulphate-10",
@@ -590,7 +656,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Zn 21%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Zn 21%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "zinc-sulphate-33-5",
@@ -608,7 +676,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Zn 33%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Zn 33%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "ferrous-sulphate-10",
@@ -627,7 +697,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Fe 19%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Fe 19%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "manganese-sulphate-5",
@@ -645,7 +717,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Mn 30.5%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Mn 30.5%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "copper-sulphate-5",
@@ -663,7 +737,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Cu 24%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Cu 24%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "borax-5",
@@ -682,7 +758,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade B 10.5%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade B 10.5%. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "boron-20-5",
@@ -700,7 +778,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade B 20%. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade B 20%. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "magnesium-sulphate-10",
@@ -719,7 +799,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Mg 9.6% S 12%. Common packs: 10kg, 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Mg 9.6% S 12%. Common packs: 10kg, 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "chelated-zinc-edta-500g",
@@ -737,7 +819,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Zn EDTA 12%. Common packs: 0.5kg, 1kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Zn EDTA 12%. Common packs: 0.5kg, 1kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "chelated-iron-edta-500g",
@@ -755,7 +839,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Fe EDTA 12%. Common packs: 0.5kg, 1kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Fe EDTA 12%. Common packs: 0.5kg, 1kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "micronutrient-mixture-10",
@@ -774,7 +860,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Zn Fe Mn Cu B. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Zn Fe Mn Cu B. Common packs: 5kg, 10kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "neem-cake-25",
@@ -793,7 +881,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade N 4-5%. Common packs: 25kg, 40kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade N 4-5%. Common packs: 25kg, 40kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "vermicompost-25",
@@ -812,7 +902,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade NPK ~1.5:1:1.5. Common packs: 25kg, 40kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade NPK ~1.5:1:1.5. Common packs: 25kg, 40kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "fym-compost-50",
@@ -829,7 +921,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade NPK ~0.5:0.2:0.5. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade NPK ~0.5:0.2:0.5. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "prom-50",
@@ -846,7 +940,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade P 10.4%. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade P 10.4%. Common packs: 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "humic-acid-1",
@@ -865,7 +961,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Humic 98%. Common packs: 1kg, 5kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Humic 98%. Common packs: 1kg, 5kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "seaweed-extract-1",
@@ -884,7 +982,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade Seaweed. Common packs: 0.5kg, 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade Seaweed. Common packs: 0.5kg, 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "castor-cake-25",
@@ -902,7 +1002,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade N 4%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade N 4%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "bone-meal-25",
@@ -920,7 +1022,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade P 20%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade P 20%. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "azospirillum-1",
@@ -938,7 +1042,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade N-fixing. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade N-fixing. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "psb-1",
@@ -956,7 +1062,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade P-solubilising. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade P-solubilising. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "kmb-1",
@@ -974,7 +1082,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade K-mobilising. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade K-mobilising. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "rhizobium-1",
@@ -992,7 +1102,9 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade N-fixing (pulses). Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade N-fixing (pulses). Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
   },
   {
    "id": "npk-biofertiliser-1",
@@ -1010,7 +1122,674 @@
    "availability_only": false,
    "mrp_paise": null,
    "mrp_source": null,
-   "description": "Grade N+P+K consortium. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP."
+   "description": "Grade N+P+K consortium. Common packs: 1kg, 5kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "",
+   "manufacturer": ""
+  },
+  {
+   "id": "gromor-bharat-urea-45",
+   "name": "Gromor Bharat Urea 45kg",
+   "name_te": "Gromor Bharat యూరియా 45 కిలోలు",
+   "category": "straight",
+   "grade": "46:0:0",
+   "unit": "bag",
+   "weight_kg": 45,
+   "pack_sizes_kg": [
+    45
+   ],
+   "subsidised": true,
+   "availability_only": true,
+   "mrp_paise": 26650,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "Gromor by Coromandel International. Grade 46:0:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 46:0:0. Common packs: 45kg. Availability only — book via Telangana Fertilizer Booking App / MeeSeva. Shop price must not exceed MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "iffco-bharat-urea-45",
+   "name": "IFFCO Bharat Neem Coated Urea 45kg",
+   "name_te": "IFFCO Bharat నీమ్ కోటెడ్ యూరియా 45 కిలోలు",
+   "category": "straight",
+   "grade": "46:0:0",
+   "unit": "bag",
+   "weight_kg": 45,
+   "pack_sizes_kg": [
+    45
+   ],
+   "subsidised": true,
+   "availability_only": true,
+   "mrp_paise": 26650,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "IFFCO by IFFCO. Grade 46:0:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 46:0:0. Common packs: 45kg. Availability only — book via Telangana Fertilizer Booking App / MeeSeva. Shop price must not exceed MRP.",
+   "brand": "IFFCO",
+   "manufacturer": "IFFCO"
+  },
+  {
+   "id": "spic-bharat-urea-45",
+   "name": "SPIC Bharat Neem Coated Urea 45kg",
+   "name_te": "SPIC Bharat నీమ్ కోటెడ్ యూరియా 45 కిలోలు",
+   "category": "straight",
+   "grade": "46:0:0",
+   "unit": "bag",
+   "weight_kg": 45,
+   "pack_sizes_kg": [
+    45
+   ],
+   "subsidised": true,
+   "availability_only": true,
+   "mrp_paise": 26650,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "SPIC by SPIC. Grade 46:0:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 46:0:0. Common packs: 45kg. Availability only — book via Telangana Fertilizer Booking App / MeeSeva. Shop price must not exceed MRP.",
+   "brand": "SPIC",
+   "manufacturer": "SPIC"
+  },
+  {
+   "id": "gromor-bharat-dap-50",
+   "name": "Gromor Bharat DAP (Godavari) 50kg",
+   "name_te": "Gromor Bharat DAP (Godavari) 50 కిలోలు",
+   "category": "straight",
+   "grade": "18:46:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": 135000,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "Gromor by Coromandel International. Grade 18:46:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "iffco-bharat-dap-50",
+   "name": "IFFCO Bharat DAP 50kg",
+   "name_te": "IFFCO Bharat DAP 50 కిలోలు",
+   "category": "straight",
+   "grade": "18:46:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": 135000,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "IFFCO by IFFCO. Grade 18:46:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP.",
+   "brand": "IFFCO",
+   "manufacturer": "IFFCO"
+  },
+  {
+   "id": "jaikisaan-bharat-dap-50",
+   "name": "Jai Kisaan Navratna Bharat DAP 50kg",
+   "name_te": "Jai Kisaan Navratna Bharat DAP 50 కిలోలు",
+   "category": "straight",
+   "grade": "18:46:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": 135000,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "Jai Kisaan Navratna by Paradeep Phosphates. Grade 18:46:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP.",
+   "brand": "Jai Kisaan Navratna",
+   "manufacturer": "Paradeep Phosphates"
+  },
+  {
+   "id": "spic-bharat-dap-50",
+   "name": "SPIC Bharat DAP 50kg",
+   "name_te": "SPIC Bharat DAP 50 కిలోలు",
+   "category": "straight",
+   "grade": "18:46:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": 135000,
+   "mrp_source": "Statutory MRP, Ministry of Chemicals & Fertilizers / PIB 2026",
+   "description": "SPIC by SPIC. Grade 18:46:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 18:46:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. Shop price must not exceed MRP.",
+   "brand": "SPIC",
+   "manufacturer": "SPIC"
+  },
+  {
+   "id": "gromor-bharat-npk-28-28-0-50",
+   "name": "Gromor Bharat NPK 28:28:0 50kg",
+   "name_te": "Gromor Bharat NPK 28:28:0 50 కిలోలు",
+   "category": "complex",
+   "grade": "28:28:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 28:28:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 28:28:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "jaikisaan-bharat-npk-28-28-0-50",
+   "name": "Jai Kisaan Navratna Bharat NPK 28:28:0 50kg",
+   "name_te": "Jai Kisaan Navratna Bharat NPK 28:28:0 50 కిలోలు",
+   "category": "complex",
+   "grade": "28:28:0",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Jai Kisaan Navratna by Paradeep Phosphates. Grade 28:28:0. Sold under the common Bharat brand; company brand on the bag panel. Grade 28:28:0. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Jai Kisaan Navratna",
+   "manufacturer": "Paradeep Phosphates"
+  },
+  {
+   "id": "gromor-bharat-npks-20-20-0-13-50",
+   "name": "Gromor Bharat NPKS 20:20:0:13 50kg",
+   "name_te": "Gromor Bharat NPKS 20:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "20:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 20:20:0:13. Sold under the common Bharat brand; company brand on the bag panel. Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "factamfos-bharat-npk-20-20-0-13-50",
+   "name": "FACTAMFOS Bharat NPK 20:20:0:13 50kg",
+   "name_te": "FACTAMFOS Bharat NPK 20:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "20:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "FACTAMFOS by FACT. Grade 20:20:0:13. Sold under the common Bharat brand; company brand on the bag panel. Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "FACTAMFOS",
+   "manufacturer": "FACT"
+  },
+  {
+   "id": "spic-bharat-npk-20-20-0-13-50",
+   "name": "SPIC Bharat NPK 20:20:0:13 50kg",
+   "name_te": "SPIC Bharat NPK 20:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "20:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "SPIC by SPIC. Grade 20:20:0:13. Sold under the common Bharat brand; company brand on the bag panel. Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "SPIC",
+   "manufacturer": "SPIC"
+  },
+  {
+   "id": "iffco-bharat-nps-20-20-0-13-50",
+   "name": "IFFCO Bharat NP(S) 20:20:0:13 50kg",
+   "name_te": "IFFCO Bharat NP(S) 20:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "20:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "IFFCO by IFFCO. Grade 20:20:0:13. Sold under the common Bharat brand; company brand on the bag panel. Grade 20:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "IFFCO",
+   "manufacturer": "IFFCO"
+  },
+  {
+   "id": "paramfos-16-20-0-13-50",
+   "name": "Paramfos NPK 16:20:0:13 50kg",
+   "name_te": "Paramfos NPK 16:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "16:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Paramfos by Coromandel International. Grade 16:20:0:13. Grade 16:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Paramfos",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "spic-bharat-npk-16-20-0-13-50",
+   "name": "SPIC Bharat NPK 16:20:0:13 50kg",
+   "name_te": "SPIC Bharat NPK 16:20:0:13 50 కిలోలు",
+   "category": "complex",
+   "grade": "16:20:0:13",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "SPIC by SPIC. Grade 16:20:0:13. Sold under the common Bharat brand; company brand on the bag panel. Grade 16:20:0:13. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "SPIC",
+   "manufacturer": "SPIC"
+  },
+  {
+   "id": "gromor-bharat-npk-10-26-26-50",
+   "name": "Gromor Bharat NPK 10:26:26 (Godavari) 50kg",
+   "name_te": "Gromor Bharat NPK 10:26:26 (Godavari) 50 కిలోలు",
+   "category": "complex",
+   "grade": "10:26:26",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 10:26:26. Sold under the common Bharat brand; company brand on the bag panel. Grade 10:26:26. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "iffco-bharat-npk-10-26-26-50",
+   "name": "IFFCO Bharat NPK 10:26:26 50kg",
+   "name_te": "IFFCO Bharat NPK 10:26:26 50 కిలోలు",
+   "category": "complex",
+   "grade": "10:26:26",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "IFFCO by IFFCO. Grade 10:26:26. Sold under the common Bharat brand; company brand on the bag panel. Grade 10:26:26. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "IFFCO",
+   "manufacturer": "IFFCO"
+  },
+  {
+   "id": "mahadhan-smartek-10-26-26-50",
+   "name": "Mahadhan Smartek NPK 10:26:26 50kg",
+   "name_te": "Mahadhan Smartek NPK 10:26:26 50 కిలోలు",
+   "category": "complex",
+   "grade": "10:26:26",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Mahadhan Smartek by Mahadhan AgriTech (Deepak Fertilisers). Grade 10:26:26. Grade 10:26:26. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Mahadhan Smartek",
+   "manufacturer": "Mahadhan AgriTech (Deepak Fertilisers)"
+  },
+  {
+   "id": "gromor-bharat-npk-12-32-16-50",
+   "name": "Gromor Bharat NPK 12:32:16 50kg",
+   "name_te": "Gromor Bharat NPK 12:32:16 50 కిలోలు",
+   "category": "complex",
+   "grade": "12:32:16",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 12:32:16. Sold under the common Bharat brand; company brand on the bag panel. Grade 12:32:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "iffco-bharat-npk-12-32-16-50",
+   "name": "IFFCO Bharat NPK 12:32:16 50kg",
+   "name_te": "IFFCO Bharat NPK 12:32:16 50 కిలోలు",
+   "category": "complex",
+   "grade": "12:32:16",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "IFFCO by IFFCO. Grade 12:32:16. Sold under the common Bharat brand; company brand on the bag panel. Grade 12:32:16. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "IFFCO",
+   "manufacturer": "IFFCO"
+  },
+  {
+   "id": "jaikisaan-npk-14-35-14-50",
+   "name": "Jai Kisaan Navratna Bharat NPK 14:35:14 50kg",
+   "name_te": "Jai Kisaan Navratna Bharat NPK 14:35:14 50 కిలోలు",
+   "category": "complex",
+   "grade": "14:35:14",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Jai Kisaan Navratna by Paradeep Phosphates. Grade 14:35:14. Sold under the common Bharat brand; company brand on the bag panel. Grade 14:35:14. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Jai Kisaan Navratna",
+   "manufacturer": "Paradeep Phosphates"
+  },
+  {
+   "id": "gromor-npk-15-15-15-9s-50",
+   "name": "Gromor NPK 15:15:15:9S 50kg",
+   "name_te": "Gromor NPK 15:15:15:9S 50 కిలోలు",
+   "category": "complex",
+   "grade": "15:15:15:9S",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 15:15:15:9S. Grade 15:15:15. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "spic-bharat-npk-17-17-17-50",
+   "name": "SPIC Bharat NPK 17:17:17 50kg",
+   "name_te": "SPIC Bharat NPK 17:17:17 50 కిలోలు",
+   "category": "complex",
+   "grade": "17:17:17",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "SPIC by SPIC. Grade 17:17:17. Sold under the common Bharat brand; company brand on the bag panel. Grade 17:17:17. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "SPIC",
+   "manufacturer": "SPIC"
+  },
+  {
+   "id": "gromor-bharat-mop-50",
+   "name": "Gromor Bharat MOP Potash 0:0:60 50kg",
+   "name_te": "Gromor Bharat MOP పొటాష్ 0:0:60 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:0:60",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 0:0:60. Sold under the common Bharat brand; company brand on the bag panel. Grade 0:0:60. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "ipl-bharat-mop-50",
+   "name": "IPL Bharat MOP Potash 0:0:60 50kg",
+   "name_te": "IPL Bharat MOP పొటాష్ 0:0:60 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:0:60",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "IPL by Indian Potash Limited. Grade 0:0:60. Sold under the common Bharat brand; company brand on the bag panel. Grade 0:0:60. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "IPL",
+   "manufacturer": "Indian Potash Limited"
+  },
+  {
+   "id": "gromor-ssp-50",
+   "name": "Gromor SSP 16% 50kg",
+   "name_te": "Gromor SSP 16% 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:16:0:11S",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor by Coromandel International. Grade 0:16:0:11S. Grade 0:16:0:11S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "spic-super-ssp-50",
+   "name": "SPIC Super SSP 16% 50kg",
+   "name_te": "SPIC Super SSP 16% 50 కిలోలు",
+   "category": "straight",
+   "grade": "0:16:0:11S",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "SPIC Super by SPIC. Grade 0:16:0:11S. Grade 0:16:0:11S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "SPIC Super",
+   "manufacturer": "SPIC"
+  },
+  {
+   "id": "fact-ammonium-sulphate-50",
+   "name": "FACT Ammonium Sulphate 50kg",
+   "name_te": "FACT అమ్మోనియం సల్ఫేట్ 50 కిలోలు",
+   "category": "straight",
+   "grade": "21:0:0:24S",
+   "unit": "bag",
+   "weight_kg": 50,
+   "pack_sizes_kg": [
+    50
+   ],
+   "subsidised": true,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "FACT by FACT. Grade 21:0:0:24S. Grade 21:0:0:24S. Common packs: 50kg. Subsidised: pickup only, verify at shop. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "FACT",
+   "manufacturer": "FACT"
+  },
+  {
+   "id": "iffco-zinc-sulphate-33-5",
+   "name": "IFFCO Zinc Sulphate Monohydrate 33% 5kg",
+   "name_te": "IFFCO జింక్ సల్ఫేట్ 33% 5 కిలోలు",
+   "category": "micronutrient",
+   "grade": "Zn 33%",
+   "unit": "bag",
+   "weight_kg": 5,
+   "pack_sizes_kg": [
+    5
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "IFFCO by IFFCO. Grade Zn 33%. Grade Zn 33%. Common packs: 5kg, 10kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "IFFCO",
+   "manufacturer": "IFFCO"
+  },
+  {
+   "id": "gromor-power-wsf-19-19-19-1",
+   "name": "Gromor Power Water Soluble 19:19:19 1kg",
+   "name_te": "Gromor Power నీటిలో కరిగే 19:19:19 1 కిలోలు",
+   "category": "water_soluble",
+   "grade": "19:19:19",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor Power by Coromandel International. Grade 19:19:19. Grade 19:19:19. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor Power",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "gromor-power-wsf-13-0-45-1",
+   "name": "Gromor Power Water Soluble 13:0:45 1kg",
+   "name_te": "Gromor Power నీటిలో కరిగే 13:0:45 1 కిలోలు",
+   "category": "water_soluble",
+   "grade": "13:0:45",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor Power by Coromandel International. Grade 13:0:45. Grade 13:0:45. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor Power",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "gromor-spray-wsf-0-52-34-1",
+   "name": "Gromor Spray Water Soluble 0:52:34 MKP 1kg",
+   "name_te": "Gromor Spray నీటిలో కరిగే 0:52:34 MKP 1 కిలోలు",
+   "category": "water_soluble",
+   "grade": "0:52:34",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor Spray by Coromandel International. Grade 0:52:34. Grade 0:52:34. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor Spray",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "gromor-power-cn-25",
+   "name": "Gromor Power CN Calcium Nitrate 25kg",
+   "name_te": "Gromor Power CN కాల్షియం నైట్రేట్ 25 కిలోలు",
+   "category": "water_soluble",
+   "grade": "15.5:0:0",
+   "unit": "bag",
+   "weight_kg": 25,
+   "pack_sizes_kg": [
+    25
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Gromor Power CN by Coromandel International. Grade 15.5:0:0. Grade 15.5:0:0. Common packs: 25kg, 50kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Gromor Power CN",
+   "manufacturer": "Coromandel International"
+  },
+  {
+   "id": "yara-krista-k-13-0-45-1",
+   "name": "YaraTera Krista K Water Soluble 13:0:45 1kg",
+   "name_te": "YaraTera Krista K నీటిలో కరిగే 13:0:45 1 కిలోలు",
+   "category": "water_soluble",
+   "grade": "13:0:45",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "YaraTera Krista K by Yara Fertilisers India. Grade 13:0:45. Grade 13:0:45. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "YaraTera Krista K",
+   "manufacturer": "Yara Fertilisers India"
+  },
+  {
+   "id": "yara-deltaspray-19-19-19-1",
+   "name": "Yara Deltaspray Water Soluble 19:19:19 1kg",
+   "name_te": "Yara Deltaspray నీటిలో కరిగే 19:19:19 1 కిలోలు",
+   "category": "water_soluble",
+   "grade": "19:19:19",
+   "unit": "pack",
+   "weight_kg": 1,
+   "pack_sizes_kg": [
+    1
+   ],
+   "subsidised": false,
+   "availability_only": false,
+   "mrp_paise": null,
+   "mrp_source": null,
+   "description": "Yara Deltaspray by Yara Fertilisers India. Grade 19:19:19. Grade 19:19:19. Common packs: 1kg, 25kg. MRP varies by company/state; shop price must not exceed printed bag MRP.",
+   "brand": "Yara Deltaspray",
+   "manufacturer": "Yara Fertilisers India"
   }
  ]
 }

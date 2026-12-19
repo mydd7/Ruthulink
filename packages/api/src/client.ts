@@ -191,6 +191,7 @@ export function normaliseProduct(raw: unknown): Product | null {
     id,
     name,
     nameTe: str(r.nameTe ?? r.name_te) || name,
+    brand: str(r.brand), manufacturer: str(r.manufacturer), grade: str(r.grade),
     category: str(r.category) || 'fertiliser',
     unit: str(r.unit) || 'bag',
     weightKg: Math.max(0, num(r.weightKg ?? r.weight_kg)),
@@ -345,7 +346,16 @@ export async function fetchProductShops(
       distanceKm: Math.max(0, num(r.distanceKm ?? r.distance_km ?? shop.distanceKm)),
     });
   }
-  return offers.sort((a, b) => a.stock.pricePaise - b.stock.pricePaise);
+  // Nearest shop first (Sathish, 2026-12-19); price breaks distance ties,
+  // exact pins beat approximate ones at the same distance.
+  const rank = (o: ProductShopOffer) =>
+    o.shop.locationPrecision === 'exact' ? 0
+      : o.shop.locationPrecision === 'village' ? 1 : 2;
+  return offers.sort((a, b) =>
+    Math.round(a.distanceKm * 2) - Math.round(b.distanceKm * 2)
+    || rank(a) - rank(b)
+    || a.distanceKm - b.distanceKm
+    || a.stock.pricePaise - b.stock.pricePaise);
 }
 
 export async function fetchOrders(): Promise<Order[]> {

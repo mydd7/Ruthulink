@@ -314,10 +314,27 @@ export function haversineKm(aLat: number, aLng: number, bLat: number, bLng: numb
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 export interface ShopWithDistance extends RealShop { distanceKm: number; }
+const PRECISION_RANK: Record<LocationPrecision, number> = { exact: 0, village: 1, mandal: 2 };
+/**
+ * Nearest first. Distances within 0.5 km are treated as tied (a
+ * mandal-centre point is uncertain by several km, so it must not beat a
+ * shop whose exact pin is a few hundred metres farther); ties break by
+ * location precision exact > village > mandal, then real distance, then
+ * name so ordering is stable and never looks arbitrary.
+ */
+export function compareShopsByDistance(
+  a: ShopWithDistance, b: ShopWithDistance,
+): number {
+  const bucket = (d: number) => Math.round(d * 2) / 2;
+  return bucket(a.distanceKm) - bucket(b.distanceKm)
+    || PRECISION_RANK[a.precision] - PRECISION_RANK[b.precision]
+    || a.distanceKm - b.distanceKm
+    || a.name.localeCompare(b.name);
+}
 export function shopsByDistance(lat: number, lng: number): ShopWithDistance[] {
   return REAL_SHOPS
     .map((s) => ({ ...s, distanceKm: haversineKm(lat, lng, s.lat, s.lng) }))
-    .sort((a, b) => a.distanceKm - b.distanceKm);
+    .sort(compareShopsByDistance);
 }
 export function nearestMandal(lat: number, lng: number): MandalInfo {
   return [...SURYAPET_MANDALS]

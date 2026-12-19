@@ -307,8 +307,14 @@ async def products(session: AsyncSession = Depends(get_session),
     stmt = select(Product)
     if q:
         esc = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        stmt = stmt.where(Product.name.ilike(f"%{esc}%", escape="\\"))
+        like = f"%{esc}%"
+        stmt = stmt.where(Product.name.ilike(like, escape="\\")
+                          | Product.brand.ilike(like, escape="\\")
+                          | Product.manufacturer.ilike(like, escape="\\")
+                          | Product.grade.ilike(like, escape="\\"))
     rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
+    # Branded shelf products first (farmers ask by brand), then category/name.
+    rows.sort(key=lambda p: (0 if (p.brand or "") else 1, p.category, p.name))
     return [product_out(p) for p in rows]
 
 @router.get("/products/{product_id}/shops")
@@ -328,7 +334,10 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
         dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat else 0.0
         out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
                     "price_paise": st.price_paise, "qty": st.qty, "stock_updated_at": iso(st.updated_at)})
-    out.sort(key=lambda x: x["distance_km"])
+    _rank = {"exact": 0, "village": 1, "mandal": 2}
+    out.sort(key=lambda x: (round(x["distance_km"] * 2) / 2,
+                            _rank.get(x["shop"].get("location_precision"), 2),
+                            x["distance_km"], x["price_paise"]))
     return out
 
 @router.get("/shops/nearby")
@@ -340,7 +349,10 @@ async def shops_nearby(session: AsyncSession = Depends(get_session),
     olng = lng if lng is not None else (village.lng if village else None)
     shops = (await session.execute(select(Shop))).scalars().all()
     out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat else 0.0) for s in shops if shop_visible(s)]
-    out.sort(key=lambda x: x["distance_km"])
+    _rank = {"exact": 0, "village": 1, "mandal": 2}
+    out.sort(key=lambda x: (round(x["distance_km"] * 2) / 2,
+                            _rank.get(x.get("location_precision"), 2),
+                            x["distance_km"], x["name"]))
     return out[:limit]
 
 

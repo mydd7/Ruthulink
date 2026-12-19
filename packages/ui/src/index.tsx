@@ -20,9 +20,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useLangStore, useT } from '@rythulink/i18n';
 import { tokens, type AccentName, type Theme } from './tokens-only';
-import { EmptyArt, FieldMotif, ProductArt, SuccessArt } from './illustrations';
+import { EmptyArt, FieldMotif, ProductArt, ProductBag, SuccessArt } from './illustrations';
 
-export { BarChart, EmptyArt, FieldMotif, ProductArt, RouteArt, SuccessArt } from './illustrations';
+export { BarChart, EmptyArt, FieldMotif, ProductArt, ProductBag, RouteArt, SuccessArt } from './illustrations';
 export { useAppFonts } from './fonts';
 
 export { tokens };
@@ -545,8 +545,9 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
 }
 
 /** Grid product card: pastel visual, price emphasis, morphing ADD. */
-export function ProductCard({ name, emoji, category, seed, pastel = 0, priceLabel, mrpLabel, perLabel, badge, savingsLabel, qty, addLabel, onAdd, onQtyChange, onPress, index, disabled }: {
+export function ProductCard({ name, emoji, category, seed, pastel = 0, brand, grade, weightKg, priceLabel, mrpLabel, perLabel, badge, savingsLabel, qty, addLabel, onAdd, onQtyChange, onPress, index, disabled }: {
   name: string; emoji?: string; category?: string; seed?: number; pastel?: number;
+  brand?: string; grade?: string; weightKg?: number;
   priceLabel: string; mrpLabel?: string; perLabel?: string; badge?: React.ReactNode;
   savingsLabel?: string; qty: number; addLabel: string;
   onAdd: () => void; onQtyChange: (qty: number) => void; onPress?: () => void;
@@ -557,9 +558,11 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, priceLabe
       <View style={[s.productCard, tokens.shadowSm]}>
         <AnimatedPressable accessibilityLabel={name} onPress={onPress} scaleTo={0.98}>
           <View style={[s.productVisual, { backgroundColor: p.bg }]}>
-            {category
-              ? <ProductArt category={category} seed={seed ?? pastel} size={104} />
-              : <AppText style={s.productEmoji}>{emoji}</AppText>}
+            {brand || grade
+              ? <ProductBag brand={brand} grade={grade} weightKg={weightKg} size={104} />
+              : category
+                ? <ProductArt category={category} seed={seed ?? pastel} size={104} />
+                : <AppText style={s.productEmoji}>{emoji}</AppText>}
             {badge ? <View style={s.productBadge}>{badge}</View> : null}
           </View>
           <AppText style={s.productName} numberOfLines={2}>{name}</AppText>

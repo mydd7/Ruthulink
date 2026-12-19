@@ -93,6 +93,8 @@ class DriverPatch(BaseModel):
     name: Optional[str] = Field(default=None, max_length=120)
 class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
+    brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
+    grade: str = Field(default="", max_length=60)
     category: str = Field(default="fertiliser", max_length=60); unit: str = Field(default="bag", max_length=30)
     weight_kg: float = Field(default=0, ge=0, le=10_000)
     mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
@@ -103,6 +105,9 @@ class ProductPatch(BaseModel):
     mrp_paise may be explicitly null to clear MRP back to TBC."""
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     name_te: Optional[str] = Field(default=None, max_length=200)
+    brand: Optional[str] = Field(default=None, max_length=120)
+    manufacturer: Optional[str] = Field(default=None, max_length=160)
+    grade: Optional[str] = Field(default=None, max_length=60)
     category: Optional[str] = Field(default=None, max_length=60)
     unit: Optional[str] = Field(default=None, max_length=30)
     weight_kg: Optional[float] = Field(default=None, ge=0, le=10_000)
@@ -111,11 +116,16 @@ class ProductPatch(BaseModel):
     description: Optional[str] = Field(default=None, max_length=2000)
 class VillageIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
+    brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
+    grade: str = Field(default="", max_length=60)
     mandal: str = Field(default="", max_length=120)
     lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
 class VillagePatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     name_te: Optional[str] = Field(default=None, max_length=200)
+    brand: Optional[str] = Field(default=None, max_length=120)
+    manufacturer: Optional[str] = Field(default=None, max_length=160)
+    grade: Optional[str] = Field(default=None, max_length=60)
     mandal: Optional[str] = Field(default=None, max_length=120)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)

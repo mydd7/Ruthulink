@@ -1,6 +1,7 @@
 import {
   REAL_SHOPS, SURYAPET_MANDALS, SURYAPET_CENTRE,
-  haversineKm, shopsByDistance, nearestMandal,
+  haversineKm, shopsByDistance, nearestMandal, compareShopsByDistance,
+  type ShopWithDistance,
 } from './suryapet';
 
 describe('real Suryapet data', () => {
@@ -20,9 +21,28 @@ describe('real Suryapet data', () => {
   it('sorts shops nearest-first from Suryapet town', () => {
     const sorted = shopsByDistance(SURYAPET_CENTRE.lat, SURYAPET_CENTRE.lng);
     expect(sorted[0]!.distanceKm).toBeLessThan(3);
+    // Monotonic in 0.5km buckets: within a bucket an exact pin may sit
+    // slightly farther than an approximate mandal-centre point.
+    const bucket = (d: number) => Math.round(d * 2) / 2;
     for (let i = 1; i < sorted.length; i++) {
-      expect(sorted[i]!.distanceKm).toBeGreaterThanOrEqual(sorted[i - 1]!.distanceKm);
+      expect(bucket(sorted[i]!.distanceKm))
+        .toBeGreaterThanOrEqual(bucket(sorted[i - 1]!.distanceKm));
     }
+  });
+  it('tie-breaks exact > village > mandal, then distance, then name', () => {
+    const mk = (name: string, precision: ShopWithDistance['precision'],
+      distanceKm: number): ShopWithDistance => ({
+      id: name, name, mandal: 'M', village: '', address: '', phone: '',
+      lat: 0, lng: 0, precision, hours: '', distanceKm,
+    });
+    const sorted = [
+      mk('Mandal B', 'mandal', 3.0), mk('Exact Far', 'exact', 3.2),
+      mk('Village', 'village', 3.1), mk('Mandal A', 'mandal', 3.0),
+      mk('Near Mandal', 'mandal', 1.0), mk('Far Exact', 'exact', 9.0),
+    ].sort(compareShopsByDistance).map((s) => s.name);
+    expect(sorted).toEqual([
+      'Near Mandal', 'Exact Far', 'Village', 'Mandal A', 'Mandal B', 'Far Exact',
+    ]);
   });
   it('haversine and nearest mandal are sane', () => {
     expect(haversineKm(17.14, 79.62, 17.14, 79.62)).toBe(0);

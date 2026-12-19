@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Screen, Card, Title, Body, SectionHeader, Badge, Notice, Caption,
   SecondaryButton, Stepper, Row, EmptyState, FadeInView, Icon,
-  BottomActionBar, PriceTag, ProductArt, SavingsBadge, StockBar, showToast,
+  BottomActionBar, PriceTag, ProductArt, ProductBag, SavingsBadge, StockBar, showToast,
   tokens, useTheme, SkeletonCard, ErrorState, PrimaryButton,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
@@ -56,7 +56,7 @@ export default function ProductPage() {
               ? [{ stock: st, shop, distanceKm: shop.distanceKm ?? 0 }]
               : [];
           })
-          .sort((a, b) => a.stock.pricePaise - b.stock.pricePaise);
+          .sort((a, b) => a.distanceKm - b.distanceKm || a.stock.pricePaise - b.stock.pricePaise);
       }
       return fetchProductShops(product.id, farmerPoint(session));
     },
@@ -116,8 +116,11 @@ export default function ProductPage() {
           backgroundColor: pastel.bg, borderRadius: 28, padding: 22, alignItems: 'center', gap: 8,
           ...tokens.shadowSm,
         }}>
-          <ProductArt category={product.category} seed={seedFor(product)} size={168} />
+          {product.brand || product.grade
+            ? <ProductBag brand={product.brand} grade={product.grade} weightKg={product.weightKg} size={168} />
+            : <ProductArt category={product.category} seed={seedFor(product)} size={168} />}
           <Title>{name}</Title>
+          {product.manufacturer ? <Caption>{product.manufacturer}</Caption> : null}
           <Row>
             {product.mrpPaise !== null
               ? <Badge label={t('mrp', { price: rupees(product.mrpPaise) })} tone="neutral" icon="tag-outline" />

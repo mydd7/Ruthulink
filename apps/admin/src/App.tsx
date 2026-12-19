@@ -340,6 +340,7 @@ export default function App() {
                   const created = normaliseProduct(data);
                   setProducts((prev) => [...prev, created ?? {
                     id: `p-${Date.now()}`, name: input.name, nameTe: input.nameTe,
+                    brand: input.brand, manufacturer: input.manufacturer, grade: input.grade,
                     category: input.category, unit: input.unit, weightKg: input.weightKg,
                     mrpPaise: input.mrpPaise, subsidised: input.subsidised,
                     availabilityOnly: input.availabilityOnly, description: '',
@@ -355,7 +356,9 @@ export default function App() {
                 // sending only mrp_paise 422s (name required) and omitted
                 // fields would reset to defaults.
                 () => adminPatch(`/admin/products/${product.id}`, {
-                  name: product.name, name_te: product.nameTe, category: product.category,
+                  name: product.name, name_te: product.nameTe,
+                  brand: product.brand ?? '', manufacturer: product.manufacturer ?? '',
+                  grade: product.grade ?? '', category: product.category,
                   unit: product.unit, weight_kg: product.weightKg, mrp_paise: mrpPaise,
                   subsidised: product.subsidised, availability_only: product.availabilityOnly,
                   description: product.description,
@@ -821,6 +824,9 @@ function Products(props: {
 function AddProductForm(props: { onAdd: (input: NewProductInput) => void }) {
   const [name, setName] = useState('');
   const [nameTe, setNameTe] = useState('');
+  const [brand, setBrand] = useState('');
+  const [manufacturer, setManufacturer] = useState('');
+  const [grade, setGrade] = useState('');
   const [category, setCategory] = useState<string>('straight');
   const [unit, setUnit] = useState('bag');
   const [weight, setWeight] = useState('50');
@@ -836,14 +842,16 @@ function AddProductForm(props: { onAdd: (input: NewProductInput) => void }) {
       return;
     }
     const input: NewProductInput = {
-      name: name.trim(), nameTe: nameTe.trim(), category, unit: unit.trim(),
+      name: name.trim(), nameTe: nameTe.trim(), brand: brand.trim(),
+      manufacturer: manufacturer.trim(), grade: grade.trim(),
+      category, unit: unit.trim(),
       weightKg: Number(weight), mrpPaise, subsidised, availabilityOnly,
     };
     const problem = validateNewProduct(input);
     if (problem) { setError(problem); return; }
     setError('');
     props.onAdd(input);
-    setName(''); setNameTe(''); setMrp('');
+    setName(''); setNameTe(''); setBrand(''); setManufacturer(''); setGrade(''); setMrp('');
     setSubsidised(false); setAvailabilityOnly(false);
   };
 
@@ -856,6 +864,24 @@ function AddProductForm(props: { onAdd: (input: NewProductInput) => void }) {
       <label htmlFor="product-name-te">Product name (Telugu, optional)</label>
       <input id="product-name-te" type="text" value={nameTe}
         onChange={(e) => setNameTe(e.target.value)} />
+      <div className="inline-form" style={{ marginTop: 14 }}>
+        <div className="field">
+          <label htmlFor="product-brand">Brand (as on bag, optional)</label>
+          <input id="product-brand" type="text" value={brand} placeholder="e.g. Gromor"
+            onChange={(e) => setBrand(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="product-manufacturer">Manufacturer (optional)</label>
+          <input id="product-manufacturer" type="text" value={manufacturer}
+            placeholder="e.g. Coromandel International"
+            onChange={(e) => setManufacturer(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="product-grade">Grade (optional)</label>
+          <input id="product-grade" type="text" value={grade} placeholder="e.g. 20:20:0:13"
+            onChange={(e) => setGrade(e.target.value)} />
+        </div>
+      </div>
       <div className="inline-form" style={{ marginTop: 14 }}>
         <div className="field">
           <label htmlFor="product-category">Category</label>
@@ -927,7 +953,8 @@ function ProductCard(props: { product: Product; onSaveMrp: (p: Product, mrpPaise
     <article className="card">
       <h3>{product.name}</h3>
       <p className="meta">
-        {product.category} · {product.weightKg} kg per {product.unit} · current MRP{' '}
+        {[product.brand, product.manufacturer, product.grade].filter(Boolean).join(' · ')}
+        {product.brand ? ' · ' : ''}{product.category} · {product.weightKg} kg per {product.unit} · current MRP{' '}
         <strong>{product.mrpPaise === null ? 'not set' : formatPaise(product.mrpPaise)}</strong>
       </p>
       <div>

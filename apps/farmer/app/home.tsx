@@ -18,6 +18,7 @@ import {
   useSession, REAL_SHOPS, fetchProducts, DEMO_MODE, type Product,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, locationLabel } from '../src/location';
+import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS, pastelFor, seedFor } from '../src/visuals';
 
@@ -63,8 +64,11 @@ export default function Home() {
   const filtered = useMemo(() => {
     const list = (products ?? []).filter((p) =>
       (cat === 'all' || p.category === cat) &&
-      (p.name.toLowerCase().includes(query.toLowerCase()) || p.nameTe.includes(query)));
-    return bestFirst ? [...list].sort((a, b) => (b.mrpPaise ?? -1) - (a.mrpPaise ?? -1)) : list;
+      (!query || (p.brand ?? '').toLowerCase().includes(query.toLowerCase()) || (p.grade ?? '').toLowerCase().includes(query.toLowerCase()) || p.name.toLowerCase().includes(query.toLowerCase()) || p.nameTe.includes(query)));
+    // Branded shelf products first — farmers ask by brand (Gromor, IFFCO…).
+    const shelf = [...list].sort((a, b) =>
+      Number(Boolean(b.brand)) - Number(Boolean(a.brand)) || a.name.localeCompare(b.name));
+    return bestFirst ? shelf.sort((a, b) => (b.mrpPaise ?? -1) - (a.mrpPaise ?? -1)) : shelf;
   }, [products, cat, query, bestFirst]);
 
   const bestOffer = (productId: string) => {
@@ -149,6 +153,7 @@ export default function Home() {
           </AnimatedPressable>
         ))}
       </View>
+      <LocationBanner />
       <FadeInView index={1}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 4, paddingVertical: 2 }}>
@@ -251,6 +256,7 @@ export default function Home() {
               <ProductCard
                 index={index}
                 name={lang === 'te' ? p.nameTe : p.name}
+                brand={p.brand} grade={p.grade} weightKg={p.weightKg}
                 category={p.category}
                 seed={seedFor(p)}
                 pastel={pastelFor(p.id)}

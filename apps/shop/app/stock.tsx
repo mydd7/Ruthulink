@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, Chip, EmptyState, ErrorState, Notice, PrimaryButton, Row,
   Screen, SearchBar, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
-  ProductArt, StockBar, tokens, AnimatedPressable, Icon,
+  ProductArt, ProductBag, StockBar, tokens, AnimatedPressable, Icon,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -54,7 +54,9 @@ const buildRows = (products: Product[], stock: ShopStock[]): DraftRow[] =>
     return { ...row, initial: { qty: row.qty, priceText, outOfStock: row.outOfStock } };
   })
     // Products the shop already sells first, then the rest of the catalogue.
-    .sort((a, b) => Number(b.listed) - Number(a.listed) || a.product.name.localeCompare(b.product.name));
+    .sort((a, b) => Number(b.listed) - Number(a.listed)
+      || Number(Boolean(b.product.brand)) - Number(Boolean(a.product.brand))
+      || a.product.name.localeCompare(b.product.name));
 
 export default function Stock() {
   const { t, lang } = useT();
@@ -79,7 +81,7 @@ export default function Stock() {
     return next;
   });
 
-  // Live: real catalogue (57 products, mostly null MRP) + this shop's stock.
+  // Live: real catalogue (generic + branded, mostly null MRP) + this shop's stock.
   const query = useQuery({
     queryKey: ['shop-stock'],
     enabled: loggedIn && !DEMO_MODE,
@@ -120,6 +122,8 @@ export default function Stock() {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (q && !r.product.name.toLowerCase().includes(q)
+        && !(r.product.brand ?? '').toLowerCase().includes(q)
+        && !(r.product.grade ?? '').toLowerCase().includes(q)
         && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
       return matchesFilter(r, filter);
     });
@@ -239,10 +243,15 @@ export default function Stock() {
                   width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
                   backgroundColor: pastel.bg,
                 }}>
-                  <ProductArt category={row.product.category} seed={index} size={48} />
+                  {row.product.brand || row.product.grade
+                    ? <ProductBag brand={row.product.brand} grade={row.product.grade}
+                        weightKg={row.product.weightKg} size={48} />
+                    : <ProductArt category={row.product.category} seed={index} size={48} />}
                 </View>
                 <View style={{ flex: 1, minWidth: 140 }}>
                   <Title>{productName(row.product)}</Title>
+                  {row.product.manufacturer
+                    ? <Caption>{row.product.manufacturer}</Caption> : null}
                   <Caption>{summary}</Caption>
                 </View>
                 {isDirty(row) ? <Badge label={t('unsaved')} tone="warn" icon="pencil-outline" /> : null}

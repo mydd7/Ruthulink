@@ -101,7 +101,8 @@ describe('formatPaise', () => {
 
 describe('validateNewProduct / productCreateBody', () => {
   const base = {
-    name: 'Zinc Sulphate 33% 10kg', nameTe: '', category: 'micronutrient',
+    name: 'IFFCO Zinc Sulphate 33% 5kg', nameTe: '', brand: 'IFFCO',
+    manufacturer: 'IFFCO', grade: 'Zn 33%', category: 'micronutrient',
     unit: 'bag', weightKg: 10, mrpPaise: null,
     subsidised: false, availabilityOnly: false,
   };
@@ -109,7 +110,8 @@ describe('validateNewProduct / productCreateBody', () => {
     const { validateNewProduct, productCreateBody } = await import('./lib');
     expect(validateNewProduct(base)).toBeNull();
     expect(productCreateBody(base)).toMatchObject({
-      name: base.name, category: 'micronutrient', weight_kg: 10, mrp_paise: null,
+      name: base.name, brand: 'IFFCO', manufacturer: 'IFFCO', grade: 'Zn 33%',
+      category: 'micronutrient', weight_kg: 10, mrp_paise: null,
     });
   });
   it('rejects missing name, bad category, zero weight, bad MRP', async () => {

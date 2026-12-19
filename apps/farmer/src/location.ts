@@ -5,7 +5,14 @@ import type { TranslationKey } from '@rythulink/i18n';
 
 type T = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
-/** Farmer point for distance sorting; falls back to Suryapet town centre. */
+/** True once the farmer set GPS or picked a village/mandal manually. */
+export function hasLocation(session: { latitude: number | null; longitude: number | null }) {
+  return session.latitude !== null && session.longitude !== null;
+}
+
+/** Farmer point for distance sorting; falls back to Suryapet town centre.
+ *  Callers must show the location prompt when hasLocation() is false so
+ *  the fallback is never silent. */
 export function farmerPoint(session: { latitude: number | null; longitude: number | null }) {
   return session.latitude !== null && session.longitude !== null
     ? { lat: session.latitude, lng: session.longitude }
