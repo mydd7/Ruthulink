@@ -1,4 +1,4 @@
-"""Timer worker: shop accept 30min (opening hours), driver 30min -> offer
+"""Timer + outbox-relay worker: shop accept 30min (opening hours), driver 30min -> offer
 pickup/cancel flag, UPI pay 60min. Expiry releases reserved stock.
 Run: python -m app.worker  (Redis if REDIS_URL set, else in-process loop)."""
 import asyncio, logging, os
@@ -7,7 +7,8 @@ from sqlalchemy import select
 from .config import settings
 from .db import SessionLocal, init_db
 from .models import Order
-from .services import release_stock, audit, notify, aware
+from .services import release_stock, audit, aware
+from .events import emit_order, note, relay_once
 
 log = logging.getLogger("rythulink.worker")
 
@@ -21,7 +22,8 @@ async def run_timeouts(session, now=None):
         if o.state == "requested" and o.shop_deadline and aware(o.shop_deadline) <= now:
             await release_stock(session, o); o.state = "expired"
             await audit(session, None, "order.expired", "order", o.id, "shop accept timeout")
-            await notify(session, o.farmer_id, "Order expired", "Shop did not accept in time", o.id)
+            await emit_order(session, o, "order.expired.v1", reason="shop_accept_timeout",
+                             notifications=[note(o.farmer_id, "Order expired", "Shop did not accept in time", o.id)])
             counts["shop_expired"] += 1
         elif o.state == "awaiting_driver" and o.driver_deadline and aware(o.driver_deadline) <= now:
             if o.driver_timeout_offer and o.payment_declared:
@@ -30,12 +32,14 @@ async def run_timeouts(session, now=None):
                 # Farmer ignored pickup/cancel offer for a day: release stock.
                 await release_stock(session, o); o.state = "expired"
                 await audit(session, None, "order.expired", "order", o.id, "driver timeout, no farmer choice")
-                await notify(session, o.farmer_id, "Order expired", "No driver found", o.id)
+                await emit_order(session, o, "order.expired.v1", reason="driver_timeout_no_choice",
+                             notifications=[note(o.farmer_id, "Order expired", "No driver found", o.id)])
                 counts["driver_timeout"] += 1
             elif not o.driver_timeout_offer:
                 o.driver_timeout_offer = True  # offer pickup or cancel; stock stays reserved
                 await audit(session, None, "order.driver_timeout", "order", o.id, "offer pickup/cancel")
-                await notify(session, o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)
+                await emit_order(session, o, "order.driver_timeout.v1",
+                             notifications=[note(o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)])
                 counts["driver_timeout"] += 1
         elif o.state == "awaiting_payment" and o.payment_deadline and aware(o.payment_deadline) <= now \
                 and not o.payment_declared:
@@ -44,7 +48,8 @@ async def run_timeouts(session, now=None):
             # too, else reserved stock is locked forever.
             await release_stock(session, o); o.state = "expired"
             await audit(session, None, "order.expired", "order", o.id, "UPI payment timeout")
-            await notify(session, o.farmer_id, "Order expired", "Payment not completed in 60 minutes", o.id)
+            await emit_order(session, o, "order.expired.v1", reason="payment_timeout",
+                             notifications=[note(o.farmer_id, "Order expired", "Payment not completed in 60 minutes", o.id)])
             counts["payment_expired"] += 1
     await session.commit()
     return counts
@@ -66,6 +71,8 @@ async def main():
         async with SessionLocal() as session:
             counts = await run_timeouts(session)
             if any(counts.values()): log.info("Timeouts: %s", counts)
+        relayed = await relay_once(SessionLocal)
+        if any(relayed.values()): log.info("Outbox relay: %s", relayed)
         await asyncio.sleep(interval)
 
 if __name__ == "__main__":

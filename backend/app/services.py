@@ -90,7 +90,10 @@ def expo_push_message(token, title, body="", order_id=None, *, sound=False, chan
     return msg
 
 async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None):
-    """Record a notification and queue its push. sound/channel_id default per
+    """Record a notification and queue its push. Order state-change
+    notifications go through the outbox consumer (#80); a few direct
+    call sites remain in phase 1 (new-trip alert, driver reports,
+    trip released, arriving) and still call this directly. sound/channel_id default per
     role (shop alerts ring on "orders"). Pushes are sent only after the
     session commits (see _after_commit), in batches and off the request
     path: a slow Expo call can't hold the caller's transaction open, and a

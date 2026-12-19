@@ -46,11 +46,13 @@ async def _timeout_loop():
 async def lifespan(app):
     settings.validate()
     await init_db()
-    task = asyncio.create_task(_timeout_loop())
+    from .events import relay_loop
+    tasks = [asyncio.create_task(_timeout_loop()),
+             asyncio.create_task(relay_loop(SessionLocal))]
     try:
         yield
     finally:
-        task.cancel()
+        for task in tasks: task.cancel()
 
 # Interactive docs/OpenAPI are a free endpoint map in production; dev only.
 _docs = {} if settings.is_dev else {"openapi_url": None, "docs_url": None, "redoc_url": None}

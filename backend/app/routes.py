@@ -11,7 +11,8 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, notify, reserve_stock, release_stock, aware
+from .services import notify, haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware
+from .events import emit, emit_order, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
 from .config import log
@@ -161,22 +162,26 @@ async def alert_drivers(session, o, shop):
         sent += 1
     return sent
 
-async def transition(session, o, state, actor, detail=""):
+async def transition(session, o, state, actor, detail="", event_type=None):
+    """State change + audit + domain event, all in the caller's
+    transaction. Push is NOT sent here: the outbox relay's notifications
+    consumer delivers it after commit (#80)."""
     old = o.state; o.state = state; o.updated_at = now()
     if state not in LIVE_LOCATION_STATES:
         # The trip is over (or back to waiting for a driver): don't keep the
         # driver's last position in the order row (#39 follow-up).
         o.driver_lat = None; o.driver_lng = None; o.driver_location_at = None
     await audit(session, actor, f"order.{state}", "order", o.id, detail or f"{old}->{state}")
-    # notify farmer + shop owner + driver
-    await notify(session, o.farmer_id, "Order update", f"Order {state}", o.id)
+    notes = [note(o.farmer_id, "Order update", f"Order {state}", o.id)]
     shop = await session.get(Shop, o.shop_id)
     if shop and shop.owner_id and shop.owner_id != o.farmer_id:
-        await notify(session, shop.owner_id, "Order update", f"Order {state}", o.id)
+        notes.append(note(shop.owner_id, "Order update", f"Order {state}", o.id))
     if o.driver_id:
         drv = await session.get(Driver, o.driver_id)
         if drv and drv.user_id:
-            await notify(session, drv.user_id, "Order update", f"Order {state}", o.id)
+            notes.append(note(drv.user_id, "Order update", f"Order {state}", o.id))
+    await emit_order(session, o, event_type or ORDER_EVENTS.get(state, f"order.{state}.v1"),
+                     notifications=notes, from_state=old, detail=detail)
 
 # ---- Auth ----
 @router.post("/auth/otp/request")
@@ -573,7 +578,9 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
     order.items = items
     session.add(order); await session.flush()
     await audit(session, user, "order.requested", "order", order.id)
-    if shop.owner_id: await notify(session, shop.owner_id, "New order", "New order request", order.id)
+    await emit_order(session, order, ORDER_EVENTS["requested"],
+                     notifications=[note(shop.owner_id, "New order", "New order request", order.id)]
+                     if shop.owner_id else [])
     await session.commit(); await session.refresh(order)
     return await enrich(session, order, viewer="farmer")
 
@@ -729,7 +736,8 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
         await session.rollback(); raise HTTPException(409, "Trip already taken")
     await session.refresh(o)
     await transition(session, o, target, user, "driver accepted"
-                     + (" before payment" if target == "awaiting_payment" else " (reassigned)"))
+                     + (" before payment" if target == "awaiting_payment" else " (reassigned)"),
+                     event_type="order.driver_accepted.v1")
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/pay")
@@ -747,7 +755,9 @@ async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), se
     o.payment_method = body.method; o.payment_declared = True
     await audit(session, user, "order.payment_declared", "order", o.id, body.method)
     shop = await session.get(Shop, o.shop_id)
-    if shop and shop.owner_id: await notify(session, shop.owner_id, "Payment declared", body.method, o.id)
+    await emit_order(session, o, "order.payment_declared.v1", method=body.method,
+                     notifications=[note(shop.owner_id, "Payment declared", body.method, o.id)]
+                     if shop and shop.owner_id else [])
     await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/confirm-payment")
@@ -1077,6 +1087,8 @@ async def shop_claim(shop_id: str, body: ShopClaim, user: User = Depends(SHOP),
         if not shop: raise HTTPException(404, "Shop not found")
         raise HTTPException(409, "This shop has already been claimed")
     await audit(session, user, "shop.claim", "shop", shop_id)
+    await emit(session, "shop.claimed.v1", "shop", shop_id,
+               payload={"shop_id": shop_id, "owner_id": user.id})
     await session.commit()
     session.expire_all()
     return shop_out(await session.get(Shop, shop_id))
@@ -1234,7 +1246,9 @@ async def _admin_shop_status(shop_id, status, user, session):
             raise HTTPException(409, "Shop authorisation missing or expired")
     shop.status = status
     await audit(session, user, f"admin.shop_{status}", "shop", shop.id)
-    if shop.owner_id: await notify(session, shop.owner_id, "Shop status", status)
+    await emit(session, f"shop.{status}.v1", "shop", shop.id,
+               payload={"shop_id": shop.id, "status": status},
+               notifications=[note(shop.owner_id, "Shop status", status)] if shop.owner_id else [])
     await session.commit(); return shop_out(shop)
 
 @router.post("/admin/shops/{shop_id}/approve")
@@ -1261,7 +1275,9 @@ async def _admin_driver_status(driver_id, status, user, session):
         raise HTTPException(409, "Driving licence has expired")
     drv.status = status
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)
-    if drv.user_id: await notify(session, drv.user_id, "Driver status", status)
+    await emit(session, f"driver.{status}.v1", "driver", drv.id,
+               payload={"driver_id": drv.id, "status": status},
+               notifications=[note(drv.user_id, "Driver status", status)] if drv.user_id else [])
     await session.commit(); return driver_out(drv)
 
 @router.post("/admin/drivers/{driver_id}/approve")
