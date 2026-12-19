@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, Body, LanguagePicker, Notice, PrimaryButton, Screen,
@@ -8,7 +9,7 @@ import { useT } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, fetchMyShop, isNetworkError, isValidIndianPhone,
   normaliseIndianPhone, useSession,
-  loginWithPassword, registerWithPassword,
+  loginWithPassword, registerWithPassword, resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
 import { DEMO_PHONE, MY_SHOP } from '../src/lib';
 
@@ -16,7 +17,8 @@ export default function Index() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -31,18 +33,21 @@ export default function Index() {
     if (!isValidIndianPhone(normalised)) { setError(t('invalidPhone')); return; }
     if (password.length < 6) { setError(t('passwordTooShort')); return; }
     if (mode === 'register' && !name.trim()) { setError(t('nameRequired')); return; }
+    if (mode === 'reset' && !isValidResetCode(code)) { setError(t('resetCodeFormat')); return; }
     busyRef.current = true;
     setBusy(true);
     try {
       const r = mode === 'register'
         ? await registerWithPassword(name.trim(), normalised, password, 'shop')
-        : await loginWithPassword(normalised, password, 'shop');
+        : mode === 'reset'
+          ? await resetPasswordWithCode(normalised, code, password, 'shop')
+          : await loginWithPassword(normalised, password, 'shop');
       session.set({
         phone: r.user.phone ?? normalised, email: r.user.email ?? '', role: 'shop', loggedIn: true,
         name: DEMO_MODE && normalised === DEMO_PHONE ? MY_SHOP.name : (r.user.name || session.name),
       });
       if (DEMO_MODE) {
-        router.replace(normalised === DEMO_PHONE || mode === 'login' ? '/home' : '/claim');
+        router.replace(normalised === DEMO_PHONE || mode !== 'register' ? '/home' : '/claim');
         return;
       }
       if (mode === 'register') { router.replace('/claim'); return; }
@@ -58,6 +63,8 @@ export default function Index() {
     } catch (e) {
       if (isNetworkError(e) || (e instanceof ApiError && e.status >= 500)) {
         setError(t('networkError'));
+      } else if (mode === 'reset' && e instanceof ApiError) {
+        setError(e.status === 429 ? t('tooManyTries') : t('resetCodeInvalid'));
       } else {
         setError(mode === 'register' ? t('registerFailed') : t('loginFailed'));
       }
@@ -66,7 +73,7 @@ export default function Index() {
 
   return (
     <Screen bottom={
-      <PrimaryButton label={busy ? t('loading') : mode === 'register' ? t('createAccount') : t('login')}
+      <PrimaryButton label={busy ? t('loading') : mode === 'register' ? t('createAccount') : mode === 'reset' ? t('resetSubmit') : t('login')}
         icon="login" disabled={busy} onPress={submit} />}>
       <AppHeader eyebrow={t('greeting')} title={t('appShop')} subtitle={t('shopHomeSub')} />
       <FadeInView index={1}><LanguagePicker /></FadeInView>
@@ -81,15 +88,30 @@ export default function Index() {
           onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
           placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
           testID="phone" />
-        <TextField label={t('passwordLabel')} icon="lock-outline" value={password}
+        {mode === 'reset' ? (
+          <>
+            <Notice tone="info" icon="lock-reset">{t('resetHelp')}</Notice>
+            <SecondaryButton label={`${t('call')} ${SUPPORT.phone}`} icon="phone-outline"
+              onPress={() => { Linking.openURL(`tel:${SUPPORT.phone}`).catch(() => undefined); }} />
+            <TextField label={t('resetCodeLabel')} icon="numeric" value={code}
+              onChangeText={(v) => setCode(v.replace(/[^0-9 ]/g, '').slice(0, 10))}
+              placeholder={t('resetCodePlaceholder')} keyboardType="numeric" maxLength={10}
+              testID="reset-code" />
+          </>
+        ) : null}
+        <TextField label={mode === 'reset' ? t('newPasswordLabel') : t('passwordLabel')} icon="lock-outline" value={password}
           onChangeText={setPassword} placeholder={t('passwordPlaceholder')}
           secureTextEntry autoCapitalize="none" testID="password" />
         {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
         <Body muted>{t('phoneHint')}</Body>
         <SecondaryButton
-          label={mode === 'register' ? t('alreadyHaveAccount') : t('newHere')}
-          icon="account-plus-outline"
-          onPress={() => { setError(''); setMode(mode === 'register' ? 'login' : 'register'); }} />
+          label={mode === 'register' ? t('alreadyHaveAccount') : mode === 'reset' ? t('backToLogin') : t('newHere')}
+          icon={mode === 'login' ? 'account-plus-outline' : 'arrow-left'}
+          onPress={() => { setError(''); setMode(mode === 'login' ? 'register' : 'login'); }} />
+        {mode === 'login' ? (
+          <SecondaryButton label={t('forgotPassword')} icon="lock-reset"
+            onPress={() => { setError(''); setPassword(''); setMode('reset'); }} />
+        ) : null}
       </FadeInView>
       <Banner index={3} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
     </Screen>

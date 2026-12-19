@@ -48,6 +48,26 @@ export async function loginWithPassword(
   return r;
 }
 
+/**
+ * Set a new password with the one-time code support issued (#36; backend
+ * POST /auth/password/reset, interim while SMS is parked). Logs the user in
+ * like a normal login. Every failure is a 400 (wrong/expired/used code).
+ */
+export async function resetPasswordWithCode(
+  phone: string, code: string, newPassword: string, role: Role = 'farmer',
+): Promise<AuthResult> {
+  if (DEMO_MODE) return demoResult(phone, '', role);
+  const r = await api<AuthResult>('/auth/password/reset', {
+    method: 'POST',
+    body: JSON.stringify({ phone, role, code: code.replace(/\s/g, ''), new_password: newPassword }),
+  });
+  setToken(r.access_token);
+  return r;
+}
+
+/** 8 digits, spaces allowed (people read codes out in groups). */
+export const isValidResetCode = (code: string) => /^\d{8}$/.test(code.replace(/\s/g, ''));
+
 export async function loginWithGoogle(idToken: string, role: Role = 'farmer'): Promise<AuthResult> {
   const r = await api<AuthResult>('/auth/google', {
     method: 'POST', body: JSON.stringify({ id_token: idToken, role }),
