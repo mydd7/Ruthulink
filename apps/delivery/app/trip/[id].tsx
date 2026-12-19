@@ -12,8 +12,8 @@ import {
   DEMO_MODE, fetchOrder, isQueued, orderBags, orderWeightKg, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  mapsUrl, money, MY_DRIVER, pickAndUploadPhoto, stateKey, stateTone, syncActionDetailed,
-  returnWaitLeftMin, tripDistanceKm, type SyncOutcome,
+  mapsUrl, minutesUntil, money, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { progressFor, useDelivery } from '../../src/store';
 
@@ -106,6 +106,10 @@ export default function Trip() {
   const paid = order.state === 'paid' || order.state === 'ready';
   const allChecked = order.items.length > 0 && order.items.every((_, n) => checked[n]);
   const waitLeftMin = returnWaitLeftMin(order);
+  const offerLeftMin = order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
+  const payLeftMin = order.state === 'awaiting_payment' && stage !== 'offer'
+    ? minutesUntil(order.paymentDeadline) : null;
+  const expiredUnpaid = order.state === 'expired' && Boolean(order.driverName);
 
   const runSync = (
     path: string,
@@ -345,6 +349,16 @@ export default function Trip() {
       {stage === 'offer' ? (
         <Banner index={3} icon="truck-check-outline" title={t('driverBeforePay')} />
       ) : null}
+      {stage === 'offer' && offerLeftMin !== null ? (
+        <Notice tone={offerLeftMin <= 5 ? 'warn' : 'info'} icon="timer-sand">
+          {offerLeftMin > 0 ? t('offerOpenFor', { min: offerLeftMin }) : t('offerClosing')}
+        </Notice>
+      ) : null}
+      {payLeftMin !== null ? (
+        <Notice tone={payLeftMin > 0 ? 'info' : 'warn'} icon="clock-outline">
+          {payLeftMin > 0 ? t('farmerNotPaidYet', { min: payLeftMin }) : t('farmerPayTimeUp')}
+        </Notice>
+      ) : null}
 
       {(stage === 'toShop' || stage === 'bags') && order.pickupCode ? (
         <TicketCard title={t('showCodeAtShop')} code={order.pickupCode}
@@ -428,7 +442,9 @@ export default function Trip() {
       ) : null}
 
       {stage === 'closed' ? (
-        <Notice tone="warn" icon="information-outline">{t(stateKey[order.state])}</Notice>
+        <Notice tone="warn" icon="information-outline">
+          {expiredUnpaid ? t('tripExpiredUnpaid') : t(stateKey[order.state])}
+        </Notice>
       ) : null}
 
       {canRelease ? (

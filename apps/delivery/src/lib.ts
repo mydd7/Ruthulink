@@ -223,3 +223,11 @@ export function returnWaitLeftMin(
   }
   return Math.max(0, Math.ceil((until - now) / 60_000));
 }
+
+/** Whole minutes from now until an ISO time (rounded up, never below 0); null when missing or unreadable. */
+export function minutesUntil(iso: string | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.ceil((t - now) / 60_000));
+}

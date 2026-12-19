@@ -1,6 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
-  errorKey, farmerMapsUrl, mapsUrl, queuedRejectionMessage, returnWaitLeftMin, shopMapsUrl, tripDistanceKm,
+  errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage, returnWaitLeftMin, shopMapsUrl,
+  tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -97,5 +98,18 @@ describe('return-to-shop countdown (#61)', () => {
   it('is null without a farmer-not-available report', () => {
     expect(returnWaitLeftMin({ reportKind: 'damage', reportAt: reported.reportAt }, at)).toBeNull();
     expect(returnWaitLeftMin({}, at)).toBeNull();
+  });
+});
+
+describe('deadline countdowns (#43, #46)', () => {
+  const now = Date.UTC(2026, 11, 19, 10, 0);
+  it('rounds up to whole minutes and never goes below zero', () => {
+    expect(minutesUntil(new Date(now + 59 * 60_000 + 1).toISOString(), now)).toBe(60);
+    expect(minutesUntil(new Date(now + 30_000).toISOString(), now)).toBe(1);
+    expect(minutesUntil(new Date(now - 5 * 60_000).toISOString(), now)).toBe(0);
+  });
+  it('is null without a readable deadline', () => {
+    expect(minutesUntil(undefined, now)).toBeNull();
+    expect(minutesUntil('soon', now)).toBeNull();
   });
 });
