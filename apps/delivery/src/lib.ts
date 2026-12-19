@@ -86,8 +86,8 @@ export function queuedRejectionMessage(
     const key = errorKey(r.status, r.message);
     return key === 'errTripTaken' || key === 'errorGeneric' ? t('queuedRejectedAccept') : t(key);
   }
-  const key = errorKey(r.status, r.message);
-  return t('queuedRejectedOther', { reason: key === 'errorGeneric' ? r.message : t(key) });
+  // Server text is English; show only translated reasons in the app.
+  return t('queuedRejectedOther', { reason: t(errorKey(r.status, r.message)) });
 }
 
 /** Translation key for a server error, so drivers see what actually went wrong. */
@@ -101,6 +101,13 @@ export function errorKey(status: number | undefined, message = ''): TranslationK
   if (m.includes('go online')) return 'errGoOnline';
   if (m.includes('outside your area')) return 'errOutsideArea';
   if (m.includes('bag count')) return 'errBagCount';
+  if (m.includes('own order')) return 'errOwnOrder';
+  if (m.includes('home village')) return 'errChooseVillage';
+  if (m.includes('vehicle registration')) return 'errVehicleNumber';
+  if (m.includes('licence number')) return 'errLicenceNumber';
+  if (m.includes('photo of the driving licence') || m.includes('uploaded file')) return 'errLicencePhoto';
+  if (m.includes('licence has expired')) return 'errLicenceExpired';
+  if (m.includes('licence_expiry')) return 'invalidDate';
   if (m.startsWith('wait ')) return 'errWaitMore';
   if (status === 409 && (m.includes('taken') || m.includes('not available'))) return 'errTripTaken';
   return 'errorGeneric';

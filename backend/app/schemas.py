@@ -1,5 +1,14 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+import re
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List
+
+# Photo URLs a client may attach must be our own signed upload links
+# (POST /uploads -> file_url), never arbitrary URLs shown to other users.
+OWN_FILE_URL = re.compile(r"^/api/v1/files/[A-Za-z0-9-]{1,64}\?token=[A-Za-z0-9._~%-]{1,512}$")
+def own_file_url(v):
+    if v is None or v == "": return None
+    if not OWN_FILE_URL.match(v): raise ValueError("photo must be an uploaded file URL")
+    return v
 
 # Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
 # huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
@@ -51,12 +60,18 @@ class ReleaseIn(BaseModel): reason: str = Field(default="", max_length=200)
 class LoadedIn(BaseModel):
     bags_counted: int = Field(ge=0, le=10_000)
     photo_url: Optional[str] = Field(default=None, max_length=1024)
+    @field_validator("photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class RateIn(BaseModel):
     stars: int = Field(ge=1, le=5); comment: Optional[str] = Field(default=None, max_length=500)
 class DisputeIn(BaseModel): reason: str = Field(min_length=1, max_length=1000)
 class ReportIn(BaseModel):
     kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=500)
     photo_url: Optional[str] = Field(default=None, max_length=1024)
+    @field_validator("photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class ShopRegister(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     village_id: Optional[str] = Field(default=None, max_length=80)
@@ -101,6 +116,9 @@ class DriverRegister(BaseModel):
     vehicle_number: str = Field(default="", max_length=20)
     licence_number: str = Field(default="", max_length=30)
     licence_expiry: Optional[str] = Field(default=None, max_length=10)
+    @field_validator("licence_photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class DriverPatch(BaseModel):
     is_online: Optional[bool] = None
     capacity_kg: Optional[float] = Field(default=None, ge=0, le=100_000)

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**553 strings** · **173 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**559 strings** · **179 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -210,6 +210,12 @@ at a fertiliser shop matter more than textbook Telugu.
 | `safetyBill` | Other (new strings — please still review) | money |
 | `safetyRain` | Other (new strings — please still review) | legal/support |
 | `reportLabel_farmer_unavailable` | Orders, tracking, codes & ratings | error |
+| `errOwnOrder` | Shop app — orders, stock & sales | error |
+| `errChooseVillage` | Shop app — orders, stock & sales | error |
+| `errVehicleNumber` | Shop app — orders, stock & sales | error |
+| `errLicenceNumber` | Shop app — orders, stock & sales | error; legal/support |
+| `errLicencePhoto` | Shop app — orders, stock & sales | error; legal/support |
+| `errLicenceExpired` | Shop app — orders, stock & sales | error; legal/support |
 
 ## App, language & common actions (45)
 
@@ -607,7 +613,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (112)
+## Shop app — orders, stock & sales (118)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -723,6 +729,12 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errNoNetwork` | No internet. Try again when you have signal. | ఇంటర్నెట్ లేదు. సిగ్నల్ వచ్చినప్పుడు మళ్ళీ ప్రయత్నించండి. | error |  |
 | `errBagCount` | Bag count does not match the order. | సంచుల సంఖ్య ఆర్డర్‌తో సరిపోలలేదు. | error |  |
 | `errWaitMore` | Please wait a little longer for the farmer. | రైతు కోసం ఇంకొంచెం వేచి ఉండండి. | error |  |
+| `errOwnOrder` | You cannot deliver your own order. | మీ స్వంత ఆర్డర్‌ను మీరు డెలివరీ చేయలేరు. | error |  |
+| `errChooseVillage` | Choose your home village. | మీ స్వగ్రామాన్ని ఎంచుకోండి. | error |  |
+| `errVehicleNumber` | Enter the vehicle registration number. | వాహన రిజిస్ట్రేషన్ నంబర్ ఇవ్వండి. | error |  |
+| `errLicenceNumber` | Enter the driving licence number. | డ్రైవింగ్ లైసెన్స్ నంబర్ ఇవ్వండి. | error; legal/support |  |
+| `errLicencePhoto` | Upload a photo of the driving licence. | డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి. | error; legal/support |  |
+| `errLicenceExpired` | Your driving licence has expired. | మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది. | error; legal/support |  |
 
 ## Delivery app (40)
 

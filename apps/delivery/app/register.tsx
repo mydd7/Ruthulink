@@ -84,8 +84,8 @@ export default function Register() {
     }, { queue: false });
     setBusy(false);
     if (outcome.result === 'error') {
-      // Server messages here are specific ("Driving licence has expired").
-      setSubmitError(outcome.status === 422 && outcome.message ? outcome.message : t(outcome.errorKey ?? 'errorGeneric'));
+      // errorKey maps the server's specific reasons to translated text.
+      setSubmitError(t(outcome.errorKey ?? 'errorGeneric'));
       return;
     }
     session.set({ name: values.name.trim(), role: 'driver', loggedIn: true });

@@ -370,4 +370,10 @@ export const te: Record<TranslationKey, string> = {
   reportLabel_bag_mismatch: 'సంచులు ఆర్డర్‌తో సరిపోలలేదని డ్రైవర్ చెప్పారు',
   confirmReturn: 'సంచులు తిరిగి వచ్చాయని నిర్ధారించండి',
   returnConfirmed: 'తిరిగి రావడం నిర్ధారించబడింది. స్టాక్ మళ్ళీ అందుబాటులో ఉంది.',
+  errOwnOrder: 'మీ స్వంత ఆర్డర్‌ను మీరు డెలివరీ చేయలేరు.',
+  errChooseVillage: 'మీ స్వగ్రామాన్ని ఎంచుకోండి.',
+  errVehicleNumber: 'వాహన రిజిస్ట్రేషన్ నంబర్ ఇవ్వండి.',
+  errLicenceNumber: 'డ్రైవింగ్ లైసెన్స్ నంబర్ ఇవ్వండి.',
+  errLicencePhoto: 'డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి.',
+  errLicenceExpired: 'మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది.',
 };

@@ -241,8 +241,8 @@ Migration `0007_driver_logistics` adds the new columns (runs on deploy).
   Licence, bill, loading and spot photos need object storage (S3 or
   Cloudflare R2). Tracked in issue #2; pull request #30 adds R2/S3 storage.
 - **Optional env:** `DRIVER_OFFER_RADIUS_KM` (default 25),
-  `RETURN_WAIT_MINUTES` (default 10). To change them on Cloudflare, add both
-  names to `FORWARDED_ENV` in `cloudflare/src/index.ts` and set the vars.
+  `RETURN_WAIT_MINUTES` (default 10). Both are forwarded by the Cloudflare
+  worker; set them under Worker -> Settings -> Variables to change them.
 
 ## Before launch checklist
 

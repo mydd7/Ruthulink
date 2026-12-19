@@ -4,11 +4,13 @@ from datetime import date, timedelta
 import pytest
 from sqlalchemy import select
 from tests.conftest import login
-from app.models import Driver, Notification, Order, ShopStock
+from app.models import AuditLog, Driver, Notification, Order, ShopStock, User
+from app import services
 from app.config import settings
 
 pytestmark = pytest.mark.asyncio
 API = "/api/v1"
+PHOTO = "/api/v1/files/0b7c6e2e-1111-4a2b-9c3d-123456789abc?token=1798000000.abcdef0123456789abcdef0123456789"
 
 
 async def new_delivery(c, farmer, shop, qty=2, product="p7", village="v2", **extra):
@@ -125,7 +127,7 @@ async def test_failed_delivery_returns_stock(ctx, farmer, shop, driver, monkeypa
     r = await c.post(f"{API}/orders/{o['id']}/return-start", headers=driver)
     assert r.status_code == 409  # must report first
     r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver,
-                     json={"kind": "farmer_unavailable", "photo_url": "/api/v1/files/x"})
+                     json={"kind": "farmer_unavailable", "photo_url": PHOTO})
     assert r.json()["report_kind"] == "farmer_unavailable" and r.json()["report_at"]
     # Shop and farmer can see the report now.
     seen = (await c.get(f"{API}/orders/{o['id']}", headers=shop)).json()
@@ -162,7 +164,7 @@ async def test_bag_check(ctx, farmer, shop, driver):
     await c.post(f"{API}/orders/{o['id']}/confirm-payment", headers=shop)
     r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 2})
     assert r.status_code == 422 and "does not match" in r.text
-    r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 3, "photo_url": "p"})
+    r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 3, "photo_url": PHOTO})
     assert r.status_code == 200 and r.json()["loaded_at"]
 
 
@@ -196,7 +198,7 @@ async def test_driver_registration_needs_verification_details(ctx):
     base = {"name": "Ravi", "vehicle_type": "Mini truck", "capacity_kg": 750, "village_id": "v1",
             "vehicle_number": "TS 29 AB 1234", "licence_number": "TS2920200001234",
             "licence_expiry": (date.today() + timedelta(days=400)).isoformat(),
-            "licence_photo_url": "/api/v1/files/abc?token=x"}
+            "licence_photo_url": PHOTO}
     for field, bad in [("vehicle_number", ""), ("licence_number", ""), ("licence_photo_url", None),
                        ("village_id", None), ("licence_expiry", "2020-01-01")]:
         r = await c.post(f"{API}/drivers/register", headers=new, json={**base, field: bad})
@@ -204,3 +206,77 @@ async def test_driver_registration_needs_verification_details(ctx):
     r = await c.post(f"{API}/drivers/register", headers=new, json=base)
     assert r.status_code == 201, r.text
     assert r.json()["vehicle_number"] == "TS29AB1234"
+
+
+async def test_photo_urls_must_be_our_uploads(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await c.post(f"{API}/orders/{o['id']}/driver-accept", headers=driver)
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver,
+                     json={"kind": "bag_mismatch", "photo_url": "https://evil.example/x.png"})
+    assert r.status_code == 422
+
+
+async def test_driver_cannot_deliver_own_order(ctx, shop):
+    c = ctx["client"]
+    # Same phone as farmer and as an approved, online driver.
+    me_farmer = await login(c, "9000000077", "farmer")
+    me_driver = await login(c, "9000000077", "driver")
+    async with ctx["maker"]() as s:
+        u = (await s.execute(select(User).where(User.phone == "9000000077", User.role == "driver"))).scalars().first()
+        s.add(Driver(id="d77", user_id=u.id, name="Self", phone="9000000077", vehicle_type="Mini truck",
+                     capacity_kg=1000, is_online=True, status="approved", village_id="v1"))
+        await s.commit()
+    o = await new_delivery(c, me_farmer, shop)
+    offers = (await c.get(f"{API}/driver/offers", headers=me_driver)).json()
+    assert all(x["id"] != o["id"] for x in offers)
+    r = await c.post(f"{API}/orders/{o['id']}/driver-accept", headers=me_driver)
+    assert r.status_code == 403 and "own order" in r.text
+    async with ctx["maker"]() as s:
+        alerted = (await s.execute(select(Notification).where(
+            Notification.order_id == o["id"], Notification.title == "New trip",
+            Notification.user_id == u.id))).scalars().all()
+    assert alerted == []
+
+
+async def test_pushes_go_out_after_commit_in_one_batch(ctx, farmer, shop, monkeypatch):
+    c = ctx["client"]
+    sent = []
+    async def fake_send(messages): sent.append(list(messages))
+    monkeypatch.setattr(services, "send_push_batch", fake_send)
+    async with ctx["maker"]() as s:
+        for uid in ("u-d1", "u-d2"):
+            (await s.get(User, uid)).push_token = f"ExponentPushToken[{uid}]"
+        await s.commit()
+    o = await new_delivery(c, farmer, shop)
+    await services.drain_pushes()
+    trips = [m for batch in sent for m in batch if m["data"].get("kind") == "trip_offer"]
+    assert {m["to"] for m in trips} == {"ExponentPushToken[u-d1]", "ExponentPushToken[u-d2]"}
+    assert all(m["sound"] == "default" and m["channelId"] == "trips" for m in trips)
+    assert any(len(batch) >= 2 for batch in sent)  # batched, not one request per driver
+    assert all(m["data"]["order_id"] == o["id"] for m in trips)
+
+
+async def test_rolled_back_change_sends_no_push(ctx, monkeypatch):
+    sent = []
+    async def fake_send(messages): sent.append(messages)
+    monkeypatch.setattr(services, "send_push_batch", fake_send)
+    async with ctx["maker"]() as s:
+        (await s.get(User, "u-d1")).push_token = "ExponentPushToken[x]"
+        await s.commit()
+    async with ctx["maker"]() as s:
+        await services.notify(s, "u-d1", "New trip", "test")
+        await s.rollback()
+    await services.drain_pushes()
+    assert sent == []
+
+
+async def test_switch_to_pickup_records_waived_fee(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    fee = o["delivery_fee_paise"]
+    r = await c.post(f"{API}/orders/{o['id']}/switch-to-pickup", headers=farmer)
+    assert r.json()["delivery_fee_paise"] == 0
+    async with ctx["maker"]() as s:
+        rows = (await s.execute(select(AuditLog).where(AuditLog.entity_id == o["id"]))).scalars().all()
+    assert any(f"delivery fee {fee} paise waived" in a.detail for a in rows)

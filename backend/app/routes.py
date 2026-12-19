@@ -121,6 +121,17 @@ async def driver_load_kg(session, drv, exclude_id=None):
     rows = (await session.execute(stmt)).scalars().all()
     return sum(order_weight(o) for o in rows if o.id != exclude_id)
 
+def same_person(a, b):
+    """Farmer and driver are separate user rows; the same phone or Google
+    email on both means one person, who must not deliver their own order
+    (they already know its delivery OTP)."""
+    if not a or not b: return False
+    if a.phone and b.phone and norm_phone(a.phone) == norm_phone(b.phone): return True
+    return bool(a.email and b.email and a.email.lower() == b.email.lower())
+
+async def is_own_order(session, o, driver_user):
+    return same_person(await session.get(User, o.farmer_id), driver_user)
+
 async def driver_home(session, drv):
     """Driver's home village pin, or None when unknown (no radius filter)."""
     if not drv.village_id: return None
@@ -140,6 +151,7 @@ async def alert_drivers(session, o, shop):
     sent = 0
     for drv in drivers:
         if not drv.user_id: continue
+        if await is_own_order(session, o, await session.get(User, drv.user_id)): continue
         if not within_radius(await driver_home(session, drv), shop): continue
         if drv.capacity_kg < weight + await driver_load_kg(session, drv): continue
         await notify(session, drv.user_id, "New trip",
@@ -514,7 +526,9 @@ async def driver_offers(user: User = Depends(DRIVER), session: AsyncSession = De
     shops = {}
     for o in rows:
         if o.shop_id not in shops: shops[o.shop_id] = await session.get(Shop, o.shop_id)
-    rows = [o for o in rows if within_radius(home, shops.get(o.shop_id))]
+    farmer_ids = {o.farmer_id for o in rows}
+    own = {fid for fid in farmer_ids if same_person(await session.get(User, fid), user)}
+    rows = [o for o in rows if within_radius(home, shops.get(o.shop_id)) and o.farmer_id not in own]
     out = await enrich_many(session, rows, viewer="driver_offer")
     remaining = max(0.0, drv.capacity_kg - await driver_load_kg(session, drv))
     for o, d in zip(rows, out):
@@ -597,10 +611,14 @@ async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: As
     if o.state != "awaiting_driver": raise HTTPException(409, "Only awaiting_driver orders can switch to pickup")
     target = o.previous_state if o.previous_state in ("paid", "ready") else "awaiting_payment"
     await claim_state(session, o, ("awaiting_driver",), target)
+    # Keep a record of the fee being dropped: after a hand-back the first
+    # driver may already have been paid outside the app.
+    waived = o.delivery_fee_paise
     o.fulfilment = "pickup"; o.delivery_fee_paise = 0; o.driver_timeout_offer = False
     o.previous_state = None
     if target == "awaiting_payment": o.payment_deadline = now() + timedelta(minutes=60)
-    await transition(session, o, target, user, "switched to pickup")
+    await transition(session, o, target, user,
+                     f"switched to pickup; delivery fee {waived} paise waived; fee_received={o.fee_received}")
     await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/driver-accept")
@@ -617,6 +635,8 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
         raise HTTPException(422, f"Vehicle capacity {drv.capacity_kg}kg cannot carry {weight}kg "
                                  f"on top of {load}kg already accepted")
     if not drv.is_online: raise HTTPException(409, "Go online to accept trips")
+    if await is_own_order(session, o, user):
+        raise HTTPException(403, "You cannot deliver your own order")
     if not within_radius(await driver_home(session, drv), await session.get(Shop, o.shop_id)):
         raise HTTPException(403, "Trip is outside your area")
     # A trip handed back after payment goes straight back to where it was.

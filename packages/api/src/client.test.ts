@@ -90,6 +90,27 @@ describe('api() error handling', () => {
   });
 });
 
+describe('flushQueue and expired sign-in', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+  it('keeps actions after a 401 and stops replaying', async () => {
+    queueAction({ path: '/orders/o-401/deliver', method: 'POST', body: { otp: '2222' } });
+    queueAction({ path: '/orders/o-402/fee-received', method: 'POST', body: { method: 'upi' } });
+    const heard: string[] = [];
+    const off = onQueuedActionRejected((r) => heard.push(r.action.path));
+    const fetchMock = jest.fn(async () => new Response(
+      JSON.stringify({ detail: 'Token expired' }), { status: 401 },
+    ));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    await flushQueue();
+    off();
+    expect(heard).toEqual([]);
+    expect(isQueued('/orders/o-401/deliver')).toBe(true);
+    expect(isQueued('/orders/o-402/fee-received')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('driver logistics fields', () => {
   it('maps navigation pins, distance, capacity, reports and fee method', () => {
     const order = normaliseOrder({

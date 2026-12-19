@@ -147,7 +147,9 @@ export function onQueuedActionRejected(fn: RejectionListener): () => void {
 /** Whether an action for this path is still waiting to sync. */
 export const isQueued = (path: string) => load().some((a) => a.path === path);
 /**
- * Retry queued actions. Server rejections (4xx other than 408/429) are
+ * Retry queued actions. A 401 (expired sign-in) stops the replay and keeps
+ * the rest of the queue for after sign-in. Server rejections (other 4xx
+ * except 408/429) are
  * removed, not retried forever — a poison entry (e.g. an order the backend
  * refused) must not block the queue on every launch — but listeners are told,
  * so the app can warn the user instead of losing the action silently.
@@ -160,10 +162,18 @@ export function flushQueue(): Promise<number> {
 }
 async function doFlush(): Promise<number> {
   const q = load(); const remaining: QueuedAction[] = []; const rejected: RejectedAction[] = [];
-  for (const a of q) {
+  for (let i = 0; i < q.length; i += 1) {
+    const a = q[i]!;
     try {
       await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined });
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        // Expired sign-in: the server never judged the action. Keep it and
+        // everything after it to replay once the user signs in again,
+        // instead of dropping a confirmed handover.
+        remaining.push(...q.slice(i));
+        break;
+      }
       if (e instanceof ApiError && e.status >= 400 && e.status < 500
         && e.status !== 408 && e.status !== 429) {
         rejected.push({ action: a, status: e.status, message: e.message });

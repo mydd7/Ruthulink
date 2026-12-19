@@ -370,5 +370,11 @@ export const en = {
   reportLabel_bag_mismatch: 'Driver says the bags don\'t match the order',
   confirmReturn: 'Confirm bags are back',
   returnConfirmed: 'Return confirmed. Stock is back on the shelf.',
+  errOwnOrder: 'You cannot deliver your own order.',
+  errChooseVillage: 'Choose your home village.',
+  errVehicleNumber: 'Enter the vehicle registration number.',
+  errLicenceNumber: 'Enter the driving licence number.',
+  errLicencePhoto: 'Upload a photo of the driving licence.',
+  errLicenceExpired: 'Your driving licence has expired.',
 } as const;
 export type TranslationKey = keyof typeof en;
