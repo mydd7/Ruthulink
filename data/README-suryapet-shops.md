@@ -185,10 +185,18 @@ as e.g. "in Kodad area" rather than showing a precise-looking pin.
 
 ## Villages + app loading (2026-12-17)
 
-- `suryapet-villages.json`: 23 mandals, **302 villages** = JaaGa land-records
+- `suryapet-villages.json`: 23 mandals, **379 villages** = JaaGa land-records
   list (279 villages, https://www.jaaga.ai/telangana/villages/suryapet)
-  merged with mandal towns and villages named in shop data. LGD lists 353
-  revenue villages, so this is **partial, not official-complete**.
+  merged with mandal towns, villages named in shop data, and the LGD
+  revenue-village list (353 villages, per-mandal LGD-coded pages at
+  https://www.voiceofvillage.com/india/telangana/suryapet/<mandal>, fetched
+  2026-12-20; generator asserts the 353 total). LGD villages already listed
+  under a spelling variant (normalised fuzzy match ≥0.85, e.g.
+  Nemmikal/Nammikal) were not re-added — 77 genuinely missing villages
+  (mostly thandas) were added; the 379 total exceeds 353 because the
+  pre-existing list also carries mandal towns and shop-data villages that
+  are not LGD revenue villages. Existing display names were kept (no
+  renames, so seeded village ids are stable).
   Regenerate with `scripts/generate-suryapet-data.py` (also regenerates
   `packages/api/src/suryapet.ts`, the typed module the farmer app loads:
   272 real shops + mandals/villages + haversine distance sorting).
