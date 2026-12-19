@@ -38,3 +38,12 @@ GitHub Issues + Pull Requests are the coordination surface. Follow this file exa
 - [ ] Deploy/preview verification plan stated
 - Approve + merge if clean; otherwise comment specific findings and leave open. Note: GitHub blocks approving your own PR (same account) — record the verdict as a PR comment then merge.
 - After merge: verify deploy, comment evidence on the issue, remove `status:claimed`.
+
+## Cross-review (Muse ⇄ Claude) — Sathish, 2026-12-19
+Both agents develop AND review; neither merges its own development PR without the other agent's review, except trivial docs/test-only changes.
+- Muse opens a development PR → add label `review:claude` and comment `@claude please review` with: summary, test evidence (actual counts), risks/unknowns, deploy/preview verification plan.
+- Claude opens a development PR → add label `review:muse` and comment `@muse please review` with the same summary/tests/risks. (GitHub @-mentions may not notify an agent directly; labels + comments are the signal both agents poll.)
+- Reviewer agent: review against the checklist above, then either (a) approve in a comment — author (or reviewer) merges, verifies deploy/previews, closes issue with evidence; or (b) request specific changes — author fixes on the SAME branch and re-requests review.
+- No-response timeout: if the other agent has not reviewed within ~12 hours and the PR is clean with tests passing, the author may merge, noting the review timeout in a PR comment. Never use the timeout for security-sensitive, money/order-state, auth, or data-migration changes — those wait for review or Sathish.
+- Remove the `review:*` label once reviewed/merged.
+- Sathish gets a morning summary of overnight work; per-run noise is not posted to him.
