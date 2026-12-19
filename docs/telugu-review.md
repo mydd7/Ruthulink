@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**574 strings** · **191 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**578 strings** · **191 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -795,7 +795,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (58)
+## Other (new strings — please still review) (62)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -842,6 +842,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodUpi` | UPI | UPI | money; same as English — check |  |
 | `feeSaved` | Fee recorded | రుసుము నమోదైంది | money |  |
 | `tooHeavyForVehicle` | Too heavy for your vehicle right now | ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు |  |  |
+| `shareLocationTitle` | Share your location with the farmer | మీ లొకేషన్‌ను రైతుతో పంచుకోండి |  |  |
+| `shareLocationHint` | While this trip is on, the farmer and the shop can see where you are. It only works while the app is open and stops when the trip ends. | ఈ ట్రిప్ జరుగుతున్నంత సేపు రైతు మరియు షాపు మీరు ఎక్కడ ఉన్నారో చూడగలరు. యాప్ తెరిచి ఉన్నప్పుడే ఇది పనిచేస్తుంది, ట్రిప్ ముగియగానే ఆగిపోతుంది. |  |  |
+| `shareLocationButton` | Share my location | నా లొకేషన్ పంచుకోండి |  |  |
+| `sharingLocation` | Sharing your location while this trip is on | ఈ ట్రిప్ జరుగుతున్నంత సేపు మీ లొకేషన్ పంచుకుంటున్నాం |  |  |
 | `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
 | `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
 | `homeVillage` | Your home village | మీ స్వగ్రామం |  |  |

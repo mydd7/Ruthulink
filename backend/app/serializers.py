@@ -37,6 +37,14 @@ def stock_out(st):
             "out_of_stock": st.out_of_stock, "outOfStock": st.out_of_stock, "updated_at": iso(st.updated_at),
             "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at)}
 
+# Trip states in which the assigned driver shares a live position (#39).
+LIVE_LOCATION_STATES = ("paid", "ready", "out_for_delivery", "returning")
+
+def driver_location(o):
+    """Latest driver point while the trip is active, else None."""
+    if o.state not in LIVE_LOCATION_STATES or o.driver_lat is None or o.driver_lng is None: return None
+    return {"lat": o.driver_lat, "lng": o.driver_lng, "at": iso(o.driver_location_at)}
+
 def driver_out(d):
     return {"id": d.id, "name": d.name, "phone": d.phone, "vehicle_type": d.vehicle_type, "vehicleType": d.vehicle_type,
             "capacity_kg": d.capacity_kg, "capacityKg": d.capacity_kg, "is_online": d.is_online, "isOnline": d.is_online,
@@ -110,6 +118,8 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "reportNote": o.report_note if show_report else None,
             "report_photo_url": o.report_photo_url if show_report else None,
             "reportPhotoUrl": o.report_photo_url if show_report else None,
+            "driver_location": driver_location(o) if show_report else None,
+            "driverLocation": driver_location(o) if show_report else None,
             "report_at": iso(o.report_at) if show_report else None,
             "reportAt": iso(o.report_at) if show_report else None,
             "loaded_at": iso(o.loaded_at), "loadedAt": iso(o.loaded_at),

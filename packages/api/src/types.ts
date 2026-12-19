@@ -67,6 +67,8 @@ export interface Order {
   capacityFits?: boolean;
   /** Latest driver report (damage, farmer not available, bag mismatch). */
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
+  /** Assigned driver's latest point during an active trip (#39). */
+  driverLocation?: { lat: number; lng: number; at?: string };
   /** When the driver finished the bag check at the shop. */
   loadedAt?: string;
   feeReceived?: boolean; feeMethod?: 'cash' | 'upi';
