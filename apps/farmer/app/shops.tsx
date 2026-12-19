@@ -6,7 +6,7 @@ import {
   EmptyState, SecondaryButton, SegmentedControl,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { useSession } from '@rythulink/api';
+import { useDirectory, useSession } from '@rythulink/api';
 import {
   nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
 } from '../src/location';
@@ -20,9 +20,10 @@ export default function Shops() {
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(60);
   const [view, setView] = useState<'list' | 'map'>('list');
+  const directoryShops = useDirectory((st) => st.shops); // re-sort after a live refresh (#16)
   const shops = useMemo(() => nearbyRealShops(session).filter((s) =>
     `${s.name} ${s.village} ${s.mandal}`.toLowerCase().includes(query.toLowerCase())),
-  [session, query]);
+  [session, query, directoryShops]);
 
   return (
     <Screen>
