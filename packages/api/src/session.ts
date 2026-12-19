@@ -28,7 +28,9 @@ export const useSession = create<Session>((set) => ({
 export const MOCK_OTP = '123456';
 export const SUPPORT = { phone: '9000000099', officer: 'Demo Grievance Officer', email: 'support@rythulink.example' };
 export const APP_VERSION = '1.0.0';
-/** Forced-update check: compare against backend /app/version min_version. */
+/** Forced-update check: compare against backend /app/version min_version.
+ *  `current` is the calling app's own version (expo-constants); APP_VERSION
+ *  is only the fallback when the app config has no version. */
 export function updateRequired(minVersion: string, current = APP_VERSION): boolean {
   if (!minVersion || typeof minVersion !== 'string') return false;
   const a = minVersion.split('.').map(Number); const b = current.split('.').map(Number);
