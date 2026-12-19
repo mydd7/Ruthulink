@@ -469,6 +469,51 @@ async def test_trip_health_reasons(monkeypatch):
     assert trip_health(order("out_for_delivery", 30), at) == (30, None)
 
 
+async def test_new_report_kinds_and_emergency_alerts_admins(ctx, farmer, shop, driver, admin):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    for kind in ("breakdown", "wrong_items", "shop_closed", "road_blocked", "fee_dispute"):
+        r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver, json={"kind": kind})
+        assert r.status_code == 200 and r.json()["report_kind"] == kind, r.text
+    assert (await c.post(f"{API}/orders/{o['id']}/report", headers=driver,
+                         json={"kind": "made_up"})).status_code == 422
+    await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json={"lat": 17.15, "lng": 79.63})
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver, json={"kind": "emergency"})
+    assert r.status_code == 200 and r.json()["report_kind"] == "emergency"
+    async with ctx["maker"]() as s:
+        admin_ids = (await s.execute(select(User.id).where(User.role == "admin"))).scalars().all()
+        notes = (await s.execute(select(Notification).where(
+            Notification.user_id.in_(admin_ids), Notification.order_id == o["id"]))).scalars().all()
+        assert notes and any("Urgent" in n.title and "17.15000,79.63000" in n.body for n in notes)
+        logs = (await s.execute(select(AuditLog).where(AuditLog.action == "order.report",
+                                                       AuditLog.entity_id == o["id"]))).scalars().all()
+        assert any(l.detail.startswith("emergency at 17.15000,79.63000") for l in logs)
+    # Non-urgent kinds don't page the admins.
+    async with ctx["maker"]() as s:
+        urgent = (await s.execute(select(Notification).where(Notification.title.like("Urgent%")))).scalars().all()
+        assert all("emergency" in n.title.lower() or "accident" in n.title.lower() for n in urgent)
+
+
+async def test_later_report_keeps_farmer_unavailable_and_return_wait(ctx, farmer, shop, driver, monkeypatch):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver,
+                     json={"kind": "farmer_unavailable", "photo_url": PHOTO})
+    first_at = r.json()["report_at"]
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver, json={"kind": "road_blocked", "note": "flooded"})
+    body = r.json()
+    assert body["report_kind"] == "farmer_unavailable" and body["report_at"][:26] == first_at[:26]
+    assert "Road to the farmer is blocked" in body["report_note"] and "flooded" in body["report_note"]
+    monkeypatch.setattr(settings, "return_wait_minutes", 0)
+    r = await c.post(f"{API}/orders/{o['id']}/return-start", headers=driver)
+    assert r.json()["state"] == "returning", r.text
+    # An emergency can still be raised on the way back.
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver, json={"kind": "emergency"})
+    assert r.status_code == 200, r.text
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver, json={"kind": "breakdown"})
+    assert r.status_code == 409
 async def test_driver_location_cleared_when_trip_ends(ctx, farmer, shop, driver):
     c = ctx["client"]
     o = await new_delivery(c, farmer, shop)

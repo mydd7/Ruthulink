@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { DEMO_MODE, demoOrders, type Order } from '@rythulink/api';
-import { MY_DRIVER } from './lib';
+import { MY_DRIVER, type ReportKind } from './lib';
 
 // Trip offers: delivery orders still looking for a driver. Plus derived demo
 // trips (same shops/villages, delivered) so history/earnings are reachable.
@@ -26,7 +26,7 @@ export interface TripProgress {
   stage: TripStage;
   feeReceived: boolean;
   feeMethod?: 'cash' | 'upi';
-  report?: 'damage' | 'farmer_unavailable' | 'bag_mismatch';
+  report?: ReportKind;
   /** Handover saved offline: waiting for the server to check the OTP. */
   pendingDelivery?: boolean;
 }

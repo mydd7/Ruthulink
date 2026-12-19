@@ -29,6 +29,13 @@ const REPORT_LABELS: Record<string, TranslationKey> = {
   damage: 'reportLabel_damage',
   farmer_unavailable: 'reportLabel_farmer_unavailable',
   bag_mismatch: 'reportLabel_bag_mismatch',
+  breakdown: 'reportLabel_breakdown',
+  wrong_items: 'reportLabel_wrong_items',
+  shop_closed: 'reportLabel_shop_closed',
+  road_blocked: 'reportLabel_road_blocked',
+  accident: 'reportLabel_accident',
+  fee_dispute: 'reportLabel_fee_dispute',
+  emergency: 'reportLabel_emergency',
 };
 const PICKUP_PATH: OrderState[] = ['requested', 'awaiting_payment', 'paid', 'ready', 'collected'];
 const DELIVERY_PATH: OrderState[] = [

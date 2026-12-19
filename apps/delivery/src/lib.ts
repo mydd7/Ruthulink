@@ -242,3 +242,20 @@ export function earningsDayLabel(date: string, isLast: boolean): TranslationKey 
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return WEEKDAY_KEYS[d.getUTCDay()]!;
 }
+
+/** Problems a driver can report on a trip (server REPORT_KINDS, #45). */
+export type ReportKind =
+  | 'damage' | 'farmer_unavailable' | 'bag_mismatch'
+  | 'breakdown' | 'wrong_items' | 'shop_closed' | 'road_blocked' | 'accident' | 'fee_dispute' | 'emergency';
+
+/** Extra problems offered under "Report another problem", by trip stage. */
+export function otherProblems(stage: string): Exclude<ReportKind, 'damage' | 'farmer_unavailable' | 'bag_mismatch' | 'emergency'>[] {
+  if (stage === 'toShop' || stage === 'bags') return ['breakdown', 'wrong_items', 'shop_closed', 'accident'];
+  if (stage === 'handover') return ['breakdown', 'road_blocked', 'accident', 'fee_dispute'];
+  return [];
+}
+
+/** The emergency button shows on every stage of an active trip. */
+export function showEmergency(stage: string): boolean {
+  return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
+}
