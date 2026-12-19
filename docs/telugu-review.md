@@ -243,7 +243,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
 | `phoneTitle` | Enter your mobile number | మీ మొబైల్ నంబర్ ఇవ్వండి |  |  |
-| `phoneHint` | We will send a 6-digit code by SMS. | SMS ద్వారా 6 అంకెల కోడ్ పంపుతాము. | code/OTP |  |
+| `phoneHint` | Sign in with your mobile number and password. No SMS code is needed. | మీ మొబైల్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. SMS కోడ్ అవసరం లేదు. | code/OTP |  |
 | `phonePlaceholder` | 10-digit mobile number | 10 అంకెల మొబైల్ నంబర్ |  |  |
 | `sendOtp` | Send code | కోడ్ పంపండి | code/OTP |  |
 | `otpTitle` | Enter the code | కోడ్ ఇవ్వండి | code/OTP |  |

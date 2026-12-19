@@ -5,7 +5,7 @@ export const en = {
   continue: 'Continue', back: 'Back', cancel: 'Cancel', retry: 'Try again', save: 'Save',
   loading: 'Loading…', offlineBanner: 'You are offline. Showing saved data.',
   queuedAction: 'Saved. Will send when internet returns.',
-  phoneTitle: 'Enter your mobile number', phoneHint: 'We will send a 6-digit code by SMS.',
+  phoneTitle: 'Enter your mobile number', phoneHint: 'Sign in with your mobile number and password. No SMS code is needed.',
   phonePlaceholder: '10-digit mobile number', sendOtp: 'Send code',
   otpTitle: 'Enter the code', otpHint: 'Code sent to {phone}',
   otpPlaceholder: '6-digit code', verify: 'Verify and continue',
