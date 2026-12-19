@@ -5,11 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
-  Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper,
+  Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper, DriverTrackingCard,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
+  DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
 } from '@rythulink/api';
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
@@ -24,6 +24,19 @@ const REJECT_REASONS: TranslationKey[] = [
 type Message = { text: string; tone: 'ok' | 'warn' | 'info' } | null;
 
 // The order's journey as the shop sees it, used for the progress card.
+/** Driver reports used to be saved and shown to nobody. */
+const REPORT_LABELS: Record<string, TranslationKey> = {
+  damage: 'reportLabel_damage',
+  farmer_unavailable: 'reportLabel_farmer_unavailable',
+  bag_mismatch: 'reportLabel_bag_mismatch',
+  breakdown: 'reportLabel_breakdown',
+  wrong_items: 'reportLabel_wrong_items',
+  shop_closed: 'reportLabel_shop_closed',
+  road_blocked: 'reportLabel_road_blocked',
+  accident: 'reportLabel_accident',
+  fee_dispute: 'reportLabel_fee_dispute',
+  emergency: 'reportLabel_emergency',
+};
 const PICKUP_PATH: OrderState[] = ['requested', 'awaiting_payment', 'paid', 'ready', 'collected'];
 const DELIVERY_PATH: OrderState[] = [
   'requested', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered',
@@ -85,6 +98,7 @@ export default function OrderDetail() {
   }
 
   const isDelivery = order.fulfilment === 'delivery';
+  const shopTracking = isDelivery ? driverTracking(order) : null;
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
@@ -185,6 +199,15 @@ export default function OrderDetail() {
         );
       case 'ready':
         return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={confirmHandover} />;
+      case 'returning':
+        // Failed delivery: the driver is bringing the bags back.
+        return (
+          <PrimaryButton
+            label={busy ? t('loading') : t('confirmReturn')} icon="keyboard-return" disabled={busy}
+            onPress={() => move('returned', `/orders/${order.id}/confirm-return`,
+              undefined, undefined, undefined, 'returnConfirmed')}
+          />
+        );
       default:
         return <PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />;
     }
@@ -245,6 +268,11 @@ export default function OrderDetail() {
         {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${order.rejectReason}`}</Caption> : null}
         {order.disputeReason ? <Caption>{`${t('problemReported')}: ${order.disputeReason}`}</Caption> : null}
       </Card>
+      {order.reportKind && REPORT_LABELS[order.reportKind] ? (
+        <Notice tone="warn" icon="alert-circle-outline">
+          {[t(REPORT_LABELS[order.reportKind]!), order.reportNote].filter(Boolean).join(' · ')}
+        </Notice>
+      ) : null}
       {order.farmerPhone ? (
         <SecondaryButton
           label={`${t('callFarmer')}: ${order.farmerPhone}`} icon="phone-outline"
@@ -265,6 +293,10 @@ export default function OrderDetail() {
               onPress={() => { Linking.openURL(`tel:${order.driverPhone}`).catch(() => undefined); }} />
           ) : null}
         </Card>
+      ) : null}
+      {shopTracking ? (
+        <DriverTrackingCard index={2} tracking={shopTracking} viewer="shop"
+          onOpenMap={() => { Linking.openURL(driverMapsUrl(shopTracking)).catch(() => undefined); }} />
       ) : null}
 
       {order.state === 'requested' && !showReject ? (

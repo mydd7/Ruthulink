@@ -51,6 +51,8 @@ ORDER_EVENTS = {
     "cancelled": "order.cancelled.v1",
     "expired": "order.expired.v1",
     "disputed": "order.disputed.v1",
+    "returning": "order.returning.v1",
+    "returned": "order.returned.v1",
 }
 
 

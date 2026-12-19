@@ -7,7 +7,8 @@ import {
   Notice, SkeletonProductGrid, BottomActionBar,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { demoProducts, fetchProducts, rupees, DEMO_MODE } from '@rythulink/api';
+import { demoProducts, loadProducts, useCatalogue, rupees, DEMO_MODE } from '@rythulink/api';
+import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { ProductGrid } from '../src/ProductGrid';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
@@ -30,7 +31,9 @@ export default function Products() {
 
   const { data: products, isLoading, isError, refetch, isRefetching } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => (DEMO_MODE ? demoProducts : fetchProducts()),
+    // Live list, or the saved copy when offline / the server fails (#14).
+    queryFn: async () => (DEMO_MODE ? demoProducts : loadProducts()),
+    placeholderData: () => (DEMO_MODE ? undefined : useCatalogue.getState().products ?? undefined),
   });
 
   const filtered = useMemo(() => {
@@ -75,6 +78,7 @@ export default function Products() {
           <SkeletonProductGrid />
         </>
       ) : null}
+      <SavedCatalogueNotice />
       {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
       {!isLoading && !isError && filtered.length === 0
         ? <EmptyState title={t('noProductsMatch')} kind="search" /> : null}

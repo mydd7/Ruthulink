@@ -9,8 +9,10 @@ export const ORDER_TRANSITIONS: Record<OrderState, OrderState[]> = {
   paid: ['ready', 'disputed'],
   ready: ['collected', 'out_for_delivery', 'disputed'],
   collected: ['disputed'],
-  out_for_delivery: ['delivered', 'disputed'],
+  out_for_delivery: ['delivered', 'returning', 'disputed'],
   delivered: ['disputed'],
+  returning: ['returned', 'disputed'],
+  returned: ['disputed'],
   rejected: [], cancelled: [], expired: [], disputed: [],
 };
 /** Unknown/future server states must not crash the app. */

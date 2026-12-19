@@ -10,10 +10,11 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  demoProducts, rupees, useSession, useDirectory, refreshDirectory, fetchProducts,
+  demoProducts, rupees, useSession, useDirectory, refreshDirectory, loadProducts, useCatalogue,
   fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, locationLabel, farmerPoint } from '../src/location';
+import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
@@ -52,7 +53,9 @@ export default function Home() {
   // with demo prices that checkout would then try to order for real.
   const { data: products, isLoading, isError, refetch, isRefetching } = useQuery({
     queryKey: ['products'],
-    queryFn: async () => (DEMO_MODE ? demoProducts : fetchProducts()),
+    // Live list, or the saved copy when offline / the server fails (#14).
+    queryFn: async () => (DEMO_MODE ? demoProducts : loadProducts()),
+    placeholderData: () => (DEMO_MODE ? undefined : useCatalogue.getState().products ?? undefined),
   });
   // Purchase history drives Buy again / trusted shops / most bought.
   const ordersQuery = useQuery({
@@ -297,6 +300,7 @@ export default function Home() {
                 <SkeletonProductGrid />
               </>
             ) : null}
+            <SavedCatalogueNotice />
             {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
             {!isLoading && !isError
               ? <ProductGrid products={mostBought.length ? mostBought : popular} /> : null}

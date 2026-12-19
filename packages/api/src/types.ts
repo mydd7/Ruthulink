@@ -12,7 +12,9 @@ export type Role = 'farmer' | 'shop' | 'driver' | 'admin';
 export type OrderState =
   | 'requested' | 'accepted' | 'awaiting_driver' | 'awaiting_payment' | 'paid'
   | 'ready' | 'collected' | 'out_for_delivery' | 'delivered'
-  | 'rejected' | 'cancelled' | 'expired' | 'disputed';
+  | 'rejected' | 'cancelled' | 'expired' | 'disputed'
+  // Failed delivery: driver taking bags back, then shop confirms them back.
+  | 'returning' | 'returned';
 export type Fulfilment = 'pickup' | 'delivery';
 export type ApprovalStatus = 'pending' | 'approved' | 'suspended';
 
@@ -56,12 +58,38 @@ export interface Order {
   driverPhone?: string;
   /** ISO deadlines from the server: shop must accept / farmer must pay by. */
   shopDeadline?: string; paymentDeadline?: string; driverDeadline?: string;
+  /** Shop pin and drop point (farmer's pin or village centre) for navigation.
+   *  The drop point is sent only to the farmer, admin and assigned driver. */
+  shopLat?: number; shopLng?: number; dropLat?: number; dropLng?: number;
+  /** Shop-to-drop distance from the server (km). */
+  distanceKm?: number;
+  /** Driver offers: whether the trip fits the vehicle's free capacity. */
+  capacityFits?: boolean;
+  /** Latest driver report (damage, farmer not available, bag mismatch). */
+  reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
+  /** Server time after which the driver may return the bags to the shop. */
+  returnAfter?: string;
+  /** Assigned driver's latest point during an active trip (#39). */
+  driverLocation?: { lat: number; lng: number; at?: string };
+  /** When the driver finished the bag check at the shop. */
+  loadedAt?: string;
+  feeReceived?: boolean; feeMethod?: 'cash' | 'upi';
 }
 export interface Driver {
   id: string; name: string; phone: string; vehicleType: string; capacityKg: number;
   isOnline: boolean; approved: boolean; villageId: string;
   status?: string;
+  vehicleNumber?: string; licenceNumber?: string; licenceExpiry?: string;
+  /** Signed /files link to the licence photo (admin and the driver only). */
+  licencePhotoUrl?: string;
 }
+/** Delivery fees for one local day (or a period total) from the server. */
+export interface EarningsBucket {
+  trips: number; earnedPaise: number; receivedPaise: number; pendingPaise: number;
+  cashPaise: number; upiPaise: number;
+}
+export interface DayEarnings extends EarningsBucket { date: string }
+export interface DriverEarnings { from: string; to: string; days: DayEarnings[]; totals: EarningsBucket }
 /** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
  *  callers that must distinguish "unknown" check for null before calling. */
 export const rupees = (paise: number | null | undefined) =>

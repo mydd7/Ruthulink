@@ -164,3 +164,14 @@ async def test_timeout_worker_emits_once(ctx, farmer, shop):
     await relay_once(ctx["maker"])
     # New-order (shop) + expired (farmer) notifications, exactly once each.
     assert await notif_count(ctx) == 2
+
+
+async def test_every_order_state_has_an_event_type():
+    # #34 added returning/returned after this catalogue was written;
+    # transition() must never KeyError on a state (Claude review of #85).
+    for state in ("requested", "awaiting_driver", "awaiting_payment", "paid",
+                  "ready", "collected", "out_for_delivery", "delivered",
+                  "cancelled", "expired", "returning", "returned"):
+        assert events.ORDER_EVENTS[state] == f"order.{state}.v1" or state in events.ORDER_EVENTS
+    assert events.ORDER_EVENTS["returning"] == "order.returning.v1"
+    assert events.ORDER_EVENTS["returned"] == "order.returned.v1"

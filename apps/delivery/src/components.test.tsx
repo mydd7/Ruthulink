@@ -32,4 +32,25 @@ describe('delivery TripCard', () => {
     );
     expect(offers.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('shows how long an offer stays open from driverDeadline (#46)', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    const deadline = new Date(Date.now() + 12 * 60_000 - 1_000).toISOString();
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={{ ...offer, driverDeadline: deadline }} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Open for 12 more min')).toBeTruthy();
+  });
+
+  it('says an offer is closing once its deadline has passed', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={{ ...offer, driverDeadline: new Date(Date.now() - 60_000).toISOString() }} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Closing now')).toBeTruthy();
+  });
 });

@@ -1,0 +1,136 @@
+import type { Order } from '@rythulink/api';
+import {
+  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
+  returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+} from './lib';
+import { progressFor, serverStage } from './store';
+
+const base: Order = {
+  id: 'o1', farmerName: 'F', farmerPhone: '', shopId: 's1', shopName: 'Sri Sai',
+  villageId: 'v2', villageName: 'Kothapalli', fulfilment: 'delivery', state: 'awaiting_driver',
+  items: [{ productId: 'p', productName: 'DAP 50kg', qty: 2, pricePaise: 100, weightKg: 50 }],
+  itemTotalPaise: 200, deliveryFeePaise: 15000, pickupCode: '', deliveryOtp: '', createdAt: '',
+};
+
+describe('navigation', () => {
+  it('goes to the shop pin before pickup and the drop pin after', () => {
+    const o = { ...base, state: 'paid' as const, shopLat: 17.1, shopLng: 78.4, dropLat: 17.14, dropLng: 78.44 };
+    expect(mapsUrl(o)).toBe(shopMapsUrl(o));
+    expect(shopMapsUrl(o)).toContain('destination=17.1,78.4');
+    expect(mapsUrl({ ...o, state: 'out_for_delivery' })).toContain('destination=17.14,78.44');
+  });
+
+  it('falls back to a village search when the order has no drop pin', () => {
+    expect(farmerMapsUrl({ ...base, address: 'Near temple' })).toContain(encodeURIComponent('Near temple, Kothapalli'));
+  });
+
+  it('uses the server distance for live offers', () => {
+    expect(tripDistanceKm({ ...base, distanceKm: 6.2 })).toBe(6.2);
+    expect(tripDistanceKm(base)).toBe(0); // live mode: no demo distance
+  });
+});
+
+describe('trip stage follows the server', () => {
+  it('maps server states to stages', () => {
+    expect(serverStage(base)).toBe('offer');
+    expect(serverStage({ ...base, state: 'awaiting_payment', driverName: 'Ravi' })).toBe('toShop');
+    expect(serverStage({ ...base, state: 'ready', loadedAt: 'x' })).toBe('bags');
+    expect(serverStage({ ...base, state: 'out_for_delivery' })).toBe('handover');
+    expect(serverStage({ ...base, state: 'returning' })).toBe('returning');
+    expect(serverStage({ ...base, state: 'returned' })).toBe('done');
+    expect(serverStage({ ...base, state: 'cancelled' })).toBe('closed');
+  });
+
+  it('never shows delivered locally when the server still says out for delivery', () => {
+    const p = progressFor({ o1: { stage: 'done', feeReceived: false } }, { ...base, state: 'out_for_delivery' });
+    expect(p.stage).toBe('handover');
+  });
+
+  it('keeps a queued accept and an at-shop step', () => {
+    expect(progressFor({}, base, true).stage).toBe('toShop');
+    const atShop = progressFor({ o1: { stage: 'bags', feeReceived: false } },
+      { ...base, state: 'paid', driverName: 'Ravi' });
+    expect(atShop.stage).toBe('bags');
+  });
+
+  it('drops a hand-back back to an offer', () => {
+    const p = progressFor({ o1: { stage: 'bags', feeReceived: false } }, base);
+    expect(p.stage).toBe('offer');
+  });
+});
+
+describe('error messages', () => {
+  it('names what went wrong', () => {
+    expect(errorKey(409, 'Trip already taken')).toBe('errTripTaken');
+    expect(errorKey(422, 'Vehicle capacity 300kg cannot carry 500kg')).toBe('errVehicleTooSmall');
+    expect(errorKey(403, 'Driver not approved')).toBe('errNotApproved');
+    expect(errorKey(422, 'Wrong code')).toBe('wrongOtp');
+    expect(errorKey(429, 'Too many wrong code attempts')).toBe('errTooManyAttempts');
+    expect(errorKey(409, 'Go online to accept trips')).toBe('errGoOnline');
+    expect(errorKey(undefined)).toBe('errNoNetwork');
+  });
+
+  it('explains a refused offline handover', () => {
+    const t = (k: string) => k;
+    const msg = queuedRejectionMessage({
+      action: { id: '1', path: '/orders/o1/deliver', method: 'POST', queuedAt: 0 },
+      status: 422, message: 'Wrong code',
+    }, t as never);
+    expect(msg).toBe('queuedRejectedDeliver');
+  });
+});
+
+describe('return-to-shop countdown (#61)', () => {
+  const at = Date.UTC(2026, 11, 19, 10, 0);
+  const reported = { reportKind: 'farmer_unavailable', reportAt: new Date(at).toISOString() };
+
+  it('follows the server returnAfter, not a copy of the wait in the app', () => {
+    const o = { ...reported, returnAfter: new Date(at + 25 * 60_000).toISOString() };
+    expect(returnWaitLeftMin(o, at + 5 * 60_000)).toBe(20);
+    expect(returnWaitLeftMin(o, at + 25 * 60_000)).toBe(0);
+    expect(returnWaitLeftMin(o, at + 40 * 60_000)).toBe(0);
+  });
+
+  it('falls back to 10 minutes when an older server sends no returnAfter', () => {
+    expect(returnWaitLeftMin(reported, at + 3 * 60_000)).toBe(7);
+  });
+
+  it('is null without a farmer-not-available report', () => {
+    expect(returnWaitLeftMin({ reportKind: 'damage', reportAt: reported.reportAt }, at)).toBeNull();
+    expect(returnWaitLeftMin({}, at)).toBeNull();
+  });
+});
+
+describe('deadline countdowns (#43, #46)', () => {
+  const now = Date.UTC(2026, 11, 19, 10, 0);
+  it('rounds up to whole minutes and never goes below zero', () => {
+    expect(minutesUntil(new Date(now + 59 * 60_000 + 1).toISOString(), now)).toBe(60);
+    expect(minutesUntil(new Date(now + 30_000).toISOString(), now)).toBe(1);
+    expect(minutesUntil(new Date(now - 5 * 60_000).toISOString(), now)).toBe(0);
+  });
+  it('is null without a readable deadline', () => {
+    expect(minutesUntil(undefined, now)).toBeNull();
+    expect(minutesUntil('soon', now)).toBeNull();
+  });
+});
+
+describe('earnings chart labels (#44)', () => {
+  it('names each server day by weekday and the last one as today', () => {
+    expect(earningsDayLabel('2026-12-14', false)).toBe('dayMon');
+    expect(earningsDayLabel('2026-12-19', false)).toBe('daySat');
+    expect(earningsDayLabel('2026-12-19', true)).toBe('todayShort');
+  });
+});
+
+describe('driver problem reports (#45)', () => {
+  it('offers the problems that fit each stage', () => {
+    expect(otherProblems('toShop')).toEqual(['breakdown', 'wrong_items', 'shop_closed', 'accident']);
+    expect(otherProblems('handover')).toEqual(['breakdown', 'road_blocked', 'accident', 'fee_dispute']);
+    expect(otherProblems('offer')).toEqual([]);
+    expect(otherProblems('done')).toEqual([]);
+  });
+  it('shows the emergency button on every active stage, including the way back', () => {
+    for (const stage of ['toShop', 'bags', 'handover', 'returning']) expect(showEmergency(stage)).toBe(true);
+    for (const stage of ['offer', 'done', 'closed']) expect(showEmergency(stage)).toBe(false);
+  });
+});

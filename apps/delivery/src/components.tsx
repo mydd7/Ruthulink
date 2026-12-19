@@ -5,7 +5,7 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
-import { stateKey, stateTone, tripDistanceKm } from './lib';
+import { minutesUntil, stateKey, stateTone, tripDistanceKm } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index }: {
@@ -17,6 +17,8 @@ export function TripCard({ order, onPress, onAccept, index }: {
   const { t, lang } = useT();
   const theme = useTheme();
   const isOffer = order.state === 'awaiting_driver' || order.state === 'requested';
+  // After driver_deadline the farmer is offered pickup or cancel, so the offer may go.
+  const offerMin = isOffer && order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
   return (
     <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
       style={onAccept ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
@@ -38,6 +40,10 @@ export function TripCard({ order, onPress, onAccept, index }: {
         <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
         <Badge label={t('weightKg', { kg: orderWeightKg(order) })} tone="neutral" icon="weight-kilogram" />
+        {offerMin !== null ? (
+          <Badge label={offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')}
+            tone={offerMin <= 5 ? 'warn' : 'neutral'} icon="timer-sand" />
+        ) : null}
         {tripDistanceKm(order) > 0 ? (
           <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
         ) : null}
@@ -50,7 +56,13 @@ export function TripCard({ order, onPress, onAccept, index }: {
           <Caption>{t('deliveryFeeNote')}</Caption>
         </View>
       </Row>
-      {onAccept ? <PrimaryButton label={t('acceptTrip')} icon="check-circle-outline" onPress={onAccept} /> : null}
+      {onAccept && order.capacityFits === false ? (
+        <Badge label={t('tooHeavyForVehicle')} tone="danger" icon="alert-outline" />
+      ) : null}
+      {onAccept ? (
+        <PrimaryButton label={order.capacityFits === false ? t('tooHeavyForVehicle') : t('acceptTrip')}
+          icon="check-circle-outline" disabled={order.capacityFits === false} onPress={onAccept} />
+      ) : null}
     </Card>
   );
 }

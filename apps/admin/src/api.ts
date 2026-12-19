@@ -280,3 +280,89 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
   await Promise.all(jobs);
   return out;
 }
+
+// --- Driver verification -----------------------------------------------------
+
+/** Absolute link for a server-relative signed file path ("/api/v1/files/..."). */
+export function fileLink(path: string | undefined, apiUrl: string = API_URL): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//.test(path)) return path;
+  if (!path.startsWith('/')) return null;
+  const origin = /^(https?:\/\/[^/]+)/.exec(apiUrl)?.[1];
+  return origin ? `${origin}${path}` : null;
+}
+
+export type LicenceState = 'missing' | 'expired' | 'soon' | 'ok';
+
+/** How a driving licence expiry (YYYY-MM-DD) stands today; "soon" = within 30 days. */
+export function licenceState(expiry: string | undefined, now: Date = new Date()): LicenceState {
+  if (!expiry || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return 'missing';
+  const [y, m, d] = expiry.split('-').map(Number) as [number, number, number];
+  const end = new Date(y, m - 1, d).getTime();
+  if (!Number.isFinite(end)) return 'missing';
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const days = Math.round((end - today) / 86_400_000);
+  if (days < 0) return 'expired';
+  if (days <= 30) return 'soon';
+  return 'ok';
+}
+
+// --- Delivery support code (#42) ---------------------------------------------
+
+export interface DeliveryCode { code: string; expiresAt: string }
+
+/** Issue a one-time 6-digit delivery code after confirming the handover with the farmer another way. */
+export async function issueDeliveryCode(orderId: string, reason: string): Promise<AdminResult<DeliveryCode>> {
+  const res = await adminPost<{ code: string; expires_at: string }>(
+    `/admin/orders/${orderId}/delivery-code`, { reason: reason.trim() },
+  );
+  if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: { code: res.data.code, expiresAt: res.data.expires_at } };
+}
+
+// --- Live trips board (#47) ---------------------------------------------------
+
+export type StuckReason = 'no_driver' | 'not_paid' | 'not_picked_up' | 'delivery_slow' | 'return_slow';
+export interface LiveTrip extends Order {
+  minutesInState: number; stuck: boolean; stuckReason: StuckReason | null; hasReport: boolean;
+}
+export interface LiveTrips { pickupMinutes: number; deliveryMinutes: number; trips: LiveTrip[] }
+
+const STUCK_REASONS: readonly StuckReason[] = ['no_driver', 'not_paid', 'not_picked_up', 'delivery_slow', 'return_slow'];
+
+export function mapLiveTrips(data: unknown): LiveTrips {
+  const body = (data && typeof data === 'object' ? data : {}) as Row;
+  const th = (body.thresholds && typeof body.thresholds === 'object' ? body.thresholds : {}) as Row;
+  const trips: LiveTrip[] = [];
+  for (const r of rows(body.trips)) {
+    const o = normaliseOrder(r);
+    if (!o) continue;
+    const reason = str(r.stuckReason ?? r.stuck_reason) as StuckReason;
+    const minutes = Number(r.minutesInState ?? r.minutes_in_state);
+    trips.push({
+      ...o,
+      minutesInState: Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes) : 0,
+      stuck: Boolean(r.stuck),
+      stuckReason: STUCK_REASONS.includes(reason) ? reason : null,
+      hasReport: Boolean(r.hasReport ?? r.has_report),
+    });
+  }
+  return {
+    pickupMinutes: Number(th.pickup_minutes) || 60,
+    deliveryMinutes: Number(th.delivery_minutes) || 120,
+    trips,
+  };
+}
+
+export async function fetchLiveTrips(): Promise<AdminResult<LiveTrips>> {
+  const res = await adminGet<unknown>('/admin/trips/live');
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapLiveTrips(res.data) };
+}
+
+/** "45 min" / "3 h 5 min" for the time a trip has spent in its state. */
+export function minutesText(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60); const m = minutes % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}

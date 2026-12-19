@@ -12,7 +12,7 @@
 // The platform never holds customer money: the shop is the seller and the
 // delivery fee is paid directly to the driver.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   demoDrivers,
   demoOrders,
@@ -29,9 +29,11 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
+  licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
+  type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -48,7 +50,7 @@ import {
   type NewProductInput,
 } from './lib';
 
-type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'orders' | 'disputes' | 'passwords' | 'audit';
+type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'orders' | 'disputes' | 'passwords' | 'audit';
 
 type Dispute = AdminDispute;
 type AuditEntry = AdminAuditEntry;
@@ -60,6 +62,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'products', label: 'Products & MRP' },
   { id: 'villages', label: 'Villages' },
   { id: 'fees', label: 'Delivery fee rules' },
+  { id: 'trips', label: 'Live trips' },
   { id: 'orders', label: 'Orders' },
   { id: 'disputes', label: 'Disputes' },
   { id: 'passwords', label: 'Password reset' },
@@ -69,13 +72,29 @@ const TABS: Array<{ id: Tab; label: string }> = [
 const ORDER_STATES: OrderState[] = [
   'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready',
   'collected', 'out_for_delivery', 'delivered', 'rejected', 'cancelled', 'expired', 'disputed',
+  'returning', 'returned',
 ];
+/** Trips a driver holds before pickup: admin can take them off the driver. */
+const RELEASABLE: OrderState[] = ['awaiting_payment', 'paid', 'ready'];
+const REPORT_TEXT: Record<string, string> = {
+  damage: 'Driver reported damaged bags',
+  farmer_unavailable: 'Driver could not reach the farmer',
+  bag_mismatch: 'Driver says the bags do not match the order',
+  breakdown: "Driver's vehicle broke down",
+  wrong_items: 'Driver says the shop has the wrong items',
+  shop_closed: 'Driver found the shop closed',
+  road_blocked: 'Driver says the road is blocked',
+  accident: 'Driver reported an accident',
+  fee_dispute: 'Farmer disputes the delivery fee',
+  emergency: 'EMERGENCY: driver pressed the emergency button',
+};
 
 const stateLabel = (s: OrderState) => s.replace(/_/g, ' ');
 
 function stateBadgeClass(s: OrderState): string {
   if (s === 'delivered' || s === 'collected' || s === 'paid' || s === 'ready') return 'badge ok';
-  if (s === 'rejected' || s === 'cancelled' || s === 'expired' || s === 'disputed') return 'badge bad';
+  if (s === 'rejected' || s === 'cancelled' || s === 'expired' || s === 'disputed'
+    || s === 'returning' || s === 'returned') return 'badge bad';
   return 'badge warn';
 }
 
@@ -307,6 +326,7 @@ export default function App() {
           <Approvals
             shops={shops}
             drivers={drivers}
+            villages={villages}
             shopStatus={shopStatus}
             driverStatus={driverStatus}
             shopsLive={sources.shops === 'live'}
@@ -407,7 +427,35 @@ export default function App() {
           />
         )}
 
-        {tab === 'orders' && <Orders orders={orders} />}
+        {tab === 'trips' && (
+          <LiveTrips
+            live={live}
+            onReleaseDriver={(order, done) => {
+              void act(
+                `Took order ${order.id} off its driver`,
+                'live',
+                () => adminPost(`/admin/orders/${order.id}/release-driver`, { reason: 'stuck trip, reassigned by admin' }),
+                () => done(),
+              );
+            }}
+          />
+        )}
+
+        {tab === 'orders' && (
+          <Orders
+            orders={orders}
+            live={live}
+            onReleaseDriver={(order) => {
+              void act(
+                `Took order ${order.id} off its driver`,
+                sources.orders,
+                () => adminPost(`/admin/orders/${order.id}/release-driver`, { reason: 'reassigned by admin' }),
+                () => setOrders((prev) => prev.map((o) => (o.id === order.id
+                  ? { ...o, state: 'awaiting_driver', driverName: undefined } : o))),
+              );
+            }}
+          />
+        )}
 
         {tab === 'disputes' && (
           <Disputes
@@ -748,6 +796,7 @@ const SHOP_PAGE = 48;
 function Approvals(props: {
   shops: Shop[];
   drivers: Driver[];
+  villages: Village[];
   shopStatus: Record<string, ApprovalStatus>;
   driverStatus: Record<string, ApprovalStatus>;
   shopsLive: boolean;
@@ -909,6 +958,7 @@ function Approvals(props: {
                   {driver.vehicleType || 'Vehicle not recorded'} · carries up to {driver.capacityKg} kg
                 </p>
                 <p className="meta">Phone {driver.phone || 'not on file'}</p>
+                <DriverVerification driver={driver} villages={props.villages} />
                 <div>
                   {statusBadge(status)}
                   <span className={driver.isOnline ? 'badge ok' : 'badge'}>
@@ -941,6 +991,35 @@ function Approvals(props: {
         </div>
       )}
     </section>
+  );
+}
+
+function DriverVerification({ driver, villages }: { driver: Driver; villages: Village[] }) {
+  const state = licenceState(driver.licenceExpiry);
+  const photo = fileLink(driver.licencePhotoUrl);
+  const village = villages.find((v) => v.id === driver.villageId);
+  const expiryBadge =
+    state === 'expired' ? <span className="badge bad">Licence expired</span>
+      : state === 'soon' ? <span className="badge warn">Licence expires within 30 days</span>
+        : state === 'missing' ? <span className="badge warn">No licence expiry on file</span>
+          : null;
+  return (
+    <div className="verify">
+      <p className="meta">Vehicle number {driver.vehicleNumber || 'not on file'}</p>
+      <p className="meta">
+        Licence {driver.licenceNumber || 'number not on file'}
+        {driver.licenceExpiry ? ` · valid until ${driver.licenceExpiry}` : ''}
+      </p>
+      <p className="meta">Home village {village ? village.name : driver.villageId || 'not on file'}</p>
+      {expiryBadge ? <div>{expiryBadge}</div> : null}
+      <p className="meta">
+        {photo ? (
+          <a href={photo} target="_blank" rel="noopener noreferrer">Open licence photo (downloads)</a>
+        ) : (
+          'No licence photo on file'
+        )}
+      </p>
+    </div>
   );
 }
 
@@ -1331,7 +1410,147 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
 
 /* ------------------------------- Orders ------------------------------- */
 
-function Orders({ orders }: { orders: Order[] }) {
+/** Support fallback when the farmer's phone is off (#42): one-time code for the driver. */
+function DeliveryCodeBox({ orderId }: { orderId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [error, setError] = useState('');
+  if (!open) {
+    return (
+      <button type="button" className="secondary" onClick={() => setOpen(true)}>
+        Farmer's phone off? Give the driver a one-time code
+      </button>
+    );
+  }
+  if (result) {
+    return (
+      <div className="hint" role="status">
+        Read this code to the driver: <strong style={{ fontSize: '1.3em', letterSpacing: 2 }}>{result.code}</strong>
+        {' '}(works once, until {result.expiresAt.replace('T', ' ').slice(0, 16)} UTC).
+      </div>
+    );
+  }
+  const submit = () => {
+    if (busy || reason.trim().length < 3) return;
+    setBusy(true); setError('');
+    void issueDeliveryCode(orderId, reason).then((res) => {
+      setBusy(false);
+      if (res.ok && res.data) setResult(res.data);
+      else setError(res.error ?? `Could not issue a code (HTTP ${res.status})`);
+    });
+  };
+  return (
+    <div className="field">
+      <p className="hint">
+        First confirm the handover with the farmer another way (a family member's phone, a call from the
+        shop). The code works once, for 30 minutes, and the reason is kept in the audit log.
+      </p>
+      <label htmlFor={`code-reason-${orderId}`}>How did you confirm with the farmer?</label>
+      <input id={`code-reason-${orderId}`} value={reason} maxLength={300}
+        onChange={(e) => setReason(e.target.value)} />
+      <div className="row">
+        <button type="button" className="primary" disabled={busy || reason.trim().length < 3} onClick={submit}>
+          {busy ? 'Issuing…' : 'Issue code'}
+        </button>
+        <button type="button" className="secondary" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      {error ? <p className="hint" role="alert">{error}</p> : null}
+    </div>
+  );
+}
+
+const STUCK_TEXT: Record<StuckReason, string> = {
+  no_driver: 'No driver took it before the deadline',
+  not_paid: 'Farmer did not pay before the deadline',
+  not_picked_up: 'Driver assigned but not loaded at the shop',
+  delivery_slow: 'On the road longer than expected',
+  return_slow: 'Returning to the shop longer than expected',
+};
+
+function LiveTrips({ live, onReleaseDriver }: {
+  live: boolean;
+  onReleaseDriver: (order: LiveTrip, done: () => void) => void;
+}) {
+  const [data, setData] = useState<LiveTripsData | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(() => {
+    if (!live) return;
+    setLoading(true); setError('');
+    void fetchLiveTrips().then((res) => {
+      setLoading(false);
+      if (res.ok && res.data) setData(res.data);
+      else setError(res.error ?? `Could not load live trips (HTTP ${res.status})`);
+    });
+  }, [live]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!live) {
+    return (
+      <section aria-labelledby="trips-heading">
+        <h2 id="trips-heading">Live trips</h2>
+        <p className="empty">Log in with the admin phone and password to see live trips.</p>
+      </section>
+    );
+  }
+  const stuck = data ? data.trips.filter((t) => t.stuck).length : 0;
+  return (
+    <section aria-labelledby="trips-heading">
+      <h2 id="trips-heading">Live trips{data ? ` (${data.trips.length}, ${stuck} stuck)` : ''}</h2>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button type="button" className="secondary" onClick={load} disabled={loading}>
+          {loading ? 'Loading…' : 'Refresh'}
+        </button>
+      </div>
+      {data ? (
+        <p className="hint">
+          Stuck means: no driver or no payment by the deadline, not loaded {data.pickupMinutes} min after
+          the driver was set, or on the road or returning for more than {data.deliveryMinutes} min.
+        </p>
+      ) : null}
+      {error ? <p className="hint" role="alert">{error}</p> : null}
+      {data && data.trips.length === 0 ? <p className="empty">No delivery trips are running right now.</p> : null}
+      {data && data.trips.length > 0 ? (
+        <div className="grid">
+          {data.trips.map((trip) => (
+            <article key={trip.id} className={trip.stuck ? 'card stuck' : 'card'}>
+              <h3>
+                Order {trip.id} <span className={stateBadgeClass(trip.state)}>{stateLabel(trip.state)}</span>
+              </h3>
+              <div>
+                {trip.stuck && trip.stuckReason ? <span className="badge bad">{STUCK_TEXT[trip.stuckReason]}</span> : null}
+                {trip.hasReport ? <span className="badge warn">Driver report</span> : null}
+              </div>
+              <p className="meta">In this state for {minutesText(trip.minutesInState)}</p>
+              <p className="meta">{trip.shopName} → {trip.villageName}</p>
+              <p className="meta">
+                Farmer {trip.farmerName} ({trip.farmerPhone || 'no phone'})
+                {trip.driverName ? ` · Driver ${trip.driverName}${trip.driverPhone ? ` (${trip.driverPhone})` : ''}` : ' · No driver yet'}
+              </p>
+              {trip.reportKind ? (
+                <p className="hint">
+                  {REPORT_TEXT[trip.reportKind] ?? trip.reportKind}
+                  {trip.reportNote ? `: ${trip.reportNote}` : ''}
+                </p>
+              ) : null}
+              {trip.driverName && RELEASABLE.includes(trip.state) ? (
+                <button type="button" className="secondary" onClick={() => onReleaseDriver(trip, load)}>
+                  Take off driver so another can accept
+                </button>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Orders({ orders, onReleaseDriver, live }: {
+  orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
+}) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 
@@ -1383,6 +1602,20 @@ function Orders({ orders }: { orders: Order[] }) {
               </p>
               {order.state === 'awaiting_driver' && (
                 <p className="hint">Driver must accept before the farmer is asked to pay.</p>
+              )}
+              {order.reportKind && (
+                <p className="hint">
+                  {REPORT_TEXT[order.reportKind] ?? order.reportKind}
+                  {order.reportNote ? `: ${order.reportNote}` : ''}
+                </p>
+              )}
+              {order.fulfilment === 'delivery' && order.driverName && RELEASABLE.includes(order.state) && (
+                <button type="button" className="secondary" onClick={() => onReleaseDriver(order)}>
+                  Take off driver {order.driverName} (find another)
+                </button>
+              )}
+              {order.fulfilment === 'delivery' && order.state === 'out_for_delivery' && live && (
+                <DeliveryCodeBox orderId={order.id} />
               )}
             </article>
           ))}

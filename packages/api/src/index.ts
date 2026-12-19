@@ -6,6 +6,8 @@ export * from './session';
 export * from './store-link';
 export * from './suryapet';
 export * from './directory';
+export * from './catalogue';
+export * from './tracking';
 export * from './auth';
 export * from './persist';
 export * from './generated';

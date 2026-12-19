@@ -2,13 +2,13 @@
 
 Additive only (two new tables), guarded like 0004-0007: fresh DBs get
 both from create_all metadata. Safe on Neon: no existing table touched.
-Revision ID: 0008
+Revision ID: 0011
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0008"
-down_revision = "0007"
+revision = "0011"
+down_revision = "0010"
 branch_labels = None
 depends_on = None
 

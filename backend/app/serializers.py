@@ -1,4 +1,15 @@
+from datetime import timedelta as _timedelta
+from .config import settings as _settings
+from .services import haversine_km, aware as _aware
+
 def iso(dt): return dt.isoformat() if dt else None
+
+def return_after(o):
+    """When the driver may start taking the bags back after reporting the
+    farmer not available: report time + RETURN_WAIT_MINUTES (the same rule
+    /return-start enforces), so the app's countdown follows the server."""
+    if o.report_kind != "farmer_unavailable" or not o.report_at: return None
+    return _aware(o.report_at) + _timedelta(minutes=_settings.return_wait_minutes)
 
 def user_out(u):
     return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id}
@@ -35,11 +46,23 @@ def stock_out(st):
             "out_of_stock": st.out_of_stock, "outOfStock": st.out_of_stock, "updated_at": iso(st.updated_at),
             "stock_updated_at": iso(st.updated_at), "updatedAt": iso(st.updated_at)}
 
+# Trip states in which the assigned driver shares a live position (#39).
+LIVE_LOCATION_STATES = ("paid", "ready", "out_for_delivery", "returning")
+
+def driver_location(o):
+    """Latest driver point while the trip is active, else None."""
+    if o.state not in LIVE_LOCATION_STATES or o.driver_lat is None or o.driver_lng is None: return None
+    return {"lat": o.driver_lat, "lng": o.driver_lng, "at": iso(o.driver_location_at)}
+
 def driver_out(d):
     return {"id": d.id, "name": d.name, "phone": d.phone, "vehicle_type": d.vehicle_type, "vehicleType": d.vehicle_type,
             "capacity_kg": d.capacity_kg, "capacityKg": d.capacity_kg, "is_online": d.is_online, "isOnline": d.is_online,
             "status": d.status, "approved": d.status == "approved", "village_id": d.village_id, "villageId": d.village_id,
-            "licence_photo_url": d.licence_photo_url}
+            "licence_photo_url": d.licence_photo_url,
+            "vehicle_number": d.vehicle_number or "", "vehicleNumber": d.vehicle_number or "",
+            "licence_number": d.licence_number or "", "licenceNumber": d.licence_number or "",
+            "licence_expiry": d.licence_expiry.isoformat() if d.licence_expiry else None,
+            "licenceExpiry": d.licence_expiry.isoformat() if d.licence_expiry else None}
 
 def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
@@ -60,6 +83,22 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
     address = o.address if (full or viewer == "driver") else None
     shop_upi = (shop.upi_id or "") if (shop and viewer in ("farmer", "admin", "shop")) else ""
     bill = o.bill_photo_url if not offer else None
+    # Navigation: shop pin for everyone who may drive there; the exact drop
+    # pin only once the trip is the viewer's (offers get the village centre
+    # via distance only, never the farmer's own pin).
+    shop_lat = shop.lat if shop else None
+    shop_lng = shop.lng if shop else None
+    drop_visible = full or viewer == "driver"
+    drop_lat = o.drop_lat if drop_visible else None
+    drop_lng = o.drop_lng if drop_visible else None
+    if o.drop_lat is not None and shop_lat:
+        distance = haversine_km(shop_lat, shop_lng, o.drop_lat, o.drop_lng)
+    elif village and shop_lat:
+        distance = haversine_km(shop_lat, shop_lng, village.lat, village.lng)
+    else:
+        distance = None
+    # Driver reports are for the people who have to act on them.
+    show_report = viewer in ("farmer", "shop", "driver", "admin")
     return {"id": o.id, "farmer_id": o.farmer_id, "farmer_name": farmer_name,
             "farmerName": farmer_name, "farmer_phone": farmer_phone,
             "farmerPhone": farmer_phone, "shop_id": o.shop_id, "shopId": o.shop_id,
@@ -77,7 +116,25 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "delivery_otp": delivery_otp, "deliveryOtp": delivery_otp, "address": address,
             "bill_photo_url": bill, "billPhotoUrl": bill,
             "reject_reason": o.reject_reason, "dispute_reason": o.dispute_reason, "rating": o.rating,
-            "fee_received": o.fee_received, "driver_timeout_offer": o.driver_timeout_offer,
+            "fee_received": o.fee_received, "feeReceived": o.fee_received,
+            "fee_method": o.fee_method, "feeMethod": o.fee_method,
+            "shop_lat": shop_lat, "shopLat": shop_lat, "shop_lng": shop_lng, "shopLng": shop_lng,
+            "drop_lat": drop_lat, "dropLat": drop_lat, "drop_lng": drop_lng, "dropLng": drop_lng,
+            "distance_km": distance, "distanceKm": distance,
+            "report_kind": o.report_kind if show_report else None,
+            "reportKind": o.report_kind if show_report else None,
+            "report_note": o.report_note if show_report else None,
+            "reportNote": o.report_note if show_report else None,
+            "report_photo_url": o.report_photo_url if show_report else None,
+            "reportPhotoUrl": o.report_photo_url if show_report else None,
+            "driver_location": driver_location(o) if show_report else None,
+            "driverLocation": driver_location(o) if show_report else None,
+            "report_at": iso(o.report_at) if show_report else None,
+            "reportAt": iso(o.report_at) if show_report else None,
+            "return_after": iso(return_after(o)) if show_report else None,
+            "returnAfter": iso(return_after(o)) if show_report else None,
+            "loaded_at": iso(o.loaded_at), "loadedAt": iso(o.loaded_at),
+            "driver_timeout_offer": o.driver_timeout_offer,
             "offer_pickup_or_cancel": o.driver_timeout_offer,
             "shop_deadline": iso(o.shop_deadline), "driver_deadline": iso(o.driver_deadline),
             "payment_deadline": iso(o.payment_deadline),

@@ -31,9 +31,13 @@ and the relay catches up on wake.
   Rollback ⇒ no event. Commit ⇒ event guaranteed.
 - **Idempotent consumers**: `processed_events(consumer_name, event_id)`
   unique row written in the same transaction as the consumer's writes.
-  At-least-once delivery dedupes. Honest edge: dying after Expo accepts
-  a push but before that commit can re-send that one push on retry;
-  pushes are never lost.
+  At-least-once delivery dedupes. All recipients of one event are
+  written in that single transaction and pushes fire only after it
+  commits (after-commit batching), so a mid-consumer failure rolls
+  every recipient back — no partial re-send on retry. Honest edge:
+  dying after that commit but before the event is marked done
+  redelivers, and the `processed_events` row dedupes it; pushes are
+  never lost.
 - **Ordering**: global autoincrement outbox id; relay processes
   oldest-first and an event waits while an earlier event for the same
   aggregate (order/shop/driver) is unfinished. Dead-lettered events do
@@ -52,7 +56,16 @@ and the relay catches up on wake.
 Order: `placed, accepted, rejected, awaiting_driver, awaiting_payment,
 driver_accepted, payment_declared, payment_confirmed, ready, collected,
 out_for_delivery, delivered, cancelled, expired, driver_timeout,
-disputed` — all `order.<name>.v1`.
+disputed, returning, returned` — all `order.<name>.v1`. A state with no
+catalogue entry still emits `order.<state>.v1` (fallback in
+`transition()`), so adding a state can never break the transition.
+
+Phase-1 exception — direct `notify()` call sites that are not order
+state changes stay direct for now (their pushes are still queued and
+sent after commit, batched): new-trip driver alert, driver problem
+reports (incl. urgent admin alert), trip released, and the driver's
+"10 minutes away" arriving alert. Moving them to events is a phase-2
+cleanup once their consumers exist.
 Shop: `shop.claimed.v1`, `shop.approved.v1`, `shop.suspended.v1`.
 Driver: `driver.approved.v1`, `driver.suspended.v1`.
 

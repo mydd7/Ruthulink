@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Title, Body, SectionTitle, TextField, Notice, Icon,
   Row, Caption, SegmentedControl, BottomActionBar, Banner, SuccessOverlay, tokens,
-  EmptyState, PrimaryButton,
+  EmptyState, PrimaryButton, SecondaryButton,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -13,6 +13,7 @@ import {
 } from '@rythulink/api';
 import { nearbyRealShops, locationLabel } from '../src/location';
 import { useFarmer, cartTotalPaise } from '../src/store';
+import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -39,6 +40,9 @@ export default function Checkout() {
   const [placedId, setPlacedId] = useState<string | null>(null);
   const [queuedOrder, setQueuedOrder] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const drop = useDropPoint();
+  const fullAddress = orderAddress(address, landmark);
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
 
@@ -67,7 +71,8 @@ export default function Checkout() {
       // Codes come from the server; only demo mode makes up its own (#74).
       pickupCode: DEMO_MODE ? String(1000 + Math.floor(Math.random() * 9000)) : '',
       deliveryOtp: DEMO_MODE ? String(1000 + Math.floor(Math.random() * 9000)) : '',
-      address: address || undefined, createdAt: 'just now',
+      address: fullAddress || undefined, createdAt: 'just now',
+      ...(effectiveFulfilment === 'delivery' && drop.point ? { dropLat: drop.point.lat, dropLng: drop.point.lng } : {}),
     };
     let placed = order;
     if (!DEMO_MODE) {
@@ -80,7 +85,8 @@ export default function Checkout() {
           shop_id: shopId,
           fulfilment: effectiveFulfilment,
           village_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId) ? session.villageId : undefined,
-          address: address.trim() || undefined,
+          address: fullAddress || undefined,
+          ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
           items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
         });
         // Adopt the server order (real id, pickup code, shop UPI) when we got one.
@@ -152,6 +158,25 @@ export default function Checkout() {
             <TextField label={t('address')} icon="home-map-marker" value={address}
               onChangeText={setAddress} placeholder={t('addressPlaceholder')} />
             {!address.trim() ? <Notice tone="warn" icon="alert-circle-outline">{t('addressRequired')}</Notice> : null}
+            <TextField label={t('landmark')} icon="flag-outline" value={landmark}
+              onChangeText={setLandmark} placeholder={t('landmarkPlaceholder')} />
+            {drop.point ? (
+              <>
+                <Notice tone="ok" icon="crosshairs-gps">{t('dropPointSet')}</Notice>
+                <SecondaryButton label={t('dropPointClear')} icon="close" onPress={drop.clear} />
+              </>
+            ) : (
+              <>
+                <SecondaryButton label={drop.locating ? t('locating') : t('dropPointUseLocation')}
+                  icon="crosshairs-gps" disabled={drop.locating} onPress={() => { void drop.locate(); }} />
+                <Caption>{t('dropPointReason')}</Caption>
+                {drop.error ? (
+                  <Notice tone="warn" icon="alert-circle-outline">
+                    {drop.error === 'denied' ? t('dropPointDenied') : t('dropPointFailed')}
+                  </Notice>
+                ) : null}
+              </>
+            )}
           </Card>
         </>
       ) : null}

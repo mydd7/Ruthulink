@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**502 strings** · **161 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**625 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -107,6 +107,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `earnings` | Delivery app | money |
 | `todayEarnings` | Delivery app | money |
 | `errorGeneric` | Shop app — orders, stock & sales | error |
+| `dropPointDenied` | Other (new strings — please still review) | error |
+| `dropPointFailed` | Other (new strings — please still review) | error |
 | `addressRequired` | Cart, checkout & payment | error |
 | `bestPrices` | Home, search, shops & products | money |
 | `total` | Cart, checkout & payment | money |
@@ -129,6 +131,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `saveVsMrp` | Home, search, shops & products | money |
 | `last7DaysSales` | Shop app — orders, stock & sales | money |
 | `last7DaysEarnings` | Delivery app | money |
+| `statEarned7Days` | Delivery app | money |
+| `earningsSplit` | Other (new strings — please still review) | money |
+| `earningsMethods` | Other (new strings — please still review) | money |
 | `promo2Title` | Home, search, shops & products | money |
 | `promo2Sub` | Home, search, shops & products | money |
 | `promo3Title` | Home, search, shops & products | money |
@@ -155,6 +160,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `priceAtShop` | Home, search, shops & products | money |
 | `mrpOnBag` | Home, search, shops & products | money |
 | `networkError` | App, language & common actions | error |
+| `savedCatalogue` | Other (new strings — please still review) | money |
 | `orderFailed` | Cart, checkout & payment | error |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
@@ -198,6 +204,44 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiInvalid` | Shop app — registration & claim | money; error |
 | `shopLocationRequired` | Shop app — registration & claim | error |
 | `statTotalSales` | Shop app — orders, stock & sales | money |
+| `bagCheckTitle` | Other (new strings — please still review) | money |
+| `bagsChecked` | Other (new strings — please still review) | code/OTP |
+| `waitingForShopCode` | Other (new strings — please still review) | code/OTP |
+| `queuedRejectedDeliver` | Other (new strings — please still review) | code/OTP; error |
+| `feeMethodCash` | Other (new strings — please still review) | money |
+| `feeMethodUpi` | Other (new strings — please still review) | money; same as English — check |
+| `feeSaved` | Other (new strings — please still review) | money |
+| `supportCodeHint` | Help, legal & support | code/OTP; legal/support |
+| `farmerNotPaidYet` | Other (new strings — please still review) | money |
+| `farmerPayTimeUp` | Other (new strings — please still review) | money |
+| `tripExpiredUnpaid` | Delivery app | money |
+| `errTripTaken` | Shop app — orders, stock & sales | error |
+| `errVehicleTooSmall` | Shop app — orders, stock & sales | error |
+| `errNotApproved` | Shop app — orders, stock & sales | error |
+| `errGoOnline` | Shop app — orders, stock & sales | error |
+| `errOutsideArea` | Shop app — orders, stock & sales | error |
+| `errTooManyAttempts` | Shop app — orders, stock & sales | code/OTP; error |
+| `errNoNetwork` | Shop app — orders, stock & sales | error |
+| `errBagCount` | Shop app — orders, stock & sales | error |
+| `errWaitMore` | Shop app — orders, stock & sales | error |
+| `licenceNumber` | Other (new strings — please still review) | legal/support |
+| `licenceExpiry` | Other (new strings — please still review) | legal/support |
+| `photoUploadFailed` | Other (new strings — please still review) | error |
+| `licencePhotoRequired` | Other (new strings — please still review) | error; legal/support |
+| `safetyBill` | Other (new strings — please still review) | money |
+| `safetyRain` | Other (new strings — please still review) | legal/support |
+| `reportLabel_farmer_unavailable` | Orders, tracking, codes & ratings | error |
+| `reportLabel_wrong_items` | Orders, tracking, codes & ratings | error |
+| `reportLabel_fee_dispute` | Orders, tracking, codes & ratings | money |
+| `problem_wrong_items` | Other (new strings — please still review) | error |
+| `problem_fee_dispute` | Other (new strings — please still review) | money |
+| `emergencyHint` | Other (new strings — please still review) | legal/support |
+| `errOwnOrder` | Shop app — orders, stock & sales | error |
+| `errChooseVillage` | Shop app — orders, stock & sales | error |
+| `errVehicleNumber` | Shop app — orders, stock & sales | error |
+| `errLicenceNumber` | Shop app — orders, stock & sales | error; legal/support |
+| `errLicencePhoto` | Shop app — orders, stock & sales | error; legal/support |
+| `errLicenceExpired` | Shop app — orders, stock & sales | error; legal/support |
 
 ## App, language & common actions (45)
 
@@ -474,7 +518,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderFailed` | Could not send the order. Your cart is saved — please try again. | ఆర్డర్ పంపలేకపోయాం. మీ కార్ట్ భద్రంగా ఉంది — మళ్లీ ప్రయత్నించండి. | error |  |
 | `paymentDeclaredNote` | Payment sent. Waiting for the shop to confirm. | చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి. | money |  |
 
-## Orders, tracking, codes & ratings (45)
+## Orders, tracking, codes & ratings (58)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -523,8 +567,21 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderNotFound` | Order not found. | ఆర్డర్ దొరకలేదు. | error |  |
 | `orderProgress` | Order progress | ఆర్డర్ పురోగతి |  |  |
 | `orderHere` | Order here | ఇక్కడ ఆర్డర్ చేయండి |  |  |
+| `state_returning` | Returning to shop | షాపుకు తిరిగి వెళ్తోంది |  |  |
+| `state_returned` | Returned to shop | షాపుకు తిరిగి చేరింది |  |  |
+| `reportLabel_damage` | Driver reported damaged bags | సంచులు పాడైనట్లు డ్రైవర్ తెలిపారు |  |  |
+| `reportLabel_farmer_unavailable` | Driver could not reach the farmer | డ్రైవర్ రైతును చేరుకోలేకపోయారు | error |  |
+| `reportLabel_bag_mismatch` | Driver says the bags don't match the order | సంచులు ఆర్డర్‌తో సరిపోలలేదని డ్రైవర్ చెప్పారు |  |  |
+| `reportLabel_breakdown` | Driver’s vehicle broke down | డ్రైవర్ వాహనం పాడైంది |  |  |
+| `reportLabel_wrong_items` | Driver says the shop has the wrong items | షాపులో తప్పు సరుకులు ఉన్నాయని డ్రైవర్ చెప్పారు | error |  |
+| `reportLabel_shop_closed` | Driver found the shop closed | షాపు మూసి ఉందని డ్రైవర్ చెప్పారు |  |  |
+| `reportLabel_road_blocked` | Driver says the road is blocked | దారి మూసుకుపోయిందని డ్రైవర్ చెప్పారు |  |  |
+| `reportLabel_accident` | Driver reported an accident | డ్రైవర్ ప్రమాదం గురించి తెలిపారు |  |  |
+| `reportLabel_fee_dispute` | Farmer disputes the delivery fee | డెలివరీ ఫీజు గురించి రైతు అభ్యంతరం చెప్పారు | money |  |
+| `reportLabel_emergency` | Driver pressed the emergency button | డ్రైవర్ అత్యవసర బటన్ నొక్కారు |  |  |
+| `reportOtherProblem` | Report another problem | మరో సమస్య తెలపండి |  |  |
 
-## Help, legal & support (13)
+## Help, legal & support (14)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -541,6 +598,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `termsBody` | The shop is the seller and issues the bill. RythuLink never owns stock and never holds your money: you pay the shop directly, and the delivery fee directly to the driver. Refunds are made by the shop. Prices must not exceed MRP. Urea is availability-only here. | దుకాణమే అమ్మకందారు, బిల్లు దుకాణమే ఇస్తుంది. రైతులింక్ నిల్వను స్వంతం చేసుకోదు, మీ డబ్బును ఉంచుకోదు: దుకాణానికి నేరుగా, డెలివరీ రుసుము డ్రైవర్‌కు నేరుగా చెల్లిస్తారు. వాపసు దుకాణమే ఇస్తుంది. ధర MRP కంటే ఎక్కువ కాకూడదు. యూరియా ఇక్కడ నిల్వ సమాచారం మాత్రమే. | money; legal/support |  |
 | `updateRequired` | Please update the app to continue. | కొనసాగడానికి దయచేసి యాప్‌ను నవీకరించండి. | error |  |
 | `updateNow` | Update now | ఇప్పుడు నవీకరించండి |  |  |
+| `supportCodeHint` | Farmer’s phone off? Call support. After they check with the farmer, they can give you a one-time code to enter here instead. | రైతు ఫోన్ ఆఫ్‌లో ఉందా? సపోర్ట్‌కు కాల్ చేయండి. వారు రైతుతో నిర్ధారించుకున్నాక, ఇక్కడ ఎంటర్ చేయడానికి ఒక్కసారి పనిచేసే కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
 
 ## Shop app — registration & claim (45)
 
@@ -592,7 +650,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (103)
+## Shop app — orders, stock & sales (118)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -699,8 +757,23 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statTotalSales` | Total sales | మొత్తం అమ్మకాలు | money |  |
 | `orderAlerts` | Sound alert for new orders | కొత్త ఆర్డర్లకు శబ్ద హెచ్చరిక |  |  |
 | `orderAlertsOffHint` | Turn on so you don't miss an order | ఏ ఆర్డర్ మిస్ కాకుండా ఆన్ చేయండి |  |  |
+| `errTripTaken` | Another driver already took this trip. | ఈ ప్రయాణాన్ని మరో డ్రైవర్ ఇప్పటికే తీసుకున్నారు. | error |  |
+| `errVehicleTooSmall` | Your vehicle cannot carry this load. | మీ వాహనం ఈ బరువును మోయలేదు. | error |  |
+| `errNotApproved` | Your account is not approved yet. | మీ ఖాతా ఇంకా ఆమోదించబడలేదు. | error |  |
+| `errGoOnline` | Go online to accept trips. | ప్రయాణాలు అంగీకరించడానికి ఆన్‌లైన్‌కి రండి. | error |  |
+| `errOutsideArea` | This trip is outside your area. | ఈ ప్రయాణం మీ ప్రాంతం బయట ఉంది. | error |  |
+| `errTooManyAttempts` | Too many wrong codes. Wait 15 minutes. | చాలా తప్పు కోడ్‌లు. 15 నిమిషాలు వేచి ఉండండి. | code/OTP; error |  |
+| `errNoNetwork` | No internet. Try again when you have signal. | ఇంటర్నెట్ లేదు. సిగ్నల్ వచ్చినప్పుడు మళ్ళీ ప్రయత్నించండి. | error |  |
+| `errBagCount` | Bag count does not match the order. | సంచుల సంఖ్య ఆర్డర్‌తో సరిపోలలేదు. | error |  |
+| `errWaitMore` | Please wait a little longer for the farmer. | రైతు కోసం ఇంకొంచెం వేచి ఉండండి. | error |  |
+| `errOwnOrder` | You cannot deliver your own order. | మీ స్వంత ఆర్డర్‌ను మీరు డెలివరీ చేయలేరు. | error |  |
+| `errChooseVillage` | Choose your home village. | మీ స్వగ్రామాన్ని ఎంచుకోండి. | error |  |
+| `errVehicleNumber` | Enter the vehicle registration number. | వాహన రిజిస్ట్రేషన్ నంబర్ ఇవ్వండి. | error |  |
+| `errLicenceNumber` | Enter the driving licence number. | డ్రైవింగ్ లైసెన్స్ నంబర్ ఇవ్వండి. | error; legal/support |  |
+| `errLicencePhoto` | Upload a photo of the driving licence. | డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి. | error; legal/support |  |
+| `errLicenceExpired` | Your driving licence has expired. | మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది. | error; legal/support |  |
 
-## Delivery app (35)
+## Delivery app (44)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -735,15 +808,36 @@ at a fertiliser shop matter more than textbook Telugu.
 | `deliveryHomeSub` | Trips near your village, fee paid to you directly | మీ ఊరి దగ్గర ప్రయాణాలు, రుసుము నేరుగా మీకే | money |  |
 | `trips` | Trips | ప్రయాణాలు |  |  |
 | `last7DaysEarnings` | Earnings · last 7 days | సంపాదన · గత 7 రోజులు | money |  |
+| `statEarned7Days` | Earned · last 7 days | సంపాదన · గత 7 రోజులు | money |  |
+| `statTrips7Days` | Trips · last 7 days | ప్రయాణాలు · గత 7 రోజులు |  |  |
+| `statTripsDelivered` | Trips delivered | పూర్తైన ప్రయాణాలు |  |  |
 | `vehicleTractor` | Tractor trolley | ట్రాక్టర్ ట్రాలీ |  |  |
 | `vehicleMiniTruck` | Mini truck | మినీ ట్రక్కు |  |  |
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
+| `tripAlerts` | Sound alert for new trips | కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక |  |  |
+| `tripAlertsHint` | Turn on so you don't miss a trip | ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి |  |  |
+| `tripHandedBack` | Trip handed back. Another driver will be found. | ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము. |  |  |
+| `tripExpiredUnpaid` | The farmer didn’t pay in time, so this trip is closed. You don’t need to go to the shop. | రైతు సమయానికి చెల్లించలేదు, కాబట్టి ఈ ట్రిప్ ముగిసింది. మీరు షాపుకు వెళ్లాల్సిన అవసరం లేదు. | money |  |
+| `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
+| `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (11)
+## Other (new strings — please still review) (96)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
+| `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
+| `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
+| `dropPointReason` | Stand where the bags should be dropped. Your location is used only for this order, so the driver can find you. | సంచులు దించాల్సిన చోట నిలబడండి. మీ లొకేషన్ ఈ ఆర్డర్ కోసమే వాడబడుతుంది, తద్వారా డ్రైవర్ మిమ్మల్ని కనుగొనగలరు. |  |  |
+| `dropPointSet` | Drop point set from your location. The driver’s map will go here. | మీ లొకేషన్ నుంచి డ్రాప్ పాయింట్ సెట్ అయింది. డ్రైవర్ మ్యాప్ ఇక్కడికే వెళ్తుంది. |  |  |
+| `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
+| `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
+| `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
+| `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |
+| `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |
 | `resetHelp` | Call support from your registered mobile number. After checking it is you, they give you an 8-digit reset code. | మీ నమోదైన మొబైల్ నంబర్ నుండి సపోర్ట్‌కు కాల్ చేయండి. మీరేనని నిర్ధారించిన తర్వాత వారు 8 అంకెల రీసెట్ కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
@@ -755,3 +849,76 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetCodeInvalid` | The code is wrong, expired or already used. Ask support for a new code. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. సపోర్ట్‌ను కొత్త కోడ్ అడగండి. | code/OTP; error; legal/support |  |
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
 | `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
+| `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
+| `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
+| `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
+| `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |
+| `newTripAlertTitle` | New trip | కొత్త ప్రయాణం |  |  |
+| `newTripAlertBody` | {count} new trips near you | మీ దగ్గర {count} కొత్త ప్రయాణాలు |  |  |
+| `handBackTrip` | Hand back trip | ప్రయాణం వెనక్కి ఇవ్వండి |  |  |
+| `handBackReason` | Why are you handing it back? | ఎందుకు వెనక్కి ఇస్తున్నారు? |  |  |
+| `reasonBreakdown` | Vehicle broke down | వాహనం పాడైంది |  |  |
+| `reasonTooFar` | Too far | చాలా దూరం |  |  |
+| `reasonShopClosed` | Shop closed | షాపు మూసి ఉంది |  |  |
+| `reasonOther` | Other reason | ఇతర కారణం |  |  |
+| `waitForFarmer` | Wait for the farmer. You can return to the shop in {min} min. | రైతు కోసం వేచి ఉండండి. {min} నిమిషాల్లో షాపుకు తిరిగి వెళ్లవచ్చు. |  |  |
+| `returnToShop` | Return bags to shop | సంచులను షాపుకు తిరిగి తీసుకెళ్లండి |  |  |
+| `returningHint` | Take the bags back to {shop}. The shop will confirm they are back. | సంచులను {shop}కు తిరిగి తీసుకెళ్లండి. అవి చేరాయని షాపు నిర్ధారిస్తుంది. |  |  |
+| `spotPhoto` | Add a photo at the spot | అక్కడి ఫోటో జోడించండి |  |  |
+| `bagCheckTitle` | Check bags against the bill | బిల్లుతో సంచులను సరిచూడండి | money |  |
+| `bagCheckHint` | Tick each line once you have counted it. | లెక్కించిన తర్వాత ప్రతి లైన్‌ను టిక్ చేయండి. |  |  |
+| `loadingPhoto` | Add a loading photo | లోడింగ్ ఫోటో జోడించండి |  |  |
+| `bagsMismatch` | Bags don't match the order | సంచులు ఆర్డర్‌తో సరిపోలలేదు |  |  |
+| `bagsChecked` | Bags checked. Show your code at the counter. | సంచులు సరిచూశారు. కౌంటర్ వద్ద మీ కోడ్ చూపించండి. | code/OTP |  |
+| `waitingForShopCode` | Waiting for the shop to enter your pickup code. | షాపు మీ పికప్ కోడ్ నమోదు చేసే వరకు వేచి ఉండండి. | code/OTP |  |
+| `confirmBagsChecked` | Confirm all {count} bags checked | అన్ని {count} సంచులు సరిచూశానని నిర్ధారించండి |  |  |
+| `deliveryPendingSync` | Delivery saved on this phone. It will finish when internet returns. | డెలివరీ ఈ ఫోన్‌లో సేవ్ అయింది. ఇంటర్నెట్ వచ్చినప్పుడు పూర్తవుతుంది. |  |  |
+| `queuedRejectedDeliver` | A handover saved offline was refused: wrong code. Ask the farmer for the code again. | ఆఫ్‌లైన్‌లో సేవ్ చేసిన హ్యాండోవర్ తిరస్కరించబడింది: తప్పు కోడ్. రైతును మళ్ళీ కోడ్ అడగండి. | code/OTP; error |  |
+| `queuedRejectedAccept` | A trip you accepted offline was already taken by another driver. | మీరు ఆఫ్‌లైన్‌లో అంగీకరించిన ప్రయాణాన్ని మరో డ్రైవర్ ఇప్పటికే తీసుకున్నారు. |  |  |
+| `queuedRejectedOther` | An action saved offline was refused: {reason} | ఆఫ్‌లైన్‌లో సేవ్ చేసిన చర్య తిరస్కరించబడింది: {reason} |  |  |
+| `feeMethodCash` | Cash | నగదు | money |  |
+| `feeMethodUpi` | UPI | UPI | money; same as English — check |  |
+| `feeSaved` | Fee recorded | రుసుము నమోదైంది | money |  |
+| `tooHeavyForVehicle` | Too heavy for your vehicle right now | ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు |  |  |
+| `arrivingButton` | Tell the farmer I’m 10 minutes away | నేను 10 నిమిషాల్లో వస్తానని రైతుకు చెప్పండి |  |  |
+| `arrivingSent` | The farmer has been told you are about 10 minutes away. | మీరు సుమారు 10 నిమిషాల్లో వస్తున్నారని రైతుకు తెలియజేశాం. |  |  |
+| `whereIsDriver` | Where the driver is | డ్రైవర్ ఎక్కడ ఉన్నారు |  |  |
+| `driverToYouEta` | About {km} km from you, around {min} min away. | మీకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
+| `driverToShopEta` | About {km} km from the shop, around {min} min away. | షాపుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
+| `driverToFarmerEta` | About {km} km from the farmer, around {min} min away. | రైతుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
+| `driverLocationKnown` | The driver is sharing their location. | డ్రైవర్ తమ లొకేషన్ పంచుకుంటున్నారు. |  |  |
+| `driverLocationStale` | The driver’s last location is {min} min old, so it may have changed. | డ్రైవర్ చివరి లొకేషన్ {min} నిమిషాల క్రితంది, కాబట్టి మారి ఉండవచ్చు. |  |  |
+| `driverLocationJustNow` | Updated just now | ఇప్పుడే అప్‌డేట్ అయింది |  |  |
+| `driverLocationAgo` | Updated {min} min ago | {min} నిమిషాల క్రితం అప్‌డేట్ అయింది |  |  |
+| `seeDriverOnMap` | See on map | మ్యాప్‌లో చూడండి |  |  |
+| `offerOpenFor` | Open for {min} more min | ఇంకా {min} నిమిషాలు అందుబాటులో ఉంటుంది |  |  |
+| `offerClosing` | Closing now | ఇప్పుడే ముగుస్తోంది |  |  |
+| `farmerNotPaidYet` | The farmer hasn’t paid yet. {min} min left for them to pay. | రైతు ఇంకా చెల్లించలేదు. చెల్లించడానికి వారికి {min} నిమిషాలు మిగిలి ఉన్నాయి. | money |  |
+| `farmerPayTimeUp` | The farmer’s time to pay is up. The trip closes soon if they don’t pay. | రైతు చెల్లించే సమయం ముగిసింది. వారు చెల్లించకపోతే ఈ ట్రిప్ త్వరలో ముగుస్తుంది. | money |  |
+| `shareLocationTitle` | Share your location with the farmer | మీ లొకేషన్‌ను రైతుతో పంచుకోండి |  |  |
+| `shareLocationHint` | While this trip is on, the farmer and the shop can see where you are. It only works while the app is open and stops when the trip ends. | ఈ ట్రిప్ జరుగుతున్నంత సేపు రైతు మరియు షాపు మీరు ఎక్కడ ఉన్నారో చూడగలరు. యాప్ తెరిచి ఉన్నప్పుడే ఇది పనిచేస్తుంది, ట్రిప్ ముగియగానే ఆగిపోతుంది. |  |  |
+| `shareLocationButton` | Share my location | నా లొకేషన్ పంచుకోండి |  |  |
+| `sharingLocation` | Sharing your location while this trip is on | ఈ ట్రిప్ జరుగుతున్నంత సేపు మీ లొకేషన్ పంచుకుంటున్నాం |  |  |
+| `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
+| `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
+| `homeVillage` | Your home village | మీ స్వగ్రామం |  |  |
+| `photoUploading` | Uploading photo… | ఫోటో అప్‌లోడ్ అవుతోంది… |  |  |
+| `photoUploadFailed` | Photo upload failed. Try again. | ఫోటో అప్‌లోడ్ విఫలమైంది. మళ్ళీ ప్రయత్నించండి. | error |  |
+| `photoUploaded` | Photo uploaded | ఫోటో అప్‌లోడ్ అయింది |  |  |
+| `licencePhotoRequired` | Add a photo of your driving licence | మీ డ్రైవింగ్ లైసెన్స్ ఫోటో జోడించండి | error; legal/support |  |
+| `invalidDate` | Enter a future date like 2028-03-31 | 2028-03-31 లాంటి భవిష్యత్ తేదీ ఇవ్వండి |  |  |
+| `safetyTitle` | Before you drive | బయలుదేరే ముందు |  |  |
+| `safetyBill` | Carry the bill. Show it if police or officials check the load. | బిల్లు దగ్గర ఉంచుకోండి. పోలీసులు లేదా అధికారులు తనిఖీ చేస్తే చూపించండి. | money |  |
+| `safetyRain` | Cover the bags from rain. Urea and DAP soak up moisture and spoil. | వర్షం నుండి సంచులను కప్పండి. యూరియా, DAP తేమను పీల్చుకుని పాడవుతాయి. | legal/support |  |
+| `safetyLoad` | Your vehicle limit is {kg} kg. This trip is {load} kg. | మీ వాహన పరిమితి {kg} కిలోలు. ఈ ప్రయాణం {load} కిలోలు. |  |  |
+| `safetyPesticide` | Never carry pesticides with food, animal feed or passengers. | పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు. |  |  |
+| `problem_breakdown` | My vehicle broke down | నా వాహనం పాడైంది |  |  |
+| `problem_wrong_items` | Wrong items at the shop | షాపులో తప్పు సరుకులు | error |  |
+| `problem_shop_closed` | Shop is closed | షాపు మూసి ఉంది |  |  |
+| `problem_road_blocked` | Road is blocked | దారి మూసుకుపోయింది |  |  |
+| `problem_accident` | Accident | ప్రమాదం |  |  |
+| `problem_fee_dispute` | Farmer disputes the fee | ఫీజుపై రైతు అభ్యంతరం | money |  |
+| `emergencyCall` | Emergency: call 112 | అత్యవసరం: 112కి కాల్ చేయండి |  |  |
+| `emergencyHint` | Opens your phone to call 112 and tells Ruthu support which trip you are on and where you were last seen. | మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రుతు సపోర్ట్‌కు తెలియజేస్తుంది. | legal/support |  |
+| `confirmReturn` | Confirm bags are back | సంచులు తిరిగి వచ్చాయని నిర్ధారించండి |  |  |
+| `returnConfirmed` | Return confirmed. Stock is back on the shelf. | తిరిగి రావడం నిర్ధారించబడింది. స్టాక్ మళ్ళీ అందుబాటులో ఉంది. |  |  |

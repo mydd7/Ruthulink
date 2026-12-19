@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  API_URL, feeRuleBody, fetchLiveData, getAdminToken, issuePasswordReset, issueResetError, loginAdmin,
-  mapDispute, mapFeeRule, registerAdmin, resetAdminPassword, setAdminToken,
+  API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
+  licenceState, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
+import { normaliseDriver } from '@rythulink/api';
 
 afterEach(() => { vi.unstubAllGlobals(); setAdminToken(null); });
 
@@ -148,5 +149,88 @@ describe('password reset (#35)', () => {
     expect(res.ok).toBe(false);
     expect(res.status).toBe(400);
     expect(getAdminToken()).toBeNull();
+  });
+});
+
+describe('driver verification', () => {
+  it('builds the licence photo link on the API origin', () => {
+    const api = 'https://api.example.test/api/v1';
+    expect(fileLink('/api/v1/files/u1?token=abc', api)).toBe('https://api.example.test/api/v1/files/u1?token=abc');
+    expect(fileLink('https://other.test/x', api)).toBe('https://other.test/x');
+    expect(fileLink(undefined, api)).toBeNull();
+    expect(fileLink('javascript:alert(1)', api)).toBeNull();
+  });
+
+  it('flags expired and soon-expiring licences', () => {
+    const now = new Date(2026, 11, 19, 15, 0);
+    expect(licenceState('2026-12-18', now)).toBe('expired');
+    expect(licenceState('2026-12-19', now)).toBe('soon');
+    expect(licenceState('2027-01-18', now)).toBe('soon');
+    expect(licenceState('2027-01-19', now)).toBe('ok');
+    expect(licenceState(undefined, now)).toBe('missing');
+    expect(licenceState('18/12/2026', now)).toBe('missing');
+  });
+
+  it('maps the licence photo from the driver row', () => {
+    const d = normaliseDriver({ id: 'd1', status: 'pending', licence_photo_url: '/api/v1/files/u1?token=t',
+      vehicle_number: 'TS29AB1234', licence_number: 'TS2920210001234', licence_expiry: '2030-01-01' });
+    expect(d?.licencePhotoUrl).toBe('/api/v1/files/u1?token=t');
+    expect(d?.vehicleNumber).toBe('TS29AB1234');
+    expect(d?.licenceExpiry).toBe('2030-01-01');
+  });
+});
+
+describe('delivery support code (#42)', () => {
+  it('posts the reason and maps the code', async () => {
+    setAdminToken('t');
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ code: '482913', expires_at: '2026-12-19T17:00:00+00:00' }), { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await issueDeliveryCode('o1', '  confirmed with son  ');
+    expect(res.ok).toBe(true);
+    expect(res.data).toEqual({ code: '482913', expiresAt: '2026-12-19T17:00:00+00:00' });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${API_URL}/admin/orders/o1/delivery-code`);
+    expect(JSON.parse(String(init.body))).toEqual({ reason: 'confirmed with son' });
+  });
+
+  it('reports a refusal without a code', async () => {
+    setAdminToken('t');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'No delivery in progress (delivered)' }), { status: 409 })));
+    const res = await issueDeliveryCode('o1', 'x y z');
+    expect(res.ok).toBe(false);
+    expect(res.data).toBeUndefined();
+  });
+});
+
+describe('live trips board (#47)', () => {
+  it('maps trips with their stuck flag, time in state and report flag', () => {
+    const data = mapLiveTrips({
+      thresholds: { pickup_minutes: 45, delivery_minutes: 90 },
+      trips: [
+        { id: 'o1', state: 'out_for_delivery', items: [], minutes_in_state: 181, stuck: true,
+          stuck_reason: 'delivery_slow', has_report: false },
+        { id: 'o2', state: 'out_for_delivery', items: [], minutes_in_state: 12, stuck: false,
+          stuck_reason: null, has_report: true, report_kind: 'farmer_unavailable' },
+        { id: 'o3', state: 'paid', items: [], stuck: true, stuck_reason: 'made_up' },
+        { state: 'paid' },
+      ],
+    });
+    expect(data.pickupMinutes).toBe(45);
+    expect(data.deliveryMinutes).toBe(90);
+    expect(data.trips.map((t) => t.id)).toEqual(['o1', 'o2', 'o3']);
+    expect(data.trips[0]).toMatchObject({ stuck: true, stuckReason: 'delivery_slow', minutesInState: 181 });
+    expect(data.trips[1]).toMatchObject({ hasReport: true, reportKind: 'farmer_unavailable', stuckReason: null });
+    expect(data.trips[2]!.stuckReason).toBeNull();
+    expect(data.trips[2]!.minutesInState).toBe(0);
+  });
+
+  it('falls back to the server defaults when thresholds are missing', () => {
+    expect(mapLiveTrips(null)).toEqual({ pickupMinutes: 60, deliveryMinutes: 120, trips: [] });
+  });
+
+  it('formats time in state', () => {
+    expect(minutesText(45)).toBe('45 min');
+    expect(minutesText(60)).toBe('1 h');
+    expect(minutesText(185)).toBe('3 h 5 min');
   });
 });

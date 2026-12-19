@@ -1,6 +1,6 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees,
-  type Order, type OrderState,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, inferMimeType, queueAction, rupees, uploadFile,
+  type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
@@ -24,25 +24,93 @@ export const stateKey: Record<OrderState, TranslationKey> = {
   cancelled: 'state_cancelled',
   expired: 'state_expired',
   disputed: 'state_disputed',
+  returning: 'state_returning',
+  returned: 'state_returned',
 };
 
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {
-  if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed') return 'danger';
+  if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed'
+    || state === 'returning' || state === 'returned') return 'danger';
   if (state === 'requested' || state === 'awaiting_driver' || state === 'awaiting_payment') return 'warn';
   if (state === 'paid' || state === 'ready' || state === 'collected' || state === 'delivered') return 'ok';
   return 'neutral';
 }
 
-/** Distance shown on a trip offer: the shop's demo distance. */
+/**
+ * Shop-to-drop distance for a trip. Live orders carry it from the server
+ * (shop pin to farmer's pin or village centre); demo orders fall back to the
+ * demo shop distance. Earlier, live offers always read the demo list and
+ * showed no distance.
+ */
 export function tripDistanceKm(order: Order): number {
+  if (typeof order.distanceKm === 'number' && Number.isFinite(order.distanceKm)) return order.distanceKm;
+  if (!DEMO_MODE) return 0;
   return demoShops.find((s) => s.id === order.shopId)?.distanceKm ?? 0;
 }
 
-/** Google Maps navigation link for the pickup shop. */
+const directions = (lat: number, lng: number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+const search = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+
+/** Google Maps directions to the pickup shop, from the server's shop pin. */
+export function shopMapsUrl(order: Order): string {
+  if (order.shopLat && order.shopLng) return directions(order.shopLat, order.shopLng);
+  const shop = DEMO_MODE ? demoShops.find((s) => s.id === order.shopId) : undefined;
+  return shop ? directions(shop.lat, shop.lng) : search(order.shopName);
+}
+
+/**
+ * Google Maps directions to the farmer: the drop pin saved on the order
+ * (farmer's pin or village centre), else a search for the address/village.
+ */
+export function farmerMapsUrl(order: Order): string {
+  if (order.dropLat && order.dropLng) return directions(order.dropLat, order.dropLng);
+  return search([order.address, order.villageName].filter(Boolean).join(', ') || order.villageName);
+}
+
+/** Where to navigate now: the shop before pickup, the farmer after. */
 export function mapsUrl(order: Order): string {
-  const shop = demoShops.find((s) => s.id === order.shopId);
-  const query = shop ? `${shop.lat},${shop.lng}` : encodeURIComponent(order.shopName);
-  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+  return order.state === 'out_for_delivery' || order.state === 'delivered'
+    ? farmerMapsUrl(order) : shopMapsUrl(order);
+}
+
+/** Driver-facing message for a queued action the server refused on replay. */
+export function queuedRejectionMessage(
+  r: RejectedAction,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  if (r.action.path.endsWith('/deliver')) {
+    return r.status === 429 ? t('errTooManyAttempts') : t('queuedRejectedDeliver');
+  }
+  if (r.action.path.endsWith('/driver-accept')) {
+    const key = errorKey(r.status, r.message);
+    return key === 'errTripTaken' || key === 'errorGeneric' ? t('queuedRejectedAccept') : t(key);
+  }
+  // Server text is English; show only translated reasons in the app.
+  return t('queuedRejectedOther', { reason: t(errorKey(r.status, r.message)) });
+}
+
+/** Translation key for a server error, so drivers see what actually went wrong. */
+export function errorKey(status: number | undefined, message = ''): TranslationKey {
+  const m = message.toLowerCase();
+  if (status === undefined) return 'errNoNetwork';
+  if (status === 429) return 'errTooManyAttempts';
+  if (m.includes('wrong code')) return 'wrongOtp';
+  if (m.includes('capacity')) return 'errVehicleTooSmall';
+  if (m.includes('not approved')) return 'errNotApproved';
+  if (m.includes('go online')) return 'errGoOnline';
+  if (m.includes('outside your area')) return 'errOutsideArea';
+  if (m.includes('bag count')) return 'errBagCount';
+  if (m.includes('own order')) return 'errOwnOrder';
+  if (m.includes('home village')) return 'errChooseVillage';
+  if (m.includes('vehicle registration')) return 'errVehicleNumber';
+  if (m.includes('licence number')) return 'errLicenceNumber';
+  if (m.includes('photo of the driving licence') || m.includes('uploaded file')) return 'errLicencePhoto';
+  if (m.includes('licence has expired')) return 'errLicenceExpired';
+  if (m.includes('licence_expiry')) return 'invalidDate';
+  if (m.startsWith('wait ')) return 'errWaitMore';
+  if (status === 409 && (m.includes('taken') || m.includes('not available'))) return 'errTripTaken';
+  return 'errorGeneric';
 }
 
 /**
@@ -55,55 +123,139 @@ export function mapsUrl(order: Order): string {
  * Never throws.
  */
 export type SyncResult = 'ok' | 'queued' | 'error';
+export interface SyncOutcome { result: SyncResult; status?: number; message?: string; errorKey?: TranslationKey; }
+export async function syncActionDetailed(
+  path: string,
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
+  body?: unknown,
+  opts: { queue?: boolean } = {},
+): Promise<SyncOutcome> {
+  if (DEMO_MODE) return { result: 'ok' };
+  const queue = opts.queue ?? true;
+  try {
+    if (method === 'POST' && queue) {
+      const res = await apiOrQueue(path, body);
+      return { result: res.queued ? 'queued' : 'ok' };
+    }
+    await api(path, { method, body: body ? JSON.stringify(body) : undefined });
+    return { result: 'ok' };
+  } catch (e) {
+    if (e instanceof ApiError) {
+      return { result: 'error', status: e.status, message: e.message, errorKey: errorKey(e.status, e.message) };
+    }
+    if (!queue) return { result: 'error', errorKey: 'errNoNetwork' };
+    try { queueAction({ path, method, body }); return { result: 'queued' }; } catch {
+      return { result: 'error', errorKey: 'errorGeneric' };
+    }
+  }
+}
 export async function syncAction(
   path: string,
   method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
   body?: unknown,
 ): Promise<SyncResult> {
-  if (DEMO_MODE) return 'ok';
-  try {
-    if (method === 'POST') {
-      const res = await apiOrQueue(path, body);
-      return res.queued ? 'queued' : 'ok';
-    }
-    await api(path, { method, body: body ? JSON.stringify(body) : undefined });
-    return 'ok';
-  } catch (e) {
-    if (e instanceof ApiError) return 'error';
-    try { queueAction({ path, method, body }); return 'queued'; } catch { return 'error'; }
-  }
+  return (await syncActionDetailed(path, method, body)).result;
 }
 
 interface ImagePickerModule {
   requestCameraPermissionsAsync: () => Promise<{ status: string }>;
   requestMediaLibraryPermissionsAsync: () => Promise<{ status: string }>;
-  launchCameraAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null }[] }>;
-  launchImageLibraryAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null }[] }>;
+  launchCameraAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] }>;
+  launchImageLibraryAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] }>;
 }
 
+export interface PickedPhoto { uri: string; name: string; mimeType: string; }
+
 /**
- * Photo pick, called only from a tap handler after the camera-reason notice
- * has been shown. Lazy-requires expo-image-picker so tests/web never load it
- * at import time. Returns a display name for the chosen photo, or null.
+ * Pick a photo and upload it to the backend's private storage. Returns the
+ * stored file URL to send to the server, or null if cancelled or failed.
+ * Demo mode returns the file name without uploading.
  */
-export async function pickPhoto(): Promise<string | null> {
+export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancelled: boolean }> {
+  const photo = await pickPhotoAsset();
+  if (!photo) return { url: null, cancelled: true };
+  if (DEMO_MODE) return { url: photo.name, cancelled: false };
+  return { url: await uploadFile(photo), cancelled: false };
+}
+
+/** Photo pick returning the local uri and type, for upload. */
+export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
   try {
     const ImagePicker = require('expo-image-picker') as ImagePickerModule;
-    let result: { canceled: boolean; assets?: { uri: string; fileName?: string | null }[] } | null = null;
+    let result: { canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] } | null = null;
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
     } catch { result = null; }
     if (!result) {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (perm.status !== 'granted') return null;
-      result = await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
+      result = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 });
     }
     if (result.canceled) return null;
     const asset = result.assets?.[0];
     if (!asset) return null;
-    return asset.fileName ?? asset.uri.split('/').pop() ?? asset.uri;
+    const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
+    const mimeType = inferMimeType(name, asset.mimeType);
+    return { uri: asset.uri, name, mimeType };
   } catch {
     return null;
   }
+}
+
+/** Fallback wait when the server doesn't send returnAfter (older backend). */
+export const DEFAULT_RETURN_WAIT_MINUTES = 10;
+
+/**
+ * Minutes left before the driver may take the bags back after reporting the
+ * farmer not available, or null when that report isn't on the trip. Uses the
+ * server's returnAfter, so the countdown follows RETURN_WAIT_MINUTES (#61).
+ */
+export function returnWaitLeftMin(
+  order: Pick<Order, 'reportKind' | 'reportAt' | 'returnAfter'>, now = Date.now(),
+): number | null {
+  if (order.reportKind !== 'farmer_unavailable' || !order.reportAt) return null;
+  let until = order.returnAfter ? new Date(order.returnAfter).getTime() : NaN;
+  if (!Number.isFinite(until)) {
+    const at = new Date(order.reportAt).getTime();
+    if (!Number.isFinite(at)) return null;
+    until = at + DEFAULT_RETURN_WAIT_MINUTES * 60_000;
+  }
+  return Math.max(0, Math.ceil((until - now) / 60_000));
+}
+
+/** Whole minutes from now until an ISO time (rounded up, never below 0); null when missing or unreadable. */
+export function minutesUntil(iso: string | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return null;
+  return Math.max(0, Math.ceil((t - now) / 60_000));
+}
+
+const WEEKDAY_KEYS = ['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat'] as const;
+
+/** Bar label for a server day (YYYY-MM-DD): weekday, or todayShort for the last day. */
+export function earningsDayLabel(date: string, isLast: boolean): TranslationKey {
+  if (isLast) return 'todayShort';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return 'todayShort';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return WEEKDAY_KEYS[d.getUTCDay()]!;
+}
+
+/** Problems a driver can report on a trip (server REPORT_KINDS, #45). */
+export type ReportKind =
+  | 'damage' | 'farmer_unavailable' | 'bag_mismatch'
+  | 'breakdown' | 'wrong_items' | 'shop_closed' | 'road_blocked' | 'accident' | 'fee_dispute' | 'emergency';
+
+/** Extra problems offered under "Report another problem", by trip stage. */
+export function otherProblems(stage: string): Exclude<ReportKind, 'damage' | 'farmer_unavailable' | 'bag_mismatch' | 'emergency'>[] {
+  if (stage === 'toShop' || stage === 'bags') return ['breakdown', 'wrong_items', 'shop_closed', 'accident'];
+  if (stage === 'handover') return ['breakdown', 'road_blocked', 'accident', 'fee_dispute'];
+  return [];
+}
+
+/** The emergency button shows on every stage of an active trip. */
+export function showEmergency(stage: string): boolean {
+  return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
 }

@@ -51,6 +51,8 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
 - POST /orders/{id}/cancel (farmer; also pickup-instead after driver timeout:
   POST /orders/{id}/switch-to-pickup)
 - GET /driver/offers ; POST /orders/{id}/driver-accept (driver; capacity check)
+- POST /orders/{id}/driver-location {lat, lng} (assigned driver; only while paid/ready/out_for_delivery/returning; keeps the latest point only). Orders show `driver_location {lat, lng, at}` to that farmer, shop, driver and admin during those states, else null.
+- POST /orders/{id}/arriving (assigned driver, out_for_delivery) -> {sent, already_sent}: pushes "Driver is close" to the farmer once per trip.
 - POST /orders/{id}/pay {method: upi|cash} (farmer declares; cash pickup only)
 - POST /orders/{id}/confirm-payment (shop) -> paid
 - POST /orders/{id}/ready {bill_photo_url?} (shop)
@@ -58,7 +60,7 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
   delivery -> out_for_delivery, pickup -> collected)
 - POST /orders/{id}/deliver {otp, fee_received: bool} (driver)
 - POST /orders/{id}/rate {stars, comment?} ; POST /orders/{id}/dispute {reason}
-- POST /orders/{id}/report {kind: damage|farmer_unavailable, note?} (driver)
+- POST /orders/{id}/report {kind, note?, photo_url?} (driver). kind: damage, farmer_unavailable, bag_mismatch, breakdown, wrong_items, shop_closed, road_blocked, accident, fee_dispute, emergency. accident and emergency also notify every admin (with the last driver point) and are allowed while returning. A later report never replaces a farmer_unavailable report; it is added to its note.
 
 State machine: requested -(shop accept)-> accepted -(delivery)-> awaiting_driver
 -(driver accept)-> awaiting_payment; pickup: accepted -> awaiting_payment.
@@ -80,11 +82,14 @@ update: stock never goes negative, two orders never take the same stock.
 ## Driver
 - POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?, village_id?}
 - GET /drivers/me ; PATCH /drivers/me {is_online, capacity_kg, vehicle_type}
+- GET /drivers/me/earnings?days=7 (1-31) -> {timezone, from, to, days:[{date, trips, earned_paise, received_paise, pending_paise, cash_paise, upi_paise}], totals:{...}}. Counts delivered trips on the IST day they were delivered; returned trips are left out until #60 is decided.
 
 ## Admin (Bearer JWT, role admin)
 - GET /admin/shops?status= (full rows incl. upi/document) ;
   POST /admin/shops/{id}/approve|suspend
 - GET /admin/drivers?status= ; POST /admin/drivers/{id}/approve|suspend
+- POST /admin/orders/{id}/delivery-code {reason} -> {code, expires_at} (201): one-time 6-digit code for an out_for_delivery order when the farmer's phone is off; 30 min, single use, replaces earlier codes; audited with the reason, never the code. POST /orders/{id}/deliver accepts it in `otp`.
+- GET /admin/trips/live -> {thresholds:{pickup_minutes, delivery_minutes}, trips:[order + minutes_in_state, stuck, stuck_reason (no_driver|not_paid|not_picked_up|delivery_slow|return_slow), has_report]}: active delivery trips, stuck first. POST /admin/orders/{id}/release-driver takes a trip off its driver before pickup.
 - POST /admin/products ; PATCH /admin/products/{id} — FULL replace: body is
   the complete ProductIn {name, name_te, category, unit, weight_kg,
   mrp_paise, subsidised, availability_only, description}; sending only

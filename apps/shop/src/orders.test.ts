@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
-  openingHoursText, parseOpeningHours, sortByUrgency, syncErrorKey,
+  openingHoursText, parseOpeningHours, salesByDay, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -67,5 +67,32 @@ describe('shop order helpers', () => {
   it('formats a typed expiry date', () => {
     expect(formatDateInput('20271231')).toBe('2027-12-31');
     expect(formatDateInput('2027-1')).toBe('2027-1');
+  });
+
+  it('sums paid sales per local day for the last 7 days, today last', () => {
+    const now = new Date(2026, 11, 19, 15, 0); // Saturday
+    const at = (daysBack: number, hour = 10) => new Date(2026, 11, 19 - daysBack, hour).toISOString();
+    const days = salesByDay([
+      order('a', 'paid', { itemTotalPaise: 50_000, createdAt: at(0) }),
+      order('b', 'delivered', { itemTotalPaise: 20_000, createdAt: at(0, 7) }),
+      order('c', 'collected', { itemTotalPaise: 30_000, createdAt: at(1) }),
+      order('d', 'requested', { itemTotalPaise: 99_000, createdAt: at(1) }),
+      order('e', 'cancelled' as Order['state'], { itemTotalPaise: 99_000, createdAt: at(2) }),
+      order('f', 'ready', { itemTotalPaise: 10_000, createdAt: at(6) }),
+      order('g', 'paid', { itemTotalPaise: 99_000, createdAt: at(7) }),
+      order('h', 'paid', { itemTotalPaise: 5_000, createdAt: 'today 8:50 AM' }),
+      order('i', 'paid', { itemTotalPaise: 99_000, createdAt: 'not a date' }),
+    ], now);
+    expect(days.map((d) => d.labelKey)).toEqual(['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'todayShort']);
+    expect(days.map((d) => d.paise)).toEqual([10_000, 0, 0, 0, 0, 30_000, 75_000]);
+  });
+
+  it('flags the chart only when a full page of orders stays inside the week', () => {
+    const now = new Date(2026, 11, 19, 15, 0);
+    const recent = Array.from({ length: 100 }, (_, i) => order(`r${i}`, 'paid', { createdAt: new Date(2026, 11, 18).toISOString() }));
+    expect(salesWindowMayBeShort(recent, 100, now)).toBe(true);
+    expect(salesWindowMayBeShort(recent.slice(0, 99), 100, now)).toBe(false);
+    const reachesBack = [...recent.slice(0, 99), order('old', 'paid', { createdAt: new Date(2026, 11, 1).toISOString() })];
+    expect(salesWindowMayBeShort(reachesBack, 100, now)).toBe(false);
   });
 });

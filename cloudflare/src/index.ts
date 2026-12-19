@@ -14,6 +14,12 @@ export interface Env {
   SEED_DEMO?: string;
   PAYMENT_ADAPTER?: string;
   CORS_ORIGINS?: string;
+  // Driver trips (optional; backend defaults 25 km and 10 minutes).
+  DRIVER_OFFER_RADIUS_KM?: string;
+  RETURN_WAIT_MINUTES?: string;
+  // Admin live-trips board thresholds (optional; backend defaults 60 and 120 minutes).
+  STUCK_PICKUP_MINUTES?: string;
+  STUCK_DELIVERY_MINUTES?: string;
 
   // Secrets / dashboard-set variables. Forwarded to the container process
   // as environment variables on start. Set them in the Cloudflare dashboard
@@ -54,6 +60,10 @@ const FORWARDED_ENV = [
   "SEED_DEMO",
   "PAYMENT_ADAPTER",
   "CORS_ORIGINS",
+  "DRIVER_OFFER_RADIUS_KM",
+  "RETURN_WAIT_MINUTES",
+  "STUCK_PICKUP_MINUTES",
+  "STUCK_DELIVERY_MINUTES",
   "DATABASE_URL",
   "JWT_SECRET",
   "ADMIN_PHONES",

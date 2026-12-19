@@ -1,14 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, EmptyState, ErrorState, Notice, Screen, SectionHeader, SkeletonCard,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, useSession } from '@rythulink/api';
+import { DEMO_MODE } from '@rythulink/api';
 import { TripCard } from '../src/components';
-import { MY_DRIVER, syncAction } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
-import { useLiveTrips } from '../src/hooks';
+import { useAcceptTrip, useLiveTrips } from '../src/hooks';
 
 export default function Trips() {
   const { t } = useT();
@@ -16,14 +15,8 @@ export default function Trips() {
   const isOnline = useDelivery((s) => s.isOnline);
   const orders = useDelivery((s) => s.orders);
   const progress = useDelivery((s) => s.progress);
-  const updateOrder = useDelivery((s) => s.updateOrder);
-  const setProgress = useDelivery((s) => s.setProgress);
   const [refreshing, setRefreshing] = useState(false);
-  const driverName = useDelivery((s) => s.driverName);
-  const sessionName = useSession((s) => s.name);
   const query = useLiveTrips(true);
-  const [acceptError, setAcceptError] = useState('');
-  const acceptingRef = useRef<string | null>(null);
 
   const offers = orders.filter(
     (o) => o.fulfilment === 'delivery'
@@ -32,27 +25,10 @@ export default function Trips() {
   );
   const active = orders.filter((o) => {
     const stage = progressFor(progress, o).stage;
-    return stage === 'toShop' || stage === 'bags' || stage === 'handover';
+    return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
   });
 
-  const accept = (id: string) => {
-    if (acceptingRef.current) return;
-    acceptingRef.current = id;
-    setAcceptError('');
-    const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
-    updateOrder(id, { state: 'awaiting_payment', driverName: name });
-    setProgress(id, { stage: 'toShop' });
-    void syncAction(`/orders/${id}/driver-accept`, 'POST').then((result) => {
-      acceptingRef.current = null;
-      if (result === 'error') {
-        updateOrder(id, { state: 'awaiting_driver', driverName: undefined });
-        setProgress(id, { stage: 'offer' });
-        setAcceptError(t('errorGeneric'));
-        void query.refetch();
-      }
-    });
-    router.push(`/trip/${id}`);
-  };
+  const { accept, acceptError } = useAcceptTrip(() => query.refetch());
 
   return (
     <Screen
@@ -93,7 +69,7 @@ export default function Trips() {
           key={order.id} index={i + 2}
           order={order}
           onPress={() => router.push(`/trip/${order.id}`)}
-          onAccept={() => accept(order.id)}
+          onAccept={() => accept(order)}
         />
       ))}
     </Screen>

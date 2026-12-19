@@ -1,12 +1,16 @@
 // Live data hooks: trip offers + assigned trips + driver profile from the
 // API into the store. Demo mode is a no-op (seeded store).
-import { useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
+import { useRouter } from 'expo-router';
+import { useT } from '@rythulink/i18n';
 import { useQuery } from '@tanstack/react-query';
 import {
-  DEMO_MODE, fetchDriverOffers, fetchMyDriver, fetchOrders, useSession,
+  DEMO_MODE, fetchDriverEarnings, fetchDriverOffers, fetchMyDriver, fetchOrders, useSession,
   type Order,
 } from '@rythulink/api';
 import { useDelivery } from './store';
+import { MY_DRIVER, syncActionDetailed } from './lib';
+import { countNewOffers, registerPushIfAllowed, ringNewTrips } from './alerts';
 
 export function useLiveTrips(poll = false) {
   const loggedIn = useSession((s) => s.loggedIn);
@@ -27,15 +31,32 @@ export function useLiveTrips(poll = false) {
     refetchInterval: poll ? 20_000 : false,
   });
   useEffect(() => {
-    if (query.data) setOrders(query.data);
+    if (!query.data) return;
+    setOrders(query.data);
+    const fresh = countNewOffers(query.data);
+    if (fresh > 0 && useDelivery.getState().isOnline) void ringNewTrips(fresh);
   }, [query.data, setOrders]);
   return query;
+}
+
+// Send the push token at most once per app launch (see registerPushIfAllowed).
+let launchPushSent = false;
+/** Server-side earnings for the last 7 IST days (live mode only). */
+export function useDriverEarnings() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  return useQuery({
+    queryKey: ['driver-earnings'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: () => fetchDriverEarnings(7),
+    staleTime: 60_000,
+  });
 }
 
 export function useLiveDriverProfile() {
   const loggedIn = useSession((s) => s.loggedIn);
   const setOnline = useDelivery((s) => s.setOnline);
   const setDriverName = useDelivery((s) => s.setDriverName);
+  const setCapacityKg = useDelivery((s) => s.setCapacityKg);
   const query = useQuery({
     queryKey: ['driver-profile'],
     enabled: loggedIn && !DEMO_MODE,
@@ -45,7 +66,46 @@ export function useLiveDriverProfile() {
     if (query.data) {
       setOnline(query.data.isOnline);
       if (query.data.name) setDriverName(query.data.name);
+      setCapacityKg(query.data.capacityKg);
+      if (!launchPushSent && query.data.approved && query.data.isOnline) {
+        launchPushSent = true;
+        void registerPushIfAllowed();
+      }
     }
-  }, [query.data, setOnline, setDriverName]);
+  }, [query.data, setOnline, setDriverName, setCapacityKg]);
   return query;
+}
+
+/**
+ * Accept a trip offer from a list: optimistic accept, then the server's
+ * verdict. A refusal reverts and says why (taken, too heavy, offline...)
+ * instead of one generic error.
+ */
+export function useAcceptTrip(refetch: () => unknown) {
+  const { t } = useT();
+  const router = useRouter();
+  const updateOrder = useDelivery((s) => s.updateOrder);
+  const driverName = useDelivery((s) => s.driverName);
+  const sessionName = useSession((s) => s.name);
+  const [acceptError, setAcceptError] = useState('');
+  const acceptingRef = useRef<string | null>(null);
+  const accept = (order: Order) => {
+    if (acceptingRef.current) return;
+    if (order.capacityFits === false) { setAcceptError(t('errVehicleTooSmall')); return; }
+    acceptingRef.current = order.id;
+    setAcceptError('');
+    // Driver accepts before the farmer is asked to pay.
+    const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
+    updateOrder(order.id, { state: 'awaiting_payment', driverName: name });
+    void syncActionDetailed(`/orders/${order.id}/driver-accept`, 'POST').then((outcome) => {
+      acceptingRef.current = null;
+      if (outcome.result === 'error') {
+        updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined });
+        setAcceptError(t(outcome.errorKey ?? 'errorGeneric'));
+        void refetch();
+      }
+    });
+    router.push(`/trip/${order.id}`);
+  };
+  return { accept, acceptError };
 }

@@ -1,5 +1,5 @@
 import {
-  API_BASE, ApiError, api, apiOrQueue, DEMO_MODE, demoShops, queueAction, rupees,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoShops, inferMimeType, queueAction, rupees, uploadFile,
   type OrderState,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -23,6 +23,8 @@ export const stateKey: Record<OrderState, TranslationKey> = {
   cancelled: 'state_cancelled',
   expired: 'state_expired',
   disputed: 'state_disputed',
+  returning: 'state_returning',
+  returned: 'state_returned',
 };
 
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {
@@ -88,27 +90,6 @@ interface ImagePickerModule {
 export interface PickedPhoto { uri: string; name: string; mimeType: string }
 
 /**
- * Mime type for an upload: trust the picker's, else infer from the file
- * extension. HEIC (iPhone default) must not fall through to jpeg labelling,
- * or the stored file's media type mismatches its bytes (issue #15).
- */
-/** Picker-reported types the API's allow-list spells differently (#31). */
-const MIME_ALIASES: Record<string, string> = {
-  'image/heif': 'image/heic', 'image/heic-sequence': 'image/heic', 'image/heif-sequence': 'image/heic',
-  'image/jpg': 'image/jpeg', 'image/pjpeg': 'image/jpeg',
-};
-
-export function inferMimeType(name: string, reported?: string | null): string {
-  const r = (reported ?? '').trim().toLowerCase();
-  if (r) return MIME_ALIASES[r] ?? r;
-  if (/\.hei[cf]$/i.test(name)) return 'image/heic';
-  if (/\.png$/i.test(name)) return 'image/png';
-  if (/\.webp$/i.test(name)) return 'image/webp';
-  if (/\.pdf$/i.test(name)) return 'application/pdf';
-  return 'image/jpeg';
-}
-
-/**
  * Photo pick, called only from a tap handler after the camera-reason notice
  * has been shown. Lazy-requires expo-image-picker so tests/web never load it
  * at import time. Falls back to the gallery when the camera is refused.
@@ -137,34 +118,13 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
   }
 }
 
-/** Absolute URL for a server path like "/api/v1/uploads/..". */
-function serverUrl(path: string): string {
-  if (/^https?:\/\//.test(path)) return path;
-  const origin = /^(https?:\/\/[^/]+)/.exec(API_BASE)?.[1] ?? '';
-  return `${origin}${path}`;
-}
-
 /**
- * Upload a picked photo to the backend's private storage (POST /uploads,
- * then PUT the bytes to the signed upload URL). Returns the stored file URL
- * to send with the order/registration, or null if the upload failed.
- * Previously only the file *name* was sent, so bills and licence photos
- * never reached the server. Demo mode returns the name without uploading.
+ * Upload a picked photo to the backend's private storage via the shared
+ * uploadFile helper (POST /uploads, then PUT the bytes to the signed URL).
+ * Returns the stored file URL to send with the order/registration, or null
+ * if the upload failed. Demo mode returns the name without uploading.
  */
 export async function uploadPhoto(photo: PickedPhoto): Promise<string | null> {
   if (DEMO_MODE) return photo.name;
-  try {
-    const created = await api<{ upload_url: string; file_url: string }>('/uploads', {
-      method: 'POST',
-      body: JSON.stringify({ filename: photo.name.slice(0, 200), content_type: photo.mimeType }),
-    });
-    const blob = await (await fetch(photo.uri)).blob();
-    const res = await fetch(serverUrl(created.upload_url), {
-      method: 'PUT', body: blob, headers: { 'Content-Type': photo.mimeType },
-    });
-    if (!res.ok) return null;
-    return created.file_url;
-  } catch {
-    return null;
-  }
+  return uploadFile(photo);
 }

@@ -45,7 +45,10 @@ async def test_shop_alerts_ring_on_orders_channel(ctx, sent):
         await s.commit()
         n = (await s.execute(select(Notification).where(Notification.user_id == u.id))).scalars().one()
         assert n.channel == "expo"
-    url, msg = sent[0]
+    # Pushes go out after commit, batched (a list per request).
+    await services.drain_pushes()
+    url, batch = sent[0]
+    msg = batch[0]
     assert url == services.EXPO_PUSH_URL
     assert msg["channelId"] == "orders" and msg["priority"] == "high" and msg["sound"] == "default"
 
@@ -59,6 +62,8 @@ async def test_other_roles_get_no_channel_they_never_created(ctx, sent):
         await services.notify(s, f.id, "Order update", "Order accepted", "o1")
         await services.notify(s, d.id, "New trip", "Trip nearby", "o2", sound=True, channel_id="trips", kind="trip_offer")
         await s.commit()
-    farmer_msg, driver_msg = sent[0][1], sent[1][1]
+    await services.drain_pushes()
+    assert len(sent) == 1  # one batched request for both
+    farmer_msg, driver_msg = sent[0][1]
     assert "channelId" not in farmer_msg and "sound" not in farmer_msg
     assert driver_msg["channelId"] == "trips" and driver_msg["data"]["kind"] == "trip_offer"
