@@ -239,6 +239,19 @@ def _reset_hash(user_id, code):
     return hmac.new(settings.jwt_secret.encode(), f"pwreset:{user_id}:{code}".encode(),
                     "sha256").hexdigest()
 
+async def issue_reset_code(session, target, actor, action):
+    """Void older unused codes, store a new one (hash only), audit without the
+    code. Shared by the admin endpoint and app.admin_recovery (CLI, #19)."""
+    await session.execute(update(PasswordReset)
+                          .where(PasswordReset.user_id == target.id, PasswordReset.used_at.is_(None))
+                          .values(used_at=now()))
+    code = "".join(secrets.choice("0123456789") for _ in range(8))
+    expires = now() + RESET_CODE_TTL
+    session.add(PasswordReset(user_id=target.id, code_hash=_reset_hash(target.id, code),
+                              expires_at=expires, created_by=getattr(actor, "id", None)))
+    await audit(session, actor, action, "user", target.id, target.role)
+    return code, expires
+
 @router.post("/admin/users/password-reset", status_code=201)
 async def admin_issue_password_reset(body: AdminPasswordResetIn, user: User = Depends(ADMIN),
                                      session: AsyncSession = Depends(get_session)):
@@ -249,15 +262,7 @@ async def admin_issue_password_reset(body: AdminPasswordResetIn, user: User = De
         User.phone == phone, User.role == body.role))).scalars().first()
     if not target: raise HTTPException(404, "No account with this mobile number and role")
     if not target.is_active: raise HTTPException(409, "This account is inactive or deleted")
-    await session.execute(update(PasswordReset)
-                          .where(PasswordReset.user_id == target.id, PasswordReset.used_at.is_(None))
-                          .values(used_at=now()))
-    code = "".join(secrets.choice("0123456789") for _ in range(8))
-    expires = now() + RESET_CODE_TTL
-    session.add(PasswordReset(user_id=target.id, code_hash=_reset_hash(target.id, code),
-                              expires_at=expires, created_by=user.id))
-    # The code itself never goes in the audit log.
-    await audit(session, user, "admin.password_reset_issued", "user", target.id, target.role)
+    code, expires = await issue_reset_code(session, target, user, "admin.password_reset_issued")
     await session.commit()
     return {"code": code, "expires_at": iso(expires),
             "user": {"id": target.id, "name": target.name, "phone": target.phone, "role": target.role}}
