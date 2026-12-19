@@ -907,6 +907,6 @@ at a fertiliser shop matter more than textbook Telugu.
 | `problem_accident` | Accident | ప్రమాదం |  |  |
 | `problem_fee_dispute` | Farmer disputes the fee | ఫీజుపై రైతు అభ్యంతరం | money |  |
 | `emergencyCall` | Emergency: call 112 | అత్యవసరం: 112కి కాల్ చేయండి |  |  |
-| `emergencyHint` | Opens your phone to call 112 and tells Ruthu support which trip you are on and where you were last seen. | మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రుతు సపోర్ట్‌కు తెలియజేస్తుంది. | legal/support |  |
+| `emergencyHint` | Opens your phone to call 112 and tells RythuLink support which trip you are on and where you were last seen. | మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రైతులింక్ సపోర్ట్‌కు తెలియజేస్తుంది. | legal/support |  |
 | `confirmReturn` | Confirm bags are back | సంచులు తిరిగి వచ్చాయని నిర్ధారించండి |  |  |
 | `returnConfirmed` | Return confirmed. Stock is back on the shelf. | తిరిగి రావడం నిర్ధారించబడింది. స్టాక్ మళ్ళీ అందుబాటులో ఉంది. |  |  |

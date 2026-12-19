@@ -417,7 +417,7 @@ export const en = {
   problem_fee_dispute: 'Farmer disputes the fee',
   reportOtherProblem: 'Report another problem',
   emergencyCall: 'Emergency: call 112',
-  emergencyHint: 'Opens your phone to call 112 and tells Ruthu support which trip you are on and where you were last seen.',
+  emergencyHint: 'Opens your phone to call 112 and tells RythuLink support which trip you are on and where you were last seen.',
   confirmReturn: 'Confirm bags are back',
   returnConfirmed: 'Return confirmed. Stock is back on the shelf.',
   errOwnOrder: 'You cannot deliver your own order.',
