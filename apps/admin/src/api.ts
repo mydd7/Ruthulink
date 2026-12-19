@@ -318,6 +318,8 @@ export async function issueDeliveryCode(orderId: string, reason: string): Promis
   );
   if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
   return { ok: true, status: res.status, data: { code: res.data.code, expiresAt: res.data.expires_at } };
+}
+
 // --- Live trips board (#47) ---------------------------------------------------
 
 export type StuckReason = 'no_driver' | 'not_paid' | 'not_picked_up' | 'delivery_slow' | 'return_slow';

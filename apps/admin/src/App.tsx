@@ -29,8 +29,7 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, issueDeliveryCode, fileLink, getAdminToken, licenceState,
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, fileLink, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
@@ -1455,9 +1454,6 @@ function DeliveryCodeBox({ orderId }: { orderId: string }) {
   );
 }
 
-function Orders({ orders, onReleaseDriver, live }: {
-  orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
-}) {
 const STUCK_TEXT: Record<StuckReason, string> = {
   no_driver: 'No driver took it before the deadline',
   not_paid: 'Farmer did not pay before the deadline',
@@ -1545,7 +1541,9 @@ function LiveTrips({ live, onReleaseDriver }: {
   );
 }
 
-function Orders({ orders, onReleaseDriver }: { orders: Order[]; onReleaseDriver: (o: Order) => void }) {
+function Orders({ orders, onReleaseDriver, live }: {
+  orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
+}) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 

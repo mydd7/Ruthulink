@@ -1,8 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDispute, mapFeeRule, registerAdmin, resetAdminPassword, setAdminToken,
-  API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issuePasswordReset, issueResetError, loginAdmin,
   licenceState, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
@@ -201,6 +199,9 @@ describe('delivery support code (#42)', () => {
     const res = await issueDeliveryCode('o1', 'x y z');
     expect(res.ok).toBe(false);
     expect(res.data).toBeUndefined();
+  });
+});
+
 describe('live trips board (#47)', () => {
   it('maps trips with their stuck flag, time in state and report flag', () => {
     const data = mapLiveTrips({
