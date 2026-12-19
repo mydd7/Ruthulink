@@ -6,6 +6,8 @@
 //    Expo push token to the backend (POST /me/push-token); the backend pushes
 //    a loud "New trip" alert to approved, online drivers near the shop whose
 //    vehicle has room, so it rings with the app in the background;
+//  - at launch, a driver who is already online and allowed notifications
+//    before sends the token again without being asked (registerPushIfAllowed);
 //  - while the app is open, every poll compares the offers with the ones
 //    already seen and rings for new ones.
 // expo-notifications / expo-haptics are lazy-required so web and tests
@@ -17,6 +19,7 @@ import { translate, useLangStore } from '@rythulink/i18n';
 
 interface NotificationsModule {
   requestPermissionsAsync: () => Promise<{ status: string }>;
+  getPermissionsAsync?: () => Promise<{ status: string }>;
   scheduleNotificationAsync: (req: unknown) => Promise<string>;
   setNotificationHandler: (handler: unknown) => void;
   getExpoPushTokenAsync: (opts?: { projectId?: string }) => Promise<{ data: string }>;
@@ -48,6 +51,29 @@ export function setupForegroundAlerts(): void {
   } catch { /* unavailable on web */ }
 }
 
+function easProjectId(): string | undefined {
+  const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
+  return extra?.eas?.projectId;
+}
+
+async function postToken(token: string): Promise<void> {
+  await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token }) });
+}
+
+/** Get this device's Expo push token and send it to the backend. */
+async function sendPushToken(
+  N: NotificationsModule, post: (token: string) => Promise<void>, projectId: string | undefined,
+): Promise<boolean> {
+  try {
+    const token = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+    if (!token?.data) return false;
+    await post(token.data);
+    return true;
+  } catch {
+    return false; // push is a bonus; in-app ringing still works
+  }
+}
+
 /**
  * Ask permission (call only from a tap) and register for push in live mode.
  * Returns true when notifications are allowed.
@@ -58,20 +84,39 @@ export async function enableTripAlerts(): Promise<boolean> {
     if (!N) return false;
     const perm = await N.requestPermissionsAsync();
     if (perm.status !== 'granted') return false;
-    if (!DEMO_MODE) {
-      try {
-        const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
-        const projectId = extra?.eas?.projectId;
-        const token = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-        if (token?.data) {
-          await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token: token.data }) });
-        }
-      } catch { /* push is a bonus; in-app ringing still works */ }
-    }
+    if (!DEMO_MODE) await sendPushToken(N, postToken, easProjectId());
     return true;
   } catch {
     return false;
   }
+}
+
+export interface LaunchPushDeps {
+  notifications: NotificationsModule | null;
+  post: (token: string) => Promise<void>;
+  demo: boolean;
+  projectId?: string;
+}
+
+/**
+ * At launch, for a driver who is already approved and online: if
+ * notifications were allowed before, send the push token again. Never asks
+ * for permission (that only happens from a tap), so a reinstall or a token
+ * change no longer leaves the driver without new-trip pushes until they
+ * toggle online. Returns true when a token was sent.
+ */
+export async function registerPushIfAllowed(deps: LaunchPushDeps = {
+  notifications: notifications(), post: postToken, demo: DEMO_MODE, projectId: easProjectId(),
+}): Promise<boolean> {
+  const N = deps.notifications;
+  if (deps.demo || !N?.getPermissionsAsync) return false;
+  try {
+    const perm = await N.getPermissionsAsync();
+    if (perm.status !== 'granted') return false;
+  } catch {
+    return false;
+  }
+  return sendPushToken(N, deps.post, deps.projectId);
 }
 
 export async function ringNewTrips(count: number): Promise<void> {

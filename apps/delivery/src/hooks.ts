@@ -10,7 +10,7 @@ import {
 } from '@rythulink/api';
 import { useDelivery } from './store';
 import { MY_DRIVER, syncActionDetailed } from './lib';
-import { countNewOffers, ringNewTrips } from './alerts';
+import { countNewOffers, registerPushIfAllowed, ringNewTrips } from './alerts';
 
 export function useLiveTrips(poll = false) {
   const loggedIn = useSession((s) => s.loggedIn);
@@ -39,6 +39,9 @@ export function useLiveTrips(poll = false) {
   return query;
 }
 
+// Send the push token at most once per app launch (see registerPushIfAllowed).
+let launchPushSent = false;
+
 export function useLiveDriverProfile() {
   const loggedIn = useSession((s) => s.loggedIn);
   const setOnline = useDelivery((s) => s.setOnline);
@@ -54,6 +57,10 @@ export function useLiveDriverProfile() {
       setOnline(query.data.isOnline);
       if (query.data.name) setDriverName(query.data.name);
       setCapacityKg(query.data.capacityKg);
+      if (!launchPushSent && query.data.approved && query.data.isOnline) {
+        launchPushSent = true;
+        void registerPushIfAllowed();
+      }
     }
   }, [query.data, setOnline, setDriverName, setCapacityKg]);
   return query;
