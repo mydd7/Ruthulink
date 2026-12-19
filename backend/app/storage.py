@@ -22,7 +22,7 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-from .config import settings
+from .config import settings, log
 from .security import sign_file
 
 S3_PREFIX = "s3://"
@@ -50,11 +50,18 @@ class S3Config:
         secret = os.getenv("S3_SECRET_ACCESS_KEY", "").strip()
         if not (bucket and key_id and secret):
             return None
-        # R2 signs with region "auto"; AWS needs the bucket's real region.
-        region = os.getenv("S3_REGION", "").strip() or "auto"
+        # R2 (endpoint set) signs with region "auto"; AWS (no endpoint) needs
+        # the bucket's real region, and "auto" there would build a host that
+        # doesn't exist (#67).
         endpoint = os.getenv("S3_ENDPOINT_URL", "").strip().rstrip("/")
+        region = os.getenv("S3_REGION", "").strip()
         if not endpoint:
+            if region in ("", "auto"):
+                log.warning("S3_ENDPOINT_URL is empty (AWS S3) and S3_REGION is %s; using us-east-1. "
+                            "Set S3_REGION to the bucket's region.", region or "unset")
+                region = "us-east-1"
             endpoint = f"https://s3.{region}.amazonaws.com"
+        region = region or "auto"
         return cls(bucket, key_id, secret, region, endpoint)
 
     def object_url(self, key: str) -> str:
