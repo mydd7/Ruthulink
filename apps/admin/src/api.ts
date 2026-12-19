@@ -137,6 +137,52 @@ export async function registerAdmin(
   });
 }
 
+/* ---- Password reset (#3 backend, #35 panel) ---- */
+
+export type ResetRole = 'farmer' | 'shop' | 'driver' | 'admin';
+export interface IssuedResetCode {
+  code: string;
+  expiresAt: string;
+  user: { id: string; name: string; phone: string | null; role: string };
+}
+
+/** Admin issues a one-time code for an account (shown once, never stored). */
+export async function issuePasswordReset(phone: string, role: ResetRole): Promise<AdminResult<IssuedResetCode>> {
+  const res = await adminPost<{ code: string; expires_at: string; user: IssuedResetCode['user'] }>(
+    '/admin/users/password-reset', { phone: phone.replace(/\s/g, ''), role },
+  );
+  if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: { code: res.data.code, expiresAt: res.data.expires_at, user: res.data.user } };
+}
+
+/**
+ * Admin sets a new password with a one-time code (from another admin or the
+ * admin_recovery command, #19). On success this is a normal admin session.
+ */
+export async function resetAdminPassword(
+  phone: string, code: string, newPassword: string,
+): Promise<AdminResult<AdminUser>> {
+  const res = await adminPost<{ access_token: string; user: AdminUser }>('/auth/password/reset', {
+    phone: phone.replace(/\s/g, ''), role: 'admin', code: code.replace(/\s/g, ''), new_password: newPassword,
+  });
+  if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
+  if (res.data.user?.role !== 'admin' || !res.data.access_token) {
+    return { ok: false, status: res.status, error: 'Server did not return an admin session.' };
+  }
+  setAdminToken(res.data.access_token);
+  return { ok: true, status: res.status, data: res.data.user };
+}
+
+/** Friendly message for the reset-code issue errors. */
+export function issueResetError(status: number, fallback?: string): string {
+  if (status === 404) return 'No account with this mobile number and role.';
+  if (status === 409) return 'This account is inactive or deleted.';
+  if (status === 429) return 'Too many reset codes issued in the last hour. Try again later.';
+  if (status === 401 || status === 403) return 'Your admin session has ended. Log in again.';
+  if (status === 0) return 'Could not reach the server. Try again in a minute.';
+  return fallback ?? 'Could not issue a reset code.';
+}
+
 export interface AdminDispute {
   id: string; orderId: string; farmerName: string; shopName: string;
   reason: string; status: 'open' | 'resolved'; raisedAt: string;
