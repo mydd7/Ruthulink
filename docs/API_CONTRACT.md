@@ -19,6 +19,12 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
 - POST /auth/login {phone, password, role} -> {access_token, token_type,
   user}; 401 wrong credentials, 403 non-allowlisted admin phone, 429 after
   10 failures/15min. This is the admin panel login.
+- POST /auth/password/reset {phone, role, code, new_password} -> same as
+  login (new session). `code` is the 8-digit one-time code an admin issued
+  (interim path while SMS is parked). Every failure is 400 "Invalid or
+  expired reset code" (no account enumeration); 422 password < 6 chars; 429
+  rate limit. A reset signs out all earlier sessions of that account (their
+  tokens return 401).
 - POST /auth/google {id_token, role} -> same; 503 until GOOGLE_CLIENT_IDS set.
 - POST /auth/otp/request {phone} -> {sent, mock_otp? (dev only)} (SMS parked
   on DLT registration; production returns an error until a provider is set)
@@ -91,6 +97,11 @@ update: stock never goes negative, two orders never take the same stock.
 - GET /admin/orders?limit=&offset= ; GET /admin/disputes ->
   [{id, order_id, reason, status, resolution, created_at}] (no farmer/shop
   names) ; POST /admin/disputes/{id}/resolve {resolution}
+- POST /admin/users/password-reset {phone, role} -> 201 {code, expires_at,
+  user:{id,name,phone,role}}. Only after confirming the caller is the account
+  owner (e.g. call back the registered number). Code: 8 digits, valid 30 min,
+  5 tries, single use; issuing again voids the previous code. Audit-logged
+  without the code. 404 no such account, 409 inactive account.
 - GET /admin/audit-log?limit=&offset= -> [{id, actor_id, actor_role, action,
   entity, entity_id, detail, created_at}]
 
