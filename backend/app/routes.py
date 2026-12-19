@@ -978,6 +978,22 @@ async def driver_location_update(order_id: str, body: DriverLocationIn, user: Us
     await session.commit()
     return {"ok": True, "at": iso(o.driver_location_at)}
 
+@router.post("/orders/{order_id}/arriving")
+async def driver_arriving(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    """Driver taps "I'm about 10 minutes away" (#40): the farmer gets a push so
+    they can be at the drop point. Once per trip; a second tap is a no-op."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if o.state != "out_for_delivery": raise HTTPException(409, f"Not on the way to the farmer ({o.state})")
+    already = (await session.execute(select(func.count()).select_from(AuditLog).where(
+        AuditLog.action == "order.arriving", AuditLog.entity_id == o.id))).scalar()
+    if already: return {"sent": False, "already_sent": True}
+    await audit(session, user, "order.arriving", "order", o.id, "about 10 minutes away")
+    await notify(session, o.farmer_id, "Driver is close",
+                 "Your driver is about 10 minutes away. Please be at the drop point with your code.", o.id)
+    await session.commit()
+    return {"sent": True, "already_sent": False}
+
 @router.post("/orders/{order_id}/fee-received")
 async def fee_received(order_id: str, body: FeeReceivedIn = Body(default_factory=FeeReceivedIn),
                        user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**615 strings** · **203 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**625 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -107,6 +107,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `earnings` | Delivery app | money |
 | `todayEarnings` | Delivery app | money |
 | `errorGeneric` | Shop app — orders, stock & sales | error |
+| `dropPointDenied` | Other (new strings — please still review) | error |
+| `dropPointFailed` | Other (new strings — please still review) | error |
 | `addressRequired` | Cart, checkout & payment | error |
 | `bestPrices` | Home, search, shops & products | money |
 | `total` | Cart, checkout & payment | money |
@@ -820,10 +822,18 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (86)
+## Other (new strings — please still review) (96)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
+| `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
+| `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
+| `dropPointReason` | Stand where the bags should be dropped. Your location is used only for this order, so the driver can find you. | సంచులు దించాల్సిన చోట నిలబడండి. మీ లొకేషన్ ఈ ఆర్డర్ కోసమే వాడబడుతుంది, తద్వారా డ్రైవర్ మిమ్మల్ని కనుగొనగలరు. |  |  |
+| `dropPointSet` | Drop point set from your location. The driver’s map will go here. | మీ లొకేషన్ నుంచి డ్రాప్ పాయింట్ సెట్ అయింది. డ్రైవర్ మ్యాప్ ఇక్కడికే వెళ్తుంది. |  |  |
+| `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
+| `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
 | `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
 | `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |
@@ -870,6 +880,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodUpi` | UPI | UPI | money; same as English — check |  |
 | `feeSaved` | Fee recorded | రుసుము నమోదైంది | money |  |
 | `tooHeavyForVehicle` | Too heavy for your vehicle right now | ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు |  |  |
+| `arrivingButton` | Tell the farmer I’m 10 minutes away | నేను 10 నిమిషాల్లో వస్తానని రైతుకు చెప్పండి |  |  |
+| `arrivingSent` | The farmer has been told you are about 10 minutes away. | మీరు సుమారు 10 నిమిషాల్లో వస్తున్నారని రైతుకు తెలియజేశాం. |  |  |
 | `whereIsDriver` | Where the driver is | డ్రైవర్ ఎక్కడ ఉన్నారు |  |  |
 | `driverToYouEta` | About {km} km from you, around {min} min away. | మీకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
 | `driverToShopEta` | About {km} km from the shop, around {min} min away. | షాపుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
