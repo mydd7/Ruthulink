@@ -1,8 +1,8 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { BatchCard, TripCard } from './components';
+import { AddressFlagCard, BatchCard, PriorAddressNotice, TripCard } from './components';
 import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
@@ -81,5 +81,32 @@ describe('delivery BatchCard (#41)', () => {
     );
     expect(screen.queryByText('Accept all 2')).toBeNull();
     expect(screen.getByText(/Too heavy to carry together/)).toBeTruthy();
+  });
+});
+
+describe('hard-to-reach address (#48)', () => {
+  const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+
+  it('shows the note an earlier driver left', async () => {
+    await render(
+      <ThemeProvider accent="delivery">
+        <PriorAddressNotice order={{ ...offer, priorAddressFlag: { kind: 'narrow_road', note: 'Lane after the temple' } }} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('A driver noted last time: Road too narrow for the vehicle: Lane after the temple')).toBeTruthy();
+  });
+
+  it('saves a reason and note only once a reason is picked', async () => {
+    const onSave = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <AddressFlagCard order={offer} onSave={onSave} />
+      </ThemeProvider>,
+    );
+    fireEvent.press(screen.getByText('Save for the next driver'));
+    expect(onSave).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Hard to find')); });
+    await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
+    expect(onSave).toHaveBeenCalledWith('hard_to_find', '');
   });
 });

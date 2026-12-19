@@ -431,6 +431,9 @@ export function normaliseOrder(raw: unknown): Order | null {
       ? { capacityFits: Boolean(r.capacityFits ?? r.capacity_fits) } : {}),
     ...optNum('remainingCapacityKg', r.remainingCapacityKg ?? r.remaining_capacity_kg),
     ...optNum('driverRating', r.driverRating ?? r.driver_rating),
+    addressFlag: str(r.addressFlag ?? r.address_flag) || undefined,
+    addressFlagNote: str(r.addressFlagNote ?? r.address_flag_note) || undefined,
+    ...priorAddressFlagOf(r.priorAddressFlag ?? r.prior_address_flag),
     deliveredAt: str(r.deliveredAt ?? r.delivered_at) || undefined,
     handoverPhotoUrl: str(r.handoverPhotoUrl ?? r.handover_photo_url) || undefined,
     ...handoverPointOf(r.handoverLocation ?? r.handover_location),
@@ -455,6 +458,15 @@ function driverLocationOf(raw: unknown): { driverLocation?: { lat: number; lng: 
   if (lat === 0 && lng === 0) return {};
   const at = str(r.at);
   return { driverLocation: at ? { lat, lng, at } : { lat, lng } };
+}
+
+function priorAddressFlagOf(raw: unknown): { priorAddressFlag?: { kind: string; note: string; at?: string } } {
+  if (!raw || typeof raw !== 'object') return {};
+  const r = raw as Row;
+  const kind = str(r.kind);
+  if (!kind) return {};
+  const at = str(r.at);
+  return { priorAddressFlag: at ? { kind, note: str(r.note), at } : { kind, note: str(r.note) } };
 }
 
 function handoverPointOf(raw: unknown): { handoverLat?: number; handoverLng?: number } {

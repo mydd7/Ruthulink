@@ -82,6 +82,8 @@ class LoadedIn(BaseModel):
     def _own_photo(cls, v): return own_file_url(v)
 class RateIn(BaseModel):
     stars: int = Field(ge=1, le=5); comment: Optional[str] = Field(default=None, max_length=500)
+class AddressFlagIn(BaseModel):
+    kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=200)
 class RateDriverIn(BaseModel):
     stars: int = Field(ge=1, le=5)
 class DisputeIn(BaseModel): reason: str = Field(min_length=1, max_length=1000)

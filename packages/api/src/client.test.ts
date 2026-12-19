@@ -146,6 +146,11 @@ describe('driver logistics fields', () => {
     expect(normaliseOrder({ id: 'z', handover_location: { lat: 0, lng: 0 } })?.handoverLat).toBeUndefined();
     expect(normaliseOrder({ id: 'q', driver_rating: 4 })?.driverRating).toBe(4);
     expect(normaliseOrder({ id: 'q2', driver_rating: null })?.driverRating).toBeUndefined();
+    const flagged = normaliseOrder({ id: 'f', address_flag: 'narrow_road',
+      prior_address_flag: { kind: 'hard_to_find', note: 'Behind the school', at: '2026-12-01T10:00:00Z' } });
+    expect(flagged?.addressFlag).toBe('narrow_road');
+    expect(flagged?.priorAddressFlag).toEqual({ kind: 'hard_to_find', note: 'Behind the school', at: '2026-12-01T10:00:00Z' });
+    expect(normaliseOrder({ id: 'g', prior_address_flag: null })?.priorAddressFlag).toBeUndefined();
     // A driver with no ratings has none, never a made-up default.
     expect(normaliseDriver({ id: 'd', rating: null, rating_count: 0 })?.rating).toBeUndefined();
     expect(normaliseDriver({ id: 'd', rating: 4.5, rating_count: 2 })).toEqual(

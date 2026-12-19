@@ -24,11 +24,41 @@ FARMER = require("farmer"); SHOP = require("shop"); DRIVER = require("driver"); 
 
 def now(): return datetime.now(timezone.utc)
 
+ADDRESS_FLAGS = ("narrow_road", "hard_to_find", "no_vehicle_access", "other")
+ADDRESS_FLAG_DAYS = 365
+
+async def prior_address_flags(session, orders, viewer):
+    """#48: for the assigned driver and admin, the latest hard-to-reach flag
+    a driver left on an earlier order for the same farmer and village."""
+    if viewer not in ("driver", "admin"): return {}
+    farmer_ids = {o.farmer_id for o in orders}
+    if not farmer_ids: return {}
+    rows = (await session.execute(select(Order).where(
+        Order.farmer_id.in_(farmer_ids), Order.address_flag != None,  # noqa: E711
+        Order.address_flag_at >= now() - timedelta(days=ADDRESS_FLAG_DAYS))
+        .order_by(Order.address_flag_at.desc()))).scalars().all()
+    out = {}
+    for o in orders:
+        prev = next((r for r in rows if r.id != o.id and r.farmer_id == o.farmer_id
+                     and r.village_id == o.village_id), None)
+        if prev:
+            out[o.id] = {"kind": prev.address_flag, "note": prev.address_flag_note or "",
+                         "at": iso(prev.address_flag_at)}
+    return out
+
+def with_address_flags(d, o, prior, viewer):
+    if viewer not in ("driver", "admin"): return d
+    d["address_flag"] = d["addressFlag"] = o.address_flag
+    d["address_flag_note"] = d["addressFlagNote"] = o.address_flag_note
+    d["prior_address_flag"] = d["priorAddressFlag"] = prior.get(o.id)
+    return d
+
 async def enrich(session, o, viewer=None):
     farmer = await session.get(User, o.farmer_id); shop = await session.get(Shop, o.shop_id)
     village = await session.get(Village, o.village_id) if o.village_id else None
     driver = await session.get(Driver, o.driver_id) if o.driver_id else None
-    return order_out(o, farmer, shop, village, driver, viewer=viewer)
+    prior = await prior_address_flags(session, [o], viewer)
+    return with_address_flags(order_out(o, farmer, shop, village, driver, viewer=viewer), o, prior, viewer)
 
 async def enrich_many(session, orders, viewer=None):
     """Batched enrich: 4 IN queries total instead of 4 per order."""
@@ -42,8 +72,10 @@ async def enrich_many(session, orders, viewer=None):
     shops = await by_id(Shop, [o.shop_id for o in orders])
     villages = await by_id(Village, [o.village_id for o in orders])
     drivers = await by_id(Driver, [o.driver_id for o in orders])
-    return [order_out(o, farmers.get(o.farmer_id), shops.get(o.shop_id),
-                      villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer)
+    prior = await prior_address_flags(session, orders, viewer)
+    return [with_address_flags(order_out(o, farmers.get(o.farmer_id), shops.get(o.shop_id),
+                                         villages.get(o.village_id), drivers.get(o.driver_id), viewer=viewer),
+                               o, prior, viewer)
             for o in orders]
 
 # --- small in-process limiters (single-instance deployment; Redis if scaled) ---
@@ -867,6 +899,22 @@ async def rate_driver(order_id: str, body: RateDriverIn, user: User = Depends(FA
         drv.rating_count = int(count or 0)
     await audit(session, user, "order.driver_rated", "order", o.id, str(body.stars))
     await session.commit(); return await enrich(session, o, viewer="farmer")
+
+@router.post("/orders/{order_id}/address-flag")
+async def flag_address(order_id: str, body: AddressFlagIn, user: User = Depends(DRIVER),
+                       session: AsyncSession = Depends(get_session)):
+    """Assigned driver notes that the drop point was hard to reach (#48).
+    The next driver for this farmer and village sees it."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if body.kind not in ADDRESS_FLAGS: raise HTTPException(422, "Invalid address flag")
+    if o.state not in ("out_for_delivery", "delivered", "returning", "returned"):
+        raise HTTPException(409, "Flag the address once you have gone to the drop point")
+    o.address_flag = body.kind
+    o.address_flag_note = (body.note or "").strip() or None
+    o.address_flag_at = now()
+    await audit(session, user, "order.address_flagged", "order", o.id, body.kind)
+    await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/dispute")
 async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):

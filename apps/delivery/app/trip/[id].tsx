@@ -15,6 +15,7 @@ import {
   mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
+import { AddressFlagCard, PriorAddressNotice, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
@@ -230,6 +231,17 @@ export default function Trip() {
       },
     });
   };
+  const flagAddress = (kind: AddressFlag, note: string) => {
+    // Needs the network: a note saved later from a stale screen helps no one.
+    runSync(`/orders/${order.id}/address-flag`, { kind, ...(note ? { note } : {}) }, {
+      queue: false,
+      onDone: (o) => {
+        if (o.result !== 'ok') return;
+        updateOrder(order.id, { addressFlag: kind, ...(note ? { addressFlagNote: note } : {}) });
+        setMessage(t('addressFlagSaved'));
+      },
+    });
+  };
   const recordFee = (received: boolean, method?: 'cash' | 'upi') => {
     const feeMethod = received ? method ?? progress.feeMethod ?? 'cash' : undefined;
     setProgress(order.id, { feeReceived: received, ...(feeMethod ? { feeMethod } : {}) });
@@ -406,6 +418,8 @@ export default function Trip() {
         </Notice>
       ) : null}
 
+      {stage === 'toShop' || stage === 'bags' || stage === 'handover' ? <PriorAddressNotice order={order} /> : null}
+
       {(stage === 'toShop' || stage === 'bags') && order.pickupCode ? (
         <TicketCard title={t('showCodeAtShop')} code={order.pickupCode}
           hint={t('confirmBagCount', { count: bags })} />
@@ -492,6 +506,10 @@ export default function Trip() {
           <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
           {progress.feeReceived ? feeMethodChips : null}
         </Card>
+      ) : null}
+
+      {(stage === 'done' || stage === 'returning') && isServerOrder ? (
+        <AddressFlagCard index={4} order={order} busy={busy} onSave={flagAddress} />
       ) : null}
 
       {stage === 'closed' ? (

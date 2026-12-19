@@ -446,5 +446,14 @@ export const en = {
   rateDriverSubmit: 'Rate the driver',
   driverRatingLine: 'Farmers rate you {stars} ★ ({count} ratings)',
   driverNoRatings: 'No ratings from farmers yet',
+  addressFlagTitle: 'Was the drop point hard to reach?',
+  addressFlag_narrow_road: 'Road too narrow for the vehicle',
+  addressFlag_hard_to_find: 'Hard to find',
+  addressFlag_no_vehicle_access: 'Vehicle could not reach, had to carry the bags',
+  addressFlag_other: 'Something else',
+  addressFlagNote: 'What should the next driver know? (optional)',
+  addressFlagSend: 'Save for the next driver',
+  addressFlagSaved: 'Saved. The next driver for this farmer will see it.',
+  priorAddressFlag: 'A driver noted last time: {flag}',
 } as const;
 export type TranslationKey = keyof typeof en;

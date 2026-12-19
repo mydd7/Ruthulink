@@ -446,4 +446,13 @@ export const te: Record<TranslationKey, string> = {
   rateDriverSubmit: 'డ్రైవర్‌కు రేటింగ్ ఇవ్వండి',
   driverRatingLine: 'రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు)',
   driverNoRatings: 'రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు',
+  addressFlagTitle: 'డెలివరీ ప్రదేశానికి చేరుకోవడం కష్టమైందా?',
+  addressFlag_narrow_road: 'వాహనానికి దారి చాలా ఇరుకు',
+  addressFlag_hard_to_find: 'కనుక్కోవడం కష్టం',
+  addressFlag_no_vehicle_access: 'వాహనం చేరలేదు, బస్తాలు మోసుకెళ్లాల్సి వచ్చింది',
+  addressFlag_other: 'మరేదైనా',
+  addressFlagNote: 'తదుపరి డ్రైవర్ ఏం తెలుసుకోవాలి? (ఐచ్ఛికం)',
+  addressFlagSend: 'తదుపరి డ్రైవర్ కోసం సేవ్ చేయండి',
+  addressFlagSaved: 'సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు.',
+  priorAddressFlag: 'గతసారి డ్రైవర్ రాశారు: {flag}',
 };
