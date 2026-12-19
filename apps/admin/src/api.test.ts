@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  API_URL, feeRuleBody, fetchLiveData, getAdminToken, issuePasswordReset, issueResetError, loginAdmin,
-  mapDispute, mapFeeRule, registerAdmin, resetAdminPassword, setAdminToken,
+  API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issuePasswordReset, issueResetError, loginAdmin,
+  licenceState, mapDispute, mapFeeRule, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
+import { normaliseDriver } from '@rythulink/api';
 
 afterEach(() => { vi.unstubAllGlobals(); setAdminToken(null); });
 
@@ -148,5 +149,33 @@ describe('password reset (#35)', () => {
     expect(res.ok).toBe(false);
     expect(res.status).toBe(400);
     expect(getAdminToken()).toBeNull();
+  });
+});
+
+describe('driver verification', () => {
+  it('builds the licence photo link on the API origin', () => {
+    const api = 'https://api.example.test/api/v1';
+    expect(fileLink('/api/v1/files/u1?token=abc', api)).toBe('https://api.example.test/api/v1/files/u1?token=abc');
+    expect(fileLink('https://other.test/x', api)).toBe('https://other.test/x');
+    expect(fileLink(undefined, api)).toBeNull();
+    expect(fileLink('javascript:alert(1)', api)).toBeNull();
+  });
+
+  it('flags expired and soon-expiring licences', () => {
+    const now = new Date(2026, 11, 19, 15, 0);
+    expect(licenceState('2026-12-18', now)).toBe('expired');
+    expect(licenceState('2026-12-19', now)).toBe('soon');
+    expect(licenceState('2027-01-18', now)).toBe('soon');
+    expect(licenceState('2027-01-19', now)).toBe('ok');
+    expect(licenceState(undefined, now)).toBe('missing');
+    expect(licenceState('18/12/2026', now)).toBe('missing');
+  });
+
+  it('maps the licence photo from the driver row', () => {
+    const d = normaliseDriver({ id: 'd1', status: 'pending', licence_photo_url: '/api/v1/files/u1?token=t',
+      vehicle_number: 'TS29AB1234', licence_number: 'TS2920210001234', licence_expiry: '2030-01-01' });
+    expect(d?.licencePhotoUrl).toBe('/api/v1/files/u1?token=t');
+    expect(d?.vehicleNumber).toBe('TS29AB1234');
+    expect(d?.licenceExpiry).toBe('2030-01-01');
   });
 });

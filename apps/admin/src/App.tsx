@@ -29,7 +29,7 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fileLink, getAdminToken, licenceState,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
 } from './api';
@@ -316,6 +316,7 @@ export default function App() {
           <Approvals
             shops={shops}
             drivers={drivers}
+            villages={villages}
             shopStatus={shopStatus}
             driverStatus={driverStatus}
             shopsLive={sources.shops === 'live'}
@@ -770,6 +771,7 @@ const SHOP_PAGE = 48;
 function Approvals(props: {
   shops: Shop[];
   drivers: Driver[];
+  villages: Village[];
   shopStatus: Record<string, ApprovalStatus>;
   driverStatus: Record<string, ApprovalStatus>;
   shopsLive: boolean;
@@ -931,6 +933,7 @@ function Approvals(props: {
                   {driver.vehicleType || 'Vehicle not recorded'} · carries up to {driver.capacityKg} kg
                 </p>
                 <p className="meta">Phone {driver.phone || 'not on file'}</p>
+                <DriverVerification driver={driver} villages={props.villages} />
                 <div>
                   {statusBadge(status)}
                   <span className={driver.isOnline ? 'badge ok' : 'badge'}>
@@ -963,6 +966,35 @@ function Approvals(props: {
         </div>
       )}
     </section>
+  );
+}
+
+function DriverVerification({ driver, villages }: { driver: Driver; villages: Village[] }) {
+  const state = licenceState(driver.licenceExpiry);
+  const photo = fileLink(driver.licencePhotoUrl);
+  const village = villages.find((v) => v.id === driver.villageId);
+  const expiryBadge =
+    state === 'expired' ? <span className="badge bad">Licence expired</span>
+      : state === 'soon' ? <span className="badge warn">Licence expires within 30 days</span>
+        : state === 'missing' ? <span className="badge warn">No licence expiry on file</span>
+          : null;
+  return (
+    <div className="verify">
+      <p className="meta">Vehicle number {driver.vehicleNumber || 'not on file'}</p>
+      <p className="meta">
+        Licence {driver.licenceNumber || 'number not on file'}
+        {driver.licenceExpiry ? ` · valid until ${driver.licenceExpiry}` : ''}
+      </p>
+      <p className="meta">Home village {village ? village.name : driver.villageId || 'not on file'}</p>
+      {expiryBadge ? <div>{expiryBadge}</div> : null}
+      <p className="meta">
+        {photo ? (
+          <a href={photo} target="_blank" rel="noopener noreferrer">Open licence photo (downloads)</a>
+        ) : (
+          'No licence photo on file'
+        )}
+      </p>
+    </div>
   );
 }
 
