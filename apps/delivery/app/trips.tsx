@@ -6,7 +6,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, orderWeightKg } from '@rythulink/api';
 import { BatchCard, TripCard } from '../src/components';
-import { MY_DRIVER, offerBatches } from '../src/lib';
+import { MY_DRIVER, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useLiveTrips } from '../src/hooks';
 
@@ -24,10 +24,10 @@ export default function Trips() {
       && (o.state === 'awaiting_driver' || o.state === 'requested')
       && progressFor(progress, o).stage === 'offer',
   );
-  const active = orders.filter((o) => {
+  const active = orderActiveStops(orders.filter((o) => {
     const stage = progressFor(progress, o).stage;
     return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
-  });
+  }), (o) => progressFor(progress, o).stage);
 
   const { accept, acceptBatch, acceptError } = useAcceptTrip(() => query.refetch());
   // Demo mode has no server-side free capacity: use the demo vehicle less active loads.
