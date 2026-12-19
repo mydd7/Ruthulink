@@ -326,3 +326,36 @@ async def test_driver_earnings_from_server_records(ctx, farmer, shop, driver, mo
     assert t["days"][0]["earned_paise"] == sum(fees)
     assert (await c.get(f"{API}/drivers/me/earnings?days=0", headers=driver)).status_code == 422
     assert (await c.get(f"{API}/drivers/me/earnings", headers=farmer)).status_code == 403
+async def test_driver_location_only_from_assigned_driver_during_trip(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    point = {"lat": 17.14, "lng": 79.62}
+    # Before the driver is assigned and paid: no sharing.
+    r = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json=point)
+    assert r.status_code == 403  # not their trip yet
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    # Farmer and shop can't post a driver position.
+    assert (await c.post(f"{API}/orders/{o['id']}/driver-location", headers=farmer, json=point)).status_code == 403
+    assert (await c.post(f"{API}/orders/{o['id']}/driver-location", headers=shop, json=point)).status_code == 403
+    bad = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json={"lat": 123, "lng": 79.6})
+    assert bad.status_code == 422
+    r = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json=point)
+    assert r.status_code == 200 and r.json()["ok"] is True
+    seen = (await c.get(f"{API}/orders/{o['id']}", headers=farmer)).json()
+    assert seen["driver_location"]["lat"] == 17.14 and seen["driverLocation"]["lng"] == 79.62
+    assert seen["driver_location"]["at"]
+    assert (await c.get(f"{API}/orders/{o['id']}", headers=shop)).json()["driver_location"]["lat"] == 17.14
+    # Once delivered the position is no longer shown, and no new points are taken.
+    r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": o["delivery_otp"]})
+    assert r.json()["state"] == "delivered"
+    assert r.json()["driver_location"] is None
+    late = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json=point)
+    assert late.status_code == 409
+
+
+async def test_unassigned_driver_offer_has_no_driver_location(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    offers = (await c.get(f"{API}/driver/offers", headers=driver)).json()
+    mine = [x for x in offers if x["id"] == o["id"]]
+    assert mine and mine[0]["driver_location"] is None

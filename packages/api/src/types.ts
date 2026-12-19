@@ -69,6 +69,8 @@ export interface Order {
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
   /** Server time after which the driver may return the bags to the shop. */
   returnAfter?: string;
+  /** Assigned driver's latest point during an active trip (#39). */
+  driverLocation?: { lat: number; lng: number; at?: string };
   /** When the driver finished the bag check at the shop. */
   loadedAt?: string;
   feeReceived?: boolean; feeMethod?: 'cash' | 'upi';

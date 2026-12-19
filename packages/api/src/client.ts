@@ -434,10 +434,22 @@ export function normaliseOrder(raw: unknown): Order | null {
     reportAt: str(r.reportAt ?? r.report_at) || undefined,
     returnAfter: str(r.returnAfter ?? r.return_after) || undefined,
     reportPhotoUrl: str(r.reportPhotoUrl ?? r.report_photo_url) || undefined,
+    ...driverLocationOf(r.driverLocation ?? r.driver_location),
     loadedAt: str(r.loadedAt ?? r.loaded_at) || undefined,
     feeReceived: Boolean(r.feeReceived ?? r.fee_received),
     ...(feeMethod === 'cash' || feeMethod === 'upi' ? { feeMethod } : {}),
   };
+}
+
+/** {driverLocation} when the server sent a usable point, else {}. */
+function driverLocationOf(raw: unknown): { driverLocation?: { lat: number; lng: number; at?: string } } {
+  if (!raw || typeof raw !== 'object') return {};
+  const r = raw as Row;
+  const lat = Number(r.lat); const lng = Number(r.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return {};
+  if (lat === 0 && lng === 0) return {};
+  const at = str(r.at);
+  return { driverLocation: at ? { lat, lng, at } : { lat, lng } };
 }
 
 /** {key: n} for a finite number (0 counts as missing for pins), else {}. */
@@ -619,6 +631,16 @@ export function normaliseEarnings(raw: unknown): DriverEarnings {
 
 export async function fetchDriverEarnings(days = 7): Promise<DriverEarnings> {
   return normaliseEarnings(await api<unknown>(`/drivers/me/earnings?days=${days}`));
+}
+
+/** Send the assigned driver's current point for an active trip (#39). Never queued: a stale point is worse than none. */
+export async function postDriverLocation(orderId: string, lat: number, lng: number): Promise<boolean> {
+  try {
+    await api(`/orders/${orderId}/driver-location`, { method: 'POST', body: JSON.stringify({ lat, lng }) });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Aliases used by screens/tests that expect a non-null mapped row.
