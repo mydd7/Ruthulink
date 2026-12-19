@@ -6,7 +6,7 @@ export const te: Record<TranslationKey, string> = {
   continue: 'కొనసాగించండి', back: 'వెనుకకు', cancel: 'రద్దు చేయండి', retry: 'మళ్ళీ ప్రయత్నించండి', save: 'సేవ్ చేయండి',
   loading: 'లోడ్ అవుతోంది…', offlineBanner: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. సేవ్ చేసిన సమాచారం చూపిస్తున్నాము.',
   queuedAction: 'సేవ్ అయింది. ఇంటర్నెట్ వచ్చినప్పుడు పంపుతాము.',
-  phoneTitle: 'మీ మొబైల్ నంబర్ ఇవ్వండి', phoneHint: 'SMS ద్వారా 6 అంకెల కోడ్ పంపుతాము.',
+  phoneTitle: 'మీ మొబైల్ నంబర్ ఇవ్వండి', phoneHint: 'మీ మొబైల్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. SMS కోడ్ అవసరం లేదు.',
   phonePlaceholder: '10 అంకెల మొబైల్ నంబర్', sendOtp: 'కోడ్ పంపండి',
   otpTitle: 'కోడ్ ఇవ్వండి', otpHint: '{phone} కు కోడ్ పంపాము',
   otpPlaceholder: '6 అంకెల కోడ్', verify: 'నిర్ధారించి కొనసాగించండి',
