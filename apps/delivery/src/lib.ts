@@ -1,5 +1,5 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, inferMimeType, queueAction, rupees, uploadFile,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, inferMimeType, orderWeightKg, queueAction, rupees, uploadFile,
   type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -258,4 +258,33 @@ export function otherProblems(stage: string): Exclude<ReportKind, 'damage' | 'fa
 /** The emergency button shows on every stage of an active trip. */
 export function showEmergency(stage: string): boolean {
   return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
+}
+
+/** #41: offers from one shop that a single run could carry. */
+export interface OfferBatch {
+  shopId: string; shopName: string; orders: Order[]; weightKg: number;
+  /** Free capacity the server reported, or null when unknown. */
+  freeKg: number | null; fits: boolean;
+}
+/** Group offers by shop (two or more only). `fallbackFreeKg` covers demo
+ *  mode, where the server sends no free capacity. Without a known free
+ *  capacity a batch never "fits": the driver can still accept one by one
+ *  and the server checks each accept against the vehicle. */
+export function offerBatches(offers: Order[], fallbackFreeKg: number | null = null): OfferBatch[] {
+  const groups = new Map<string, Order[]>();
+  for (const o of offers) {
+    if (!o.shopId) continue;
+    groups.set(o.shopId, [...(groups.get(o.shopId) ?? []), o]);
+  }
+  const out: OfferBatch[] = [];
+  for (const [shopId, orders] of groups) {
+    if (orders.length < 2) continue;
+    const weightKg = orders.reduce((s, o) => s + orderWeightKg(o), 0);
+    const known = orders.map((o) => o.remainingCapacityKg).filter((n): n is number => Number.isFinite(n));
+    const freeKg = known.length ? Math.min(...known) : fallbackFreeKg;
+    const fits = freeKg !== null && weightKg > 0 && weightKg <= freeKg
+      && orders.every((o) => o.capacityFits !== false);
+    out.push({ shopId, shopName: orders[0]!.shopName, orders, weightKg, freeKg, fits });
+  }
+  return out;
 }

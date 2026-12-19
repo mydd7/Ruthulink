@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**625 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**630 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -822,7 +822,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (96)
+## Other (new strings — please still review) (101)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -922,3 +922,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `emergencyHint` | Opens your phone to call 112 and tells Ruthu support which trip you are on and where you were last seen. | మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రుతు సపోర్ట్‌కు తెలియజేస్తుంది. | legal/support |  |
 | `confirmReturn` | Confirm bags are back | సంచులు తిరిగి వచ్చాయని నిర్ధారించండి |  |  |
 | `returnConfirmed` | Return confirmed. Stock is back on the shelf. | తిరిగి రావడం నిర్ధారించబడింది. స్టాక్ మళ్ళీ అందుబాటులో ఉంది. |  |  |
+| `batchTitle` | {count} orders from {shop} | {shop} నుండి {count} ఆర్డర్లు |  |  |
+| `batchLoad` | {kg} kg together, {free} kg free on your vehicle | మొత్తం {kg} కిలోలు, మీ వాహనంలో {free} కిలోల ఖాళీ ఉంది |  |  |
+| `acceptTogether` | Accept all {count} | మొత్తం {count} అంగీకరించండి |  |  |
+| `batchTooHeavy` | Too heavy to carry together. You can still accept them one at a time. | అన్నీ కలిపి తీసుకెళ్లడానికి బరువు ఎక్కువ. ఒక్కొక్కటిగా అంగీకరించవచ్చు. |  |  |
+| `batchPartial` | Accepted {done} of {count}. The rest are still on offer. | {count} లో {done} అంగీకరించారు. మిగిలినవి ఇంకా అందుబాటులో ఉన్నాయి. |  |  |
