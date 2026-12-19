@@ -308,3 +308,4 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 /* Checkbox row (password reset confirmation) */
 label.check { display: flex; gap: 10px; align-items: center; margin-top: 14px; min-height: 48px; cursor: pointer; }
 label.check input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; }
+.verify { margin: 8px 0; padding-top: 8px; border-top: 1px solid var(--border); }

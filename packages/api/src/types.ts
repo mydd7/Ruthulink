@@ -76,6 +76,8 @@ export interface Driver {
   isOnline: boolean; approved: boolean; villageId: string;
   status?: string;
   vehicleNumber?: string; licenceNumber?: string; licenceExpiry?: string;
+  /** Signed /files link to the licence photo (admin and the driver only). */
+  licencePhotoUrl?: string;
 }
 /** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
  *  callers that must distinguish "unknown" check for null before calling. */

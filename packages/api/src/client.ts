@@ -440,6 +440,7 @@ export function normaliseDriver(raw: unknown): Driver | null {
     vehicleNumber: str(r.vehicleNumber ?? r.vehicle_number) || undefined,
     licenceNumber: str(r.licenceNumber ?? r.licence_number) || undefined,
     licenceExpiry: str(r.licenceExpiry ?? r.licence_expiry) || undefined,
+    licencePhotoUrl: str(r.licencePhotoUrl ?? r.licence_photo_url) || undefined,
   };
 }
 
