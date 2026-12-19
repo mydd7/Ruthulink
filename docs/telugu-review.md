@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**501 strings** · **161 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**504 strings** · **162 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -133,6 +133,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promo2Sub` | Home, search, shops & products | money |
 | `promo3Title` | Home, search, shops & products | money |
 | `promo3Sub` | Home, search, shops & products | money |
+| `orderQueuedSub` | Orders, tracking, codes & ratings | error |
 | `orderPlacedSub` | Orders, tracking, codes & ratings | money |
 | `googleNotConfigured` | Login, account & guest browsing | code/OTP |
 | `passwordLabel` | Login, account & guest browsing | code/OTP |
@@ -474,7 +475,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderFailed` | Could not send the order. Your cart is saved — please try again. | ఆర్డర్ పంపలేకపోయాం. మీ కార్ట్ భద్రంగా ఉంది — మళ్లీ ప్రయత్నించండి. | error |  |
 | `paymentDeclaredNote` | Payment sent. Waiting for the shop to confirm. | చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి. | money |  |
 
-## Orders, tracking, codes & ratings (43)
+## Orders, tracking, codes & ratings (45)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -514,6 +515,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `viewOrder` | View order | ఆర్డర్ చూడండి |  |  |
 | `orderAgain` | Order again | మళ్ళీ ఆర్డర్ చేయండి |  |  |
 | `trackOrder` | Track order | ఆర్డర్ గమనించండి |  |  |
+| `orderQueuedTitle` | Order saved on your phone | ఆర్డర్ మీ ఫోన్‌లో సేవ్ అయ్యింది |  |  |
+| `orderQueuedSub` | There is no internet right now. We will send it to the shop when the internet returns. Check Orders to see when the shop has it. | ఇప్పుడు ఇంటర్నెట్ లేదు. ఇంటర్నెట్ వచ్చినప్పుడు దుకాణానికి పంపుతాం. దుకాణానికి ఎప్పుడు చేరిందో ఆర్డర్లలో చూడండి. | error |  |
 | `orderPlacedTitle` | Order request sent! | ఆర్డర్ అభ్యర్థన పంపారు! |  |  |
 | `orderPlacedSub` | The shop will accept shortly. For delivery, a driver is confirmed before you pay. | దుకాణం త్వరలో అంగీకరిస్తుంది. డెలివరీకి, మీరు చెల్లించే ముందే డ్రైవర్ ఖాయం అవుతారు. | money |  |
 | `trackMyOrder` | Track my order | నా ఆర్డర్ చూడండి |  |  |
@@ -738,10 +741,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
 
-## Other (new strings — please still review) (12)
+## Other (new strings — please still review) (13)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |
 | `resetHelp` | Call support from your registered mobile number. After checking it is you, they give you an 8-digit reset code. | మీ నమోదైన మొబైల్ నంబర్ నుండి సపోర్ట్‌కు కాల్ చేయండి. మీరేనని నిర్ధారించిన తర్వాత వారు 8 అంకెల రీసెట్ కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
