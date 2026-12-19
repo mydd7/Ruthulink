@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
-  errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage, returnWaitLeftMin, shopMapsUrl,
-  tripDistanceKm,
+  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage,
+  returnWaitLeftMin, shopMapsUrl, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -111,5 +111,13 @@ describe('deadline countdowns (#43, #46)', () => {
   it('is null without a readable deadline', () => {
     expect(minutesUntil(undefined, now)).toBeNull();
     expect(minutesUntil('soon', now)).toBeNull();
+  });
+});
+
+describe('earnings chart labels (#44)', () => {
+  it('names each server day by weekday and the last one as today', () => {
+    expect(earningsDayLabel('2026-12-14', false)).toBe('dayMon');
+    expect(earningsDayLabel('2026-12-19', false)).toBe('daySat');
+    expect(earningsDayLabel('2026-12-19', true)).toBe('todayShort');
   });
 });

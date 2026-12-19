@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useT } from '@rythulink/i18n';
 import { useQuery } from '@tanstack/react-query';
 import {
-  DEMO_MODE, fetchDriverOffers, fetchMyDriver, fetchOrders, useSession,
+  DEMO_MODE, fetchDriverEarnings, fetchDriverOffers, fetchMyDriver, fetchOrders, useSession,
   type Order,
 } from '@rythulink/api';
 import { useDelivery } from './store';
@@ -41,6 +41,16 @@ export function useLiveTrips(poll = false) {
 
 // Send the push token at most once per app launch (see registerPushIfAllowed).
 let launchPushSent = false;
+/** Server-side earnings for the last 7 IST days (live mode only). */
+export function useDriverEarnings() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  return useQuery({
+    queryKey: ['driver-earnings'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: () => fetchDriverEarnings(7),
+    staleTime: 60_000,
+  });
+}
 
 export function useLiveDriverProfile() {
   const loggedIn = useSession((s) => s.loggedIn);

@@ -1090,6 +1090,53 @@ async def driver_patch(body: DriverPatch, user: User = Depends(DRIVER), session:
     await audit(session, user, "driver.patch", "driver", drv.id)
     await session.commit(); return driver_out(drv)
 
+EARNINGS_TZ = "Asia/Kolkata"
+
+@router.get("/drivers/me/earnings")
+async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depends(DRIVER),
+                          session: AsyncSession = Depends(get_session)):
+    """Delivery fees per local (IST) day for the last `days` days, from the
+    server's own records: a trip counts on the day it was delivered; fees the
+    driver marked received are split by cash/UPI, the rest are pending.
+    Returned trips are not counted until who pays on a failed delivery is
+    decided (#60)."""
+    from zoneinfo import ZoneInfo
+    drv = await my_driver(session, user)
+    tz = ZoneInfo(EARNINGS_TZ)
+    today = now().astimezone(tz).date()
+    first = today - timedelta(days=days - 1)
+    start = datetime(first.year, first.month, first.day, tzinfo=tz).astimezone(timezone.utc)
+    rows = (await session.execute(
+        select(Order, AuditLog.created_at)
+        .join(AuditLog, (AuditLog.entity == "order") & (AuditLog.entity_id == Order.id)
+              & (AuditLog.action == "order.delivered"))
+        .where(Order.driver_id == drv.id, Order.state == "delivered", AuditLog.created_at >= start)
+    )).all()
+    delivered = {}
+    for o, at in rows:
+        if o.id not in delivered or aware(at) > delivered[o.id][1]: delivered[o.id] = (o, aware(at))
+    def empty(day=None):
+        d = {"trips": 0, "earned_paise": 0, "received_paise": 0, "pending_paise": 0,
+             "cash_paise": 0, "upi_paise": 0}
+        if day is not None: d["date"] = day.isoformat()
+        return d
+    by_day = {first + timedelta(days=i): empty(first + timedelta(days=i)) for i in range(days)}
+    totals = empty()
+    for o, at in delivered.values():
+        day = at.astimezone(tz).date()
+        if day not in by_day: continue
+        fee = o.delivery_fee_paise or 0
+        for bucket in (by_day[day], totals):
+            bucket["trips"] += 1; bucket["earned_paise"] += fee
+            if o.fee_received:
+                bucket["received_paise"] += fee
+                if o.fee_method == "cash": bucket["cash_paise"] += fee
+                elif o.fee_method == "upi": bucket["upi_paise"] += fee
+            else:
+                bucket["pending_paise"] += fee
+    return {"timezone": EARNINGS_TZ, "from": first.isoformat(), "to": today.isoformat(),
+            "days": [by_day[d] for d in sorted(by_day)], "totals": totals}
+
 # ---- Admin ----
 @router.get("/admin/shops")
 async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
