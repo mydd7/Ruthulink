@@ -178,6 +178,7 @@ export const te: Record<TranslationKey, string> = {
   last7DaysEarnings: 'సంపాదన \u00B7 గత 7 రోజులు',
   dayMon: 'సోమ', dayTue: 'మంగళ', dayWed: 'బుధ', dayThu: 'గురు', dayFri: 'శుక్ర',
   daySat: 'శని', daySun: 'ఆది', todayShort: 'ఈరోజు',
+  salesChartRecentOnly: 'మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు.',
   promo2Title: 'మీరు చెల్లించే ముందే డ్రైవర్ ఖాయం',
   promo2Sub: 'డ్రైవర్ దొరకకపోతే మీరు ఏమీ చెల్లించరు. పికప్ ఎప్పుడూ ఉంది.',
   promo3Title: 'ధరలు MRP తో సరిచూస్తారు',
