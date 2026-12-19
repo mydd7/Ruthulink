@@ -13,7 +13,8 @@ from .google_auth import verify_google_id_token, GoogleAuthError, configured_cli
 from .serializers import *
 from .services import haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, notify, reserve_stock, release_stock, aware
 from .sms import send_sms_otp, SmsError
-from .storage import upload_urls, save_local, is_s3_configured
+from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
+from .config import log
 from .payments import adapter_status
 
 router = APIRouter(prefix="/api/v1")
@@ -1030,7 +1031,7 @@ async def create_upload(body: UploadIn, user: User = Depends(ANY), session: Asyn
     await audit(session, user, "upload.create", "upload", up.id, body.filename)
     await session.commit()
     return {"id": up.id, "upload_url": upload_url, "file_url": file_url,
-            "storage": "s3" if is_s3_configured() else "local-mock"}
+            "storage": storage_kind()}
 
 @router.put("/uploads/{upload_id}/content")
 async def upload_content(upload_id: str, request: Request, token: str = "", session: AsyncSession = Depends(get_session)):
@@ -1042,7 +1043,11 @@ async def upload_content(upload_id: str, request: Request, token: str = "", sess
     data = await request.body()
     if len(data) > MAX_UPLOAD_BYTES: raise HTTPException(413, "File too large (max 10 MB)")
     if not data: raise HTTPException(422, "Empty file")
-    up.stored_path = save_local(upload_id, up.filename, data)
+    try:
+        up.stored_path = await save_upload(upload_id, up.filename, up.content_type, data)
+    except StorageError as e:
+        log.warning("upload %s not stored: %s", upload_id, e)
+        raise HTTPException(503, "Could not save the file right now. Please try again.")
     await session.commit()
     _, file_url = upload_urls(upload_id)
     return {"stored": True, "bytes": len(data), "file_url": file_url}
@@ -1054,6 +1059,15 @@ async def download_file(upload_id: str, token: str = "", session: AsyncSession =
     if not up or not up.stored_path: raise HTTPException(404, "File not found")
     # Attachment + nosniff: user-supplied content must never render inline
     # as HTML on the API origin.
+    headers = {"Content-Disposition": f'attachment; filename="{up.filename}"',
+               "X-Content-Type-Options": "nosniff"}
+    if is_s3_path(up.stored_path):
+        try:
+            data = await read_s3(up.stored_path)
+        except StorageError as e:
+            log.warning("file %s not readable: %s", upload_id, e)
+            raise HTTPException(503, "Could not load the file right now. Please try again.")
+        if data is None: raise HTTPException(404, "File not found")
+        return Response(content=data, media_type=up.content_type, headers=headers)
     return FileResponse(up.stored_path, media_type=up.content_type, filename=up.filename,
-                        headers={"Content-Disposition": f'attachment; filename="{up.filename}"',
-                                 "X-Content-Type-Options": "nosniff"})
+                        headers=headers)

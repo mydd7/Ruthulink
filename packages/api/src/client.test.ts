@@ -141,6 +141,26 @@ describe('onUnauthorized session-expiry hook (issue #25)', () => {
     expect(hook).toHaveBeenCalledTimes(2);
   });
 
+  it('flushQueue keeps queued actions on 401 and stops replaying until re-login', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken('expired-token-6');
+    const before = queuedCount();
+    queueAction({ path: '/orders/demo-id/deliver', method: 'POST', body: { otp: '1234' } });
+    queueAction({ path: '/orders/demo-id/fee-received', method: 'POST' });
+    globalThis.fetch = jest.fn(async () => unauthorized()) as unknown as typeof fetch;
+    await flushQueue();
+    // Nothing dropped: both actions wait for the next sign-in.
+    expect(queuedCount()).toBe(before + 2);
+    expect(hook).toHaveBeenCalledTimes(1);
+    // Clean up so later tests see the same queue depth.
+    globalThis.fetch = jest.fn(async () => new Response(
+      JSON.stringify({ detail: 'gone' }), { status: 404 },
+    )) as unknown as typeof fetch;
+    await flushQueue();
+    expect(queuedCount()).toBe(before);
+  });
+
   it('a stale in-flight 401 does not log out a session that already re-signed-in', async () => {
     const hook = jest.fn();
     registerOnUnauthorized(hook);

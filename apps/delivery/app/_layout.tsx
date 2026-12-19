@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
-  AppHeader, Body, OfflineBanner, PrimaryButton, Screen, ThemeProvider,
+  AppHeader, Body, OfflineBanner, PrimaryButton, SecondaryButton, Screen, ThemeProvider,
   TabBar, ToastHost, showToast, useAppFonts, tokens,
 } from '@rythulink/ui';
 import { translate, useT } from '@rythulink/i18n';
-import { api, ApiError, DEMO_MODE, flushQueue, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
 import { useDelivery } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -66,6 +66,17 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
     });
     return () => registerOnUnauthorized(null);
   }, [lang, router]);
+  const [checking, setChecking] = useState(false);
+  // Re-checkable so "Try again" can unblock after an update / server fix
+  // without killing the app. A failed check never blocks (offline-safe).
+  const checkVersion = useCallback(() => {
+    if (DEMO_MODE) return;
+    setChecking(true);
+    api<{ min_version: string }>('/app/version')
+      .then((v) => setBlocked(updateRequired(v.min_version)))
+      .catch(() => undefined)
+      .finally(() => setChecking(false));
+  }, []);
 
   useEffect(() => {
     initAppPersistence().then(() => flushQueue()).catch(() => undefined);
@@ -79,11 +90,7 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       update();
       g.addEventListener?.('online', update);
       g.addEventListener?.('offline', update);
-      if (!DEMO_MODE) {
-        api<{ min_version: string }>('/app/version')
-          .then((v) => setBlocked(updateRequired(v.min_version)))
-          .catch(() => undefined);
-      }
+      checkVersion();
       return () => {
         g.removeEventListener?.('online', update);
         g.removeEventListener?.('offline', update);
@@ -91,11 +98,17 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
     } catch {
       return undefined;
     }
-  }, []);
+  }, [checkVersion]);
 
   if (blocked) {
     return (
-      <Screen bottom={<PrimaryButton label={t('updateNow')} />}>
+      <Screen bottom={(
+        <View style={{ gap: 10 }}>
+          <PrimaryButton label={t('updateNow')} icon="download-outline"
+            onPress={() => { void openStoreListing('in.rythulink.delivery', Platform.OS, (url) => Linking.openURL(url)); }} />
+          <SecondaryButton label={t('retry')} icon="refresh" disabled={checking} onPress={checkVersion} />
+        </View>
+      )}>
         <AppHeader title={t('appDelivery')} />
         <Body>{t('updateRequired')}</Body>
       </Screen>

@@ -164,13 +164,23 @@ export const queuedCount = () => load().length;
  * Retry queued actions. Server rejections (4xx other than 408/429) are
  * dropped, not retried forever — a poison entry (e.g. an order the backend
  * refused) must not block the queue on every launch.
+ * Exception: 401 means the session expired, not that the action is invalid.
+ * Keep this action and everything after it queued and stop replaying, so
+ * they sync after the user signs in again (issue #25 review finding: an
+ * offline handover confirmation must not be silently lost to an expired
+ * token). The onUnauthorized hook has already fired for the sign-in route.
  */
 export async function flushQueue(): Promise<number> {
   const q = load(); const remaining: QueuedAction[] = [];
-  for (const a of q) {
+  for (let i = 0; i < q.length; i += 1) {
+    const a = q[i]!;
     try {
       await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined });
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        remaining.push(...q.slice(i));
+        break;
+      }
       if (e instanceof ApiError && e.status >= 400 && e.status < 500
         && e.status !== 408 && e.status !== 429) {
         // dropped: server will never accept this

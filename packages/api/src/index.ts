@@ -3,6 +3,7 @@ export * from './demo';
 export * from './rules';
 export * from './client';
 export * from './session';
+export * from './store-link';
 export * from './suryapet';
 export * from './auth';
 export * from './persist';
