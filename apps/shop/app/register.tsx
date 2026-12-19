@@ -111,6 +111,8 @@ export default function Register() {
       <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check" error={err('upiId')} />
       <Field control={control} name="openingHours" labelKey="openingHours" placeholder="8:00 AM – 8:00 PM" icon="clock-outline" error={err('openingHours')} />
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
+      <SecondaryButton label={t('claimTitle')} icon="magnify"
+        onPress={() => router.replace('/claim')} />
     </Screen>
   );
 }

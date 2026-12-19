@@ -25,7 +25,7 @@ export default function Waiting() {
       if (profile.approved) router.replace('/home');
       else setMessage(t('notApprovedYet'));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) router.replace('/register');
+      if (e instanceof ApiError && e.status === 404) router.replace('/claim');
       else setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
     } finally {
       setBusy(false);

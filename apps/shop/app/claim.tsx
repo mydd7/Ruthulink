@@ -1,0 +1,189 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
+import {
+  AppHeader, Badge, Body, Card, Notice, PrimaryButton, Screen,
+  SecondaryButton, SearchBar, TextField, Title,
+} from '@rythulink/ui';
+import { useT } from '@rythulink/i18n';
+import {
+  ApiError, DEMO_MODE, claimShop, fetchDirectoryShops, isNetworkError,
+  useSession, type Shop,
+} from '@rythulink/api';
+import { pickPhoto } from '../src/lib';
+
+/**
+ * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
+ * search -> "This is my shop" -> licence/UPI/GPS -> admin approval.
+ * Registering a brand-new shop stays available as the secondary path.
+ */
+export default function Claim() {
+  const { t } = useT();
+  const router = useRouter();
+  const session = useSession();
+  const [shops, setShops] = useState<Shop[] | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Shop | null>(null);
+
+  const [authorisationNo, setAuthorisationNo] = useState('');
+  const [authorisationExpiry, setAuthorisationExpiry] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [phone, setPhone] = useState(session.phone ?? '');
+  const [openingHours, setOpeningHours] = useState('8:00 AM – 8:00 PM');
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [gpsError, setGpsError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  const load = () => {
+    setLoadError('');
+    setShops(null);
+    fetchDirectoryShops()
+      .then(setShops)
+      .catch((e) => setLoadError(isNetworkError(e) ? t('networkError') : t('errorGeneric')));
+  };
+  useEffect(() => { if (!DEMO_MODE) load(); }, []);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const all = shops ?? [];
+    const filtered = q
+      ? all.filter((s) => [s.name, s.mandal ?? '', s.address ?? '']
+          .some((v) => v.toLowerCase().includes(q)))
+      : all.filter((s) => !s.claimed);
+    return filtered.slice(0, 30);
+  }, [shops, query]);
+
+  const useGps = async () => {
+    if (locating) return;
+    setGpsError('');
+    setLocating(true);
+    try {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') { setGpsError(t('gpsDenied')); return; }
+      const pos = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('gps-timeout')), 15_000)),
+      ]).catch(async () => {
+        const last = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!last) throw new Error('gps-unavailable');
+        return last;
+      });
+      setPin({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    } catch {
+      setGpsError(t('gpsFailed'));
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const expiryValid = /^\d{4}-\d{2}-\d{2}$/.test(authorisationExpiry)
+    && new Date(`${authorisationExpiry}T23:59:59`) >= new Date();
+  const formValid = authorisationNo.trim().length >= 3 && expiryValid
+    && /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim());
+
+  const submit = async () => {
+    if (!selected || busy || !formValid) return;
+    setBusy(true);
+    setSubmitError('');
+    try {
+      const shop = await claimShop(selected.id, {
+        authorisationNo, authorisationExpiry, upiId,
+        openingHours: openingHours.trim() || undefined,
+        phone: phone.trim() || undefined,
+        documentUrl: photo ?? undefined,
+        lat: pin?.lat, lng: pin?.lng,
+      });
+      session.set({ name: shop.name, role: 'shop', loggedIn: true });
+      router.replace('/waiting');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setSubmitError(t('claimConflict'));
+      else if (e instanceof ApiError && e.status === 422) setSubmitError(t('licenceExpired'));
+      else setSubmitError(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (DEMO_MODE) {
+    return (
+      <Screen bottom={<PrimaryButton label={t('shopRegisterTitle')} icon="storefront-outline" onPress={() => router.replace('/register')} />}>
+        <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
+        <Notice tone="ok" icon="flask-outline">{t('demoMode')}</Notice>
+      </Screen>
+    );
+  }
+
+  if (!selected) {
+    return (
+      <Screen>
+        <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
+        <SearchBar value={query} onChangeText={setQuery}
+          placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
+        {shops === null && !loadError ? <Body muted>{t('loadingShops')}</Body> : null}
+        {loadError ? (
+          <>
+            <Notice tone="warn" icon="alert-circle-outline">{loadError}</Notice>
+            <SecondaryButton label={t('retry')} icon="refresh" onPress={load} />
+          </>
+        ) : null}
+        {shops !== null && results.length === 0 ? (
+          <Notice tone="info" icon="storefront-outline">{t('claimNoResults')}</Notice>
+        ) : null}
+        {results.map((shop) => (
+          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}>
+            <Title>{shop.name}</Title>
+            <Body muted>{[shop.address, shop.mandal].filter(Boolean).join(' · ')}</Body>
+            {shop.claimed
+              ? <Badge label={t('alreadyClaimed')} tone="neutral" icon="check-circle-outline" />
+              : <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />}
+          </Card>
+        ))}
+        <SecondaryButton label={t('shopNotListed')} icon="plus-circle-outline"
+          onPress={() => router.replace('/register')} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen bottom={
+      <PrimaryButton label={busy ? t('loading') : t('claimSubmit')} icon="send-outline"
+        disabled={busy || !formValid} onPress={submit} />
+    }>
+      <AppHeader eyebrow={t('welcome')} title={t('claimFormTitle')} subtitle={selected.name} />
+      <Body muted>{[selected.address, selected.mandal].filter(Boolean).join(' · ')}</Body>
+      <TextField label={t('authorisationNo')} icon="shield-check-outline"
+        value={authorisationNo} onChangeText={setAuthorisationNo} />
+      <TextField label={t('authorisationExpiry')} icon="calendar-outline"
+        value={authorisationExpiry} onChangeText={setAuthorisationExpiry}
+        placeholder="YYYY-MM-DD"
+        error={authorisationExpiry && !expiryValid ? t('licenceExpired') : undefined} />
+      <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
+      <SecondaryButton label={`${t('documentPhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
+        onPress={() => { void pickPhoto().then(setPhoto); }} />
+      {photo ? <Body muted>{`${t('documentPhoto')}: ${photo}`}</Body> : null}
+      <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
+        onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none" />
+      <TextField label={t('shopPhone')} icon="cellphone" value={phone}
+        onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
+        placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13} />
+      <TextField label={t('openingHours')} icon="clock-outline" value={openingHours}
+        onChangeText={setOpeningHours} placeholder="8:00 AM – 8:00 PM" />
+      <Notice tone="info" icon="map-marker-outline">{`${t('gpsPinTitle')}: ${t('gpsPinReason')} ${t('gpsOptional')}`}</Notice>
+      {pin
+        ? <Notice tone="ok" icon="map-marker-check-outline">{t('locationPinned')}</Notice>
+        : (
+          <SecondaryButton label={locating ? t('loading') : t('useMyLocation')}
+            icon="crosshairs-gps" disabled={locating} onPress={() => { void useGps(); }} />
+        )}
+      {gpsError ? <Notice tone="warn" icon="alert-circle-outline">{gpsError}</Notice> : null}
+      {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
+      <SecondaryButton label={t('claimTitle')} icon="magnify"
+        onPress={() => { setSelected(null); setSubmitError(''); }} />
+    </Screen>
+  );
+}

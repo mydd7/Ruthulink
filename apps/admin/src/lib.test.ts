@@ -98,3 +98,26 @@ describe('formatPaise', () => {
     expect(formatPaise(0)).toBe('₹0');
   });
 });
+
+describe('validateNewProduct / productCreateBody', () => {
+  const base = {
+    name: 'Zinc Sulphate 33% 10kg', nameTe: '', category: 'micronutrient',
+    unit: 'bag', weightKg: 10, mrpPaise: null,
+    subsidised: false, availabilityOnly: false,
+  };
+  it('accepts a product with MRP to be confirmed', async () => {
+    const { validateNewProduct, productCreateBody } = await import('./lib');
+    expect(validateNewProduct(base)).toBeNull();
+    expect(productCreateBody(base)).toMatchObject({
+      name: base.name, category: 'micronutrient', weight_kg: 10, mrp_paise: null,
+    });
+  });
+  it('rejects missing name, bad category, zero weight, bad MRP', async () => {
+    const { validateNewProduct } = await import('./lib');
+    expect(validateNewProduct({ ...base, name: ' ' })).toMatch(/name/);
+    expect(validateNewProduct({ ...base, category: 'pesticide' })).toMatch(/category/);
+    expect(validateNewProduct({ ...base, weightKg: 0 })).toMatch(/Weight/);
+    expect(validateNewProduct({ ...base, mrpPaise: 0 })).toMatch(/MRP/);
+    expect(validateNewProduct({ ...base, mrpPaise: 135000 })).toBeNull();
+  });
+});

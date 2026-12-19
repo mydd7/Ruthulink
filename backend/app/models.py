@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, date, timezone
-from sqlalchemy import String, Integer, Boolean, Float, DateTime, Date, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import String, Integer, Boolean, Float, DateTime, Date, ForeignKey, Text, UniqueConstraint, Index, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
@@ -70,6 +70,12 @@ class Shop(Base):
     source: Mapped[str] = mapped_column(String, default="")
     subscription_status: Mapped[str] = mapped_column(String, default="inactive")  # field present, inactive v1
     subscription_plan: Mapped[str|None] = mapped_column(String, nullable=True)
+    # One shop per owner (claim/register guard), enforced in the DB so two
+    # concurrent claims by the same user cannot both land. Partial: the
+    # 272 unclaimed listings all have owner_id NULL.
+    __table_args__ = (Index("uq_shops_owner_id", "owner_id", unique=True,
+                            sqlite_where=text("owner_id IS NOT NULL"),
+                            postgresql_where=text("owner_id IS NOT NULL")),)
 
 class ShopStock(Base):
     __tablename__ = "shop_stock"
