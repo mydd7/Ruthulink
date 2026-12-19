@@ -21,6 +21,23 @@ let token: string | null = null;
 export const setToken = (t: string | null) => { token = t; };
 export const getToken = () => token;
 
+/**
+ * Session-expiry hook (issue #25). JWTs last 7 days; when a request that
+ * carried a bearer token gets 401 (expired / account deleted / secret
+ * rotated), the token is cleared and this hook fires ONCE per token so the
+ * app can log the session out, toast "please sign in again" and route to
+ * sign-in — instead of every screen erroring while half logged in.
+ * Credential endpoints (/auth/*) never fire it: a wrong password is also
+ * 401 and must stay a login-form error. Requests without a token (guest
+ * browsing hitting a private endpoint) never fire it either.
+ */
+let onUnauthorized: (() => void) | null = null;
+let unauthorizedFiredForToken: string | null = null;
+export function registerOnUnauthorized(fn: (() => void) | null) {
+  onUnauthorized = fn;
+}
+const isAuthPath = (path: string) => (path.split('?')[0] ?? path).startsWith('/auth/');
+
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 /** Network unreachable / timed out (as opposed to the server saying no). */
 export class NetworkError extends Error {
@@ -59,6 +76,10 @@ export async function api<T>(
     if (callerSignal.aborted) controller.abort();
     else callerSignal.addEventListener?.('abort', () => controller.abort(), { once: true });
   }
+  // Capture the token this request actually carries: a 401 for a token
+  // that has since been replaced (user already signed in again) must not
+  // log out the new session.
+  const requestToken = token;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -66,7 +87,7 @@ export async function api<T>(
       ...(controller ? { signal: controller.signal } : {}),
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(requestToken ? { Authorization: `Bearer ${requestToken}` } : {}),
         ...(rest.headers ?? {}),
       },
     });
@@ -79,7 +100,15 @@ export async function api<T>(
   const text = await res.text().catch(() => '');
   let body: unknown = null;
   if (text) { try { body = JSON.parse(text); } catch { body = null; } }
-  if (!res.ok) throw new ApiError(res.status, detailMessage(body, res.statusText || `HTTP ${res.status}`));
+  if (!res.ok) {
+    if (res.status === 401 && requestToken && token === requestToken
+      && unauthorizedFiredForToken !== requestToken && !isAuthPath(path)) {
+      unauthorizedFiredForToken = requestToken;
+      token = null; // dead token: stop sending it even if no hook is registered
+      try { onUnauthorized?.(); } catch { /* hook must never mask the 401 */ }
+    }
+    throw new ApiError(res.status, detailMessage(body, res.statusText || `HTTP ${res.status}`));
+  }
   return body as T; // 204/empty body -> null, never a JSON parse crash
 }
 

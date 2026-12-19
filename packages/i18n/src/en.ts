@@ -192,6 +192,7 @@ export const en = {
   nameRequired: 'Please enter your name',
   createAccount: 'Create account', alreadyHaveAccount: 'Already have an account? Log in',
   newHere: 'New here? Create account', loginFailed: 'Wrong mobile number or password. Please try again.',
+  sessionExpired: 'Your session has expired. Please sign in again.',
   registerFailed: 'Could not create account. This number may already be registered.',
   googleFailed: 'Google sign-in failed. Please try mobile number login.',
   stockLevel: 'Stock level', refreshHint: 'Pull down to refresh',
