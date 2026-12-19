@@ -29,11 +29,11 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeliveryStats, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
-  type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
+  type DeliveryStats, type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -51,7 +51,7 @@ import {
   type NewProductInput,
 } from './lib';
 
-type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'orders' | 'disputes' | 'passwords' | 'audit';
+type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'stats' | 'orders' | 'disputes' | 'passwords' | 'audit';
 
 type Dispute = AdminDispute;
 type AuditEntry = AdminAuditEntry;
@@ -64,6 +64,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'villages', label: 'Villages' },
   { id: 'fees', label: 'Delivery fee rules' },
   { id: 'trips', label: 'Live trips' },
+  { id: 'stats', label: 'Delivery numbers' },
   { id: 'orders', label: 'Orders' },
   { id: 'disputes', label: 'Disputes' },
   { id: 'passwords', label: 'Password reset' },
@@ -427,6 +428,8 @@ export default function App() {
             }}
           />
         )}
+
+        {tab === 'stats' && <DeliveryNumbers live={live} />}
 
         {tab === 'trips' && (
           <LiveTrips
@@ -1416,7 +1419,7 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
 
 /* ------------------------------- Orders ------------------------------- */
 
-/** Support fallback when the farmer's phone is off (#42): one-time code for the driver. */
+/** Admin wording for a driver's hard-to-reach flag (#48). */
 const ADDRESS_FLAG_TEXT: Record<string, string> = {
   narrow_road: 'road too narrow for the vehicle',
   hard_to_find: 'hard to find',
@@ -1440,6 +1443,7 @@ function HandoverProof({ order }: { order: Order }) {
   );
 }
 
+/** Support fallback when the farmer's phone is off (#42): one-time code for the driver. */
 function DeliveryCodeBox({ orderId }: { orderId: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -1497,6 +1501,76 @@ const STUCK_TEXT: Record<StuckReason, string> = {
   delivery_slow: 'On the road longer than expected',
   return_slow: 'Returning to the shop longer than expected',
 };
+
+/** Delivery numbers for operations (#56), from real order and audit records. */
+function DeliveryNumbers({ live }: { live: boolean }) {
+  const [days, setDays] = useState(7);
+  const [data, setData] = useState<DeliveryStats | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!live) return;
+    setError('');
+    void fetchDeliveryStats(days).then((res) => {
+      if (res.ok && res.data) setData(res.data);
+      else setError(res.error ?? `Could not load delivery numbers (HTTP ${res.status})`);
+    });
+  }, [live, days]);
+  if (!live) {
+    return (
+      <section aria-labelledby="stats-heading">
+        <h2 id="stats-heading">Delivery numbers</h2>
+        <p className="empty">Log in with the admin phone and password to see delivery numbers.</p>
+      </section>
+    );
+  }
+  const show = (v: number | null, unit: string) => (v === null ? 'no data yet' : `${v} ${unit}`);
+  return (
+    <section aria-labelledby="stats-heading">
+      <h2 id="stats-heading">Delivery numbers</h2>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {[7, 30, 90].map((d) => (
+          <button key={d} type="button" className={d === days ? '' : 'secondary'} onClick={() => setDays(d)}>
+            Last {d} days
+          </button>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {data && (
+        <>
+          <p className="meta">
+            {data.orders} delivery orders · {data.delivered} delivered · {data.failedDeliveries} failed
+            {data.failedRate !== null ? ` (${Math.round(data.failedRate * 100)}% of finished trips)` : ''}
+            {' · '}{data.released} handed back by drivers · {data.cancelledBeforeDriver} cancelled before a driver took them
+          </p>
+          <p className="meta">
+            Time for a driver to accept: {show(data.medianMinutesToAccept, 'min')} · wait at the shop: {show(data.medianMinutesWaitAtShop, 'min')}
+            {' · '}on the road: {show(data.medianMinutesOnRoad, 'min')} (medians)
+          </p>
+          <p className="meta">
+            Per delivered trip: {show(data.avgKmPerTrip, 'km')} straight-line · fee {data.avgFeePaise === null ? 'no data yet' : formatPaise(data.avgFeePaise)}
+          </p>
+          <p className="hint">On-time rate isn't shown: orders don't carry a promised delivery time yet.</p>
+          {data.drivers.length === 0 ? <p className="empty">No driver trips in this period.</p> : (
+            <table>
+              <thead>
+                <tr><th>Driver</th><th>Accepted</th><th>Delivered</th><th>Failed</th><th>Handed back</th><th>Rating</th></tr>
+              </thead>
+              <tbody>
+                {data.drivers.map((d) => (
+                  <tr key={d.driverId}>
+                    <td>{d.name || d.driverId}</td><td>{d.accepted}</td><td>{d.delivered}</td><td>{d.returned}</td>
+                    <td>{d.released}</td>
+                    <td>{d.rating !== null && d.ratingCount ? `${d.rating.toFixed(1)} ★ (${d.ratingCount})` : 'none yet'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 function LiveTrips({ live, onReleaseDriver }: {
   live: boolean;

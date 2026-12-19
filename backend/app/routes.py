@@ -2,7 +2,7 @@ import hmac, secrets
 from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select, func, delete, update
+from sqlalchemy import select, func, delete, update, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
 from .db import get_session
@@ -1538,6 +1538,33 @@ async def admin_live_trips(user: User = Depends(ADMIN), session: AsyncSession = 
     return {"thresholds": {"pickup_minutes": settings.stuck_pickup_minutes,
                            "delivery_minutes": settings.stuck_delivery_minutes},
             "trips": out}
+
+@router.get("/admin/delivery-stats")
+async def admin_delivery_stats(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                               days: int = Query(7, ge=1, le=90)):
+    """Delivery numbers for operations (#56) over the last `days`, from
+    order rows and audit-log timestamps only."""
+    from .analytics import delivery_stats
+    since = now() - timedelta(days=days)
+    orders = (await session.execute(select(Order).where(
+        Order.fulfilment == "delivery", Order.created_at >= since))).scalars().all()
+    ids = [o.id for o in orders]
+    audits = {}
+    if ids:
+        rows = (await session.execute(select(AuditLog).where(
+            AuditLog.entity == "order", AuditLog.entity_id.in_(ids))
+            .order_by(AuditLog.created_at.asc()))).scalars().all()
+        for r in rows: audits.setdefault(r.entity_id, []).append(r)
+    driver_ids = {o.driver_id for o in orders if o.driver_id}
+    releasers = {r.actor_id for rs in audits.values() for r in rs
+                 if r.actor_id and (r.detail or "").startswith("driver released")}
+    drivers = {}
+    if driver_ids or releasers:
+        drivers = {d.id: d for d in (await session.execute(select(Driver).where(
+            or_(Driver.id.in_(driver_ids), Driver.user_id.in_(releasers))))).scalars().all()}
+    shop_ids = {o.shop_id for o in orders}
+    shops = {s.id: s for s in (await session.execute(select(Shop).where(Shop.id.in_(shop_ids)))).scalars().all()} if shop_ids else {}
+    return {"days": days, **delivery_stats(orders, audits, drivers, shops)}
 
 @router.post("/admin/orders/{order_id}/release-driver")
 async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),

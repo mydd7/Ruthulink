@@ -360,6 +360,45 @@ export async function fetchLiveTrips(): Promise<AdminResult<LiveTrips>> {
   return { ok: true, status: res.status, data: mapLiveTrips(res.data) };
 }
 
+/** Delivery numbers for operations (#56). A null figure means no samples yet. */
+export interface DriverStatRow {
+  driverId: string; name: string; accepted: number; delivered: number; returned: number;
+  released: number; rating: number | null; ratingCount: number;
+}
+export interface DeliveryStats {
+  days: number; orders: number; delivered: number; failedDeliveries: number; failedRate: number | null;
+  released: number; cancelledBeforeDriver: number;
+  medianMinutesToAccept: number | null; medianMinutesWaitAtShop: number | null; medianMinutesOnRoad: number | null;
+  avgKmPerTrip: number | null; avgFeePaise: number | null; drivers: DriverStatRow[];
+}
+const numOrNull = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
+const count = (v: unknown): number => numOrNull(v) ?? 0;
+
+export function mapDeliveryStats(data: unknown): DeliveryStats {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  return {
+    days: count(b.days), orders: count(b.orders), delivered: count(b.delivered),
+    failedDeliveries: count(b.failed_deliveries), failedRate: numOrNull(b.failed_rate),
+    released: count(b.released), cancelledBeforeDriver: count(b.cancelled_before_driver),
+    medianMinutesToAccept: numOrNull(b.median_minutes_to_accept),
+    medianMinutesWaitAtShop: numOrNull(b.median_minutes_wait_at_shop),
+    medianMinutesOnRoad: numOrNull(b.median_minutes_on_road),
+    avgKmPerTrip: numOrNull(b.avg_km_per_trip), avgFeePaise: numOrNull(b.avg_fee_paise),
+    drivers: rows(b.drivers).map((r) => ({
+      driverId: String(r.driver_id ?? ''), name: String(r.name ?? ''), accepted: count(r.accepted),
+      delivered: count(r.delivered), returned: count(r.returned), released: count(r.released),
+      rating: numOrNull(r.rating), ratingCount: count(r.rating_count),
+    })),
+  };
+}
+
+export async function fetchDeliveryStats(days: number): Promise<AdminResult<DeliveryStats>> {
+  const res = await adminGet<unknown>(`/admin/delivery-stats?days=${encodeURIComponent(String(days))}`);
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapDeliveryStats(res.data) };
+}
+
 /** "45 min" / "3 h 5 min" for the time a trip has spent in its state. */
 export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;

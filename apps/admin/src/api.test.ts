@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  licenceState, mapDeliveryStats, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -232,5 +232,22 @@ describe('live trips board (#47)', () => {
     expect(minutesText(45)).toBe('45 min');
     expect(minutesText(60)).toBe('1 h');
     expect(minutesText(185)).toBe('3 h 5 min');
+  });
+});
+
+describe('mapDeliveryStats (#56)', () => {
+  it('keeps missing figures as null rather than zero', () => {
+    const s = mapDeliveryStats({ days: 7, orders: 0, failed_rate: null, median_minutes_to_accept: null, drivers: [] });
+    expect(s.failedRate).toBeNull();
+    expect(s.medianMinutesToAccept).toBeNull();
+    expect(s.orders).toBe(0);
+  });
+  it('maps totals and driver rows', () => {
+    const s = mapDeliveryStats({
+      days: 30, orders: 4, delivered: 3, failed_deliveries: 1, failed_rate: 0.25, avg_fee_paise: 15000,
+      drivers: [{ driver_id: 'd1', name: 'Raju', accepted: 4, delivered: 3, returned: 1, released: 0, rating: 4.5, rating_count: 2 }],
+    });
+    expect(s.failedRate).toBe(0.25);
+    expect(s.drivers[0]).toEqual(expect.objectContaining({ name: 'Raju', delivered: 3, rating: 4.5 }));
   });
 });

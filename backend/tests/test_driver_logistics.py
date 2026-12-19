@@ -649,3 +649,31 @@ async def test_hard_to_reach_flag_reaches_the_next_driver_only(ctx, farmer, shop
     other = await new_delivery(c, farmer, shop, village="v1")
     await c.post(f"{API}/orders/{other['id']}/driver-accept", headers=d2)
     assert (await c.get(f"{API}/orders/{other['id']}", headers=d2)).json()["prior_address_flag"] is None
+
+
+async def test_admin_delivery_stats_from_real_records(ctx, farmer, shop, driver, admin, monkeypatch):
+    c = ctx["client"]
+    empty = (await c.get(f"{API}/admin/delivery-stats", headers=admin)).json()
+    assert empty["orders"] == 0 and empty["failed_rate"] is None
+    assert empty["median_minutes_to_accept"] is None  # no samples, no made-up number
+    assert (await c.get(f"{API}/admin/delivery-stats", headers=driver)).status_code == 403
+    assert (await c.get(f"{API}/admin/delivery-stats?days=0", headers=admin)).status_code == 422
+    # One delivered trip.
+    a = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, a, farmer, shop, driver)
+    await c.post(f"{API}/orders/{a['id']}/deliver", headers=driver, json={"otp": a["delivery_otp"]})
+    # One failed delivery: farmer not there, driver returns the bags.
+    monkeypatch.setattr(settings, "return_wait_minutes", 0)
+    b = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, b, farmer, shop, driver)
+    await c.post(f"{API}/orders/{b['id']}/report", headers=driver, json={"kind": "farmer_unavailable"})
+    r = await c.post(f"{API}/orders/{b['id']}/return-start", headers=driver)
+    assert r.status_code == 200, r.text
+    stats = (await c.get(f"{API}/admin/delivery-stats", headers=admin)).json()
+    assert stats["orders"] == 2 and stats["delivered"] == 1 and stats["failed_deliveries"] == 1
+    assert stats["failed_rate"] == 0.5
+    assert stats["median_minutes_to_accept"] is not None and stats["median_minutes_to_accept"] >= 0
+    assert stats["avg_fee_paise"] == a["delivery_fee_paise"]
+    assert stats["avg_km_per_trip"] is not None
+    row = stats["drivers"][0]
+    assert row["accepted"] == 2 and row["delivered"] == 1 and row["returned"] == 1
