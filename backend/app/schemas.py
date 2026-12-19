@@ -61,6 +61,8 @@ class DeliverIn(BaseModel):
     fee_method: Optional[str] = Field(default=None, max_length=8)
 class DriverLocationIn(BaseModel):
     lat: float = Field(ge=-90, le=90); lng: float = Field(ge=-180, le=180)
+class SupportCodeIn(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
 class FeeReceivedIn(BaseModel):
     received: bool = True; method: Optional[str] = Field(default=None, max_length=8)
 class ReleaseIn(BaseModel): reason: str = Field(default="", max_length=200)

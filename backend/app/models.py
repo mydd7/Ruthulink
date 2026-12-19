@@ -149,6 +149,10 @@ class Order(Base):
     driver_lat: Mapped[float|None] = mapped_column(Float, nullable=True)
     driver_lng: Mapped[float|None] = mapped_column(Float, nullable=True)
     driver_location_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # One-time delivery code an admin gives the driver when the farmer's phone
+    # is off (#42). Only a hash is stored; cleared once used.
+    support_code_hash: Mapped[str|None] = mapped_column(String, nullable=True)
+    support_code_expires_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Driver's bag check at the shop before leaving.
     loaded_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     loading_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)

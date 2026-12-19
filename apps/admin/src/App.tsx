@@ -29,7 +29,7 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, fileLink, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
@@ -80,6 +80,13 @@ const REPORT_TEXT: Record<string, string> = {
   damage: 'Driver reported damaged bags',
   farmer_unavailable: 'Driver could not reach the farmer',
   bag_mismatch: 'Driver says the bags do not match the order',
+  breakdown: "Driver's vehicle broke down",
+  wrong_items: 'Driver says the shop has the wrong items',
+  shop_closed: 'Driver found the shop closed',
+  road_blocked: 'Driver says the road is blocked',
+  accident: 'Driver reported an accident',
+  fee_dispute: 'Farmer disputes the delivery fee',
+  emergency: 'EMERGENCY: driver pressed the emergency button',
 };
 
 const stateLabel = (s: OrderState) => s.replace(/_/g, ' ');
@@ -437,6 +444,7 @@ export default function App() {
         {tab === 'orders' && (
           <Orders
             orders={orders}
+            live={live}
             onReleaseDriver={(order) => {
               void act(
                 `Took order ${order.id} off its driver`,
@@ -1402,6 +1410,57 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
 
 /* ------------------------------- Orders ------------------------------- */
 
+/** Support fallback when the farmer's phone is off (#42): one-time code for the driver. */
+function DeliveryCodeBox({ orderId }: { orderId: string }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [error, setError] = useState('');
+  if (!open) {
+    return (
+      <button type="button" className="secondary" onClick={() => setOpen(true)}>
+        Farmer's phone off? Give the driver a one-time code
+      </button>
+    );
+  }
+  if (result) {
+    return (
+      <div className="hint" role="status">
+        Read this code to the driver: <strong style={{ fontSize: '1.3em', letterSpacing: 2 }}>{result.code}</strong>
+        {' '}(works once, until {result.expiresAt.replace('T', ' ').slice(0, 16)} UTC).
+      </div>
+    );
+  }
+  const submit = () => {
+    if (busy || reason.trim().length < 3) return;
+    setBusy(true); setError('');
+    void issueDeliveryCode(orderId, reason).then((res) => {
+      setBusy(false);
+      if (res.ok && res.data) setResult(res.data);
+      else setError(res.error ?? `Could not issue a code (HTTP ${res.status})`);
+    });
+  };
+  return (
+    <div className="field">
+      <p className="hint">
+        First confirm the handover with the farmer another way (a family member's phone, a call from the
+        shop). The code works once, for 30 minutes, and the reason is kept in the audit log.
+      </p>
+      <label htmlFor={`code-reason-${orderId}`}>How did you confirm with the farmer?</label>
+      <input id={`code-reason-${orderId}`} value={reason} maxLength={300}
+        onChange={(e) => setReason(e.target.value)} />
+      <div className="row">
+        <button type="button" className="primary" disabled={busy || reason.trim().length < 3} onClick={submit}>
+          {busy ? 'Issuing…' : 'Issue code'}
+        </button>
+        <button type="button" className="secondary" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      {error ? <p className="hint" role="alert">{error}</p> : null}
+    </div>
+  );
+}
+
 const STUCK_TEXT: Record<StuckReason, string> = {
   no_driver: 'No driver took it before the deadline',
   not_paid: 'Farmer did not pay before the deadline',
@@ -1489,7 +1548,9 @@ function LiveTrips({ live, onReleaseDriver }: {
   );
 }
 
-function Orders({ orders, onReleaseDriver }: { orders: Order[]; onReleaseDriver: (o: Order) => void }) {
+function Orders({ orders, onReleaseDriver, live }: {
+  orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
+}) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 
@@ -1552,6 +1613,9 @@ function Orders({ orders, onReleaseDriver }: { orders: Order[]; onReleaseDriver:
                 <button type="button" className="secondary" onClick={() => onReleaseDriver(order)}>
                   Take off driver {order.driverName} (find another)
                 </button>
+              )}
+              {order.fulfilment === 'delivery' && order.state === 'out_for_delivery' && live && (
+                <DeliveryCodeBox orderId={order.id} />
               )}
             </article>
           ))}

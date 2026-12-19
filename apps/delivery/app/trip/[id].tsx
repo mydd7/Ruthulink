@@ -12,7 +12,7 @@ import {
   DEMO_MODE, fetchOrder, isQueued, orderBags, orderWeightKg, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  mapsUrl, minutesUntil, money, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { progressFor, useDelivery } from '../../src/store';
@@ -50,6 +50,7 @@ export default function Trip() {
   const [busy, setBusy] = useState(false);
   const [showRelease, setShowRelease] = useState(false);
   const [showUnavailable, setShowUnavailable] = useState(false);
+  const [showOther, setShowOther] = useState(false);
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
@@ -223,7 +224,7 @@ export default function Trip() {
       });
     }
   };
-  const report = (kind: 'damage' | 'farmer_unavailable' | 'bag_mismatch') => {
+  const report = (kind: ReportKind) => {
     setProgress(order.id, { report: kind });
     runSync(`/orders/${order.id}/report`, { kind, photo_url: photoUrl ?? undefined }, {
       revert: () => setProgress(order.id, { report: undefined }),
@@ -231,11 +232,17 @@ export default function Trip() {
         if (o.result === 'error') return;
         setMessage(t('disputeSent'));
         setShowUnavailable(false);
+        setShowOther(false);
         if (kind === 'farmer_unavailable') {
           updateOrder(order.id, { reportKind: kind, reportAt: new Date().toISOString() });
         }
       },
     });
+  };
+  const emergency = () => {
+    // Call first: the dialer must open even if the report can't be sent.
+    open('tel:112');
+    report('emergency');
   };
   const startReturn = () => {
     runSync(`/orders/${order.id}/return-start`, undefined, {
@@ -426,6 +433,7 @@ export default function Trip() {
             maxLength={6}
             error={otpError || undefined}
           />
+          <Caption>{t('supportCodeHint')}</Caption>
           <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
           {progress.feeReceived ? feeMethodChips : null}
         </Card>
@@ -482,6 +490,28 @@ export default function Trip() {
       {stage === 'handover' || stage === 'bags' ? (
         <SecondaryButton label={t('reportDamage')} icon="alert-circle-outline" danger
           disabled={busy} onPress={() => report('damage')} />
+      ) : null}
+      {otherProblems(stage).length > 0 ? (
+        showOther ? (
+          <Card index={6}>
+            <SectionTitle>{t('reportOtherProblem')}</SectionTitle>
+            <View style={{ gap: 10 }}>
+              {otherProblems(stage).map((kind) => (
+                <SecondaryButton key={kind} label={t(`problem_${kind}` as TranslationKey)} icon="alert-outline"
+                  disabled={busy} onPress={() => report(kind)} />
+              ))}
+            </View>
+          </Card>
+        ) : (
+          <SecondaryButton label={t('reportOtherProblem')} icon="alert-outline"
+            onPress={() => setShowOther(true)} />
+        )
+      ) : null}
+      {showEmergency(stage) ? (
+        <Card index={7}>
+          <SecondaryButton label={t('emergencyCall')} icon="phone-alert" danger onPress={emergency} />
+          <Caption>{t('emergencyHint')}</Caption>
+        </Card>
       ) : null}
       {stage === 'handover' && !pendingDelivery && order.reportKind !== 'farmer_unavailable' ? (
         showUnavailable ? (

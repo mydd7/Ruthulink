@@ -11,7 +11,7 @@ export const ETA_SPEED_KMH = 25;
 export const STALE_AFTER_MIN = 10;
 
 export interface DriverTracking {
-  /** 'shop' while the driver heads to the shop, 'farmer' once the bags are on board. */
+  /** 'shop' while the driver heads to the shop (or returns bags to it), 'farmer' once the bags are on board. */
   heading: 'shop' | 'farmer';
   lat: number; lng: number;
   /** Minutes since the point was sent (0 when unknown). */
@@ -27,7 +27,8 @@ export function driverTracking(order: Order, now = Date.now()): DriverTracking |
   const p = order.driverLocation;
   if (!p) return null;
   let heading: DriverTracking['heading'];
-  if (order.state === 'paid' || order.state === 'ready') heading = 'shop';
+  // 'returning' = bags going back to the shop after a failed delivery.
+  if (order.state === 'paid' || order.state === 'ready' || order.state === 'returning') heading = 'shop';
   else if (order.state === 'out_for_delivery') heading = 'farmer';
   else return null;
   const sent = p.at ? new Date(p.at).getTime() : NaN;
