@@ -1,5 +1,7 @@
 import type { Order } from '@rythulink/api';
-import { errorKey, farmerMapsUrl, mapsUrl, queuedRejectionMessage, shopMapsUrl, tripDistanceKm } from './lib';
+import {
+  errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage, shopMapsUrl, tripDistanceKm,
+} from './lib';
 import { progressFor, serverStage } from './store';
 
 const base: Order = {
@@ -74,5 +76,18 @@ describe('error messages', () => {
       status: 422, message: 'Wrong code',
     }, t as never);
     expect(msg).toBe('queuedRejectedDeliver');
+  });
+});
+
+describe('deadline countdowns (#43, #46)', () => {
+  const now = Date.UTC(2026, 11, 19, 10, 0);
+  it('rounds up to whole minutes and never goes below zero', () => {
+    expect(minutesUntil(new Date(now + 59 * 60_000 + 1).toISOString(), now)).toBe(60);
+    expect(minutesUntil(new Date(now + 30_000).toISOString(), now)).toBe(1);
+    expect(minutesUntil(new Date(now - 5 * 60_000).toISOString(), now)).toBe(0);
+  });
+  it('is null without a readable deadline', () => {
+    expect(minutesUntil(undefined, now)).toBeNull();
+    expect(minutesUntil('soon', now)).toBeNull();
   });
 });

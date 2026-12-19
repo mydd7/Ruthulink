@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**574 strings** · **191 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**579 strings** · **194 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -206,6 +206,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodCash` | Other (new strings — please still review) | money |
 | `feeMethodUpi` | Other (new strings — please still review) | money; same as English — check |
 | `feeSaved` | Other (new strings — please still review) | money |
+| `farmerNotPaidYet` | Other (new strings — please still review) | money |
+| `farmerPayTimeUp` | Other (new strings — please still review) | money |
+| `tripExpiredUnpaid` | Delivery app | money |
 | `errTripTaken` | Shop app — orders, stock & sales | error |
 | `errVehicleTooSmall` | Shop app — orders, stock & sales | error |
 | `errNotApproved` | Shop app — orders, stock & sales | error |
@@ -750,7 +753,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicencePhoto` | Upload a photo of the driving licence. | డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి. | error; legal/support |  |
 | `errLicenceExpired` | Your driving licence has expired. | మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది. | error; legal/support |  |
 
-## Delivery app (40)
+## Delivery app (41)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -792,10 +795,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `tripAlerts` | Sound alert for new trips | కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక |  |  |
 | `tripAlertsHint` | Turn on so you don't miss a trip | ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి |  |  |
 | `tripHandedBack` | Trip handed back. Another driver will be found. | ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము. |  |  |
+| `tripExpiredUnpaid` | The farmer didn’t pay in time, so this trip is closed. You don’t need to go to the shop. | రైతు సమయానికి చెల్లించలేదు, కాబట్టి ఈ ట్రిప్ ముగిసింది. మీరు షాపుకు వెళ్లాల్సిన అవసరం లేదు. | money |  |
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (58)
+## Other (new strings — please still review) (62)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -842,6 +846,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodUpi` | UPI | UPI | money; same as English — check |  |
 | `feeSaved` | Fee recorded | రుసుము నమోదైంది | money |  |
 | `tooHeavyForVehicle` | Too heavy for your vehicle right now | ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు |  |  |
+| `offerOpenFor` | Open for {min} more min | ఇంకా {min} నిమిషాలు అందుబాటులో ఉంటుంది |  |  |
+| `offerClosing` | Closing now | ఇప్పుడే ముగుస్తోంది |  |  |
+| `farmerNotPaidYet` | The farmer hasn’t paid yet. {min} min left for them to pay. | రైతు ఇంకా చెల్లించలేదు. చెల్లించడానికి వారికి {min} నిమిషాలు మిగిలి ఉన్నాయి. | money |  |
+| `farmerPayTimeUp` | The farmer’s time to pay is up. The trip closes soon if they don’t pay. | రైతు చెల్లించే సమయం ముగిసింది. వారు చెల్లించకపోతే ఈ ట్రిప్ త్వరలో ముగుస్తుంది. | money |  |
 | `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
 | `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
 | `homeVillage` | Your home village | మీ స్వగ్రామం |  |  |
