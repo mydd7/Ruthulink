@@ -414,3 +414,17 @@ async def test_trip_health_reasons(monkeypatch):
     assert trip_health(order("paid", 30, driver_id="d1"), at)[1] is None
     assert trip_health(order("returning", 121), at)[1] == "return_slow"
     assert trip_health(order("out_for_delivery", 30), at) == (30, None)
+
+
+async def test_driver_location_cleared_when_trip_ends(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json={"lat": 17.14, "lng": 79.62})
+    async with ctx["maker"]() as s:
+        row = await s.get(Order, o["id"])
+        assert row.driver_lat == 17.14
+    await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": o["delivery_otp"]})
+    async with ctx["maker"]() as s:
+        row = await s.get(Order, o["id"])
+        assert row.driver_lat is None and row.driver_lng is None and row.driver_location_at is None

@@ -163,6 +163,10 @@ async def alert_drivers(session, o, shop):
 
 async def transition(session, o, state, actor, detail=""):
     old = o.state; o.state = state; o.updated_at = now()
+    if state not in LIVE_LOCATION_STATES:
+        # The trip is over (or back to waiting for a driver): don't keep the
+        # driver's last position in the order row (#39 follow-up).
+        o.driver_lat = None; o.driver_lng = None; o.driver_location_at = None
     await audit(session, actor, f"order.{state}", "order", o.id, detail or f"{old}->{state}")
     # notify farmer + shop owner + driver
     await notify(session, o.farmer_id, "Order update", f"Order {state}", o.id)
