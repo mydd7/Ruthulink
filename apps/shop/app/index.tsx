@@ -42,17 +42,17 @@ export default function Index() {
         name: DEMO_MODE && normalised === DEMO_PHONE ? MY_SHOP.name : (r.user.name || session.name),
       });
       if (DEMO_MODE) {
-        router.replace(normalised === DEMO_PHONE || mode === 'login' ? '/home' : '/register');
+        router.replace(normalised === DEMO_PHONE || mode === 'login' ? '/home' : '/claim');
         return;
       }
-      if (mode === 'register') { router.replace('/register'); return; }
+      if (mode === 'register') { router.replace('/claim'); return; }
       // Existing account: route by shop profile status instead of
       // dropping a pending/unregistered user into a home screen with no data.
       try {
         const profile = await fetchMyShop();
         router.replace(profile.approved ? '/home' : '/waiting');
       } catch (e) {
-        if (e instanceof ApiError && e.status === 404) router.replace('/register');
+        if (e instanceof ApiError && e.status === 404) router.replace('/claim');
         else router.replace('/home'); // transient failure: home shows retry
       }
     } catch (e) {

@@ -676,6 +676,57 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
     await session.commit(); await session.refresh(shop)
     return shop_out(shop)
 
+@router.post("/shops/{shop_id}/claim")
+async def shop_claim(shop_id: str, body: ShopClaim, user: User = Depends(SHOP),
+                     session: AsyncSession = Depends(get_session)):
+    """Claim an existing unclaimed directory listing (the 272 seeded shops).
+
+    Atomic conditional UPDATE: exactly one claimant wins; a second claim
+    (or a race) gets 409. The shop stays pending and unorderable until
+    admin approval, which requires the licence collected here. One shop
+    per owner, same rule as /shops/register (also enforced by a partial
+    unique index on owner_id)."""
+    existing = (await session.execute(select(Shop).where(Shop.owner_id == user.id))).scalars().first()
+    if existing: raise HTTPException(409, "You already own a shop")
+    if body.close_hour <= body.open_hour: raise HTTPException(422, "close_hour must be after open_hour")
+    try:
+        expiry = date.fromisoformat(body.authorisation_expiry)
+    except ValueError:
+        raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
+    if expiry < date.today():
+        raise HTTPException(422, "Authorisation has expired; renew it before claiming")
+    if "@" not in body.upi_id.strip():
+        raise HTTPException(422, "Enter a valid UPI ID")
+    phone = norm_phone(body.phone) if body.phone else (user.phone or "")
+    if phone and not valid_phone(phone): raise HTTPException(422, "Invalid shop phone number")
+    if (body.lat is None) != (body.lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
+    values = dict(
+        owner_id=user.id, claimed=True, status="pending",
+        authorisation_no=body.authorisation_no.strip(), authorisation_expiry=expiry,
+        upi_id=body.upi_id.strip(), opening_hours=body.opening_hours,
+        open_hour=body.open_hour, close_hour=body.close_hour,
+        document_url=body.document_url,
+    )
+    if phone: values["phone"] = phone
+    if body.lat is not None and body.lng is not None and (body.lat or body.lng):
+        # Exact GPS pin captured at the shop replaces the approximate seed pin.
+        values.update(lat=body.lat, lng=body.lng, location_precision="exact")
+    t = Shop.__table__
+    res = await session.execute(
+        update(t).where(t.c.id == shop_id, t.c.claimed == False,  # noqa: E712
+                        t.c.owner_id.is_(None), t.c.status == "pending")
+        .values(**values))
+    if res.rowcount != 1:
+        await session.rollback()
+        shop = await session.get(Shop, shop_id)
+        if not shop: raise HTTPException(404, "Shop not found")
+        raise HTTPException(409, "This shop has already been claimed")
+    await audit(session, user, "shop.claim", "shop", shop_id)
+    await session.commit()
+    session.expire_all()
+    return shop_out(await session.get(Shop, shop_id))
+
 @router.get("/shops/me")
 async def shop_me(user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     return shop_out(await my_shop(session, user))

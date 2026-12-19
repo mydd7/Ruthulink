@@ -81,3 +81,52 @@ export function formatPaise(paise: number): string {
     : rupees.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `₹${text}`;
 }
+
+/** Catalogue categories used by the seeded 57 products / farmer app tiles. */
+export const PRODUCT_CATEGORIES = [
+  'straight', 'complex', 'water_soluble', 'micronutrient', 'organic', 'biofertiliser',
+] as const;
+
+export interface NewProductInput {
+  name: string;
+  nameTe: string;
+  category: string;
+  unit: string;
+  weightKg: number;
+  /** Null = MRP to be confirmed; shops then price at/below printed bag MRP. */
+  mrpPaise: number | null;
+  subsidised: boolean;
+  availabilityOnly: boolean;
+}
+
+/** Returns an error message, or null when the new product is usable. */
+export function validateNewProduct(input: NewProductInput): string | null {
+  if (input.name.trim().length < 2) return 'Product name is required.';
+  if (!(PRODUCT_CATEGORIES as readonly string[]).includes(input.category)) {
+    return 'Pick a category.';
+  }
+  if (!input.unit.trim()) return 'Unit is required (e.g. bag, pack, bottle).';
+  if (!Number.isFinite(input.weightKg) || input.weightKg <= 0 || input.weightKg > 10_000) {
+    return 'Weight per unit must be more than 0 kg.';
+  }
+  if (input.mrpPaise !== null) {
+    const problem = validateMrpPaise(input.mrpPaise);
+    if (problem) return problem;
+  }
+  return null;
+}
+
+/** Body for POST /admin/products (backend ProductIn, snake_case). */
+export function productCreateBody(input: NewProductInput): Record<string, unknown> {
+  return {
+    name: input.name.trim(),
+    name_te: input.nameTe.trim(),
+    category: input.category,
+    unit: input.unit.trim(),
+    weight_kg: input.weightKg,
+    mrp_paise: input.mrpPaise,
+    subsidised: input.subsidised,
+    availability_only: input.availabilityOnly,
+    description: '',
+  };
+}

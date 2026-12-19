@@ -226,6 +226,7 @@ export function normaliseShop(raw: unknown): Shop | null {
     claimed: Boolean(r.claimed),
     mandal: str(r.mandal) || undefined,
     address: str(r.address) || undefined,
+    locationPrecision: str(r.locationPrecision ?? r.location_precision) || undefined,
   };
 }
 
@@ -370,6 +371,49 @@ export async function fetchDriverOffers(): Promise<Order[]> {
 export async function fetchMyShop(): Promise<Shop> {
   const shop = normaliseShop(await api<unknown>('/shops/me'));
   if (!shop) throw new ApiError(404, 'Shop profile not registered');
+  return shop;
+}
+
+/** Public directory incl. unclaimed listings — the claim search source. */
+export async function fetchDirectoryShops(): Promise<Shop[]> {
+  const rows = await api<unknown>('/shops/directory?limit=500');
+  if (!Array.isArray(rows)) throw new Error('Unexpected directory response');
+  return rows.map(normaliseShop).filter((s): s is Shop => s !== null);
+}
+
+export interface ShopClaimInput {
+  authorisationNo: string;
+  authorisationExpiry: string; // YYYY-MM-DD
+  upiId: string;
+  openingHours?: string;
+  openHour?: number;
+  closeHour?: number;
+  documentUrl?: string;
+  lat?: number;
+  lng?: number;
+  phone?: string;
+}
+
+/** Claim an unclaimed directory shop. Throws ApiError 409 if already
+ * claimed (or the user already owns a shop), 422 on expired licence. */
+export async function claimShop(shopId: string, input: ShopClaimInput): Promise<Shop> {
+  const row = await api<unknown>(`/shops/${encodeURIComponent(shopId)}/claim`, {
+    method: 'POST',
+    body: JSON.stringify({
+      authorisation_no: input.authorisationNo.trim(),
+      authorisation_expiry: input.authorisationExpiry,
+      upi_id: input.upiId.trim(),
+      opening_hours: input.openingHours,
+      open_hour: input.openHour,
+      close_hour: input.closeHour,
+      document_url: input.documentUrl,
+      lat: input.lat,
+      lng: input.lng,
+      phone: input.phone,
+    }),
+  });
+  const shop = normaliseShop(row);
+  if (!shop) throw new ApiError(500, 'Unexpected claim response');
   return shop;
 }
 

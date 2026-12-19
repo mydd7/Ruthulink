@@ -19,6 +19,7 @@ import {
   demoProducts,
   demoShops,
   demoVillages,
+  normaliseProduct,
   type ApprovalStatus,
   type Driver,
   type Order,
@@ -37,9 +38,13 @@ import {
   formatPaise,
   isAuthorisationExpired,
   parseRupeesToPaise,
+  productCreateBody,
+  PRODUCT_CATEGORIES,
   validateFeeRules,
   validateMrpPaise,
+  validateNewProduct,
   type FeeRules,
+  type NewProductInput,
 } from './lib';
 
 type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'orders' | 'disputes' | 'audit';
@@ -181,13 +186,13 @@ export default function App() {
     actionLabel: string,
     source: Source | undefined,
     apiCall: () => Promise<AdminResult<unknown>>,
-    applyLocal: () => void,
+    applyLocal: (data?: unknown) => void,
   ) => {
     if (live && source === 'live') {
       setStatus(`${actionLabel} — saving to server…`);
       const res = await apiCall();
       if (res.ok) {
-        applyLocal();
+        applyLocal(res.data);
         addAudit(actionLabel);
         setStatus(`${actionLabel} — saved to server.`);
       } else {
@@ -326,6 +331,22 @@ export default function App() {
         {tab === 'products' && (
           <Products
             products={products}
+            onAdd={(input) => {
+              void act(
+                `Added product ${input.name}`,
+                sources.products,
+                () => adminPost('/admin/products', productCreateBody(input)),
+                (data) => {
+                  const created = normaliseProduct(data);
+                  setProducts((prev) => [...prev, created ?? {
+                    id: `p-${Date.now()}`, name: input.name, nameTe: input.nameTe,
+                    category: input.category, unit: input.unit, weightKg: input.weightKg,
+                    mrpPaise: input.mrpPaise, subsidised: input.subsidised,
+                    availabilityOnly: input.availabilityOnly, description: '',
+                  }]);
+                },
+              );
+            }}
             onSaveMrp={(product, mrpPaise) => {
               void act(
                 `Updated MRP of ${product.name} to ${formatPaise(mrpPaise)}`,
@@ -773,20 +794,110 @@ function Approvals(props: {
 
 /* ------------------------------ Products ------------------------------ */
 
-function Products(props: { products: Product[]; onSaveMrp: (p: Product, mrpPaise: number) => void }) {
+function Products(props: {
+  products: Product[];
+  onSaveMrp: (p: Product, mrpPaise: number) => void;
+  onAdd: (input: NewProductInput) => void;
+}) {
   return (
     <section aria-labelledby="products-heading">
       <h2 id="products-heading">Products &amp; MRP ({props.products.length})</h2>
       <p className="meta">
         Shops can never price above MRP. Subsidised products are pickup-only; urea is
         availability-only (book via the Telangana Fertilizer Booking App or MeeSeva).
+        Shop owners pick from this catalogue and set their own price and stock —
+        add a product here when a shop sells something not listed.
       </p>
+      <AddProductForm onAdd={props.onAdd} />
       <div className="grid">
         {props.products.map((product) => (
           <ProductCard key={product.id} product={product} onSaveMrp={props.onSaveMrp} />
         ))}
       </div>
     </section>
+  );
+}
+
+function AddProductForm(props: { onAdd: (input: NewProductInput) => void }) {
+  const [name, setName] = useState('');
+  const [nameTe, setNameTe] = useState('');
+  const [category, setCategory] = useState<string>('straight');
+  const [unit, setUnit] = useState('bag');
+  const [weight, setWeight] = useState('50');
+  const [mrp, setMrp] = useState('');
+  const [subsidised, setSubsidised] = useState(false);
+  const [availabilityOnly, setAvailabilityOnly] = useState(false);
+  const [error, setError] = useState('');
+
+  const add = () => {
+    const mrpPaise = mrp.trim() ? parseRupeesToPaise(mrp) : null;
+    if (mrp.trim() && mrpPaise === null) {
+      setError('Enter the MRP in rupees, e.g. 1350 or 1350.50 — or leave blank if not confirmed.');
+      return;
+    }
+    const input: NewProductInput = {
+      name: name.trim(), nameTe: nameTe.trim(), category, unit: unit.trim(),
+      weightKg: Number(weight), mrpPaise, subsidised, availabilityOnly,
+    };
+    const problem = validateNewProduct(input);
+    if (problem) { setError(problem); return; }
+    setError('');
+    props.onAdd(input);
+    setName(''); setNameTe(''); setMrp('');
+    setSubsidised(false); setAvailabilityOnly(false);
+  };
+
+  return (
+    <div className="card" style={{ marginBottom: 20 }}>
+      <h3>Add product</h3>
+      <label htmlFor="product-name">Product name (English)</label>
+      <input id="product-name" type="text" value={name} placeholder="e.g. Zinc Sulphate 33% 10kg"
+        onChange={(e) => setName(e.target.value)} />
+      <label htmlFor="product-name-te">Product name (Telugu, optional)</label>
+      <input id="product-name-te" type="text" value={nameTe}
+        onChange={(e) => setNameTe(e.target.value)} />
+      <div className="inline-form" style={{ marginTop: 14 }}>
+        <div className="field">
+          <label htmlFor="product-category">Category</label>
+          <select id="product-category" value={category}
+            onChange={(e) => setCategory(e.target.value)}>
+            {PRODUCT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c.replace('_', ' ')}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="product-unit">Unit</label>
+          <input id="product-unit" type="text" value={unit} placeholder="bag"
+            onChange={(e) => setUnit(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="product-weight">Weight per unit (kg)</label>
+          <input id="product-weight" type="text" inputMode="decimal" value={weight}
+            onChange={(e) => setWeight(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="product-mrp">MRP (₹, optional)</label>
+          <input id="product-mrp" type="text" inputMode="decimal" value={mrp}
+            placeholder="Leave blank if not confirmed"
+            onChange={(e) => setMrp(e.target.value)} />
+        </div>
+      </div>
+      <div className="row" style={{ marginTop: 14, gap: 24 }}>
+        <label htmlFor="product-subsidised">
+          <input id="product-subsidised" type="checkbox" checked={subsidised}
+            onChange={(e) => setSubsidised(e.target.checked)} /> Subsidised (pickup only)
+        </label>
+        <label htmlFor="product-availability">
+          <input id="product-availability" type="checkbox" checked={availabilityOnly}
+            onChange={(e) => setAvailabilityOnly(e.target.checked)} /> Availability only (no ordering)
+        </label>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="row">
+        <button type="button" className="primary" onClick={add}>Add product</button>
+      </div>
+    </div>
   );
 }
 

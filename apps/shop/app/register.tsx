@@ -231,6 +231,8 @@ export default function Register() {
         </View>
       </Card>
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
+      <SecondaryButton label={t('claimTitle')} icon="magnify"
+        onPress={() => router.replace('/claim')} />
     </Screen>
   );
 }
