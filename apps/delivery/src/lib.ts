@@ -1,6 +1,6 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees,
-  type Order, type OrderState,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees, uploadFile,
+  type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
@@ -24,25 +24,86 @@ export const stateKey: Record<OrderState, TranslationKey> = {
   cancelled: 'state_cancelled',
   expired: 'state_expired',
   disputed: 'state_disputed',
+  returning: 'state_returning',
+  returned: 'state_returned',
 };
 
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {
-  if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed') return 'danger';
+  if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed'
+    || state === 'returning' || state === 'returned') return 'danger';
   if (state === 'requested' || state === 'awaiting_driver' || state === 'awaiting_payment') return 'warn';
   if (state === 'paid' || state === 'ready' || state === 'collected' || state === 'delivered') return 'ok';
   return 'neutral';
 }
 
-/** Distance shown on a trip offer: the shop's demo distance. */
+/**
+ * Shop-to-drop distance for a trip. Live orders carry it from the server
+ * (shop pin to farmer's pin or village centre); demo orders fall back to the
+ * demo shop distance. Earlier, live offers always read the demo list and
+ * showed no distance.
+ */
 export function tripDistanceKm(order: Order): number {
+  if (typeof order.distanceKm === 'number' && Number.isFinite(order.distanceKm)) return order.distanceKm;
+  if (!DEMO_MODE) return 0;
   return demoShops.find((s) => s.id === order.shopId)?.distanceKm ?? 0;
 }
 
-/** Google Maps navigation link for the pickup shop. */
+const directions = (lat: number, lng: number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+const search = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+
+/** Google Maps directions to the pickup shop, from the server's shop pin. */
+export function shopMapsUrl(order: Order): string {
+  if (order.shopLat && order.shopLng) return directions(order.shopLat, order.shopLng);
+  const shop = DEMO_MODE ? demoShops.find((s) => s.id === order.shopId) : undefined;
+  return shop ? directions(shop.lat, shop.lng) : search(order.shopName);
+}
+
+/**
+ * Google Maps directions to the farmer: the drop pin saved on the order
+ * (farmer's pin or village centre), else a search for the address/village.
+ */
+export function farmerMapsUrl(order: Order): string {
+  if (order.dropLat && order.dropLng) return directions(order.dropLat, order.dropLng);
+  return search([order.address, order.villageName].filter(Boolean).join(', ') || order.villageName);
+}
+
+/** Where to navigate now: the shop before pickup, the farmer after. */
 export function mapsUrl(order: Order): string {
-  const shop = demoShops.find((s) => s.id === order.shopId);
-  const query = shop ? `${shop.lat},${shop.lng}` : encodeURIComponent(order.shopName);
-  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+  return order.state === 'out_for_delivery' || order.state === 'delivered'
+    ? farmerMapsUrl(order) : shopMapsUrl(order);
+}
+
+/** Driver-facing message for a queued action the server refused on replay. */
+export function queuedRejectionMessage(
+  r: RejectedAction,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  if (r.action.path.endsWith('/deliver')) {
+    return r.status === 429 ? t('errTooManyAttempts') : t('queuedRejectedDeliver');
+  }
+  if (r.action.path.endsWith('/driver-accept')) {
+    const key = errorKey(r.status, r.message);
+    return key === 'errTripTaken' || key === 'errorGeneric' ? t('queuedRejectedAccept') : t(key);
+  }
+  const key = errorKey(r.status, r.message);
+  return t('queuedRejectedOther', { reason: key === 'errorGeneric' ? r.message : t(key) });
+}
+
+/** Translation key for a server error, so drivers see what actually went wrong. */
+export function errorKey(status: number | undefined, message = ''): TranslationKey {
+  const m = message.toLowerCase();
+  if (status === undefined) return 'errNoNetwork';
+  if (status === 429) return 'errTooManyAttempts';
+  if (m.includes('wrong code')) return 'wrongOtp';
+  if (m.includes('capacity')) return 'errVehicleTooSmall';
+  if (m.includes('not approved')) return 'errNotApproved';
+  if (m.includes('go online')) return 'errGoOnline';
+  if (m.includes('outside your area')) return 'errOutsideArea';
+  if (m.includes('bag count')) return 'errBagCount';
+  if (m.startsWith('wait ')) return 'errWaitMore';
+  if (status === 409 && (m.includes('taken') || m.includes('not available'))) return 'errTripTaken';
+  return 'errorGeneric';
 }
 
 /**
@@ -55,54 +116,82 @@ export function mapsUrl(order: Order): string {
  * Never throws.
  */
 export type SyncResult = 'ok' | 'queued' | 'error';
+export interface SyncOutcome { result: SyncResult; status?: number; message?: string; errorKey?: TranslationKey; }
+export async function syncActionDetailed(
+  path: string,
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
+  body?: unknown,
+  opts: { queue?: boolean } = {},
+): Promise<SyncOutcome> {
+  if (DEMO_MODE) return { result: 'ok' };
+  const queue = opts.queue ?? true;
+  try {
+    if (method === 'POST' && queue) {
+      const res = await apiOrQueue(path, body);
+      return { result: res.queued ? 'queued' : 'ok' };
+    }
+    await api(path, { method, body: body ? JSON.stringify(body) : undefined });
+    return { result: 'ok' };
+  } catch (e) {
+    if (e instanceof ApiError) {
+      return { result: 'error', status: e.status, message: e.message, errorKey: errorKey(e.status, e.message) };
+    }
+    if (!queue) return { result: 'error', errorKey: 'errNoNetwork' };
+    try { queueAction({ path, method, body }); return { result: 'queued' }; } catch {
+      return { result: 'error', errorKey: 'errorGeneric' };
+    }
+  }
+}
 export async function syncAction(
   path: string,
   method: 'POST' | 'PATCH' | 'PUT' | 'DELETE' = 'POST',
   body?: unknown,
 ): Promise<SyncResult> {
-  if (DEMO_MODE) return 'ok';
-  try {
-    if (method === 'POST') {
-      const res = await apiOrQueue(path, body);
-      return res.queued ? 'queued' : 'ok';
-    }
-    await api(path, { method, body: body ? JSON.stringify(body) : undefined });
-    return 'ok';
-  } catch (e) {
-    if (e instanceof ApiError) return 'error';
-    try { queueAction({ path, method, body }); return 'queued'; } catch { return 'error'; }
-  }
+  return (await syncActionDetailed(path, method, body)).result;
 }
 
 interface ImagePickerModule {
   requestCameraPermissionsAsync: () => Promise<{ status: string }>;
   requestMediaLibraryPermissionsAsync: () => Promise<{ status: string }>;
-  launchCameraAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null }[] }>;
-  launchImageLibraryAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null }[] }>;
+  launchCameraAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] }>;
+  launchImageLibraryAsync: (opts: { quality: number }) => Promise<{ canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] }>;
 }
 
+export interface PickedPhoto { uri: string; name: string; mimeType: string; }
+
 /**
- * Photo pick, called only from a tap handler after the camera-reason notice
- * has been shown. Lazy-requires expo-image-picker so tests/web never load it
- * at import time. Returns a display name for the chosen photo, or null.
+ * Pick a photo and upload it to the backend's private storage. Returns the
+ * stored file URL to send to the server, or null if cancelled or failed.
+ * Demo mode returns the file name without uploading.
  */
-export async function pickPhoto(): Promise<string | null> {
+export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancelled: boolean }> {
+  const photo = await pickPhotoAsset();
+  if (!photo) return { url: null, cancelled: true };
+  if (DEMO_MODE) return { url: photo.name, cancelled: false };
+  return { url: await uploadFile(photo), cancelled: false };
+}
+
+/** Photo pick returning the local uri and type, for upload. */
+export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
   try {
     const ImagePicker = require('expo-image-picker') as ImagePickerModule;
-    let result: { canceled: boolean; assets?: { uri: string; fileName?: string | null }[] } | null = null;
+    let result: { canceled: boolean; assets?: { uri: string; fileName?: string | null; mimeType?: string | null }[] } | null = null;
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+      if (perm.status === 'granted') result = await ImagePicker.launchCameraAsync({ quality: 0.6 });
     } catch { result = null; }
     if (!result) {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (perm.status !== 'granted') return null;
-      result = await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
+      result = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 });
     }
     if (result.canceled) return null;
     const asset = result.assets?.[0];
     if (!asset) return null;
-    return asset.fileName ?? asset.uri.split('/').pop() ?? asset.uri;
+    const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
+    const mimeType = asset.mimeType
+      ?? (/\.png$/i.test(name) ? 'image/png' : /\.webp$/i.test(name) ? 'image/webp' : 'image/jpeg');
+    return { uri: asset.uri, name, mimeType };
   } catch {
     return null;
   }

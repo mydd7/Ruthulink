@@ -24,6 +24,12 @@ const REJECT_REASONS: TranslationKey[] = [
 type Message = { text: string; tone: 'ok' | 'warn' | 'info' } | null;
 
 // The order's journey as the shop sees it, used for the progress card.
+/** Driver reports used to be saved and shown to nobody. */
+const REPORT_LABELS: Record<string, TranslationKey> = {
+  damage: 'reportLabel_damage',
+  farmer_unavailable: 'reportLabel_farmer_unavailable',
+  bag_mismatch: 'reportLabel_bag_mismatch',
+};
 const PICKUP_PATH: OrderState[] = ['requested', 'awaiting_payment', 'paid', 'ready', 'collected'];
 const DELIVERY_PATH: OrderState[] = [
   'requested', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered',
@@ -185,6 +191,15 @@ export default function OrderDetail() {
         );
       case 'ready':
         return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={confirmHandover} />;
+      case 'returning':
+        // Failed delivery: the driver is bringing the bags back.
+        return (
+          <PrimaryButton
+            label={busy ? t('loading') : t('confirmReturn')} icon="keyboard-return" disabled={busy}
+            onPress={() => move('returned', `/orders/${order.id}/confirm-return`,
+              undefined, undefined, undefined, 'returnConfirmed')}
+          />
+        );
       default:
         return <PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />;
     }
@@ -245,6 +260,11 @@ export default function OrderDetail() {
         {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${order.rejectReason}`}</Caption> : null}
         {order.disputeReason ? <Caption>{`${t('problemReported')}: ${order.disputeReason}`}</Caption> : null}
       </Card>
+      {order.reportKind && REPORT_LABELS[order.reportKind] ? (
+        <Notice tone="warn" icon="alert-circle-outline">
+          {[t(REPORT_LABELS[order.reportKind]!), order.reportNote].filter(Boolean).join(' · ')}
+        </Notice>
+      ) : null}
       {order.farmerPhone ? (
         <SecondaryButton
           label={`${t('callFarmer')}: ${order.farmerPhone}`} icon="phone-outline"

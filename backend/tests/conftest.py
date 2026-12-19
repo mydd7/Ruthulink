@@ -8,6 +8,10 @@ from app import models  # noqa
 
 @pytest_asyncio.fixture
 async def ctx(tmp_path):
+    # In-process rate limiters are module globals: reset them per test so
+    # the suite's total logins never trip the per-IP OTP limit.
+    from app import routes
+    routes._buckets.clear(); routes._code_failures.clear(); routes._login_failures.clear()
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/test.db",
                                  connect_args={"timeout": 30})
     from sqlalchemy import event

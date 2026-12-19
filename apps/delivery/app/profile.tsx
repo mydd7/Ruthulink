@@ -6,6 +6,7 @@ import { ProfileScreen } from '../src/common-screens';
 import { MY_DRIVER, syncAction } from '../src/lib';
 import { useDelivery } from '../src/store';
 import { useLiveDriverProfile } from '../src/hooks';
+import { enableTripAlerts } from '../src/alerts';
 
 export default function Profile() {
   const { t } = useT();
@@ -30,6 +31,8 @@ export default function Profile() {
           onChange={(online) => {
             setOnline(online);
             setError('');
+            // Going online means "send me trips": ask to ring for new ones.
+            if (online) void enableTripAlerts();
             void syncAction('/drivers/me', 'PATCH', { is_online: online }).then((result) => {
               if (result === 'error') {
                 setOnline(!online);

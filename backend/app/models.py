@@ -108,6 +108,10 @@ class Driver(Base):
     is_online: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String, default="pending", index=True)
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
+    # Verification details checked by admin before approval.
+    vehicle_number: Mapped[str] = mapped_column(String, default="")
+    licence_number: Mapped[str] = mapped_column(String, default="")
+    licence_expiry: Mapped[date|None] = mapped_column(Date, nullable=True)
 
 class Order(Base):
     __tablename__ = "orders"
@@ -133,7 +137,16 @@ class Order(Base):
     rating_comment: Mapped[str|None] = mapped_column(Text, nullable=True)
     report_kind: Mapped[str|None] = mapped_column(String, nullable=True)
     report_note: Mapped[str|None] = mapped_column(Text, nullable=True)
+    report_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
+    report_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Drop point for navigation: farmer's pin, else the village centre.
+    drop_lat: Mapped[float|None] = mapped_column(Float, nullable=True)
+    drop_lng: Mapped[float|None] = mapped_column(Float, nullable=True)
+    # Driver's bag check at the shop before leaving.
+    loaded_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    loading_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
     fee_received: Mapped[bool] = mapped_column(Boolean, default=False)
+    fee_method: Mapped[str|None] = mapped_column(String, nullable=True)  # cash|upi
     stock_reserved: Mapped[bool] = mapped_column(Boolean, default=False)
     driver_timeout_offer: Mapped[bool] = mapped_column(Boolean, default=False)
     shop_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)

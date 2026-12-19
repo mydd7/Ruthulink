@@ -1,0 +1,111 @@
+// New-trip alerts for drivers.
+//
+// Before: drivers were never told about a new trip; they had to keep the
+// app open and refresh. Now:
+//  - going online (a tap) asks for notification permission and sends the
+//    Expo push token to the backend (POST /me/push-token); the backend pushes
+//    a loud "New trip" alert to approved, online drivers near the shop whose
+//    vehicle has room, so it rings with the app in the background;
+//  - while the app is open, every poll compares the offers with the ones
+//    already seen and rings for new ones.
+// expo-notifications / expo-haptics are lazy-required so web and tests
+// never crash on import. Real push needs an EAS project id and a device
+// build (see DELIVERY.md); Expo Go and web only get the in-app ring.
+import Constants from 'expo-constants';
+import { DEMO_MODE, api, type Order } from '@rythulink/api';
+import { translate, useLangStore } from '@rythulink/i18n';
+
+interface NotificationsModule {
+  requestPermissionsAsync: () => Promise<{ status: string }>;
+  scheduleNotificationAsync: (req: unknown) => Promise<string>;
+  setNotificationHandler: (handler: unknown) => void;
+  getExpoPushTokenAsync: (opts?: { projectId?: string }) => Promise<{ data: string }>;
+  setNotificationChannelAsync?: (id: string, channel: unknown) => Promise<unknown>;
+}
+
+function notifications(): NotificationsModule | null {
+  try { return require('expo-notifications') as NotificationsModule; } catch { return null; }
+}
+
+let handlerSet = false;
+/** Show + ring notifications in the foreground; create the "trips" channel. */
+export function setupForegroundAlerts(): void {
+  if (handlerSet) return;
+  handlerSet = true;
+  try {
+    const N = notifications();
+    N?.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldPlaySound: true, shouldSetBadge: false,
+        shouldShowBanner: true, shouldShowList: true,
+      }),
+    });
+    // Android 8+: sound/vibration come from the channel the server names
+    // ("trips"), not from the message.
+    void N?.setNotificationChannelAsync?.('trips', {
+      name: 'New trips', importance: 5, sound: 'default', vibrationPattern: [0, 500, 250, 500],
+    }).catch(() => undefined);
+  } catch { /* unavailable on web */ }
+}
+
+/**
+ * Ask permission (call only from a tap) and register for push in live mode.
+ * Returns true when notifications are allowed.
+ */
+export async function enableTripAlerts(): Promise<boolean> {
+  try {
+    const N = notifications();
+    if (!N) return false;
+    const perm = await N.requestPermissionsAsync();
+    if (perm.status !== 'granted') return false;
+    if (!DEMO_MODE) {
+      try {
+        const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
+        const projectId = extra?.eas?.projectId;
+        const token = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+        if (token?.data) {
+          await api('/me/push-token', { method: 'POST', body: JSON.stringify({ token: token.data }) });
+        }
+      } catch { /* push is a bonus; in-app ringing still works */ }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function ringNewTrips(count: number): Promise<void> {
+  const lang = useLangStore.getState().lang;
+  try {
+    const Haptics = require('expo-haptics') as {
+      notificationAsync: (t: unknown) => Promise<void>;
+      NotificationFeedbackType: { Success: unknown };
+    };
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+  } catch { /* no haptics on web */ }
+  try {
+    await notifications()?.scheduleNotificationAsync({
+      content: {
+        title: translate(lang, 'newTripAlertTitle'),
+        body: translate(lang, 'newTripAlertBody', { count }),
+        sound: true,
+      },
+      trigger: null,
+    });
+  } catch { /* permission missing: the badge + list still show it */ }
+}
+
+// Offer ids already seen this session. null = nothing fetched yet, so the
+// first load (existing offers) never rings.
+let seen: Set<string> | null = null;
+
+/** Returns how many trip offers appeared since the last call. */
+export function countNewOffers(orders: Order[]): number {
+  const ids = orders.filter((o) => o.state === 'awaiting_driver' && !o.driverName).map((o) => o.id);
+  if (seen === null) { seen = new Set(ids); return 0; }
+  const fresh = ids.filter((id) => !seen!.has(id));
+  for (const id of fresh) seen.add(id);
+  return fresh.length;
+}
+
+export function resetSeenOffers(): void { seen = null; }

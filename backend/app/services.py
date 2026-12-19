@@ -67,7 +67,9 @@ async def audit(session, actor, action, entity="", entity_id="", detail=""):
     session.add(AuditLog(actor_id=getattr(actor, "id", None), actor_role=getattr(actor, "role", None),
                          action=action, entity=entity, entity_id=str(entity_id), detail=detail))
 
-async def notify(session, user_id, title, body="", order_id=None):
+async def notify(session, user_id, title, body="", order_id=None, sound=False, channel_id=None, kind=None):
+    """sound/channel_id: loud alerts (new trip offers) ring on the phone;
+    Android 8+ takes the sound from the channel, iOS from the message."""
     if not user_id: return
     user = await session.get(User, user_id)
     channel = "mock"
@@ -75,8 +77,12 @@ async def notify(session, user_id, title, body="", order_id=None):
         channel = "expo"
         try:
             async with httpx.AsyncClient(timeout=3) as client:
+                msg = {"to": user.push_token, "title": title, "body": body,
+                       "data": {"order_id": order_id, **({"kind": kind} if kind else {})}}
+                if sound: msg["sound"] = "default"; msg["priority"] = "high"
+                if channel_id: msg["channelId"] = channel_id
                 await client.post("https://exp.host/--/api/v2/push/send",
-                    json={"to": user.push_token, "title": title, "body": body, "data": {"order_id": order_id}},
+                    json=msg,
                     headers={"Accept": "application/json", "Content-Type": "application/json"})
         except Exception as e:
             log.warning("Expo push failed (mock fallback): %s", e); channel = "mock"

@@ -109,6 +109,45 @@ async def my_driver(session, user):
     if not d: raise HTTPException(404, "Driver profile not registered")
     return d
 
+# Trips a driver is carrying or about to carry: their load counts against
+# the vehicle's capacity, not one trip at a time.
+ACTIVE_TRIP_STATES = ("awaiting_payment", "paid", "ready", "out_for_delivery", "returning")
+
+def order_weight(o):
+    return sum((i.weight_kg or 0) * i.qty for i in o.items)
+
+async def driver_load_kg(session, drv, exclude_id=None):
+    stmt = select(Order).where(Order.driver_id == drv.id, Order.state.in_(ACTIVE_TRIP_STATES))
+    rows = (await session.execute(stmt)).scalars().all()
+    return sum(order_weight(o) for o in rows if o.id != exclude_id)
+
+async def driver_home(session, drv):
+    """Driver's home village pin, or None when unknown (no radius filter)."""
+    if not drv.village_id: return None
+    v = await session.get(Village, drv.village_id)
+    return (v.lat, v.lng) if v and v.lat and v.lng else None
+
+def within_radius(home, shop):
+    if not home or not shop or not (shop.lat and shop.lng): return True
+    return haversine_km(home[0], home[1], shop.lat, shop.lng) <= settings.driver_offer_radius_km
+
+async def alert_drivers(session, o, shop):
+    """Push a loud new-trip alert to approved, online drivers near the shop
+    whose vehicle has room for the load."""
+    drivers = (await session.execute(select(Driver).where(
+        Driver.status == "approved", Driver.is_online == True))).scalars().all()  # noqa: E712
+    weight = order_weight(o); bags = sum(i.qty for i in o.items)
+    sent = 0
+    for drv in drivers:
+        if not drv.user_id: continue
+        if not within_radius(await driver_home(session, drv), shop): continue
+        if drv.capacity_kg < weight + await driver_load_kg(session, drv): continue
+        await notify(session, drv.user_id, "New trip",
+                     f"{bags} bags from {shop.name if shop else 'a shop'}", o.id,
+                     sound=True, channel_id="trips", kind="trip_offer")
+        sent += 1
+    return sent
+
 async def transition(session, o, state, actor, detail=""):
     old = o.state; o.state = state; o.updated_at = now()
     await audit(session, actor, f"order.{state}", "order", o.id, detail or f"{old}->{state}")
@@ -426,8 +465,18 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
         dist = haversine_km(shop.lat, shop.lng, village.lat, village.lng) if village else 0
         rule = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first()  # noqa
         fee = delivery_fee_paise(dist, rule)
+    drop_lat = drop_lng = None
+    if body.fulfilment == "delivery":
+        if (body.drop_lat is None) != (body.drop_lng is None):
+            raise HTTPException(422, "drop_lat and drop_lng must be sent together")
+        if body.drop_lat is not None and (body.drop_lat or body.drop_lng):
+            drop_lat, drop_lng = body.drop_lat, body.drop_lng
+        else:
+            v = await session.get(Village, village_id) if village_id else None
+            if v and v.lat and v.lng: drop_lat, drop_lng = v.lat, v.lng
     created = now()
     order = Order(farmer_id=user.id, shop_id=shop.id, village_id=village_id, fulfilment=body.fulfilment,
+                  drop_lat=drop_lat, drop_lng=drop_lng,
                   state="requested", address=body.address, item_total_paise=total, delivery_fee_paise=fee,
                   pickup_code=f"{secrets.randbelow(9000)+1000}",
                   delivery_otp=f"{secrets.randbelow(9000)+1000}",
@@ -457,13 +506,22 @@ async def list_orders(user: User = Depends(ANY), session: AsyncSession = Depends
 async def driver_offers(user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
     if drv.status != "approved": raise HTTPException(403, "Driver not approved")
+    # Offline drivers get no offers: the online switch means "send me trips".
+    if not drv.is_online: return []
     rows = (await session.execute(select(Order).where(Order.state == "awaiting_driver",
             Order.driver_id == None).order_by(Order.created_at).limit(100))).scalars().all()  # noqa
+    home = await driver_home(session, drv)
+    shops = {}
+    for o in rows:
+        if o.shop_id not in shops: shops[o.shop_id] = await session.get(Shop, o.shop_id)
+    rows = [o for o in rows if within_radius(home, shops.get(o.shop_id))]
     out = await enrich_many(session, rows, viewer="driver_offer")
+    remaining = max(0.0, drv.capacity_kg - await driver_load_kg(session, drv))
     for o, d in zip(rows, out):
-        weight = sum(i.weight_kg * i.qty for i in o.items)
+        weight = order_weight(o)
         d["weight_kg"] = weight; d["bags"] = sum(i.qty for i in o.items)
-        d["capacity_fits"] = drv.capacity_kg >= weight
+        d["capacity_fits"] = remaining >= weight
+        d["remaining_capacity_kg"] = remaining
     return out
 
 @router.get("/orders/{order_id}")
@@ -500,6 +558,7 @@ async def accept_order(order_id: str, user: User = Depends(SHOP), session: Async
     if o.fulfilment == "delivery":
         o.driver_deadline = now() + timedelta(minutes=30)
         await transition(session, o, "awaiting_driver", user)
+        await alert_drivers(session, o, shop)
     else:
         o.payment_deadline = now() + timedelta(minutes=60)
         await transition(session, o, "awaiting_payment", user)
@@ -536,10 +595,12 @@ async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: As
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
     if o.state != "awaiting_driver": raise HTTPException(409, "Only awaiting_driver orders can switch to pickup")
-    await claim_state(session, o, ("awaiting_driver",), "awaiting_payment")
+    target = o.previous_state if o.previous_state in ("paid", "ready") else "awaiting_payment"
+    await claim_state(session, o, ("awaiting_driver",), target)
     o.fulfilment = "pickup"; o.delivery_fee_paise = 0; o.driver_timeout_offer = False
-    o.payment_deadline = now() + timedelta(minutes=60)
-    await transition(session, o, "awaiting_payment", user, "switched to pickup")
+    o.previous_state = None
+    if target == "awaiting_payment": o.payment_deadline = now() + timedelta(minutes=60)
+    await transition(session, o, target, user, "switched to pickup")
     await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/driver-accept")
@@ -548,20 +609,32 @@ async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: As
     if drv.status != "approved": raise HTTPException(403, "Driver not approved")
     o = await get_order(session, order_id)
     if o.state != "awaiting_driver" or o.driver_id: raise HTTPException(409, "Trip not available")
-    weight = sum(i.weight_kg * i.qty for i in o.items)
+    weight = order_weight(o)
     if drv.capacity_kg < weight:
         raise HTTPException(422, f"Vehicle capacity {drv.capacity_kg}kg cannot carry {weight}kg")
+    load = await driver_load_kg(session, drv)
+    if drv.capacity_kg < weight + load:
+        raise HTTPException(422, f"Vehicle capacity {drv.capacity_kg}kg cannot carry {weight}kg "
+                                 f"on top of {load}kg already accepted")
+    if not drv.is_online: raise HTTPException(409, "Go online to accept trips")
+    if not within_radius(await driver_home(session, drv), await session.get(Shop, o.shop_id)):
+        raise HTTPException(403, "Trip is outside your area")
+    # A trip handed back after payment goes straight back to where it was.
+    target = o.previous_state if o.previous_state in ("paid", "ready") else "awaiting_payment"
+    values = dict(driver_id=drv.id, state=target, driver_timeout_offer=False, updated_at=now())
+    if target == "awaiting_payment": values["payment_deadline"] = now() + timedelta(minutes=60)
+    else: values["previous_state"] = None
     # Atomic claim: two drivers racing -> exactly one wins the trip.
     t = Order.__table__
     res = await session.execute(
         update(t).where(t.c.id == o.id, t.c.state == "awaiting_driver",
                         t.c.driver_id == None)  # noqa: E711
-        .values(driver_id=drv.id, state="awaiting_payment", driver_timeout_offer=False,
-                payment_deadline=now() + timedelta(minutes=60), updated_at=now()))
+        .values(**values))
     if res.rowcount != 1:
         await session.rollback(); raise HTTPException(409, "Trip already taken")
     await session.refresh(o)
-    await transition(session, o, "awaiting_payment", user, "driver accepted before payment")
+    await transition(session, o, target, user, "driver accepted"
+                     + (" before payment" if target == "awaiting_payment" else " (reassigned)"))
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/pay")
@@ -619,8 +692,10 @@ async def deliver_order(order_id: str, body: DeliverIn, user: User = Depends(DRI
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot deliver from {o.state}")
+    if body.fee_method not in (None, "cash", "upi"): raise HTTPException(422, "fee_method must be cash or upi")
     check_code(o.id, "deliver", body.otp, o.delivery_otp)
     o.fee_received = body.fee_received
+    if body.fee_received: o.fee_method = body.fee_method
     await claim_state(session, o, ("out_for_delivery",), "delivered")
     await transition(session, o, "delivered", user, f"fee_received={body.fee_received}")
     await session.commit(); return await enrich(session, o, viewer="driver")
@@ -646,7 +721,7 @@ async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FAR
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
     if o.state == "awaiting_payment" and o.payment_declared:
         pass  # paid but shop never confirmed: farmer must have a remedy
-    elif o.state not in ("paid", "ready", "collected", "out_for_delivery", "delivered"):
+    elif o.state not in ("paid", "ready", "collected", "out_for_delivery", "delivered", "returning", "returned"):
         raise HTTPException(409, f"Cannot dispute from {o.state}")
     prev = o.state
     await claim_state(session, o, (prev,), "disputed")
@@ -661,9 +736,108 @@ async def report_order(order_id: str, body: ReportIn, user: User = Depends(DRIVE
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state not in ("awaiting_payment", "paid", "ready", "out_for_delivery"):
         raise HTTPException(409, f"Cannot report from {o.state}")
-    if body.kind not in ("damage", "farmer_unavailable"): raise HTTPException(422, "Invalid report kind")
+    if body.kind not in REPORT_KINDS: raise HTTPException(422, "Invalid report kind")
+    if body.kind == "farmer_unavailable" and o.state != "out_for_delivery":
+        raise HTTPException(409, "Report the farmer missing only at the drop point")
     o.report_kind = body.kind; o.report_note = body.note
+    o.report_photo_url = body.photo_url; o.report_at = now()
     await audit(session, user, "order.report", "order", o.id, body.kind)
+    # Reports used to be saved and shown to nobody: tell whoever must act.
+    label = REPORT_KINDS[body.kind]
+    shop = await session.get(Shop, o.shop_id)
+    if shop and shop.owner_id: await notify(session, shop.owner_id, "Driver report", label, o.id)
+    await notify(session, o.farmer_id, "Driver report", label, o.id)
+    await session.commit(); return await enrich(session, o, viewer="driver")
+
+REPORT_KINDS = {
+    "damage": "Bags damaged",
+    "farmer_unavailable": "Driver is at the drop point and cannot reach the farmer",
+    "bag_mismatch": "Bags at the shop do not match the order",
+}
+
+async def release_trip(session, o, actor, reason):
+    """Hand a trip back before pickup: the order waits for a new driver."""
+    if o.state not in ("awaiting_payment", "paid", "ready") or not o.driver_id:
+        raise HTTPException(409, f"Cannot release a trip in state {o.state}")
+    prev = o.state
+    t = Order.__table__
+    res = await session.execute(
+        update(t).where(t.c.id == o.id, t.c.state == prev, t.c.driver_id == o.driver_id)
+        .values(driver_id=None, state="awaiting_driver", driver_timeout_offer=False,
+                previous_state=prev if prev in ("paid", "ready") else None,
+                driver_deadline=now() + timedelta(minutes=30), updated_at=now()))
+    if res.rowcount != 1:
+        await session.rollback(); raise HTTPException(409, "Order state changed; please refresh")
+    old_driver = await session.get(Driver, o.driver_id)
+    await session.refresh(o)
+    await transition(session, o, "awaiting_driver", actor, f"driver released: {reason or 'no reason'}")
+    if old_driver and old_driver.user_id:
+        await notify(session, old_driver.user_id, "Trip released", reason or "", o.id)
+    await alert_drivers(session, o, await session.get(Shop, o.shop_id))
+
+@router.post("/orders/{order_id}/driver-release")
+async def driver_release(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),
+                         user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if not body.reason.strip(): raise HTTPException(422, "Give a reason for handing back the trip")
+    await release_trip(session, o, user, body.reason.strip())
+    await session.commit(); return await enrich(session, o, viewer="driver_offer")
+
+@router.post("/orders/{order_id}/loaded")
+async def order_loaded(order_id: str, body: LoadedIn, user: User = Depends(DRIVER),
+                       session: AsyncSession = Depends(get_session)):
+    """Driver's bag check at the shop, against the itemised order."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if o.state not in ("paid", "ready", "out_for_delivery"):
+        raise HTTPException(409, f"Cannot check bags in state {o.state}")
+    expected = sum(i.qty for i in o.items)
+    if body.bags_counted != expected:
+        raise HTTPException(422, f"Bag count {body.bags_counted} does not match the order ({expected})")
+    o.loaded_at = now(); o.loading_photo_url = body.photo_url
+    await audit(session, user, "order.loaded", "order", o.id, f"bags={expected}")
+    await session.commit(); return await enrich(session, o, viewer="driver")
+
+@router.post("/orders/{order_id}/return-start")
+async def return_start(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    """After "farmer not available" and the wait, take the bags back to the shop."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot return from {o.state}")
+    if o.report_kind != "farmer_unavailable" or not o.report_at:
+        raise HTTPException(409, "Report the farmer not available first")
+    wait_until = aware(o.report_at) + timedelta(minutes=settings.return_wait_minutes)
+    if wait_until > now():
+        mins = int((wait_until - now()).total_seconds() // 60) + 1
+        raise HTTPException(409, f"Wait {mins} more minutes for the farmer before returning")
+    await claim_state(session, o, ("out_for_delivery",), "returning")
+    await transition(session, o, "returning", user, "farmer not available")
+    await session.commit(); return await enrich(session, o, viewer="driver")
+
+@router.post("/orders/{order_id}/confirm-return")
+async def confirm_return(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+    """Shop confirms the bags are back: stock goes back on the shelf."""
+    shop = await my_shop(session, user); o = await get_order(session, order_id)
+    if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if o.state != "returning": raise HTTPException(409, f"Cannot confirm return from {o.state}")
+    await claim_state(session, o, ("returning",), "returned")
+    await release_stock(session, o)
+    await transition(session, o, "returned", user, "goods back at shop")
+    await session.commit(); return await enrich(session, o, viewer="shop")
+
+@router.post("/orders/{order_id}/fee-received")
+async def fee_received(order_id: str, body: FeeReceivedIn = Body(default_factory=FeeReceivedIn),
+                       user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
+    """Record the delivery fee whenever the driver ticks it, not only at handover."""
+    drv = await my_driver(session, user); o = await get_order(session, order_id)
+    if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
+    if o.state not in ("out_for_delivery", "delivered", "returning", "returned"):
+        raise HTTPException(409, f"Cannot record the fee in state {o.state}")
+    if body.method not in (None, "cash", "upi"): raise HTTPException(422, "method must be cash or upi")
+    o.fee_received = body.received; o.fee_method = body.method if body.received else None
+    await audit(session, user, "order.fee_received", "order", o.id,
+                f"received={body.received} method={body.method}")
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 # ---- Shop ----
@@ -794,9 +968,21 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
     existing = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
     if existing: raise HTTPException(409, "Driver already registered")
     await require_village(session, body.village_id)
+    vehicle_number = "".join(body.vehicle_number.split()).upper()
+    licence_number = "".join(body.licence_number.split()).upper()
+    if not body.village_id: raise HTTPException(422, "Choose your home village")
+    if len(vehicle_number) < 6: raise HTTPException(422, "Enter the vehicle registration number")
+    if len(licence_number) < 6: raise HTTPException(422, "Enter the driving licence number")
+    if not body.licence_photo_url: raise HTTPException(422, "Upload a photo of the driving licence")
+    try:
+        licence_expiry = date.fromisoformat(body.licence_expiry or "")
+    except ValueError:
+        raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
+    if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
     drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
-                 village_id=body.village_id, status="pending")
+                 village_id=body.village_id, status="pending", vehicle_number=vehicle_number,
+                 licence_number=licence_number, licence_expiry=licence_expiry)
     session.add(drv); await session.flush()
     await audit(session, user, "driver.register", "driver", drv.id)
     await session.commit(); await session.refresh(drv)
@@ -856,6 +1042,8 @@ async def _admin_driver_status(driver_id, status, user, session):
     if not drv: raise HTTPException(404, "Driver not found")
     if status == "approved" and (not drv.user_id or drv.capacity_kg <= 0):
         raise HTTPException(409, "Driver needs an account and vehicle capacity before approval")
+    if status == "approved" and drv.licence_expiry and drv.licence_expiry < date.today():
+        raise HTTPException(409, "Driving licence has expired")
     drv.status = status
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)
     if drv.user_id: await notify(session, drv.user_id, "Driver status", status)
@@ -986,6 +1174,14 @@ async def admin_orders(user: User = Depends(ADMIN), session: AsyncSession = Depe
                        limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
     rows = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return await enrich_many(session, rows, viewer="admin")
+
+@router.post("/admin/orders/{order_id}/release-driver")
+async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),
+                               user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+    """Admin takes a stuck trip off its driver so another driver can take it."""
+    o = await get_order(session, order_id)
+    await release_trip(session, o, user, body.reason.strip() or "reassigned by admin")
+    await session.commit(); return await enrich(session, o, viewer="admin")
 
 @router.get("/admin/disputes")
 async def admin_disputes(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),

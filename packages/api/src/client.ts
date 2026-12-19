@@ -131,26 +131,51 @@ export const queueAction = (a: Omit<QueuedAction, 'id' | 'queuedAt'>) => {
   return q.length;
 };
 export const queuedCount = () => load().length;
+/** A queued action the server refused when it was replayed. */
+export interface RejectedAction { action: QueuedAction; status: number; message: string; }
+type RejectionListener = (rejected: RejectedAction) => void;
+const rejectionListeners = new Set<RejectionListener>();
+/**
+ * Hear about queued actions the server refused on replay (e.g. an offline
+ * handover with a wrong OTP, or a trip another driver took meanwhile).
+ * Returns an unsubscribe function.
+ */
+export function onQueuedActionRejected(fn: RejectionListener): () => void {
+  rejectionListeners.add(fn);
+  return () => { rejectionListeners.delete(fn); };
+}
+/** Whether an action for this path is still waiting to sync. */
+export const isQueued = (path: string) => load().some((a) => a.path === path);
 /**
  * Retry queued actions. Server rejections (4xx other than 408/429) are
- * dropped, not retried forever — a poison entry (e.g. an order the backend
- * refused) must not block the queue on every launch.
+ * removed, not retried forever — a poison entry (e.g. an order the backend
+ * refused) must not block the queue on every launch — but listeners are told,
+ * so the app can warn the user instead of losing the action silently.
  */
-export async function flushQueue(): Promise<number> {
-  const q = load(); const remaining: QueuedAction[] = [];
+let flushing: Promise<number> | null = null;
+export function flushQueue(): Promise<number> {
+  // One replay at a time: launch, the 20s timer and "back online" can overlap.
+  if (!flushing) flushing = doFlush().finally(() => { flushing = null; });
+  return flushing;
+}
+async function doFlush(): Promise<number> {
+  const q = load(); const remaining: QueuedAction[] = []; const rejected: RejectedAction[] = [];
   for (const a of q) {
     try {
       await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined });
     } catch (e) {
       if (e instanceof ApiError && e.status >= 400 && e.status < 500
         && e.status !== 408 && e.status !== 429) {
-        // dropped: server will never accept this
+        rejected.push({ action: a, status: e.status, message: e.message });
       } else {
         remaining.push(a);
       }
     }
   }
   save(remaining);
+  for (const r of rejected) {
+    for (const fn of rejectionListeners) { try { fn(r); } catch { /* listener bug */ } }
+  }
   return q.length - remaining.length;
 }
 /** POST that queues instead of failing when the network is down. */
@@ -162,6 +187,48 @@ export async function apiOrQueue<T>(path: string, body?: unknown): Promise<{ que
     queueAction({ path, method: 'POST', body });
     return { queued: true };
   }
+}
+
+/** Absolute URL for a server path like "/api/v1/uploads/..". */
+export function serverUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  const origin = /^(https?:\/\/[^/]+)/.exec(API_BASE)?.[1] ?? '';
+  return `${origin}${path}`;
+}
+
+/**
+ * Upload a local file (photo uri) to the backend's private storage:
+ * POST /uploads, then PUT the bytes to the signed upload URL. Returns the
+ * stored file URL to send with a form, or null if any step failed.
+ */
+export async function uploadFile(file: { uri: string; name: string; mimeType: string }): Promise<string | null> {
+  try {
+    const created = await api<{ upload_url: string; file_url: string }>('/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ filename: file.name.slice(0, 200), content_type: file.mimeType }),
+    });
+    const blob = await (await fetch(file.uri)).blob();
+    const res = await fetch(serverUrl(created.upload_url), {
+      method: 'PUT', body: blob, headers: { 'Content-Type': file.mimeType },
+    });
+    if (!res.ok) return null;
+    return created.file_url;
+  } catch {
+    return null;
+  }
+}
+
+export interface VillageOption { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
+export async function fetchVillages(): Promise<VillageOption[]> {
+  const rows = await api<unknown>('/villages?limit=1000');
+  if (!Array.isArray(rows)) return [];
+  return rows.map((raw) => {
+    const r = asRow(raw);
+    return {
+      id: str(r.id), name: str(r.name), nameTe: str(r.nameTe ?? r.name_te) || str(r.name),
+      mandal: str(r.mandal), lat: num(r.lat), lng: num(r.lng),
+    };
+  }).filter((v) => v.id && v.name);
 }
 
 // --- Live-shape normalisers -------------------------------------------------
@@ -246,7 +313,7 @@ export function normaliseStock(raw: unknown): ShopStock {
 const ORDER_STATES: OrderState[] = [
   'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid',
   'ready', 'collected', 'out_for_delivery', 'delivered',
-  'rejected', 'cancelled', 'expired', 'disputed',
+  'rejected', 'cancelled', 'expired', 'disputed', 'returning', 'returned',
 ];
 
 export function normaliseOrder(raw: unknown): Order | null {
@@ -255,6 +322,7 @@ export function normaliseOrder(raw: unknown): Order | null {
   if (!id) return null;
   const itemsRaw = Array.isArray(r.items) ? r.items : [];
   const payment = str(r.paymentMethod ?? r.payment_method);
+  const feeMethod = str(r.feeMethod ?? r.fee_method);
   return {
     id,
     farmerName: str(r.farmerName ?? r.farmer_name),
@@ -293,7 +361,27 @@ export function normaliseOrder(raw: unknown): Order | null {
     shopDeadline: str(r.shopDeadline ?? r.shop_deadline) || undefined,
     paymentDeadline: str(r.paymentDeadline ?? r.payment_deadline) || undefined,
     driverDeadline: str(r.driverDeadline ?? r.driver_deadline) || undefined,
+    ...optNum('shopLat', r.shopLat ?? r.shop_lat),
+    ...optNum('shopLng', r.shopLng ?? r.shop_lng),
+    ...optNum('dropLat', r.dropLat ?? r.drop_lat),
+    ...optNum('dropLng', r.dropLng ?? r.drop_lng),
+    ...optNum('distanceKm', r.distanceKm ?? r.distance_km),
+    ...(typeof (r.capacityFits ?? r.capacity_fits) === 'boolean'
+      ? { capacityFits: Boolean(r.capacityFits ?? r.capacity_fits) } : {}),
+    reportKind: str(r.reportKind ?? r.report_kind) || undefined,
+    reportNote: str(r.reportNote ?? r.report_note) || undefined,
+    reportAt: str(r.reportAt ?? r.report_at) || undefined,
+    reportPhotoUrl: str(r.reportPhotoUrl ?? r.report_photo_url) || undefined,
+    loadedAt: str(r.loadedAt ?? r.loaded_at) || undefined,
+    feeReceived: Boolean(r.feeReceived ?? r.fee_received),
+    ...(feeMethod === 'cash' || feeMethod === 'upi' ? { feeMethod } : {}),
   };
+}
+
+/** {key: n} for a finite number (0 counts as missing for pins), else {}. */
+function optNum<K extends string>(key: K, v: unknown): Partial<Record<K, number>> {
+  const n = numOrNull(v);
+  return n === null || (key !== 'distanceKm' && n === 0) ? {} : { [key]: n } as Record<K, number>;
 }
 
 export function normaliseDriver(raw: unknown): Driver | null {
@@ -310,6 +398,9 @@ export function normaliseDriver(raw: unknown): Driver | null {
     approved: Boolean(r.approved) || r.status === 'approved',
     villageId: str(r.villageId ?? r.village_id),
     status: str(r.status) || undefined,
+    vehicleNumber: str(r.vehicleNumber ?? r.vehicle_number) || undefined,
+    licenceNumber: str(r.licenceNumber ?? r.licence_number) || undefined,
+    licenceExpiry: str(r.licenceExpiry ?? r.licence_expiry) || undefined,
   };
 }
 

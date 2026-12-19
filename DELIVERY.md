@@ -179,6 +179,72 @@ and re-shot. Backend untouched (v1's 18 pytest stand).
   tested path).
 - No real SMS, push delivery, UPI payment, or store submission was attempted.
 
+## Driver app logistics fixes (2026-12-19)
+
+The 12 must-fix items from the driver app logistics review:
+
+1. **Navigate to the farmer:** every delivery order stores a drop point
+   (farmer's pin if the app sends `drop_lat/drop_lng`, else the village
+   centre). The driver app opens Google Maps directions to the shop before
+   pickup and to the drop point after, from server coordinates (no demo data).
+2. **Real distance:** offers and trips carry `distance_km` (shop to drop).
+3. **New-trip alert:** when a shop accepts a delivery order, approved,
+   online drivers within `DRIVER_OFFER_RADIUS_KM` whose vehicle has room get a
+   loud push (`sound`, Android channel `trips`). Offline drivers get no offers
+   and can't accept; the radius applies to offers and accepts. The app also
+   rings when a poll finds new offers while it is open.
+4. **Hand back / reassign:** `POST /orders/{id}/driver-release` (driver, with a
+   reason) and `POST /admin/orders/{id}/release-driver` (admin button on the
+   Orders tab). Allowed before pickup; a paid trip goes straight back to
+   paid/ready when the next driver accepts, and is never auto-expired.
+5. **Failed delivery and return:** "farmer not available" (optional spot
+   photo) at the drop point, then after `RETURN_WAIT_MINUTES`
+   `POST /orders/{id}/return-start` (state `returning`), then the shop taps
+   "Confirm bags are back" (`POST /orders/{id}/confirm-return`, state
+   `returned`, stock back on the shelf). Reports are now returned to the shop,
+   farmer and admin and pushed to the shop owner and farmer. Who pays the fee
+   for a failed trip is still a business decision (not changed).
+6. **Bag check at pickup:** itemised tick list, the shop's bill photo, an
+   optional loading photo, "bags don't match" report, and
+   `POST /orders/{id}/loaded` (server checks the count). The app no longer
+   marks a trip out for delivery by itself; it waits for the shop's code entry.
+7. **Safe offline handover:** a handover saved offline shows "waiting to sync"
+   and is never shown as delivered. Refused queued actions (wrong OTP, trip
+   taken) now raise a warning instead of vanishing; the queue retries every
+   20s and when the network returns, not only at launch.
+8. **Delivery fee record:** `POST /orders/{id}/fee-received` with cash/UPI,
+   any time after pickup; `/deliver` also takes `fee_method`.
+9. **Capacity:** offers say whether the trip fits the vehicle's free capacity
+   (total of active trips counted); the app greys out trips that don't fit.
+10. **Clear errors:** trip taken, vehicle too small, not approved, go online,
+    outside area, wrong code, too many tries, no network.
+11. **Driver verification:** licence photo is really uploaded (`/uploads`),
+    plus vehicle number, licence number + expiry and home village, all
+    required by the server; admin can't approve an expired licence.
+12. **Transport safety:** card with bill copy, rain cover (urea/DAP), vehicle
+    load limit and the pesticide rule. Wording needs an agriculture advisor's
+    check before launch.
+
+New order states `returning` and `returned` are handled in all four apps.
+Migration `0007_driver_logistics` adds the new columns (runs on deploy).
+
+### Services and setup for these features
+
+- **Push alerts (free):** Expo push service, no key. Needs a device build
+  (`eas build -p android --profile preview` in `apps/delivery`) with the
+  existing EAS project id, and FCM credentials uploaded once in EAS
+  (expo.dev -> project -> Credentials -> Android -> FCM V1 service account
+  key from a free Firebase project). Expo Go/web only get the in-app ring.
+- **Maps (free):** Google Maps directions links; no API key.
+- **Photo storage (needed before launch):** uploads are saved on the
+  server's local disk, which a Cloudflare container loses when it restarts.
+  Licence, bill, loading and spot photos need object storage (S3 or
+  Cloudflare R2); `S3_BUCKET`/`S3_ACCESS_KEY_ID` are read but the S3 upload
+  path is not implemented yet (tracked as a GitHub issue).
+- **Optional env:** `DRIVER_OFFER_RADIUS_KM` (default 25),
+  `RETURN_WAIT_MINUTES` (default 10). To change them on Cloudflare, add both
+  names to `FORWARDED_ENV` in `cloudflare/src/index.ts` and set the vars.
+
 ## Before launch checklist
 
 Replace EAS project IDs, final icons/splash artwork if desired, support/grievance contacts, privacy/

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -8,9 +8,9 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
 import { TripCard } from '../src/components';
-import { MY_DRIVER, syncAction } from '../src/lib';
+import { MY_DRIVER } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
-import { useLiveDriverProfile, useLiveTrips } from '../src/hooks';
+import { useAcceptTrip, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 
 export default function Home() {
   const { t } = useT();
@@ -18,15 +18,11 @@ export default function Home() {
   const isOnline = useDelivery((s) => s.isOnline);
   const orders = useDelivery((s) => s.orders);
   const progress = useDelivery((s) => s.progress);
-  const updateOrder = useDelivery((s) => s.updateOrder);
-  const setProgress = useDelivery((s) => s.setProgress);
   const driverName = useDelivery((s) => s.driverName);
   const sessionName = useSession((s) => s.name);
   const query = useLiveTrips(true);
   useLiveDriverProfile();
   const [refreshing, setRefreshing] = useState(false);
-  const [acceptError, setAcceptError] = useState('');
-  const acceptingRef = useRef<string | null>(null);
 
   const offers = orders.filter(
     (o) => o.fulfilment === 'delivery'
@@ -35,7 +31,7 @@ export default function Home() {
   );
   const active = orders.filter((o) => {
     const stage = progressFor(progress, o).stage;
-    return stage === 'toShop' || stage === 'bags' || stage === 'handover';
+    return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
   });
   const isToday = (createdAt: string) => {
     if (createdAt.startsWith('today')) return true;
@@ -45,26 +41,7 @@ export default function Home() {
   const delivered = orders.filter((o) => o.state === 'delivered' && isToday(o.createdAt));
   const earnedPaise = delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
 
-  const accept = (id: string) => {
-    if (acceptingRef.current) return;
-    acceptingRef.current = id;
-    setAcceptError('');
-    // Driver accepts before the farmer is asked to pay.
-    const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
-    updateOrder(id, { state: 'awaiting_payment', driverName: name });
-    setProgress(id, { stage: 'toShop' });
-    void syncAction(`/orders/${id}/driver-accept`, 'POST').then((result) => {
-      acceptingRef.current = null;
-      if (result === 'error') {
-        // Trip already taken / not approved: revert the optimistic accept.
-        updateOrder(id, { state: 'awaiting_driver', driverName: undefined });
-        setProgress(id, { stage: 'offer' });
-        setAcceptError(t('errorGeneric'));
-        void query.refetch();
-      }
-    });
-    router.push(`/trip/${id}`);
-  };
+  const { accept, acceptError } = useAcceptTrip(() => query.refetch());
 
   return (
     <Screen
@@ -114,7 +91,7 @@ export default function Home() {
           key={order.id} index={i + 3}
           order={order}
           onPress={() => router.push(`/trip/${order.id}`)}
-          onAccept={() => accept(order.id)}
+          onAccept={() => accept(order)}
         />
       ))}
       <Banner index={4} icon="truck-check-outline" title={t('driverBeforePay')} />
