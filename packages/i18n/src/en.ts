@@ -182,6 +182,8 @@ export const en = {
   promo2Sub: 'No driver found? You pay nothing. Pickup is always an option.',
   promo3Title: 'Prices checked against MRP',
   promo3Sub: 'Every shop price is capped at MRP. Compare before you order.',
+  orderQueuedTitle: 'Order saved on your phone',
+  orderQueuedSub: 'There is no internet right now. We will send it to the shop when the internet returns. Check Orders to see when the shop has it.',
   orderPlacedTitle: 'Order request sent!',
   orderPlacedSub: 'The shop will accept shortly. For delivery, a driver is confirmed before you pay.',
   trackMyOrder: 'Track my order', ratingLabel: '{rating} star rating',
