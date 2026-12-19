@@ -5,11 +5,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, Chip, ErrorState, Notice, PrimaryButton, Row,
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
-  Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper,
+  Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper, DriverTrackingCard,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
+  DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
 } from '@rythulink/api';
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
@@ -91,6 +91,7 @@ export default function OrderDetail() {
   }
 
   const isDelivery = order.fulfilment === 'delivery';
+  const shopTracking = isDelivery ? driverTracking(order) : null;
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
@@ -285,6 +286,10 @@ export default function OrderDetail() {
               onPress={() => { Linking.openURL(`tel:${order.driverPhone}`).catch(() => undefined); }} />
           ) : null}
         </Card>
+      ) : null}
+      {shopTracking ? (
+        <DriverTrackingCard index={2} tracking={shopTracking} viewer="shop"
+          onOpenMap={() => { Linking.openURL(driverMapsUrl(shopTracking)).catch(() => undefined); }} />
       ) : null}
 
       {order.state === 'requested' && !showReject ? (
