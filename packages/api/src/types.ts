@@ -69,6 +69,8 @@ export interface Order {
   remainingCapacityKg?: number;
   /** Handover proof (#42): delivery time for all; photo and GPS point only
    *  for the farmer, the assigned driver and admin. */
+  /** Farmer's 1-5 rating of the driver (#48), shown to the farmer and admin only. */
+  driverRating?: number;
   deliveredAt?: string; handoverPhotoUrl?: string; handoverLat?: number; handoverLng?: number;
   /** Latest driver report (damage, farmer not available, bag mismatch). */
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
@@ -87,6 +89,8 @@ export interface Driver {
   vehicleNumber?: string; licenceNumber?: string; licenceExpiry?: string;
   /** Signed /files link to the licence photo (admin and the driver only). */
   licencePhotoUrl?: string;
+  /** Average of real farmer ratings (#48); absent until the first rating. */
+  rating?: number; ratingCount?: number;
 }
 /** Delivery fees for one local day (or a period total) from the server. */
 export interface EarningsBucket {

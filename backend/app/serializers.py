@@ -66,7 +66,8 @@ def driver_out(d):
             "vehicle_number": d.vehicle_number or "", "vehicleNumber": d.vehicle_number or "",
             "licence_number": d.licence_number or "", "licenceNumber": d.licence_number or "",
             "licence_expiry": d.licence_expiry.isoformat() if d.licence_expiry else None,
-            "licenceExpiry": d.licence_expiry.isoformat() if d.licence_expiry else None}
+            "licenceExpiry": d.licence_expiry.isoformat() if d.licence_expiry else None,
+            "rating": d.rating, "rating_count": d.rating_count or 0, "ratingCount": d.rating_count or 0}
 
 def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
@@ -123,6 +124,8 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "delivery_otp": delivery_otp, "deliveryOtp": delivery_otp, "address": address,
             "bill_photo_url": bill, "billPhotoUrl": bill,
             "reject_reason": o.reject_reason, "dispute_reason": o.dispute_reason, "rating": o.rating,
+            "driver_rating": o.driver_rating if viewer in ("farmer", "admin") else None,
+            "driverRating": o.driver_rating if viewer in ("farmer", "admin") else None,
             "fee_received": o.fee_received, "feeReceived": o.fee_received,
             "fee_method": o.fee_method, "feeMethod": o.fee_method,
             "shop_lat": shop_lat, "shopLat": shop_lat, "shop_lng": shop_lng, "shopLng": shop_lng,

@@ -115,6 +115,9 @@ class Driver(Base):
     vehicle_number: Mapped[str] = mapped_column(String, default="")
     licence_number: Mapped[str] = mapped_column(String, default="")
     licence_expiry: Mapped[date|None] = mapped_column(Date, nullable=True)
+    # Average of real farmer ratings (#48); NULL until the first one, never seeded.
+    rating: Mapped[float|None] = mapped_column(Float, nullable=True)
+    rating_count: Mapped[int|None] = mapped_column(Integer, nullable=True)
 
 class Order(Base):
     __tablename__ = "orders"
@@ -138,6 +141,7 @@ class Order(Base):
     previous_state: Mapped[str|None] = mapped_column(String, nullable=True)
     rating: Mapped[int|None] = mapped_column(Integer, nullable=True)
     rating_comment: Mapped[str|None] = mapped_column(Text, nullable=True)
+    driver_rating: Mapped[int|None] = mapped_column(Integer, nullable=True)  # farmer's 1-5 for the driver (#48)
     report_kind: Mapped[str|None] = mapped_column(String, nullable=True)
     report_note: Mapped[str|None] = mapped_column(Text, nullable=True)
     report_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)

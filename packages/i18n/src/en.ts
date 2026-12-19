@@ -442,5 +442,9 @@ export const en = {
   batchPartial: 'Accepted {done} of {count}. The rest are still on offer.',
   handoverPhoto: 'Add a handover photo (optional)',
   handoverPhotoHint: 'A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it.',
+  rateDriverTitle: 'How was the driver, {name}?',
+  rateDriverSubmit: 'Rate the driver',
+  driverRatingLine: 'Farmers rate you {stars} ★ ({count} ratings)',
+  driverNoRatings: 'No ratings from farmers yet',
 } as const;
 export type TranslationKey = keyof typeof en;

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**632 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**636 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -518,7 +518,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderFailed` | Could not send the order. Your cart is saved — please try again. | ఆర్డర్ పంపలేకపోయాం. మీ కార్ట్ భద్రంగా ఉంది — మళ్లీ ప్రయత్నించండి. | error |  |
 | `paymentDeclaredNote` | Payment sent. Waiting for the shop to confirm. | చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి. | money |  |
 
-## Orders, tracking, codes & ratings (58)
+## Orders, tracking, codes & ratings (60)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -580,6 +580,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reportLabel_fee_dispute` | Farmer disputes the delivery fee | డెలివరీ ఫీజు గురించి రైతు అభ్యంతరం చెప్పారు | money |  |
 | `reportLabel_emergency` | Driver pressed the emergency button | డ్రైవర్ అత్యవసర బటన్ నొక్కారు |  |  |
 | `reportOtherProblem` | Report another problem | మరో సమస్య తెలపండి |  |  |
+| `rateDriverTitle` | How was the driver, {name}? | డ్రైవర్ {name} ఎలా చేశారు? |  |  |
+| `rateDriverSubmit` | Rate the driver | డ్రైవర్‌కు రేటింగ్ ఇవ్వండి |  |  |
 
 ## Help, legal & support (14)
 
@@ -822,7 +824,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (103)
+## Other (new strings — please still review) (105)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -929,3 +931,5 @@ at a fertiliser shop matter more than textbook Telugu.
 | `batchPartial` | Accepted {done} of {count}. The rest are still on offer. | {count} లో {done} అంగీకరించారు. మిగిలినవి ఇంకా అందుబాటులో ఉన్నాయి. |  |  |
 | `handoverPhoto` | Add a handover photo (optional) | అప్పగింత ఫోటో జోడించండి (ఐచ్ఛికం) |  |  |
 | `handoverPhotoHint` | A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it. | రైతు దగ్గర బస్తాల ఫోటో తర్వాత ఏదైనా ప్రశ్న వస్తే ఉపయోగపడుతుంది. మీరు ఇప్పటికే అనుమతిస్తే మాత్రమే మీ లొకేషన్ డెలివరీతో సేవ్ అవుతుంది. |  |  |
+| `driverRatingLine` | Farmers rate you {stars} ★ ({count} ratings) | రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు) |  |  |
+| `driverNoRatings` | No ratings from farmers yet | రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు |  |  |

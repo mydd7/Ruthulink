@@ -442,4 +442,8 @@ export const te: Record<TranslationKey, string> = {
   batchPartial: '{count} లో {done} అంగీకరించారు. మిగిలినవి ఇంకా అందుబాటులో ఉన్నాయి.',
   handoverPhoto: 'అప్పగింత ఫోటో జోడించండి (ఐచ్ఛికం)',
   handoverPhotoHint: 'రైతు దగ్గర బస్తాల ఫోటో తర్వాత ఏదైనా ప్రశ్న వస్తే ఉపయోగపడుతుంది. మీరు ఇప్పటికే అనుమతిస్తే మాత్రమే మీ లొకేషన్ డెలివరీతో సేవ్ అవుతుంది.',
+  rateDriverTitle: 'డ్రైవర్ {name} ఎలా చేశారు?',
+  rateDriverSubmit: 'డ్రైవర్‌కు రేటింగ్ ఇవ్వండి',
+  driverRatingLine: 'రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు)',
+  driverNoRatings: 'రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు',
 };
