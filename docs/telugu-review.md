@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**499 strings** · **159 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**501 strings** · **160 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -148,6 +148,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetCodeInvalid` | Other (new strings — please still review) | code/OTP; error; legal/support |
 | `tooManyTries` | Other (new strings — please still review) | error |
 | `loginFailed` | Login, account & guest browsing | code/OTP; error |
+| `sessionExpired` | Other (new strings — please still review) | error |
 | `registerFailed` | Login, account & guest browsing | error |
 | `googleFailed` | Login, account & guest browsing | error |
 | `priceAtShop` | Home, search, shops & products | money |
@@ -736,10 +737,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
 
-## Other (new strings — please still review) (10)
+## Other (new strings — please still review) (12)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |
 | `resetHelp` | Call support from your registered mobile number. After checking it is you, they give you an 8-digit reset code. | మీ నమోదైన మొబైల్ నంబర్ నుండి సపోర్ట్‌కు కాల్ చేయండి. మీరేనని నిర్ధారించిన తర్వాత వారు 8 అంకెల రీసెట్ కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
@@ -750,3 +752,4 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetSubmit` | Set new password and log in | కొత్త పాస్‌వర్డ్ పెట్టి లాగిన్ అవ్వండి | code/OTP |  |
 | `resetCodeInvalid` | The code is wrong, expired or already used. Ask support for a new code. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. సపోర్ట్‌ను కొత్త కోడ్ అడగండి. | code/OTP; error; legal/support |  |
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
+| `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |

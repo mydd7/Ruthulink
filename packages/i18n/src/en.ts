@@ -177,6 +177,7 @@ export const en = {
   last7DaysEarnings: 'Earnings \u00B7 last 7 days',
   dayMon: 'Mon', dayTue: 'Tue', dayWed: 'Wed', dayThu: 'Thu', dayFri: 'Fri',
   daySat: 'Sat', daySun: 'Sun', todayShort: 'Today',
+  salesChartRecentOnly: 'Shows your latest 100 orders only, so older days may be missing.',
   promo2Title: 'Driver confirmed before you pay',
   promo2Sub: 'No driver found? You pay nothing. Pickup is always an option.',
   promo3Title: 'Prices checked against MRP',
