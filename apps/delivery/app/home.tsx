@@ -8,7 +8,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
 import { TripCard } from '../src/components';
-import { MY_DRIVER } from '../src/lib';
+import { MY_DRIVER, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 
@@ -29,10 +29,10 @@ export default function Home() {
       && (o.state === 'awaiting_driver' || o.state === 'requested')
       && progressFor(progress, o).stage === 'offer',
   );
-  const active = orders.filter((o) => {
+  const active = orderActiveStops(orders.filter((o) => {
     const stage = progressFor(progress, o).stage;
     return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
-  });
+  }), (o) => progressFor(progress, o).stage);
   const isToday = (createdAt: string) => {
     if (createdAt.startsWith('today')) return true;
     const d = new Date(createdAt);

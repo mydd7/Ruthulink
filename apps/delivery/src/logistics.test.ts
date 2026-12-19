@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  orderActiveStops, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -132,5 +132,34 @@ describe('driver problem reports (#45)', () => {
   it('shows the emergency button on every active stage, including the way back', () => {
     for (const stage of ['toShop', 'bags', 'handover', 'returning']) expect(showEmergency(stage)).toBe(true);
     for (const stage of ['offer', 'done', 'closed']) expect(showEmergency(stage)).toBe(false);
+  });
+});
+
+describe('active stop order (#41)', () => {
+  const shop = { shopLat: 17.0, shopLng: 79.0 };
+  const near = { ...base, ...shop, id: 'near', state: 'out_for_delivery' as const, dropLat: 17.01, dropLng: 79.0 };
+  const far = { ...base, ...shop, id: 'far', state: 'out_for_delivery' as const, dropLat: 17.2, dropLng: 79.0 };
+  const mid = { ...base, ...shop, id: 'mid', state: 'out_for_delivery' as const, dropLat: 17.1, dropLng: 79.0 };
+  const stages: Record<string, string> = { near: 'handover', far: 'handover', mid: 'handover', pick: 'bags', nopin: 'handover', back: 'returning' };
+  const stageOf = (o: Order) => stages[o.id] ?? 'handover';
+
+  it('puts pickups first, then drops nearest-first from the shop', () => {
+    const pick = { ...base, id: 'pick', state: 'paid' as const };
+    const out = orderActiveStops([far, near, pick, mid], stageOf).map((o) => o.id);
+    expect(out).toEqual(['pick', 'near', 'mid', 'far']);
+  });
+
+  it('chains from the last drop, not the shop', () => {
+    // From the shop, east is closest; from east, the far-east drop beats the north one.
+    const east = { ...near, id: 'e', dropLat: 17.0, dropLng: 79.05 };
+    const farEast = { ...near, id: 'fe', dropLat: 17.0, dropLng: 79.12 };
+    const north = { ...near, id: 'n', dropLat: 17.09, dropLng: 79.0 };
+    expect(orderActiveStops([north, farEast, east], () => 'handover').map((o) => o.id)).toEqual(['e', 'fe', 'n']);
+  });
+
+  it('keeps trips without a drop pin and returns at the end', () => {
+    const nopin = { ...base, id: 'nopin', state: 'out_for_delivery' as const };
+    const back = { ...base, id: 'back', state: 'returning' as const };
+    expect(orderActiveStops([back, nopin, near], stageOf).map((o) => o.id)).toEqual(['near', 'nopin', 'back']);
   });
 });
