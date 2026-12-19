@@ -17,7 +17,7 @@ def make_token(user):
     # changes take effect immediately despite the 7-day expiry.
     now = datetime.now(timezone.utc)
     days = min(max(settings.jwt_expire_days, 1), 30)
-    payload = {"sub": user.id, "role": user.role, "iat": now,
+    payload = {"sub": user.id, "role": user.role, "sv": int(user.session_version or 0), "iat": now,
                "exp": now + timedelta(days=days)}
     return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
 
@@ -42,6 +42,8 @@ async def current_user(request: Request, session: AsyncSession = Depends(get_ses
     user = await session.get(User, payload.get("sub"))
     if not user or not user.is_active:
         raise HTTPException(401, "User not found or deleted")
+    if int(payload.get("sv") or 0) != int(user.session_version or 0):
+        raise HTTPException(401, "Session ended after a password change; please log in again")
     return user
 
 def require(*roles):
