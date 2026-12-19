@@ -7,10 +7,10 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   AppHeader, Body, OfflineBanner, PrimaryButton, SecondaryButton, Screen, ThemeProvider,
-  TabBar, ToastHost, useAppFonts, tokens,
+  TabBar, ToastHost, showToast, useAppFonts, tokens,
 } from '@rythulink/ui';
-import { useT } from '@rythulink/i18n';
-import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, updateRequired, useSession } from '@rythulink/api';
+import { translate, useT } from '@rythulink/i18n';
+import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
 import { useShop } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 import { useLiveShopOrders, useLiveShopProfile } from '../src/hooks';
@@ -75,9 +75,25 @@ function AppTabs() {
 }
 
 function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const router = useRouter();
   const [blocked, setBlocked] = useState(false);
   const [offline, setOffline] = useState(false);
+  // Expired/invalid session (401 on a token-bearing request, issue #25):
+  // log out cleanly, tell the user, and route to the sign-in screen (index)
+  // instead of leaving every screen erroring while half logged in.
+  useEffect(() => {
+    registerOnUnauthorized(() => {
+      const wasLoggedIn = useSession.getState().loggedIn;
+      useSession.getState().logout(); // also clears the bearer token
+      queryClient.clear(); // drop cached private data (orders/profile)
+      showToast(translate(lang, 'sessionExpired'), 'account-alert-outline');
+      if (wasLoggedIn) {
+        try { router.replace('/' as never); } catch { /* nav not ready yet */ }
+      }
+    });
+    return () => registerOnUnauthorized(null);
+  }, [lang, router]);
   const [checking, setChecking] = useState(false);
   // Re-checkable so "Try again" can unblock after an update / server fix
   // without killing the app. A failed check never blocks (offline-safe).

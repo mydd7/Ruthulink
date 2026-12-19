@@ -193,6 +193,7 @@ export const te: Record<TranslationKey, string> = {
   nameRequired: 'దయచేసి మీ పేరు రాయండి',
   createAccount: 'ఖాతా సృష్టించండి', alreadyHaveAccount: 'ఖాతా ఉందా? లాగిన్ అవ్వండి',
   newHere: 'కొత్తవారా? ఖాతా సృష్టించండి', loginFailed: 'మొబైల్ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. మళ్లీ ప్రయత్నించండి.',
+  sessionExpired: 'మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి.',
   registerFailed: 'ఖాతా సృష్టించలేకపోయాం. ఈ నంబర్ ఇప్పటికే నమోదై ఉండవచ్చు.',
   googleFailed: 'Google లాగిన్ విఫలమైంది. మొబైల్ నంబర్ లాగిన్ ప్రయత్నించండి.',
   stockLevel: 'నిల్వ స్థాయి', refreshHint: 'రిఫ్రెష్ కోసం కిందికి లాగండి',

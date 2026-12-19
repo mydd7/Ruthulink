@@ -1,4 +1,7 @@
-import { ApiError, api, flushQueue, normaliseOrder, normaliseShop, queueAction, queuedCount } from './client';
+import {
+  ApiError, api, flushQueue, getToken, normaliseOrder, normaliseShop,
+  queueAction, queuedCount, registerOnUnauthorized, setToken,
+} from './client';
 import { API_PATHS } from './generated';
 
 describe('response mappers (live row shapes)', () => {
@@ -70,5 +73,104 @@ describe('api() error handling', () => {
     await flushQueue();
     expect(queuedCount()).toBe(before);
     expect(new ApiError(404, 'x').status).toBe(404);
+  });
+});
+
+describe('onUnauthorized session-expiry hook (issue #25)', () => {
+  const realFetch = globalThis.fetch;
+  const unauthorized = () => new Response(
+    JSON.stringify({ detail: 'Token expired' }), { status: 401 },
+  );
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+    registerOnUnauthorized(null);
+    setToken(null);
+  });
+
+  it('fires once and clears the token when a token-bearing request gets 401', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken('expired-token-1');
+    globalThis.fetch = jest.fn(async () => unauthorized()) as unknown as typeof fetch;
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(getToken()).toBeNull();
+    // A second 401 (now tokenless) must not fire again.
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
+    expect(hook).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not fire for login/auth 401s (wrong password stays a form error)', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken('some-token-2'); // even with a stale token attached
+    globalThis.fetch = jest.fn(async () => unauthorized()) as unknown as typeof fetch;
+    for (const path of ['/auth/login', '/auth/register', '/auth/google', '/auth/otp/verify']) {
+      await expect(api(path, { method: 'POST', body: '{}' }))
+        .rejects.toEqual(expect.objectContaining({ status: 401 }));
+    }
+    expect(hook).not.toHaveBeenCalled();
+    expect(getToken()).toBe('some-token-2'); // untouched by auth failures
+  });
+
+  it('does not fire for tokenless 401s (guest hitting a private endpoint)', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken(null);
+    globalThis.fetch = jest.fn(async () => unauthorized()) as unknown as typeof fetch;
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it('does not fire for non-401 errors, and a fresh token can fire again', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken('token-3');
+    globalThis.fetch = jest.fn(async () => new Response(
+      JSON.stringify({ detail: 'Forbidden' }), { status: 403 },
+    )) as unknown as typeof fetch;
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 403 }));
+    expect(hook).not.toHaveBeenCalled();
+    expect(getToken()).toBe('token-3');
+    // After re-login with a new token, its expiry fires the hook again.
+    globalThis.fetch = jest.fn(async () => unauthorized()) as unknown as typeof fetch;
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
+    expect(hook).toHaveBeenCalledTimes(1);
+    setToken('token-4');
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
+    expect(hook).toHaveBeenCalledTimes(2);
+  });
+
+  it('flushQueue keeps queued actions on 401 and stops replaying until re-login', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken('expired-token-6');
+    const before = queuedCount();
+    queueAction({ path: '/orders/demo-id/deliver', method: 'POST', body: { otp: '1234' } });
+    queueAction({ path: '/orders/demo-id/fee-received', method: 'POST' });
+    globalThis.fetch = jest.fn(async () => unauthorized()) as unknown as typeof fetch;
+    await flushQueue();
+    // Nothing dropped: both actions wait for the next sign-in.
+    expect(queuedCount()).toBe(before + 2);
+    expect(hook).toHaveBeenCalledTimes(1);
+    // Clean up so later tests see the same queue depth.
+    globalThis.fetch = jest.fn(async () => new Response(
+      JSON.stringify({ detail: 'gone' }), { status: 404 },
+    )) as unknown as typeof fetch;
+    await flushQueue();
+    expect(queuedCount()).toBe(before);
+  });
+
+  it('a stale in-flight 401 does not log out a session that already re-signed-in', async () => {
+    const hook = jest.fn();
+    registerOnUnauthorized(hook);
+    setToken('old-token-5');
+    globalThis.fetch = jest.fn(async () => {
+      setToken('fresh-token-5'); // user signed in again while request flew
+      return unauthorized();
+    }) as unknown as typeof fetch;
+    await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
+    expect(hook).not.toHaveBeenCalled();
+    expect(getToken()).toBe('fresh-token-5');
   });
 });
