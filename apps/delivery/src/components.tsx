@@ -5,7 +5,7 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
-import { minutesUntil, stateKey, stateTone, tripDistanceKm } from './lib';
+import { minutesUntil, stateKey, stateTone, tripDistanceKm, type OfferBatch } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index }: {
@@ -63,6 +63,38 @@ export function TripCard({ order, onPress, onAccept, index }: {
         <PrimaryButton label={order.capacityFits === false ? t('tooHeavyForVehicle') : t('acceptTrip')}
           icon="check-circle-outline" disabled={order.capacityFits === false} onPress={onAccept} />
       ) : null}
+    </Card>
+  );
+}
+
+/** #41: several offers from one shop, with one button when they fit together. */
+export function BatchCard({ batch, onAcceptAll, index }: {
+  batch: OfferBatch;
+  onAcceptAll: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  const theme = useTheme();
+  return (
+    <Card {...(index !== undefined ? { index } : {})} style={{ borderColor: theme.accent, borderWidth: 2 }}>
+      <Row>
+        <Icon name="package-variant" size={28} color={theme.tintInk} />
+        <View style={{ flex: 1 }}>
+          <Title>{t('batchTitle', { count: batch.orders.length, shop: batch.shopName || t('shop') })}</Title>
+          {batch.freeKg !== null ? (
+            <Caption>{t('batchLoad', { kg: batch.weightKg, free: Math.round(batch.freeKg) })}</Caption>
+          ) : (
+            <Caption>{t('weightKg', { kg: batch.weightKg })}</Caption>
+          )}
+        </View>
+      </Row>
+      <Body>{batch.orders.map((o) => o.villageName).filter(Boolean).join(', ')}</Body>
+      {batch.fits ? (
+        <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
+          icon="check-all" onPress={onAcceptAll} />
+      ) : (
+        <Caption>{t('batchTooHeavy')}</Caption>
+      )}
     </Card>
   );
 }

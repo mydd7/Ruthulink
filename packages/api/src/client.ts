@@ -429,6 +429,7 @@ export function normaliseOrder(raw: unknown): Order | null {
     ...optNum('distanceKm', r.distanceKm ?? r.distance_km),
     ...(typeof (r.capacityFits ?? r.capacity_fits) === 'boolean'
       ? { capacityFits: Boolean(r.capacityFits ?? r.capacity_fits) } : {}),
+    ...optNum('remainingCapacityKg', r.remainingCapacityKg ?? r.remaining_capacity_kg),
     reportKind: str(r.reportKind ?? r.report_kind) || undefined,
     reportNote: str(r.reportNote ?? r.report_note) || undefined,
     reportAt: str(r.reportAt ?? r.report_at) || undefined,

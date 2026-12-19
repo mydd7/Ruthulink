@@ -65,6 +65,8 @@ export interface Order {
   distanceKm?: number;
   /** Driver offers: whether the trip fits the vehicle's free capacity. */
   capacityFits?: boolean;
+  /** Driver offers: free capacity (kg) left on the vehicle, from the server. */
+  remainingCapacityKg?: number;
   /** Latest driver report (damage, farmer not available, bag mismatch). */
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
   /** Server time after which the driver may return the bags to the shop. */

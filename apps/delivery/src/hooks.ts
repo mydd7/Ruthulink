@@ -107,5 +107,30 @@ export function useAcceptTrip(refetch: () => unknown) {
     });
     router.push(`/trip/${order.id}`);
   };
-  return { accept, acceptError };
+  /** #41: accept several offers from one shop, one server call each, so the
+   *  server still checks capacity and races per order. Not queued offline:
+   *  a batch accepted later from a stale list is worse than none. Stops at
+   *  the first refusal and says how many went through. */
+  const acceptBatch = async (orders: Order[]) => {
+    if (acceptingRef.current || orders.length === 0) return;
+    acceptingRef.current = orders[0]!.id;
+    setAcceptError('');
+    const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
+    let done = 0;
+    for (const order of orders) {
+      updateOrder(order.id, { state: 'awaiting_payment', driverName: name });
+      const outcome = await syncActionDetailed(`/orders/${order.id}/driver-accept`, 'POST', undefined, { queue: false });
+      if (outcome.result === 'error') {
+        updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined });
+        setAcceptError(done > 0
+          ? t('batchPartial', { done, count: orders.length })
+          : t(outcome.errorKey ?? 'errorGeneric'));
+        break;
+      }
+      done += 1;
+    }
+    acceptingRef.current = null;
+    void refetch();
+  };
+  return { accept, acceptBatch, acceptError };
 }

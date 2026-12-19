@@ -134,6 +134,8 @@ describe('driver logistics fields', () => {
     const bare = normaliseOrder({ id: 'b', shop_lat: 0, shop_lng: null });
     expect(bare?.shopLat).toBeUndefined();
     expect(bare?.capacityFits).toBeUndefined();
+    expect(bare?.remainingCapacityKg).toBeUndefined();
+    expect(normaliseOrder({ id: 'r', remaining_capacity_kg: 420 })?.remainingCapacityKg).toBe(420);
   });
 });
 
