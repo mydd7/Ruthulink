@@ -114,7 +114,8 @@ export default function OrderPage() {
   const live = idx >= 0 && idx < flow.length - 1;
   const stateLabel = t(`state_${order.state}` as TranslationKey);
   const canDispute = ['paid', 'ready', 'collected', 'out_for_delivery', 'delivered'].includes(order.state);
-  const tracking = order.fulfilment === 'delivery' ? driverTracking(order) : null;
+  // Farmers don't need the driver's position on the way back to the shop.
+  const tracking = order.fulfilment === 'delivery' && order.state !== 'returning' ? driverTracking(order) : null;
 
   return (
     <Screen bottom={<PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />}>

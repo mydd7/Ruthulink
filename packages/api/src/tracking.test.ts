@@ -38,6 +38,12 @@ describe('driverTracking (#39)', () => {
     expect(noDrop.etaMin).toBeNull();
   });
 
+  it('measures to the shop while the bags are being returned', () => {
+    const t = driverTracking({ ...base, state: 'returning', driverLocation: { lat: 17.23, lng: 79.62, at: at(0) } }, now)!;
+    expect(t.heading).toBe('shop');
+    expect(t.km).toBeCloseTo(10, 0);
+  });
+
   it('shows nothing without a point or outside an active trip', () => {
     expect(driverTracking(base, now)).toBeNull();
     expect(driverTracking({ ...base, state: 'delivered', driverLocation: { lat: 1, lng: 1, at: at(0) } }, now)).toBeNull();
