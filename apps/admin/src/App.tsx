@@ -1417,6 +1417,13 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
 /* ------------------------------- Orders ------------------------------- */
 
 /** Support fallback when the farmer's phone is off (#42): one-time code for the driver. */
+const ADDRESS_FLAG_TEXT: Record<string, string> = {
+  narrow_road: 'road too narrow for the vehicle',
+  hard_to_find: 'hard to find',
+  no_vehicle_access: 'vehicle could not reach, bags carried',
+  other: 'other',
+};
+
 /** Handover proof (#42): delivery time, optional photo and GPS point. */
 function HandoverProof({ order }: { order: Order }) {
   const photo = fileLink(order.handoverPhotoUrl);
@@ -1629,6 +1636,18 @@ function Orders({ orders, onReleaseDriver, live }: {
                 <p className="hint">
                   {REPORT_TEXT[order.reportKind] ?? order.reportKind}
                   {order.reportNote ? `: ${order.reportNote}` : ''}
+                </p>
+              )}
+              {order.priorAddressFlag && (
+                <p className="hint">
+                  Earlier driver note on this address: {ADDRESS_FLAG_TEXT[order.priorAddressFlag.kind] ?? order.priorAddressFlag.kind}
+                  {order.priorAddressFlag.note ? `: ${order.priorAddressFlag.note}` : ''}
+                </p>
+              )}
+              {order.addressFlag && (
+                <p className="hint">
+                  Driver flagged this address: {ADDRESS_FLAG_TEXT[order.addressFlag] ?? order.addressFlag}
+                  {order.addressFlagNote ? `: ${order.addressFlagNote}` : ''}
                 </p>
               )}
               {order.state === 'delivered' && order.deliveredAt && (

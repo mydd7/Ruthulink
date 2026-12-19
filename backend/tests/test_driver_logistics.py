@@ -615,3 +615,37 @@ async def test_farmer_rates_driver_from_real_ratings_only(ctx, farmer, shop, dri
     assert seen["driver_rating"] is None
     # The shop rating is untouched by a driver rating.
     assert (await c.get(f"{API}/orders/{b['id']}", headers=farmer)).json()["rating"] is None
+
+
+async def test_hard_to_reach_flag_reaches_the_next_driver_only(ctx, farmer, shop, driver, admin):
+    c = ctx["client"]
+    a = await new_delivery(c, farmer, shop)
+    early = await c.post(f"{API}/orders/{a['id']}/driver-accept", headers=driver)
+    assert early.status_code == 200
+    too_soon = await c.post(f"{API}/orders/{a['id']}/address-flag", headers=driver, json={"kind": "narrow_road"})
+    assert too_soon.status_code == 409  # only once at or past the drop point
+    await c.post(f"{API}/orders/{a['id']}/pay", headers=farmer, json={"method": "upi"})
+    await c.post(f"{API}/orders/{a['id']}/confirm-payment", headers=shop)
+    await c.post(f"{API}/orders/{a['id']}/ready", headers=shop, json={})
+    await c.post(f"{API}/orders/{a['id']}/collect", headers=shop, json={"code": a["pickup_code"]})
+    bad = await c.post(f"{API}/orders/{a['id']}/address-flag", headers=driver, json={"kind": "rude_farmer"})
+    assert bad.status_code == 422
+    r = await c.post(f"{API}/orders/{a['id']}/address-flag", headers=driver,
+                     json={"kind": "narrow_road", "note": "Lane after the temple is too narrow for the trolley"})
+    assert r.status_code == 200 and r.json()["address_flag"] == "narrow_road"
+    await c.post(f"{API}/orders/{a['id']}/deliver", headers=driver, json={"otp": a["delivery_otp"]})
+    # Next order from the same farmer to the same village: the new driver sees the flag.
+    d2 = await login(c, "9000000012", "driver")
+    b = await new_delivery(c, farmer, shop)
+    assert (await c.post(f"{API}/orders/{b['id']}/driver-accept", headers=d2)).status_code == 200
+    seen = (await c.get(f"{API}/orders/{b['id']}", headers=d2)).json()
+    assert seen["prior_address_flag"]["kind"] == "narrow_road"
+    assert "temple" in seen["prior_address_flag"]["note"]
+    assert (await c.get(f"{API}/orders/{b['id']}", headers=admin)).json()["prior_address_flag"]
+    # Farmer and shop don't get drivers' notes about the farmer's address.
+    for who in (farmer, shop):
+        assert "prior_address_flag" not in (await c.get(f"{API}/orders/{b['id']}", headers=who)).json()
+    # A different village for the same farmer carries no flag.
+    other = await new_delivery(c, farmer, shop, village="v1")
+    await c.post(f"{API}/orders/{other['id']}/driver-accept", headers=d2)
+    assert (await c.get(f"{API}/orders/{other['id']}", headers=d2)).json()["prior_address_flag"] is None

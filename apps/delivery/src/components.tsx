@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { AppText,
-  Badge, Body, Card, Caption, Icon, PrimaryButton, PulseDot, Row, Title, useTheme,
+  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SectionTitle, TextField, Title, useTheme,
 } from '@rythulink/ui';
-import { useT, localiseTime } from '@rythulink/i18n';
+import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
 import { minutesUntil, stateKey, stateTone, tripDistanceKm, type OfferBatch } from './lib';
 
@@ -95,6 +95,51 @@ export function BatchCard({ batch, onAcceptAll, index }: {
       ) : (
         <Caption>{t('batchTooHeavy')}</Caption>
       )}
+    </Card>
+  );
+}
+
+/** #48: the reasons a driver can give; matches ADDRESS_FLAGS on the server. */
+export const ADDRESS_FLAGS = ['narrow_road', 'hard_to_find', 'no_vehicle_access', 'other'] as const;
+export type AddressFlag = typeof ADDRESS_FLAGS[number];
+const FLAG_KEYS: Record<AddressFlag, TranslationKey> = {
+  narrow_road: 'addressFlag_narrow_road', hard_to_find: 'addressFlag_hard_to_find',
+  no_vehicle_access: 'addressFlag_no_vehicle_access', other: 'addressFlag_other',
+};
+const flagKey = (kind: string): TranslationKey => FLAG_KEYS[kind as AddressFlag] ?? 'addressFlag_other';
+
+/** A note an earlier driver left about this farmer's drop point (#48). */
+export function PriorAddressNotice({ order }: { order: Order }) {
+  const { t } = useT();
+  const prior = order.priorAddressFlag;
+  if (!prior) return null;
+  const flag = t(flagKey(prior.kind)) + (prior.note ? `: ${prior.note}` : '');
+  return <Notice tone="info" icon="map-marker-alert-outline">{t('priorAddressFlag', { flag })}</Notice>;
+}
+
+/** After reaching the drop point, the driver can leave a note for the next driver (#48). */
+export function AddressFlagCard({ order, busy, onSave, index }: {
+  order: Order;
+  busy?: boolean;
+  onSave: (kind: AddressFlag, note: string) => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  const [kind, setKind] = useState<AddressFlag | null>(null);
+  const [note, setNote] = useState('');
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t('addressFlagTitle')}</SectionTitle>
+      {order.addressFlag ? <Caption>{t('addressFlagSaved')}</Caption> : null}
+      <Row>
+        {ADDRESS_FLAGS.map((k) => (
+          <Chip key={k} label={t(flagKey(k))} selected={(kind ?? order.addressFlag) === k} onPress={() => setKind(k)} />
+        ))}
+      </Row>
+      <TextField label={t('addressFlagNote')} icon="note-text-outline" value={note}
+        onChangeText={setNote} maxLength={200} />
+      <PrimaryButton label={t('addressFlagSend')} icon="content-save-outline"
+        disabled={busy || !kind} onPress={() => { if (kind) onSave(kind, note.trim()); }} />
     </Card>
   );
 }

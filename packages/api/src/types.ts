@@ -71,6 +71,10 @@ export interface Order {
    *  for the farmer, the assigned driver and admin. */
   /** Farmer's 1-5 rating of the driver (#48), shown to the farmer and admin only. */
   driverRating?: number;
+  /** #48: a driver's hard-to-reach note on this order, and the latest one an
+   *  earlier driver left for the same farmer and village (driver/admin only). */
+  addressFlag?: string; addressFlagNote?: string;
+  priorAddressFlag?: { kind: string; note: string; at?: string };
   deliveredAt?: string; handoverPhotoUrl?: string; handoverLat?: number; handoverLng?: number;
   /** Latest driver report (damage, farmer not available, bag mismatch). */
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;

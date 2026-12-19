@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**636 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**645 strings** · **206 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -242,6 +242,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicenceNumber` | Shop app — orders, stock & sales | error; legal/support |
 | `errLicencePhoto` | Shop app — orders, stock & sales | error; legal/support |
 | `errLicenceExpired` | Shop app — orders, stock & sales | error; legal/support |
+| `addressFlag_no_vehicle_access` | Cart, checkout & payment | error |
 
 ## App, language & common actions (45)
 
@@ -467,7 +468,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `searchResults` | Search results | వెతుకులాట ఫలితాలు |  |  |
 | `productsCount` | {count} products | {count} ఉత్పత్తులు |  |  |
 
-## Cart, checkout & payment (46)
+## Cart, checkout & payment (54)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -517,6 +518,14 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reservedNote` | Stock is reserved for you once the shop accepts. | దుకాణం అంగీకరించిన తర్వాత నిల్వ మీ కోసం కేటాయిస్తారు. |  |  |
 | `orderFailed` | Could not send the order. Your cart is saved — please try again. | ఆర్డర్ పంపలేకపోయాం. మీ కార్ట్ భద్రంగా ఉంది — మళ్లీ ప్రయత్నించండి. | error |  |
 | `paymentDeclaredNote` | Payment sent. Waiting for the shop to confirm. | చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి. | money |  |
+| `addressFlagTitle` | Was the drop point hard to reach? | డెలివరీ ప్రదేశానికి చేరుకోవడం కష్టమైందా? |  |  |
+| `addressFlag_narrow_road` | Road too narrow for the vehicle | వాహనానికి దారి చాలా ఇరుకు |  |  |
+| `addressFlag_hard_to_find` | Hard to find | కనుక్కోవడం కష్టం |  |  |
+| `addressFlag_no_vehicle_access` | Vehicle could not reach, had to carry the bags | వాహనం చేరలేదు, బస్తాలు మోసుకెళ్లాల్సి వచ్చింది | error |  |
+| `addressFlag_other` | Something else | మరేదైనా |  |  |
+| `addressFlagNote` | What should the next driver know? (optional) | తదుపరి డ్రైవర్ ఏం తెలుసుకోవాలి? (ఐచ్ఛికం) |  |  |
+| `addressFlagSend` | Save for the next driver | తదుపరి డ్రైవర్ కోసం సేవ్ చేయండి |  |  |
+| `addressFlagSaved` | Saved. The next driver for this farmer will see it. | సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు. |  |  |
 
 ## Orders, tracking, codes & ratings (60)
 
@@ -824,7 +833,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (105)
+## Other (new strings — please still review) (106)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -933,3 +942,4 @@ at a fertiliser shop matter more than textbook Telugu.
 | `handoverPhotoHint` | A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it. | రైతు దగ్గర బస్తాల ఫోటో తర్వాత ఏదైనా ప్రశ్న వస్తే ఉపయోగపడుతుంది. మీరు ఇప్పటికే అనుమతిస్తే మాత్రమే మీ లొకేషన్ డెలివరీతో సేవ్ అవుతుంది. |  |  |
 | `driverRatingLine` | Farmers rate you {stars} ★ ({count} ratings) | రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు) |  |  |
 | `driverNoRatings` | No ratings from farmers yet | రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు |  |  |
+| `priorAddressFlag` | A driver noted last time: {flag} | గతసారి డ్రైవర్ రాశారు: {flag} |  |  |

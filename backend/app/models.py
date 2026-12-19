@@ -143,6 +143,11 @@ class Order(Base):
     rating: Mapped[int|None] = mapped_column(Integer, nullable=True)
     rating_comment: Mapped[str|None] = mapped_column(Text, nullable=True)
     driver_rating: Mapped[int|None] = mapped_column(Integer, nullable=True)  # farmer's 1-5 for the driver (#48)
+    # Driver's note that this drop point was hard to reach (#48); shown to
+    # the next driver for the same farmer and village, and to admin.
+    address_flag: Mapped[str|None] = mapped_column(String, nullable=True)
+    address_flag_note: Mapped[str|None] = mapped_column(Text, nullable=True)
+    address_flag_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     report_kind: Mapped[str|None] = mapped_column(String, nullable=True)
     report_note: Mapped[str|None] = mapped_column(Text, nullable=True)
     report_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
