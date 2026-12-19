@@ -8,7 +8,7 @@
 // timeout (default 75s) instead of hanging forever on a spinner; callers
 // show skeletons meanwhile and an error+retry when this fires.
 import type {
-  Driver, Order, OrderState, Product, ProductShopOffer, Shop, ShopStock,
+  Driver, DriverEarnings, EarningsBucket, Order, OrderState, Product, ProductShopOffer, Shop, ShopStock,
 } from './types';
 
 declare const process: { env?: Record<string, string | undefined> } | undefined;
@@ -567,6 +567,34 @@ export async function fetchMyDriver(): Promise<Driver> {
   const driver = normaliseDriver(await api<unknown>('/drivers/me'));
   if (!driver) throw new ApiError(404, 'Driver profile not registered');
   return driver;
+}
+
+function normaliseBucket(raw: unknown): EarningsBucket {
+  const r = asRow(raw);
+  const n = (a: unknown, b: unknown) => Math.max(0, num(a ?? b));
+  return {
+    trips: n(r.trips, 0),
+    earnedPaise: n(r.earnedPaise, r.earned_paise),
+    receivedPaise: n(r.receivedPaise, r.received_paise),
+    pendingPaise: n(r.pendingPaise, r.pending_paise),
+    cashPaise: n(r.cashPaise, r.cash_paise),
+    upiPaise: n(r.upiPaise, r.upi_paise),
+  };
+}
+
+/** GET /drivers/me/earnings: per-day delivery fees from the server's records (#44). */
+export function normaliseEarnings(raw: unknown): DriverEarnings {
+  const r = asRow(raw);
+  const days = Array.isArray(r.days) ? r.days : [];
+  return {
+    from: str(r.from), to: str(r.to),
+    days: days.map((d) => ({ ...normaliseBucket(d), date: str(asRow(d).date) })).filter((d) => d.date),
+    totals: normaliseBucket(r.totals),
+  };
+}
+
+export async function fetchDriverEarnings(days = 7): Promise<DriverEarnings> {
+  return normaliseEarnings(await api<unknown>(`/drivers/me/earnings?days=${days}`));
 }
 
 // Aliases used by screens/tests that expect a non-null mapped row.

@@ -203,3 +203,14 @@ export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
     return null;
   }
 }
+
+const WEEKDAY_KEYS = ['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat'] as const;
+
+/** Bar label for a server day (YYYY-MM-DD): weekday, or todayShort for the last day. */
+export function earningsDayLabel(date: string, isLast: boolean): TranslationKey {
+  if (isLast) return 'todayShort';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!m) return 'todayShort';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return WEEKDAY_KEYS[d.getUTCDay()]!;
+}

@@ -280,3 +280,33 @@ async def test_switch_to_pickup_records_waived_fee(ctx, farmer, shop, driver):
     async with ctx["maker"]() as s:
         rows = (await s.execute(select(AuditLog).where(AuditLog.entity_id == o["id"]))).scalars().all()
     assert any(f"delivery fee {fee} paise waived" in a.detail for a in rows)
+
+
+async def test_driver_earnings_from_server_records(ctx, farmer, shop, driver, monkeypatch):
+    c = ctx["client"]
+    # Nothing delivered yet: 7 empty days, today last.
+    r = await c.get(f"{API}/drivers/me/earnings", headers=driver)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["days"]) == 7 and body["days"][-1]["date"] == body["to"]
+    assert body["totals"]["trips"] == 0
+    fees = []
+    for method in ("cash", "upi", None):
+        o = await new_delivery(c, farmer, shop)
+        await to_out_for_delivery(c, o, farmer, shop, driver)
+        r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={
+            "otp": o["delivery_otp"], "fee_received": method is not None, "fee_method": method})
+        assert r.json()["state"] == "delivered", r.text
+        fees.append(r.json()["delivery_fee_paise"])
+    # One more trip still on the road does not count yet.
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    t = (await c.get(f"{API}/drivers/me/earnings?days=1", headers=driver)).json()
+    assert len(t["days"]) == 1
+    tot = t["totals"]
+    assert tot["trips"] == 3 and tot["earned_paise"] == sum(fees)
+    assert tot["cash_paise"] == fees[0] and tot["upi_paise"] == fees[1]
+    assert tot["received_paise"] == fees[0] + fees[1] and tot["pending_paise"] == fees[2]
+    assert t["days"][0]["earned_paise"] == sum(fees)
+    assert (await c.get(f"{API}/drivers/me/earnings?days=0", headers=driver)).status_code == 422
+    assert (await c.get(f"{API}/drivers/me/earnings", headers=farmer)).status_code == 403

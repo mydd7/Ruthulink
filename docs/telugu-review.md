@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**574 strings** · **191 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**580 strings** · **194 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -129,6 +129,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `saveVsMrp` | Home, search, shops & products | money |
 | `last7DaysSales` | Shop app — orders, stock & sales | money |
 | `last7DaysEarnings` | Delivery app | money |
+| `statEarned7Days` | Delivery app | money |
+| `earningsSplit` | Other (new strings — please still review) | money |
+| `earningsMethods` | Other (new strings — please still review) | money |
 | `promo2Title` | Home, search, shops & products | money |
 | `promo2Sub` | Home, search, shops & products | money |
 | `promo3Title` | Home, search, shops & products | money |
@@ -750,7 +753,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicencePhoto` | Upload a photo of the driving licence. | డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి. | error; legal/support |  |
 | `errLicenceExpired` | Your driving licence has expired. | మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది. | error; legal/support |  |
 
-## Delivery app (40)
+## Delivery app (43)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -785,6 +788,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `deliveryHomeSub` | Trips near your village, fee paid to you directly | మీ ఊరి దగ్గర ప్రయాణాలు, రుసుము నేరుగా మీకే | money |  |
 | `trips` | Trips | ప్రయాణాలు |  |  |
 | `last7DaysEarnings` | Earnings · last 7 days | సంపాదన · గత 7 రోజులు | money |  |
+| `statEarned7Days` | Earned · last 7 days | సంపాదన · గత 7 రోజులు | money |  |
+| `statTrips7Days` | Trips · last 7 days | ప్రయాణాలు · గత 7 రోజులు |  |  |
+| `statTripsDelivered` | Trips delivered | పూర్తైన ప్రయాణాలు |  |  |
 | `vehicleTractor` | Tractor trolley | ట్రాక్టర్ ట్రాలీ |  |  |
 | `vehicleMiniTruck` | Mini truck | మినీ ట్రక్కు |  |  |
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
@@ -795,10 +801,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (58)
+## Other (new strings — please still review) (61)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
+| `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
+| `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |
 | `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |

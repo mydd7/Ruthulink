@@ -10,7 +10,7 @@ import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
 import { TripCard } from '../src/components';
 import { MY_DRIVER } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
-import { useAcceptTrip, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
+import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 
 export default function Home() {
   const { t } = useT();
@@ -39,7 +39,10 @@ export default function Home() {
     return Number.isFinite(d.getTime()) && d.toDateString() === new Date().toDateString();
   };
   const delivered = orders.filter((o) => o.state === 'delivered' && isToday(o.createdAt));
-  const earnedPaise = delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
+  // Live: today's figures from the server (counted on the day delivered, #44).
+  const today = useDriverEarnings().data?.days.at(-1);
+  const earnedPaise = today ? today.earnedPaise : delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
+  const tripsToday = today ? today.trips : delivered.length;
 
   const { accept, acceptError } = useAcceptTrip(() => query.refetch());
 
@@ -64,7 +67,7 @@ export default function Home() {
           <StatCard index={1} icon="cash-multiple" pastel={2}
             value={`₹${rupees(earnedPaise)}`} label={t('statEarnedToday')} />
           <StatCard index={2} icon="truck-check-outline" pastel={0}
-            value={String(delivered.length)} label={t('statTripsToday')} />
+            value={String(tripsToday)} label={t('statTripsToday')} />
           <StatCard index={3} icon="bell-ring-outline" pastel={1}
             value={String(offers.length)} label={t('statOffers')} />
         </View>

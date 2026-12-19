@@ -1,5 +1,7 @@
 import type { Order } from '@rythulink/api';
-import { errorKey, farmerMapsUrl, mapsUrl, queuedRejectionMessage, shopMapsUrl, tripDistanceKm } from './lib';
+import {
+  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, queuedRejectionMessage, shopMapsUrl, tripDistanceKm,
+} from './lib';
 import { progressFor, serverStage } from './store';
 
 const base: Order = {
@@ -74,5 +76,13 @@ describe('error messages', () => {
       status: 422, message: 'Wrong code',
     }, t as never);
     expect(msg).toBe('queuedRejectedDeliver');
+  });
+});
+
+describe('earnings chart labels (#44)', () => {
+  it('names each server day by weekday and the last one as today', () => {
+    expect(earningsDayLabel('2026-12-14', false)).toBe('dayMon');
+    expect(earningsDayLabel('2026-12-19', false)).toBe('daySat');
+    expect(earningsDayLabel('2026-12-19', true)).toBe('todayShort');
   });
 });
