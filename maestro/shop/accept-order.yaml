@@ -1,15 +1,32 @@
-# Maestro flow — shop logs in, updates stock, accepts an order (demo mode).
+# Maestro flow — shop logs in, checks stock, accepts an order (demo mode).
+# Run: maestro test maestro/shop/accept-order.yaml
+# Needs a device/emulator + a demo build (EXPO_PUBLIC_DEMO_MODE=1).
+# Demo sign-in: phone 9000000000, any 6+ character password.
 appId: in.rythulink.shop
 ---
-- launchApp
+- launchApp:
+    clearState: true
 - assertVisible: "Choose your language"
-- tapOn: "English (ఇంగ్లీష్)"
-- tapOn: "Demo mode with sample data: 9000000000"
+- tapOn:
+    text: "English"
+    index: 0
+- assertVisible: "Demo mode with sample data"
+- tapOn:
+    id: "phone"
+- inputText: "9000000000"
+- tapOn:
+    id: "password"
+- inputText: "demo1234"
+- hideKeyboard
+- tapOn: "Log in"
 - assertVisible: "New orders"
 - tapOn: "Update stock"
 - assertVisible: "Stock"
-- tapOn: "Save"
+# Nothing edited yet, so Save reads "No changes" and is disabled.
+- assertVisible: "No changes"
 - tapOn: "Orders"
 - tapOn: "Demo Farmer 2"
 - assertVisible: "Accept order"
 - tapOn: "Accept order"
+# Delivery order: accepting starts the driver search (driver before pay).
+- assertVisible: "Finding a driver"
