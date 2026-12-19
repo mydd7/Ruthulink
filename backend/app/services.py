@@ -21,11 +21,29 @@ def haversine_km(lat1, lng1, lat2, lng2):
     a = math.sin(dp/2)**2 + math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
     return round(2*R*math.asin(math.sqrt(a)), 2)
 
-def delivery_fee_paise(distance_km, rule=None):
+# Two-wheeler trips (#53): small seed/pesticide orders only. The cap is
+# enforced server-side on driver register/patch so a bike cannot declare
+# trolley capacity and take bag orders it cannot carry safely.
+VEHICLE_CAPACITY_CAPS_KG = {"Two-wheeler": 40.0}
+
+def vehicle_capacity_error(vehicle_type, capacity_kg):
+    cap = VEHICLE_CAPACITY_CAPS_KG.get((vehicle_type or "").strip())
+    if cap is not None and capacity_kg is not None and capacity_kg > cap:
+        return f"{vehicle_type} capacity cannot exceed {cap:g}kg"
+    return None
+
+def delivery_fee_paise(distance_km, rule=None, weight_kg=None):
     base = rule.base_paise if rule else 10000
     per_km = rule.per_km_paise if rule else 2000
     rnd = rule.round_to_paise if rule else 1000
     if not rnd or rnd <= 0: rnd = 1000  # legacy/bad fee rule must not 500
+    # Light-order rule (#53): only when admin has set a light base fee.
+    # Unset (None) = standard fee for every order; no invented discount.
+    light_base = getattr(rule, "light_base_paise", None) if rule else None
+    light_max = getattr(rule, "light_max_kg", None) if rule else None
+    if (light_base is not None and weight_kg is not None and light_max
+            and 0 < weight_kg <= light_max):
+        base = light_base
     raw = base + per_km * max(0.0, distance_km)
     return int(round(raw / rnd) * rnd)
 

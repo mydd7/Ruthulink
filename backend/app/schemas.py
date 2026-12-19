@@ -192,6 +192,8 @@ class FeeRuleIn(BaseModel):
     per_km_paise: int = Field(default=2000, ge=0, le=1_000_000)
     round_to_paise: int = Field(default=1000, gt=0, le=1_000_000,
                                 validation_alias=AliasChoices("round_to_paise", "rounding_paise"))
+    light_base_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000)
+    light_max_kg: float = Field(default=40.0, gt=0, le=1000)
     active: bool = True
 class FeeRulePatch(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -200,6 +202,8 @@ class FeeRulePatch(BaseModel):
     per_km_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000)
     round_to_paise: Optional[int] = Field(default=None, gt=0, le=1_000_000,
                                           validation_alias=AliasChoices("round_to_paise", "rounding_paise"))
+    light_base_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000)
+    light_max_kg: Optional[float] = Field(default=None, gt=0, le=1000)
     active: Optional[bool] = None
 class ResolveIn(BaseModel): resolution: str = Field(default="resolved", max_length=1000)
 class UploadIn(BaseModel):
