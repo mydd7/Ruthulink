@@ -621,7 +621,7 @@ Other (new strings — please still review),problem_road_blocked,Road is blocked
 Other (new strings — please still review),problem_accident,Accident,ప్రమాదం,,
 Other (new strings — please still review),problem_fee_dispute,Farmer disputes the fee,ఫీజుపై రైతు అభ్యంతరం,money,
 Other (new strings — please still review),emergencyCall,Emergency: call 112,అత్యవసరం: 112కి కాల్ చేయండి,,
-Other (new strings — please still review),emergencyHint,Opens your phone to call 112 and tells Ruthu support which trip you are on and where you were last seen.,"మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రుతు సపోర్ట్‌కు తెలియజేస్తుంది.",legal/support,
+Other (new strings — please still review),emergencyHint,Opens your phone to call 112 and tells RythuLink support which trip you are on and where you were last seen.,"మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రైతులింక్ సపోర్ట్‌కు తెలియజేస్తుంది.",legal/support,
 Other (new strings — please still review),confirmReturn,Confirm bags are back,సంచులు తిరిగి వచ్చాయని నిర్ధారించండి,,
 Other (new strings — please still review),returnConfirmed,Return confirmed. Stock is back on the shelf.,తిరిగి రావడం నిర్ధారించబడింది. స్టాక్ మళ్ళీ అందుబాటులో ఉంది.,,
 Other (new strings — please still review),batchTitle,{count} orders from {shop},{shop} నుండి {count} ఆర్డర్లు,,
