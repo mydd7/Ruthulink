@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
+import Constants from 'expo-constants';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -57,7 +58,7 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
     if (DEMO_MODE) return;
     setChecking(true);
     api<{ min_version: string }>('/app/version')
-      .then((v) => setBlocked(updateRequired(v.min_version)))
+      .then((v) => setBlocked(updateRequired(v.min_version, Constants.expoConfig?.version)))
       .catch(() => undefined)
       .finally(() => setChecking(false));
   }, []);
