@@ -412,3 +412,58 @@ async def test_expired_support_code_is_refused(ctx, farmer, shop, driver, admin)
     # The farmer's own OTP still works.
     r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": o["delivery_otp"]})
     assert r.json()["state"] == "delivered"
+async def test_admin_live_trips_flags_stuck_and_reports(ctx, farmer, shop, driver, admin):
+    from app.models import Order as OrderModel
+    c = ctx["client"]
+    fresh = await new_delivery(c, farmer, shop)              # awaiting_driver, within deadline
+    slow = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, slow, farmer, shop, driver)  # out_for_delivery
+    reported = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, reported, farmer, shop, driver)
+    await c.post(f"{API}/orders/{reported['id']}/report", headers=driver,
+                 json={"kind": "farmer_unavailable", "photo_url": PHOTO})
+    pickup = await c.post(f"{API}/orders", headers=farmer, json={
+        "shop_id": "s1", "fulfilment": "pickup", "items": [{"product_id": "p7", "qty": 1}]})
+    assert pickup.status_code == 201, pickup.text
+    # The "slow" trip has been on the road for 3 hours.
+    async with ctx["maker"]() as s:
+        o = await s.get(OrderModel, slow["id"])
+        o.updated_at = o.updated_at - timedelta(hours=3)
+        await s.commit()
+    r = await c.get(f"{API}/admin/trips/live", headers=admin)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["thresholds"] == {"pickup_minutes": 60, "delivery_minutes": 120}
+    trips = {t["id"]: t for t in body["trips"]}
+    assert pickup.json()["id"] not in trips  # pickup orders aren't trips
+    assert trips[slow["id"]]["stuck"] is True and trips[slow["id"]]["stuck_reason"] == "delivery_slow"
+    assert trips[slow["id"]]["minutes_in_state"] >= 179
+    assert trips[fresh["id"]]["stuck"] is False and trips[fresh["id"]]["stuck_reason"] is None
+    assert trips[reported["id"]]["has_report"] is True and trips[reported["id"]]["report_kind"] == "farmer_unavailable"
+    order = [t["id"] for t in body["trips"]]
+    assert order.index(slow["id"]) < order.index(reported["id"]) < order.index(fresh["id"])
+    # Delivered trips leave the board; non-admins can't see it.
+    await c.post(f"{API}/orders/{slow['id']}/deliver", headers=driver, json={"otp": slow["delivery_otp"]})
+    ids = [t["id"] for t in (await c.get(f"{API}/admin/trips/live", headers=admin)).json()["trips"]]
+    assert slow["id"] not in ids
+    assert (await c.get(f"{API}/admin/trips/live", headers=driver)).status_code == 403
+
+
+async def test_trip_health_reasons(monkeypatch):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from app.routes import trip_health
+    at = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
+    def order(state, minutes_ago, **kw):
+        base = dict(state=state, updated_at=at - timedelta(minutes=minutes_ago), created_at=at,
+                    driver_deadline=None, payment_deadline=None, driver_id=None, loaded_at=None)
+        base.update(kw)
+        return SimpleNamespace(**base)
+    assert trip_health(order("awaiting_driver", 40, driver_deadline=at - timedelta(minutes=1)), at)[1] == "no_driver"
+    assert trip_health(order("awaiting_driver", 10, driver_deadline=at + timedelta(minutes=20)), at)[1] is None
+    assert trip_health(order("awaiting_payment", 70, payment_deadline=at - timedelta(minutes=5)), at)[1] == "not_paid"
+    assert trip_health(order("paid", 61, driver_id="d1"), at)[1] == "not_picked_up"
+    assert trip_health(order("paid", 61, driver_id="d1", loaded_at=at), at)[1] is None
+    assert trip_health(order("paid", 30, driver_id="d1"), at)[1] is None
+    assert trip_health(order("returning", 121), at)[1] == "return_slow"
+    assert trip_health(order("out_for_delivery", 30), at) == (30, None)

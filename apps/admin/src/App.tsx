@@ -12,7 +12,7 @@
 // The platform never holds customer money: the shop is the seller and the
 // delivery fee is paid directly to the driver.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   demoDrivers,
   demoOrders,
@@ -30,8 +30,11 @@ import {
 } from '@rythulink/api';
 import {
   API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, issueDeliveryCode, fileLink, getAdminToken, licenceState,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, fetchLiveTrips, fileLink, getAdminToken,
+  licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
+  type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -48,7 +51,7 @@ import {
   type NewProductInput,
 } from './lib';
 
-type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'orders' | 'disputes' | 'passwords' | 'audit';
+type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'orders' | 'disputes' | 'passwords' | 'audit';
 
 type Dispute = AdminDispute;
 type AuditEntry = AdminAuditEntry;
@@ -60,6 +63,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'products', label: 'Products & MRP' },
   { id: 'villages', label: 'Villages' },
   { id: 'fees', label: 'Delivery fee rules' },
+  { id: 'trips', label: 'Live trips' },
   { id: 'orders', label: 'Orders' },
   { id: 'disputes', label: 'Disputes' },
   { id: 'passwords', label: 'Password reset' },
@@ -412,6 +416,20 @@ export default function App() {
                   ? adminPatch(`/admin/fee-rules/${feeRuleId}`, feeRuleBody(rules))
                   : adminPost('/admin/fee-rules', feeRuleBody(rules))),
                 () => setFeeRules(rules),
+              );
+            }}
+          />
+        )}
+
+        {tab === 'trips' && (
+          <LiveTrips
+            live={live}
+            onReleaseDriver={(order, done) => {
+              void act(
+                `Took order ${order.id} off its driver`,
+                'live',
+                () => adminPost(`/admin/orders/${order.id}/release-driver`, { reason: 'stuck trip, reassigned by admin' }),
+                () => done(),
               );
             }}
           />
@@ -1440,6 +1458,94 @@ function DeliveryCodeBox({ orderId }: { orderId: string }) {
 function Orders({ orders, onReleaseDriver, live }: {
   orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
 }) {
+const STUCK_TEXT: Record<StuckReason, string> = {
+  no_driver: 'No driver took it before the deadline',
+  not_paid: 'Farmer did not pay before the deadline',
+  not_picked_up: 'Driver assigned but not loaded at the shop',
+  delivery_slow: 'On the road longer than expected',
+  return_slow: 'Returning to the shop longer than expected',
+};
+
+function LiveTrips({ live, onReleaseDriver }: {
+  live: boolean;
+  onReleaseDriver: (order: LiveTrip, done: () => void) => void;
+}) {
+  const [data, setData] = useState<LiveTripsData | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(() => {
+    if (!live) return;
+    setLoading(true); setError('');
+    void fetchLiveTrips().then((res) => {
+      setLoading(false);
+      if (res.ok && res.data) setData(res.data);
+      else setError(res.error ?? `Could not load live trips (HTTP ${res.status})`);
+    });
+  }, [live]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!live) {
+    return (
+      <section aria-labelledby="trips-heading">
+        <h2 id="trips-heading">Live trips</h2>
+        <p className="empty">Log in with the admin phone and password to see live trips.</p>
+      </section>
+    );
+  }
+  const stuck = data ? data.trips.filter((t) => t.stuck).length : 0;
+  return (
+    <section aria-labelledby="trips-heading">
+      <h2 id="trips-heading">Live trips{data ? ` (${data.trips.length}, ${stuck} stuck)` : ''}</h2>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <button type="button" className="secondary" onClick={load} disabled={loading}>
+          {loading ? 'Loading…' : 'Refresh'}
+        </button>
+      </div>
+      {data ? (
+        <p className="hint">
+          Stuck means: no driver or no payment by the deadline, not loaded {data.pickupMinutes} min after
+          the driver was set, or on the road or returning for more than {data.deliveryMinutes} min.
+        </p>
+      ) : null}
+      {error ? <p className="hint" role="alert">{error}</p> : null}
+      {data && data.trips.length === 0 ? <p className="empty">No delivery trips are running right now.</p> : null}
+      {data && data.trips.length > 0 ? (
+        <div className="grid">
+          {data.trips.map((trip) => (
+            <article key={trip.id} className={trip.stuck ? 'card stuck' : 'card'}>
+              <h3>
+                Order {trip.id} <span className={stateBadgeClass(trip.state)}>{stateLabel(trip.state)}</span>
+              </h3>
+              <div>
+                {trip.stuck && trip.stuckReason ? <span className="badge bad">{STUCK_TEXT[trip.stuckReason]}</span> : null}
+                {trip.hasReport ? <span className="badge warn">Driver report</span> : null}
+              </div>
+              <p className="meta">In this state for {minutesText(trip.minutesInState)}</p>
+              <p className="meta">{trip.shopName} → {trip.villageName}</p>
+              <p className="meta">
+                Farmer {trip.farmerName} ({trip.farmerPhone || 'no phone'})
+                {trip.driverName ? ` · Driver ${trip.driverName}${trip.driverPhone ? ` (${trip.driverPhone})` : ''}` : ' · No driver yet'}
+              </p>
+              {trip.reportKind ? (
+                <p className="hint">
+                  {REPORT_TEXT[trip.reportKind] ?? trip.reportKind}
+                  {trip.reportNote ? `: ${trip.reportNote}` : ''}
+                </p>
+              ) : null}
+              {trip.driverName && RELEASABLE.includes(trip.state) ? (
+                <button type="button" className="secondary" onClick={() => onReleaseDriver(trip, load)}>
+                  Take off driver so another can accept
+                </button>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Orders({ orders, onReleaseDriver }: { orders: Order[]; onReleaseDriver: (o: Order) => void }) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 

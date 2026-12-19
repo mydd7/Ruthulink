@@ -1362,6 +1362,44 @@ async def admin_delivery_code(order_id: str, body: SupportCodeIn, user: User = D
     await audit(session, user, "admin.delivery_code_issued", "order", o.id, body.reason.strip())
     await session.commit()
     return {"code": code, "expires_at": iso(o.support_code_expires_at)}
+LIVE_TRIP_STATES = ("awaiting_driver", "awaiting_payment", "paid", "ready", "out_for_delivery", "returning")
+
+def trip_health(o, at):
+    """(minutes in the current state, stuck reason or None) for the admin board (#47).
+    updated_at moves on every state change, so it stands in for time in state."""
+    since = aware(o.updated_at or o.created_at)
+    minutes = max(0, int((at - since).total_seconds() // 60))
+    if o.state == "awaiting_driver" and o.driver_deadline and aware(o.driver_deadline) <= at:
+        return minutes, "no_driver"
+    if o.state == "awaiting_payment" and o.payment_deadline and aware(o.payment_deadline) <= at:
+        return minutes, "not_paid"
+    if o.state in ("paid", "ready") and o.driver_id and not o.loaded_at and minutes >= settings.stuck_pickup_minutes:
+        return minutes, "not_picked_up"
+    if o.state == "out_for_delivery" and minutes >= settings.stuck_delivery_minutes:
+        return minutes, "delivery_slow"
+    if o.state == "returning" and minutes >= settings.stuck_delivery_minutes:
+        return minutes, "return_slow"
+    return minutes, None
+
+@router.get("/admin/trips/live")
+async def admin_live_trips(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                           limit: int = Query(200, ge=1, le=500)):
+    """Active delivery trips with time in state, a stuck flag and driver reports;
+    stuck first, then the longest waiting."""
+    rows = (await session.execute(
+        select(Order).where(Order.fulfilment == "delivery", Order.state.in_(LIVE_TRIP_STATES))
+        .order_by(Order.updated_at.asc()).limit(limit))).scalars().all()
+    at = now()
+    out = []
+    for o, row in zip(rows, await enrich_many(session, rows, viewer="admin")):
+        minutes, reason = trip_health(o, at)
+        out.append({**row, "minutes_in_state": minutes, "minutesInState": minutes,
+                    "stuck": reason is not None, "stuck_reason": reason, "stuckReason": reason,
+                    "has_report": bool(o.report_kind), "hasReport": bool(o.report_kind)})
+    out.sort(key=lambda r: (not r["stuck"], not r["has_report"], -r["minutes_in_state"]))
+    return {"thresholds": {"pickup_minutes": settings.stuck_pickup_minutes,
+                           "delivery_minutes": settings.stuck_delivery_minutes},
+            "trips": out}
 
 @router.post("/admin/orders/{order_id}/release-driver")
 async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),

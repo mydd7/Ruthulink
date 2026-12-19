@@ -318,4 +318,49 @@ export async function issueDeliveryCode(orderId: string, reason: string): Promis
   );
   if (!res.ok || !res.data) return { ok: false, status: res.status, error: res.error };
   return { ok: true, status: res.status, data: { code: res.data.code, expiresAt: res.data.expires_at } };
+// --- Live trips board (#47) ---------------------------------------------------
+
+export type StuckReason = 'no_driver' | 'not_paid' | 'not_picked_up' | 'delivery_slow' | 'return_slow';
+export interface LiveTrip extends Order {
+  minutesInState: number; stuck: boolean; stuckReason: StuckReason | null; hasReport: boolean;
+}
+export interface LiveTrips { pickupMinutes: number; deliveryMinutes: number; trips: LiveTrip[] }
+
+const STUCK_REASONS: readonly StuckReason[] = ['no_driver', 'not_paid', 'not_picked_up', 'delivery_slow', 'return_slow'];
+
+export function mapLiveTrips(data: unknown): LiveTrips {
+  const body = (data && typeof data === 'object' ? data : {}) as Row;
+  const th = (body.thresholds && typeof body.thresholds === 'object' ? body.thresholds : {}) as Row;
+  const trips: LiveTrip[] = [];
+  for (const r of rows(body.trips)) {
+    const o = normaliseOrder(r);
+    if (!o) continue;
+    const reason = str(r.stuckReason ?? r.stuck_reason) as StuckReason;
+    const minutes = Number(r.minutesInState ?? r.minutes_in_state);
+    trips.push({
+      ...o,
+      minutesInState: Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes) : 0,
+      stuck: Boolean(r.stuck),
+      stuckReason: STUCK_REASONS.includes(reason) ? reason : null,
+      hasReport: Boolean(r.hasReport ?? r.has_report),
+    });
+  }
+  return {
+    pickupMinutes: Number(th.pickup_minutes) || 60,
+    deliveryMinutes: Number(th.delivery_minutes) || 120,
+    trips,
+  };
+}
+
+export async function fetchLiveTrips(): Promise<AdminResult<LiveTrips>> {
+  const res = await adminGet<unknown>('/admin/trips/live');
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapLiveTrips(res.data) };
+}
+
+/** "45 min" / "3 h 5 min" for the time a trip has spent in its state. */
+export function minutesText(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60); const m = minutes % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
