@@ -77,6 +77,14 @@ class Settings:
         if not self.sms_configured:
             log.warning("SMS OTP provider not configured yet (FAST2SMS_*, TWOFACTOR_*, MSG91_* or TWILIO_*); "
                         "guest browsing works, OTP login will return an error")
+        # Object storage is NOT a startup blocker either (uploads still work,
+        # on ephemeral disk), but say so loudly: licence/bill photos vanish on
+        # redeploy until S3_* is set (see storage.py).
+        s3 = [os.getenv(k, "").strip() for k in ("S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY")]
+        if not all(s3):
+            log.warning("Object storage not configured%s (S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY); "
+                        "uploads are kept on ephemeral container disk",
+                        " (partly set)" if any(s3) else "")
         if self.seed_demo:
             problems.append("SEED_DEMO=1 is not allowed in production")
         if "*" in [o.strip() for o in self.cors_origins.split(",")]:
