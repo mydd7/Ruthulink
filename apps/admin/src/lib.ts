@@ -136,3 +136,18 @@ export function productCreateBody(input: NewProductInput): Record<string, unknow
     description: '',
   };
 }
+
+/** Handover proof (#42): how far the driver's handover point was from the
+ *  order's drop point, in km to one decimal, or null when either is missing. */
+export function handoverDistanceKm(o: {
+  handoverLat?: number; handoverLng?: number; dropLat?: number; dropLng?: number;
+}): number | null {
+  const { handoverLat: a, handoverLng: b, dropLat: c, dropLng: d } = o;
+  if (![a, b, c, d].every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
+  const rad = (x: number) => (x * Math.PI) / 180;
+  const dLat = rad((c as number) - (a as number));
+  const dLng = rad((d as number) - (b as number));
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(rad(a as number)) * Math.cos(rad(c as number)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 10) / 10;
+}

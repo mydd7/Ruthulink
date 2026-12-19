@@ -136,6 +136,14 @@ describe('driver logistics fields', () => {
     expect(bare?.capacityFits).toBeUndefined();
     expect(bare?.remainingCapacityKg).toBeUndefined();
     expect(normaliseOrder({ id: 'r', remaining_capacity_kg: 420 })?.remainingCapacityKg).toBe(420);
+    const done = normaliseOrder({
+      id: 'd', delivered_at: '2026-12-19T12:00:00Z', handover_photo_url: '/api/v1/files/x',
+      handover_location: { lat: 17.14, lng: 78.44 },
+    });
+    expect(done).toEqual(expect.objectContaining({
+      deliveredAt: '2026-12-19T12:00:00Z', handoverPhotoUrl: '/api/v1/files/x', handoverLat: 17.14, handoverLng: 78.44,
+    }));
+    expect(normaliseOrder({ id: 'z', handover_location: { lat: 0, lng: 0 } })?.handoverLat).toBeUndefined();
   });
 });
 

@@ -817,11 +817,20 @@ async def deliver_order(order_id: str, body: DeliverIn, user: User = Depends(DRI
     o.fee_received = body.fee_received
     if body.fee_received: o.fee_method = body.fee_method
     await claim_state(session, o, ("out_for_delivery",), "delivered")
+    o.delivered_at = now()
+    if body.photo_url: o.handover_photo_url = body.photo_url
+    proof = ""
+    # A point needs both halves; (0,0) is the sea off Africa, not a village.
+    if body.lat is not None and body.lng is not None and (body.lat, body.lng) != (0, 0):
+        o.handover_lat = body.lat; o.handover_lng = body.lng
+        if o.drop_lat is not None and o.drop_lng is not None:
+            proof = f"; handover {haversine_km(body.lat, body.lng, o.drop_lat, o.drop_lng):.2f} km from drop point"
+    if body.photo_url: proof += "; handover photo"
     if used_support:
         o.support_code_hash = None; o.support_code_expires_at = None  # single use
         await audit(session, user, "order.delivered_with_support_code", "order", o.id, "farmer OTP not used")
     await transition(session, o, "delivered", user,
-                     f"fee_received={body.fee_received}" + (" via support code" if used_support else ""))
+                     f"fee_received={body.fee_received}" + (" via support code" if used_support else "") + proof)
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/rate")

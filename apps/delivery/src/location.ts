@@ -41,6 +41,31 @@ export async function askLocation(L: LocationModule | null = locationModule()): 
   try { return (await L.requestForegroundPermissionsAsync()).status === 'granted'; } catch { return false; }
 }
 
+/** The phone's point for handover proof (#42), only if location is already
+ *  allowed: never prompts, and gives up after `timeoutMs` so a slow GPS fix
+ *  never holds up a delivery. */
+export async function handoverPoint(
+  L: LocationModule | null = locationModule(),
+  timeoutMs = 4000,
+): Promise<{ lat: number; lng: number } | null> {
+  if (!L || !(await locationAllowed(L))) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const pos = await Promise.race([
+      L.getCurrentPositionAsync({ accuracy: L.Accuracy?.Balanced }),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
+    ]);
+    if (!pos) return null;
+    const { latitude, longitude } = pos.coords;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || (latitude === 0 && longitude === 0)) return null;
+    return { lat: latitude, lng: longitude };
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /** Read the current point and send it for the trip. Returns true when sent. */
 export async function sendTripLocation(
   orderId: string,

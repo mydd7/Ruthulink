@@ -54,6 +54,10 @@ def driver_location(o):
     if o.state not in LIVE_LOCATION_STATES or o.driver_lat is None or o.driver_lng is None: return None
     return {"lat": o.driver_lat, "lng": o.driver_lng, "at": iso(o.driver_location_at)}
 
+def handover_location(o):
+    if o.handover_lat is None or o.handover_lng is None: return None
+    return {"lat": o.handover_lat, "lng": o.handover_lng}
+
 def driver_out(d):
     return {"id": d.id, "name": d.name, "phone": d.phone, "vehicle_type": d.vehicle_type, "vehicleType": d.vehicle_type,
             "capacity_kg": d.capacity_kg, "capacityKg": d.capacity_kg, "is_online": d.is_online, "isOnline": d.is_online,
@@ -99,6 +103,9 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
         distance = None
     # Driver reports are for the people who have to act on them.
     show_report = viewer in ("farmer", "shop", "driver", "admin")
+    # Handover proof can show where the farmer lives, so it goes only where
+    # the drop point already goes: the farmer, the assigned driver and admin.
+    show_proof = viewer in ("farmer", "driver", "admin")
     return {"id": o.id, "farmer_id": o.farmer_id, "farmer_name": farmer_name,
             "farmerName": farmer_name, "farmer_phone": farmer_phone,
             "farmerPhone": farmer_phone, "shop_id": o.shop_id, "shopId": o.shop_id,
@@ -134,6 +141,11 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "return_after": iso(return_after(o)) if show_report else None,
             "returnAfter": iso(return_after(o)) if show_report else None,
             "loaded_at": iso(o.loaded_at), "loadedAt": iso(o.loaded_at),
+            "delivered_at": iso(o.delivered_at), "deliveredAt": iso(o.delivered_at),
+            "handover_photo_url": o.handover_photo_url if show_proof else None,
+            "handoverPhotoUrl": o.handover_photo_url if show_proof else None,
+            "handover_location": handover_location(o) if show_proof else None,
+            "handoverLocation": handover_location(o) if show_proof else None,
             "driver_timeout_offer": o.driver_timeout_offer,
             "offer_pickup_or_cancel": o.driver_timeout_offer,
             "shop_deadline": iso(o.shop_deadline), "driver_deadline": iso(o.driver_deadline),

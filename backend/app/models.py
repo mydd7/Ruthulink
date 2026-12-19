@@ -153,6 +153,12 @@ class Order(Base):
     # is off (#42). Only a hash is stored; cleared once used.
     support_code_hash: Mapped[str|None] = mapped_column(String, nullable=True)
     support_code_expires_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Handover proof (#42): when it was delivered, plus an optional photo and
+    # the driver's GPS point at handover. Shown to farmer, driver and admin.
+    delivered_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    handover_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)
+    handover_lat: Mapped[float|None] = mapped_column(Float, nullable=True)
+    handover_lng: Mapped[float|None] = mapped_column(Float, nullable=True)
     # Driver's bag check at the shop before leaving.
     loaded_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     loading_photo_url: Mapped[str|None] = mapped_column(String, nullable=True)

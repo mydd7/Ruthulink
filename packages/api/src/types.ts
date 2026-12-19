@@ -67,6 +67,9 @@ export interface Order {
   capacityFits?: boolean;
   /** Driver offers: free capacity (kg) left on the vehicle, from the server. */
   remainingCapacityKg?: number;
+  /** Handover proof (#42): delivery time for all; photo and GPS point only
+   *  for the farmer, the assigned driver and admin. */
+  deliveredAt?: string; handoverPhotoUrl?: string; handoverLat?: number; handoverLng?: number;
   /** Latest driver report (damage, farmer not available, bag mismatch). */
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
   /** Server time after which the driver may return the bags to the shop. */
