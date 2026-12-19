@@ -1,16 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Screen, AppHeader, Card, Title, Body, SectionTitle, Badge, Notice,
   PrimaryButton, SecondaryButton, TextField, Row, Chip, Caption,
   ProgressStepper, TicketCard, Banner, PulseDot, RouteArt, useTheme,
-  SkeletonCard, ErrorState,
+  SkeletonCard, ErrorState, DriverTrackingCard,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  ApiError, DEMO_MODE, api, demoShops, fetchOrder, isNetworkError, rupees,
+  ApiError, DEMO_MODE, api, demoShops, driverMapsUrl, driverTracking, fetchOrder, isNetworkError, rupees,
   useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
@@ -114,6 +114,7 @@ export default function OrderPage() {
   const live = idx >= 0 && idx < flow.length - 1;
   const stateLabel = t(`state_${order.state}` as TranslationKey);
   const canDispute = ['paid', 'ready', 'collected', 'out_for_delivery', 'delivered'].includes(order.state);
+  const tracking = order.fulfilment === 'delivery' ? driverTracking(order) : null;
 
   return (
     <Screen bottom={<PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />}>
@@ -211,6 +212,11 @@ export default function OrderPage() {
             </>
           )}
         </Card>
+      ) : null}
+
+      {tracking ? (
+        <DriverTrackingCard index={3} tracking={tracking} viewer="farmer"
+          onOpenMap={() => { Linking.openURL(driverMapsUrl(tracking)).catch(() => undefined); }} />
       ) : null}
 
       {(order.state === 'ready' || order.state === 'paid') && order.fulfilment === 'pickup' && order.pickupCode ? (
