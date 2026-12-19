@@ -1,5 +1,8 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { API_URL, feeRuleBody, fetchLiveData, loginAdmin, mapDispute, mapFeeRule, registerAdmin, setAdminToken } from './api';
+import {
+  API_URL, feeRuleBody, fetchLiveData, getAdminToken, issuePasswordReset, issueResetError, loginAdmin,
+  mapDispute, mapFeeRule, registerAdmin, resetAdminPassword, setAdminToken,
+} from './api';
 
 afterEach(() => { vi.unstubAllGlobals(); setAdminToken(null); });
 
@@ -95,5 +98,55 @@ describe('fetchLiveData (demo mode, public endpoints only)', () => {
     expect(data.failures.join(' ')).toMatch(/villages/);
     // No admin-only endpoints without a token.
     expect(data.orders).toBeUndefined();
+  });
+});
+
+describe('password reset (#35)', () => {
+  it('issues a code for phone + role and maps the response', async () => {
+    setAdminToken('admin-tok');
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      code: '12345678', expires_at: '2026-12-19T16:00:00+00:00',
+      user: { id: 'u9', name: 'Ravi', phone: '9876543210', role: 'farmer' },
+    }), { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await issuePasswordReset('98765 43210', 'farmer');
+    expect(res.ok).toBe(true);
+    expect(res.data).toEqual({ code: '12345678', expiresAt: '2026-12-19T16:00:00+00:00',
+      user: { id: 'u9', name: 'Ravi', phone: '9876543210', role: 'farmer' } });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${API_URL}/admin/users/password-reset`);
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '9876543210', role: 'farmer' });
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer admin-tok');
+  });
+
+  it('maps issue errors to plain messages', () => {
+    expect(issueResetError(404)).toMatch(/No account/);
+    expect(issueResetError(409)).toMatch(/inactive/);
+    expect(issueResetError(429)).toMatch(/Too many/);
+    expect(issueResetError(0)).toMatch(/reach the server/);
+    expect(issueResetError(500, 'boom')).toBe('boom');
+  });
+
+  it('admin reset with a code stores the new admin session', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      access_token: 'new-tok', token_type: 'bearer',
+      user: { id: 'a1', phone: '9876543210', name: 'Admin', role: 'admin' },
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await resetAdminPassword('9876543210', '1234 5678', 'newpass7');
+    expect(res.ok).toBe(true);
+    expect(getAdminToken()).toBe('new-tok');
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${API_URL}/auth/password/reset`);
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '9876543210', role: 'admin', code: '12345678', new_password: 'newpass7' });
+  });
+
+  it('admin reset failure keeps no token', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(
+      JSON.stringify({ detail: 'Invalid or expired reset code' }), { status: 400 })));
+    const res = await resetAdminPassword('9876543210', '00000000', 'newpass7');
+    expect(res.ok).toBe(false);
+    expect(res.status).toBe(400);
+    expect(getAdminToken()).toBeNull();
   });
 });
