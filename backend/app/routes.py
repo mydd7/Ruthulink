@@ -1557,7 +1557,8 @@ async def admin_delivery_stats(user: User = Depends(ADMIN), session: AsyncSessio
         for r in rows: audits.setdefault(r.entity_id, []).append(r)
     driver_ids = {o.driver_id for o in orders if o.driver_id}
     releasers = {r.actor_id for rs in audits.values() for r in rs
-                 if r.actor_id and (r.detail or "").startswith("driver released")}
+                 if r.actor_id and ((r.detail or "").startswith("driver released")
+                                    or (r.detail or "").startswith("driver accepted"))}
     drivers = {}
     if driver_ids or releasers:
         drivers = {d.id: d for d in (await session.execute(select(Driver).where(

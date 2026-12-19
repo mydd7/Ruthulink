@@ -68,16 +68,18 @@ def delivery_stats(orders, audits_by_order, drivers_by_id, shops_by_id):
             cancelled_waiting += 1
         if o.driver_id:
             row = drow(o.driver_id)
-            row["accepted"] += 1
             row["delivered"] += 1 if o.state == "delivered" else 0
             row["returned"] += 1 if went_back else 0
         for r in rows:
-            if (r.detail or "").startswith("driver released") and r.actor_id:
-                # actor is the driver's user (or an admin); count it on the
-                # driver whose user released it, when we know them.
-                did = next((d.id for d in drivers_by_id.values() if d.user_id == r.actor_id), None)
-                if did:
-                    drow(did)["released"] += 1
+            detail = r.detail or ""
+            if not r.actor_id or not (detail.startswith("driver accepted") or detail.startswith("driver released")):
+                continue
+            # The actor is the driver's user (or an admin for a release).
+            # Count each accept on whoever accepted, so a trip a driver took
+            # and handed back still counts for them (Muse's note on #108).
+            did = next((d.id for d in drivers_by_id.values() if d.user_id == r.actor_id), None)
+            if did:
+                drow(did)["accepted" if detail.startswith("driver accepted") else "released"] += 1
 
     finished = delivered + returned
     return {
