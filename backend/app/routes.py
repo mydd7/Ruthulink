@@ -898,7 +898,7 @@ async def return_start(order_id: str, user: User = Depends(DRIVER), session: Asy
     if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot return from {o.state}")
     if o.report_kind != "farmer_unavailable" or not o.report_at:
         raise HTTPException(409, "Report the farmer not available first")
-    wait_until = aware(o.report_at) + timedelta(minutes=settings.return_wait_minutes)
+    wait_until = return_after(o)
     if wait_until > now():
         mins = int((wait_until - now()).total_seconds() // 60) + 1
         raise HTTPException(409, f"Wait {mins} more minutes for the farmer before returning")

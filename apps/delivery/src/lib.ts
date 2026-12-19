@@ -1,5 +1,5 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees, uploadFile,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, inferMimeType, queueAction, rupees, uploadFile,
   type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -196,12 +196,32 @@ export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
     const asset = result.assets?.[0];
     if (!asset) return null;
     const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
-    const mimeType = asset.mimeType
-      ?? (/\.png$/i.test(name) ? 'image/png' : /\.webp$/i.test(name) ? 'image/webp' : 'image/jpeg');
+    const mimeType = inferMimeType(name, asset.mimeType);
     return { uri: asset.uri, name, mimeType };
   } catch {
     return null;
   }
+}
+
+/** Fallback wait when the server doesn't send returnAfter (older backend). */
+export const DEFAULT_RETURN_WAIT_MINUTES = 10;
+
+/**
+ * Minutes left before the driver may take the bags back after reporting the
+ * farmer not available, or null when that report isn't on the trip. Uses the
+ * server's returnAfter, so the countdown follows RETURN_WAIT_MINUTES (#61).
+ */
+export function returnWaitLeftMin(
+  order: Pick<Order, 'reportKind' | 'reportAt' | 'returnAfter'>, now = Date.now(),
+): number | null {
+  if (order.reportKind !== 'farmer_unavailable' || !order.reportAt) return null;
+  let until = order.returnAfter ? new Date(order.returnAfter).getTime() : NaN;
+  if (!Number.isFinite(until)) {
+    const at = new Date(order.reportAt).getTime();
+    if (!Number.isFinite(at)) return null;
+    until = at + DEFAULT_RETURN_WAIT_MINUTES * 60_000;
+  }
+  return Math.max(0, Math.ceil((until - now) / 60_000));
 }
 
 /** Whole minutes from now until an ISO time (rounded up, never below 0); null when missing or unreadable. */

@@ -145,6 +145,22 @@ async def test_failed_delivery_returns_stock(ctx, farmer, shop, driver, monkeypa
     assert after == before
 
 
+async def test_return_after_follows_server_wait(ctx, farmer, shop, driver, monkeypatch):
+    from datetime import datetime
+    c = ctx["client"]
+    monkeypatch.setattr(settings, "return_wait_minutes", 25)
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    before = (await c.get(f"{API}/orders/{o['id']}", headers=driver)).json()
+    assert before["return_after"] is None and before["returnAfter"] is None
+    r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver,
+                     json={"kind": "farmer_unavailable", "photo_url": PHOTO})
+    body = r.json()
+    gap = datetime.fromisoformat(body["return_after"]) - datetime.fromisoformat(body["report_at"])
+    assert gap == timedelta(minutes=25)
+    assert body["returnAfter"] == body["return_after"]
+
+
 async def test_report_kinds(ctx, farmer, shop, driver):
     c = ctx["client"]
     o = await new_delivery(c, farmer, shop)

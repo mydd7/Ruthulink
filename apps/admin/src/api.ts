@@ -280,3 +280,29 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
   await Promise.all(jobs);
   return out;
 }
+
+// --- Driver verification -----------------------------------------------------
+
+/** Absolute link for a server-relative signed file path ("/api/v1/files/..."). */
+export function fileLink(path: string | undefined, apiUrl: string = API_URL): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//.test(path)) return path;
+  if (!path.startsWith('/')) return null;
+  const origin = /^(https?:\/\/[^/]+)/.exec(apiUrl)?.[1];
+  return origin ? `${origin}${path}` : null;
+}
+
+export type LicenceState = 'missing' | 'expired' | 'soon' | 'ok';
+
+/** How a driving licence expiry (YYYY-MM-DD) stands today; "soon" = within 30 days. */
+export function licenceState(expiry: string | undefined, now: Date = new Date()): LicenceState {
+  if (!expiry || !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return 'missing';
+  const [y, m, d] = expiry.split('-').map(Number) as [number, number, number];
+  const end = new Date(y, m - 1, d).getTime();
+  if (!Number.isFinite(end)) return 'missing';
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const days = Math.round((end - today) / 86_400_000);
+  if (days < 0) return 'expired';
+  if (days <= 30) return 'soon';
+  return 'ok';
+}

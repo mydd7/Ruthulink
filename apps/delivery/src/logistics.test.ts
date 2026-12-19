@@ -1,6 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
-  errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage, shopMapsUrl, tripDistanceKm,
+  errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage, returnWaitLeftMin, shopMapsUrl,
+  tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -76,6 +77,27 @@ describe('error messages', () => {
       status: 422, message: 'Wrong code',
     }, t as never);
     expect(msg).toBe('queuedRejectedDeliver');
+  });
+});
+
+describe('return-to-shop countdown (#61)', () => {
+  const at = Date.UTC(2026, 11, 19, 10, 0);
+  const reported = { reportKind: 'farmer_unavailable', reportAt: new Date(at).toISOString() };
+
+  it('follows the server returnAfter, not a copy of the wait in the app', () => {
+    const o = { ...reported, returnAfter: new Date(at + 25 * 60_000).toISOString() };
+    expect(returnWaitLeftMin(o, at + 5 * 60_000)).toBe(20);
+    expect(returnWaitLeftMin(o, at + 25 * 60_000)).toBe(0);
+    expect(returnWaitLeftMin(o, at + 40 * 60_000)).toBe(0);
+  });
+
+  it('falls back to 10 minutes when an older server sends no returnAfter', () => {
+    expect(returnWaitLeftMin(reported, at + 3 * 60_000)).toBe(7);
+  });
+
+  it('is null without a farmer-not-available report', () => {
+    expect(returnWaitLeftMin({ reportKind: 'damage', reportAt: reported.reportAt }, at)).toBeNull();
+    expect(returnWaitLeftMin({}, at)).toBeNull();
   });
 });
 

@@ -67,6 +67,8 @@ export interface Order {
   capacityFits?: boolean;
   /** Latest driver report (damage, farmer not available, bag mismatch). */
   reportKind?: string; reportNote?: string; reportAt?: string; reportPhotoUrl?: string;
+  /** Server time after which the driver may return the bags to the shop. */
+  returnAfter?: string;
   /** When the driver finished the bag check at the shop. */
   loadedAt?: string;
   feeReceived?: boolean; feeMethod?: 'cash' | 'upi';
@@ -76,6 +78,8 @@ export interface Driver {
   isOnline: boolean; approved: boolean; villageId: string;
   status?: string;
   vehicleNumber?: string; licenceNumber?: string; licenceExpiry?: string;
+  /** Signed /files link to the licence photo (admin and the driver only). */
+  licencePhotoUrl?: string;
 }
 /** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
  *  callers that must distinguish "unknown" check for null before calling. */
