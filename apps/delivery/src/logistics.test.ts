@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  offerBatches, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -132,5 +132,35 @@ describe('driver problem reports (#45)', () => {
   it('shows the emergency button on every active stage, including the way back', () => {
     for (const stage of ['toShop', 'bags', 'handover', 'returning']) expect(showEmergency(stage)).toBe(true);
     for (const stage of ['offer', 'done', 'closed']) expect(showEmergency(stage)).toBe(false);
+  });
+});
+
+describe('offer batches (#41)', () => {
+  const a = { ...base, id: 'a', remainingCapacityKg: 300 };
+  const b = { ...base, id: 'b', villageName: 'Rampur', remainingCapacityKg: 300 };
+  const other = { ...base, id: 'c', shopId: 's2', shopName: 'Kisan', remainingCapacityKg: 300 };
+
+  it('groups two or more offers from the same shop only', () => {
+    const batches = offerBatches([a, other, b]);
+    expect(batches).toHaveLength(1);
+    expect(batches[0]!.orders.map((o) => o.id)).toEqual(['a', 'b']);
+    expect(batches[0]!.weightKg).toBe(200);
+    expect(batches[0]!.fits).toBe(true);
+  });
+
+  it('does not fit when the total is over the free capacity', () => {
+    const batches = offerBatches([{ ...a, remainingCapacityKg: 150 }, { ...b, remainingCapacityKg: 150 }]);
+    expect(batches[0]!.fits).toBe(false);
+    expect(batches[0]!.freeKg).toBe(150);
+  });
+
+  it('never fits when free capacity is unknown, unless a fallback is given', () => {
+    const bare = [{ ...base, id: 'x' }, { ...base, id: 'y' }];
+    expect(offerBatches(bare)[0]!.fits).toBe(false);
+    expect(offerBatches(bare, 1000)[0]!.fits).toBe(true);
+  });
+
+  it('does not fit when the server says one order alone is too heavy', () => {
+    expect(offerBatches([a, { ...b, capacityFits: false }])[0]!.fits).toBe(false);
   });
 });

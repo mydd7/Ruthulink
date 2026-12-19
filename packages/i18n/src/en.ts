@@ -435,5 +435,10 @@ export const en = {
   errLicenceNumber: 'Enter the driving licence number.',
   errLicencePhoto: 'Upload a photo of the driving licence.',
   errLicenceExpired: 'Your driving licence has expired.',
+  batchTitle: '{count} orders from {shop}',
+  batchLoad: '{kg} kg together, {free} kg free on your vehicle',
+  acceptTogether: 'Accept all {count}',
+  batchTooHeavy: 'Too heavy to carry together. You can still accept them one at a time.',
+  batchPartial: 'Accepted {done} of {count}. The rest are still on offer.',
 } as const;
 export type TranslationKey = keyof typeof en;

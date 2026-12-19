@@ -435,4 +435,9 @@ export const te: Record<TranslationKey, string> = {
   errLicenceNumber: 'డ్రైవింగ్ లైసెన్స్ నంబర్ ఇవ్వండి.',
   errLicencePhoto: 'డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి.',
   errLicenceExpired: 'మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది.',
+  batchTitle: '{shop} నుండి {count} ఆర్డర్లు',
+  batchLoad: 'మొత్తం {kg} కిలోలు, మీ వాహనంలో {free} కిలోల ఖాళీ ఉంది',
+  acceptTogether: 'మొత్తం {count} అంగీకరించండి',
+  batchTooHeavy: 'అన్నీ కలిపి తీసుకెళ్లడానికి బరువు ఎక్కువ. ఒక్కొక్కటిగా అంగీకరించవచ్చు.',
+  batchPartial: '{count} లో {done} అంగీకరించారు. మిగిలినవి ఇంకా అందుబాటులో ఉన్నాయి.',
 };
