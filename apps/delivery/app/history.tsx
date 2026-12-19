@@ -23,7 +23,8 @@ export default function History() {
   const theme = useTheme();
   const earningsPaise = delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
   // Live: totals and chart come from the server's records for the last 7 days
-  // (#44). Demo: summed from the trips listed below, labelled as such.
+  // (#44). Demo, or a server that can't answer yet: summed from the trips
+  // listed below, labelled as such.
   const earningsQuery = useDriverEarnings();
   const week = earningsQuery.data;
   const weekHasTrips = Boolean(week && week.totals.trips > 0);
@@ -57,9 +58,7 @@ export default function History() {
               })} />
           </View>
         </FadeInView>
-      ) : !DEMO_MODE && earningsQuery.isError ? (
-        <ErrorState message={t('networkError')} onRetry={() => { void earningsQuery.refetch(); }} />
-      ) : !DEMO_MODE ? (
+      ) : !DEMO_MODE && earningsQuery.isLoading ? (
         <SkeletonCard />
       ) : (
         <FadeInView index={1}>
