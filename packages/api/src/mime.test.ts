@@ -1,4 +1,4 @@
-import { inferMimeType } from './lib';
+import { inferMimeType } from './client';
 
 describe('inferMimeType (issue #15)', () => {
   it('trusts a reported mime type', () => {
