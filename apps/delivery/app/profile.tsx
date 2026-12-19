@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Notice, ToggleRow } from '@rythulink/ui';
+import { Caption, Card, Notice, ToggleRow } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useSession } from '@rythulink/api';
 import { ProfileScreen } from '../src/common-screens';
@@ -16,7 +16,7 @@ export default function Profile() {
   const setOrders = useDelivery((s) => s.setOrders);
   const sessionName = useSession((s) => s.name);
   const [error, setError] = useState('');
-  useLiveDriverProfile();
+  const profile = useLiveDriverProfile().data;
   return (
     <ProfileScreen
       titleKey="appDelivery"
@@ -42,6 +42,11 @@ export default function Profile() {
           }}
         />
         {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+        {profile ? (
+          <Caption>{profile.rating !== undefined && profile.ratingCount
+            ? t('driverRatingLine', { stars: profile.rating.toFixed(1), count: profile.ratingCount })
+            : t('driverNoRatings')}</Caption>
+        ) : null}
       </Card>
     </ProfileScreen>
   );

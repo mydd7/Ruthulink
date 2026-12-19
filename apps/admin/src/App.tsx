@@ -1011,6 +1011,11 @@ function DriverVerification({ driver, villages }: { driver: Driver; villages: Vi
         Licence {driver.licenceNumber || 'number not on file'}
         {driver.licenceExpiry ? ` · valid until ${driver.licenceExpiry}` : ''}
       </p>
+      <p className="meta">
+        {driver.rating !== undefined && driver.ratingCount
+          ? `Farmers rate ${driver.rating.toFixed(1)} ★ from ${driver.ratingCount} rating${driver.ratingCount === 1 ? '' : 's'}`
+          : 'No farmer ratings yet'}
+      </p>
       <p className="meta">Home village {village ? village.name : driver.villageId || 'not on file'}</p>
       {expiryBadge ? <div>{expiryBadge}</div> : null}
       <p className="meta">

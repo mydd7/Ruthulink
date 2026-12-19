@@ -585,3 +585,33 @@ async def test_handover_proof_is_optional_and_checked(ctx, farmer, shop, driver)
     assert r.status_code == 200, r.text
     assert r.json()["handover_location"] is None and r.json()["handover_photo_url"] is None
     assert r.json()["delivered_at"]
+
+
+async def test_farmer_rates_driver_from_real_ratings_only(ctx, farmer, shop, driver, admin):
+    c = ctx["client"]
+    me = (await c.get(f"{API}/drivers/me", headers=driver)).json()
+    assert me["rating"] is None and me["rating_count"] == 0  # no seeded rating
+    a = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, a, farmer, shop, driver)
+    early = await c.post(f"{API}/orders/{a['id']}/rate-driver", headers=farmer, json={"stars": 5})
+    assert early.status_code == 409  # only after delivery
+    await c.post(f"{API}/orders/{a['id']}/deliver", headers=driver, json={"otp": a["delivery_otp"]})
+    assert (await c.post(f"{API}/orders/{a['id']}/rate-driver", headers=shop, json={"stars": 1})).status_code == 403
+    assert (await c.post(f"{API}/orders/{a['id']}/rate-driver", headers=farmer, json={"stars": 6})).status_code == 422
+    r = await c.post(f"{API}/orders/{a['id']}/rate-driver", headers=farmer, json={"stars": 5})
+    assert r.status_code == 200 and r.json()["driver_rating"] == 5
+    b = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, b, farmer, shop, driver)
+    await c.post(f"{API}/orders/{b['id']}/deliver", headers=driver, json={"otp": b["delivery_otp"]})
+    await c.post(f"{API}/orders/{b['id']}/rate-driver", headers=farmer, json={"stars": 2})
+    me = (await c.get(f"{API}/drivers/me", headers=driver)).json()
+    assert me["rating"] == 3.5 and me["rating_count"] == 2
+    # Changing a rating replaces it rather than adding another.
+    await c.post(f"{API}/orders/{b['id']}/rate-driver", headers=farmer, json={"stars": 4})
+    me = (await c.get(f"{API}/drivers/me", headers=driver)).json()
+    assert me["rating"] == 4.5 and me["rating_count"] == 2
+    # The driver sees the average, not which farmer gave which stars.
+    seen = (await c.get(f"{API}/orders/{b['id']}", headers=driver)).json()
+    assert seen["driver_rating"] is None
+    # The shop rating is untouched by a driver rating.
+    assert (await c.get(f"{API}/orders/{b['id']}", headers=farmer)).json()["rating"] is None

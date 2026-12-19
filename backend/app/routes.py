@@ -848,6 +848,26 @@ async def rate_order(order_id: str, body: RateIn, user: User = Depends(FARMER), 
     await audit(session, user, "order.rated", "order", o.id, str(body.stars))
     await session.commit(); return await enrich(session, o, viewer="farmer")
 
+@router.post("/orders/{order_id}/rate-driver")
+async def rate_driver(order_id: str, body: RateDriverIn, user: User = Depends(FARMER),
+                      session: AsyncSession = Depends(get_session)):
+    """Farmer rates the driver after delivery (#48). Separate from the shop
+    rating; the driver's average is recomputed from real ratings only."""
+    o = await get_order(session, order_id)
+    if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
+    if o.state != "delivered" or not o.driver_id: raise HTTPException(409, "Rate the driver after delivery")
+    o.driver_rating = body.stars
+    await session.flush()
+    avg, count = (await session.execute(select(func.avg(Order.driver_rating), func.count(Order.driver_rating))
+                                        .where(Order.driver_id == o.driver_id,
+                                               Order.driver_rating != None))).one()  # noqa: E711
+    drv = await session.get(Driver, o.driver_id)
+    if drv:
+        drv.rating = round(float(avg), 2) if avg is not None else None
+        drv.rating_count = int(count or 0)
+    await audit(session, user, "order.driver_rated", "order", o.id, str(body.stars))
+    await session.commit(); return await enrich(session, o, viewer="farmer")
+
 @router.post("/orders/{order_id}/dispute")
 async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     o = await get_order(session, order_id)

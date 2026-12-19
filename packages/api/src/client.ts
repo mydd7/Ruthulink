@@ -430,6 +430,7 @@ export function normaliseOrder(raw: unknown): Order | null {
     ...(typeof (r.capacityFits ?? r.capacity_fits) === 'boolean'
       ? { capacityFits: Boolean(r.capacityFits ?? r.capacity_fits) } : {}),
     ...optNum('remainingCapacityKg', r.remainingCapacityKg ?? r.remaining_capacity_kg),
+    ...optNum('driverRating', r.driverRating ?? r.driver_rating),
     deliveredAt: str(r.deliveredAt ?? r.delivered_at) || undefined,
     handoverPhotoUrl: str(r.handoverPhotoUrl ?? r.handover_photo_url) || undefined,
     ...handoverPointOf(r.handoverLocation ?? r.handover_location),
@@ -485,6 +486,8 @@ export function normaliseDriver(raw: unknown): Driver | null {
     licenceNumber: str(r.licenceNumber ?? r.licence_number) || undefined,
     licenceExpiry: str(r.licenceExpiry ?? r.licence_expiry) || undefined,
     licencePhotoUrl: str(r.licencePhotoUrl ?? r.licence_photo_url) || undefined,
+    ...optNum('rating', r.rating),
+    ...optNum('ratingCount', r.ratingCount ?? r.rating_count),
   };
 }
 

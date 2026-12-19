@@ -29,6 +29,7 @@ export default function OrderPage() {
   const addOrder = useFarmer((s) => s.addOrder);
   const local = orders.find((o) => o.id === id);
   const [stars, setStars] = useState(5);
+  const [driverStars, setDriverStars] = useState(5);
   const [report, setReport] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -235,6 +236,19 @@ export default function OrderPage() {
           ))}</Row>
           <PrimaryButton label={t('rateSubmit')} icon="star-outline" disabled={busy}
             onPress={() => void act(`/orders/${order.id}/rate`, { stars }, { rating: stars }, t('thankYou'))} />
+        </Card>
+      ) : null}
+
+      {order.state === 'delivered' && order.fulfilment === 'delivery' && order.driverName ? (
+        <Card index={4}>
+          <SectionTitle>{t('rateDriverTitle', { name: order.driverName })}</SectionTitle>
+          <Row>{[1, 2, 3, 4, 5].map((n) => (
+            <Chip key={n} label={`${n} ★`} selected={(order.driverRating ?? driverStars) === n}
+              onPress={() => setDriverStars(n)} />
+          ))}</Row>
+          <PrimaryButton label={t('rateDriverSubmit')} icon="truck-check-outline" disabled={busy}
+            onPress={() => void act(`/orders/${order.id}/rate-driver`, { stars: driverStars },
+              { driverRating: driverStars }, t('thankYou'))} />
         </Card>
       ) : null}
 

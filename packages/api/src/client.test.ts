@@ -1,5 +1,5 @@
 import {
-  ApiError, api, flushQueue, getToken, isQueued, normaliseOrder, normaliseShop, onQueuedActionRejected,
+  ApiError, api, flushQueue, getToken, isQueued, normaliseDriver, normaliseOrder, normaliseShop, onQueuedActionRejected,
   queueAction, queuedCount, registerOnUnauthorized, setToken,
 } from './client';
 import { API_PATHS } from './generated';
@@ -144,6 +144,12 @@ describe('driver logistics fields', () => {
       deliveredAt: '2026-12-19T12:00:00Z', handoverPhotoUrl: '/api/v1/files/x', handoverLat: 17.14, handoverLng: 78.44,
     }));
     expect(normaliseOrder({ id: 'z', handover_location: { lat: 0, lng: 0 } })?.handoverLat).toBeUndefined();
+    expect(normaliseOrder({ id: 'q', driver_rating: 4 })?.driverRating).toBe(4);
+    expect(normaliseOrder({ id: 'q2', driver_rating: null })?.driverRating).toBeUndefined();
+    // A driver with no ratings has none, never a made-up default.
+    expect(normaliseDriver({ id: 'd', rating: null, rating_count: 0 })?.rating).toBeUndefined();
+    expect(normaliseDriver({ id: 'd', rating: 4.5, rating_count: 2 })).toEqual(
+      expect.objectContaining({ rating: 4.5, ratingCount: 2 }));
   });
 });
 
