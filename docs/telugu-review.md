@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**559 strings** · **179 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**560 strings** · **180 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -139,6 +139,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `passwordTooShort` | Login, account & guest browsing | code/OTP |
 | `nameRequired` | Login, account & guest browsing | error |
 | `loginFailed` | Login, account & guest browsing | code/OTP; error |
+| `sessionExpired` | Other (new strings — please still review) | error |
 | `registerFailed` | Login, account & guest browsing | error |
 | `googleFailed` | Login, account & guest browsing | error |
 | `priceAtShop` | Home, search, shops & products | money |
@@ -781,10 +782,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (45)
+## Other (new strings — please still review) (46)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
 | `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
 | `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |

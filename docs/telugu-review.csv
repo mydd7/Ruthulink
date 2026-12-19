@@ -513,6 +513,7 @@ Delivery app,tripAlertsHint,Turn on so you don't miss a trip,ప్రయాణ�
 Delivery app,tripHandedBack,Trip handed back. Another driver will be found.,ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము.,,
 Delivery app,vehicleNumber,Vehicle number,వాహన నంబర్,,
 Delivery app,vehicleNumberPlaceholder,e.g. TS 29 AB 1234,ఉదా. TS 29 AB 1234,,
+Other (new strings — please still review),sessionExpired,Your session has expired. Please sign in again.,మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి.,error,
 Other (new strings — please still review),navigateToShop,Navigate to shop,షాపుకు దారి చూపించు,,
 Other (new strings — please still review),navigateToFarmer,Navigate to farmer,రైతు వద్దకు దారి చూపించు,,
 Other (new strings — please still review),dropPointVillage,The drop point is the village centre. Call the farmer for the exact spot.,దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి.,,

@@ -108,6 +108,12 @@ describe('flushQueue and expired sign-in', () => {
     expect(isQueued('/orders/o-401/deliver')).toBe(true);
     expect(isQueued('/orders/o-402/fee-received')).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Clean up so later tests see the same queue depth.
+    globalThis.fetch = jest.fn(async () => new Response(
+      JSON.stringify({ detail: 'gone' }), { status: 404 },
+    )) as unknown as typeof fetch;
+    await flushQueue();
+    expect(isQueued('/orders/o-401/deliver')).toBe(false);
   });
 });
 
