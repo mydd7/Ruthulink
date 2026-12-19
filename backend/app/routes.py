@@ -1088,14 +1088,18 @@ async def admin_audit(user: User = Depends(ADMIN), session: AsyncSession = Depen
 
 # ---- Uploads (private) ----
 ALLOWED_UPLOAD_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"}
+# Spellings some pickers report for allowed types (#31); stored canonical.
+UPLOAD_TYPE_ALIASES = {"image/heif": "image/heic", "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 @router.post("/uploads")
 async def create_upload(body: UploadIn, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
-    if body.content_type not in ALLOWED_UPLOAD_TYPES:
+    content_type = (body.content_type or "").strip().lower()
+    content_type = UPLOAD_TYPE_ALIASES.get(content_type, content_type)
+    if content_type not in ALLOWED_UPLOAD_TYPES:
         raise HTTPException(422, "Only photo/PDF uploads are allowed")
     rate_check(f"upload-create:{user.id}", 60, 3600)
-    up = Upload(owner_id=user.id, filename=body.filename, content_type=body.content_type)
+    up = Upload(owner_id=user.id, filename=body.filename, content_type=content_type)
     session.add(up); await session.flush()
     upload_url, file_url = upload_urls(up.id)
     await audit(session, user, "upload.create", "upload", up.id, body.filename)
