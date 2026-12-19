@@ -81,6 +81,13 @@ export interface Driver {
   /** Signed /files link to the licence photo (admin and the driver only). */
   licencePhotoUrl?: string;
 }
+/** Delivery fees for one local day (or a period total) from the server. */
+export interface EarningsBucket {
+  trips: number; earnedPaise: number; receivedPaise: number; pendingPaise: number;
+  cashPaise: number; upiPaise: number;
+}
+export interface DayEarnings extends EarningsBucket { date: string }
+export interface DriverEarnings { from: string; to: string; days: DayEarnings[]; totals: EarningsBucket }
 /** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
  *  callers that must distinguish "unknown" check for null before calling. */
 export const rupees = (paise: number | null | undefined) =>

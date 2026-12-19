@@ -80,6 +80,7 @@ update: stock never goes negative, two orders never take the same stock.
 ## Driver
 - POST /drivers/register {name, vehicle_type, capacity_kg, licence_photo_url?, village_id?}
 - GET /drivers/me ; PATCH /drivers/me {is_online, capacity_kg, vehicle_type}
+- GET /drivers/me/earnings?days=7 (1-31) -> {timezone, from, to, days:[{date, trips, earned_paise, received_paise, pending_paise, cash_paise, upi_paise}], totals:{...}}. Counts delivered trips on the IST day they were delivered; returned trips are left out until #60 is decided.
 
 ## Admin (Bearer JWT, role admin)
 - GET /admin/shops?status= (full rows incl. upi/document) ;
