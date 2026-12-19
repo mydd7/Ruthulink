@@ -10,8 +10,8 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  demoProducts, rupees, useSession, REAL_SHOPS, fetchProducts,
-  fetchOrders, fetchDirectoryShops, fetchProductShops, DEMO_MODE,
+  demoProducts, rupees, useSession, useDirectory, refreshDirectory, fetchProducts,
+  fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, locationLabel, farmerPoint } from '../src/location';
 import { LocationBanner } from '../src/LocationBanner';
@@ -68,7 +68,8 @@ export default function Home() {
   const directoryQuery = useQuery({
     queryKey: ['directory-shops'],
     enabled: !DEMO_MODE,
-    queryFn: fetchDirectoryShops,
+    // Also refreshes the shop list itself (pins, phones, new shops; #16).
+    queryFn: refreshDirectory,
     staleTime: 5 * 60 * 1000,
   });
   const shopStatus = useMemo(() => {
@@ -84,9 +85,10 @@ export default function Home() {
     () => (products ? buyAgainItems(history, products) : []),
     [history, products],
   );
+  const directoryShops = useDirectory((st) => st.shops);
   const shopsTop = useMemo(
     () => topShops(nearbyRealShops(session), history, 10),
-    [session, history],
+    [session, history, directoryShops],
   );
   const mostBought = useMemo(
     () => (products ? mostBoughtProducts(history, products, 10) : []),
@@ -281,7 +283,7 @@ export default function Home() {
                   onPress={() => router.push(`/shop/${s.id}`)} />
               ))}
             </ScrollView>
-            <Caption>{`${REAL_SHOPS.length} ${t('shopsNearYou')}`}</Caption>
+            <Caption>{`${directoryShops.length} ${t('shopsNearYou')}`}</Caption>
           </FadeInView>
 
           <View style={{ gap: 4, paddingTop: 6 }}>

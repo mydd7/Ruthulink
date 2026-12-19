@@ -3,13 +3,16 @@
 // expo-secure-store is already a dependency; web falls back to localStorage.
 import * as SecureStore from 'expo-secure-store';
 import {
-  initPersistence, kvGetChunked, kvSetChunked, type KVAdapter,
+  initPersistence, kvGetChunked, kvSetChunked, parseDirectoryOverlay, setDirectoryOverlay,
+  useDirectory, type KVAdapter,
 } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
 import { useFarmer, type CartLine } from './store';
 
 const LANG_KEY = 'rythulink.lang.v1';
 const CART_KEY = 'rythulink.farmer.cart.v1';
+// Live shop-directory overlay (#16): only what differs from the bundled list.
+const DIRECTORY_KEY = 'rythulink.farmer.directory.v1';
 
 function adapter(): KVAdapter {
   const web = () => (globalThis as { localStorage?: Storage }).localStorage;
@@ -42,6 +45,19 @@ export async function initAppPersistence(): Promise<void> {
   await initPersistence(kv);
 
   try { hydrateLang(await kv.get(LANG_KEY)); } catch { /* ignore */ }
+
+  // Last live directory, so pins/phones/new shops survive a restart offline.
+  // A newer live fetch this launch wins (setDirectoryOverlay checks fetchedAt).
+  try {
+    const raw = await kvGetChunked(kv, DIRECTORY_KEY);
+    const cached = raw ? parseDirectoryOverlay(JSON.parse(raw)) : null;
+    if (cached) setDirectoryOverlay(cached);
+  } catch { /* corrupt cache: bundled list still works */ }
+  useDirectory.subscribe((st, prev) => {
+    if (st.overlay && st.overlay !== prev.overlay) {
+      void kvSetChunked(kv, DIRECTORY_KEY, JSON.stringify(st.overlay)).catch(() => undefined);
+    }
+  });
   useLangStore.subscribe((s) => { void kv.set(LANG_KEY, s.lang).catch(() => undefined); });
 
   try {
