@@ -92,8 +92,15 @@ export interface PickedPhoto { uri: string; name: string; mimeType: string }
  * extension. HEIC (iPhone default) must not fall through to jpeg labelling,
  * or the stored file's media type mismatches its bytes (issue #15).
  */
+/** Picker-reported types the API's allow-list spells differently (#31). */
+const MIME_ALIASES: Record<string, string> = {
+  'image/heif': 'image/heic', 'image/heic-sequence': 'image/heic', 'image/heif-sequence': 'image/heic',
+  'image/jpg': 'image/jpeg', 'image/pjpeg': 'image/jpeg',
+};
+
 export function inferMimeType(name: string, reported?: string | null): string {
-  if (reported) return reported;
+  const r = (reported ?? '').trim().toLowerCase();
+  if (r) return MIME_ALIASES[r] ?? r;
   if (/\.hei[cf]$/i.test(name)) return 'image/heic';
   if (/\.png$/i.test(name)) return 'image/png';
   if (/\.webp$/i.test(name)) return 'image/webp';

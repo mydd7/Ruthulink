@@ -18,4 +18,10 @@ describe('inferMimeType (issue #15)', () => {
     expect(inferMimeType('photo.jpg')).toBe('image/jpeg');
     expect(inferMimeType('photo')).toBe('image/jpeg');
   });
+  it('normalises picker types the API spells differently (issue #31)', () => {
+    expect(inferMimeType('IMG.heif', 'image/heif')).toBe('image/heic');
+    expect(inferMimeType('a.jpg', 'image/jpg')).toBe('image/jpeg');
+    expect(inferMimeType('a.jpg', 'IMAGE/JPEG ')).toBe('image/jpeg');
+    expect(inferMimeType('a.jpg', '')).toBe('image/jpeg');
+  });
 });
