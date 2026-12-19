@@ -356,6 +356,8 @@ export const te: Record<TranslationKey, string> = {
   feeMethodUpi: 'UPI',
   feeSaved: 'రుసుము నమోదైంది',
   tooHeavyForVehicle: 'ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు',
+  arrivingButton: 'నేను 10 నిమిషాల్లో వస్తానని రైతుకు చెప్పండి',
+  arrivingSent: 'మీరు సుమారు 10 నిమిషాల్లో వస్తున్నారని రైతుకు తెలియజేశాం.',
   whereIsDriver: 'డ్రైవర్ ఎక్కడ ఉన్నారు',
   driverToYouEta: 'మీకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో.',
   driverToShopEta: 'షాపుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో.',

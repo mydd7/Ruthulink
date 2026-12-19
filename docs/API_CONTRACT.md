@@ -52,6 +52,7 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
   POST /orders/{id}/switch-to-pickup)
 - GET /driver/offers ; POST /orders/{id}/driver-accept (driver; capacity check)
 - POST /orders/{id}/driver-location {lat, lng} (assigned driver; only while paid/ready/out_for_delivery/returning; keeps the latest point only). Orders show `driver_location {lat, lng, at}` to that farmer, shop, driver and admin during those states, else null.
+- POST /orders/{id}/arriving (assigned driver, out_for_delivery) -> {sent, already_sent}: pushes "Driver is close" to the farmer once per trip.
 - POST /orders/{id}/pay {method: upi|cash} (farmer declares; cash pickup only)
 - POST /orders/{id}/confirm-payment (shop) -> paid
 - POST /orders/{id}/ready {bill_photo_url?} (shop)

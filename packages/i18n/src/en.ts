@@ -356,6 +356,8 @@ export const en = {
   feeMethodUpi: 'UPI',
   feeSaved: 'Fee recorded',
   tooHeavyForVehicle: 'Too heavy for your vehicle right now',
+  arrivingButton: 'Tell the farmer I\u2019m 10 minutes away',
+  arrivingSent: 'The farmer has been told you are about 10 minutes away.',
   whereIsDriver: 'Where the driver is',
   driverToYouEta: 'About {km} km from you, around {min} min away.',
   driverToShopEta: 'About {km} km from the shop, around {min} min away.',

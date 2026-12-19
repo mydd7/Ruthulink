@@ -50,6 +50,7 @@ export default function Trip() {
   const [busy, setBusy] = useState(false);
   const [showRelease, setShowRelease] = useState(false);
   const [showUnavailable, setShowUnavailable] = useState(false);
+  const [arrivingSent, setArrivingSent] = useState(false);
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
@@ -237,6 +238,14 @@ export default function Trip() {
       },
     });
   };
+  const sendArriving = () => {
+    if (DEMO_MODE) { setArrivingSent(true); setMessage(t('arrivingSent')); return; }
+    // Not queued: a "10 minutes away" alert that arrives later is no use.
+    runSync(`/orders/${order.id}/arriving`, undefined, {
+      queue: false,
+      onDone: (o) => { if (o.result === 'ok') { setArrivingSent(true); setMessage(t('arrivingSent')); } },
+    });
+  };
   const startReturn = () => {
     runSync(`/orders/${order.id}/return-start`, undefined, {
       queue: false,
@@ -414,6 +423,9 @@ export default function Trip() {
         </Card>
       ) : null}
 
+      {stage === 'handover' && !pendingDelivery && !arrivingSent && order.reportKind !== 'farmer_unavailable' ? (
+        <SecondaryButton label={t('arrivingButton')} icon="bell-ring-outline" disabled={busy} onPress={sendArriving} />
+      ) : null}
       {stage === 'handover' && !pendingDelivery ? (
         <Card index={3}>
           <SectionTitle>{t('handoverTitle')}</SectionTitle>

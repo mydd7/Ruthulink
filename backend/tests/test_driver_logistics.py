@@ -414,3 +414,23 @@ async def test_trip_health_reasons(monkeypatch):
     assert trip_health(order("paid", 30, driver_id="d1"), at)[1] is None
     assert trip_health(order("returning", 121), at)[1] == "return_slow"
     assert trip_health(order("out_for_delivery", 30), at) == (30, None)
+
+
+async def test_arriving_alert_once_per_trip(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    r = await c.post(f"{API}/orders/{o['id']}/arriving", headers=driver)
+    assert r.status_code == 403  # not their trip yet
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    assert (await c.post(f"{API}/orders/{o['id']}/arriving", headers=farmer)).status_code == 403
+    r = await c.post(f"{API}/orders/{o['id']}/arriving", headers=driver)
+    assert r.json() == {"sent": True, "already_sent": False}
+    r = await c.post(f"{API}/orders/{o['id']}/arriving", headers=driver)
+    assert r.json() == {"sent": False, "already_sent": True}
+    async with ctx["maker"]() as s:
+        order = await s.get(Order, o["id"])
+        notes = (await s.execute(select(Notification).where(
+            Notification.user_id == order.farmer_id, Notification.title == "Driver is close"))).scalars().all()
+        assert len(notes) == 1
+    await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": o["delivery_otp"]})
+    assert (await c.post(f"{API}/orders/{o['id']}/arriving", headers=driver)).status_code == 409

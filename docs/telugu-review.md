@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**598 strings** · **197 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**600 strings** · **197 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -805,7 +805,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (78)
+## Other (new strings — please still review) (80)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -855,6 +855,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodUpi` | UPI | UPI | money; same as English — check |  |
 | `feeSaved` | Fee recorded | రుసుము నమోదైంది | money |  |
 | `tooHeavyForVehicle` | Too heavy for your vehicle right now | ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు |  |  |
+| `arrivingButton` | Tell the farmer I’m 10 minutes away | నేను 10 నిమిషాల్లో వస్తానని రైతుకు చెప్పండి |  |  |
+| `arrivingSent` | The farmer has been told you are about 10 minutes away. | మీరు సుమారు 10 నిమిషాల్లో వస్తున్నారని రైతుకు తెలియజేశాం. |  |  |
 | `whereIsDriver` | Where the driver is | డ్రైవర్ ఎక్కడ ఉన్నారు |  |  |
 | `driverToYouEta` | About {km} km from you, around {min} min away. | మీకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
 | `driverToShopEta` | About {km} km from the shop, around {min} min away. | షాపుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
