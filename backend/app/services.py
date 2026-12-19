@@ -67,6 +67,16 @@ async def audit(session, actor, action, entity="", entity_id="", detail=""):
     session.add(AuditLog(actor_id=getattr(actor, "id", None), actor_role=getattr(actor, "role", None),
                          action=action, entity=entity, entity_id=str(entity_id), detail=detail))
 
+EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+# Android 8+ takes sound/importance from the channel; the shop app creates
+# "orders" at startup (apps/shop/src/alerts.ts). priority "high" lets FCM
+# wake a dozing phone for a new order instead of batching it.
+PUSH_CHANNEL_ID = "orders"
+
+def expo_push_message(token, title, body="", order_id=None):
+    return {"to": token, "title": title, "body": body, "data": {"order_id": order_id},
+            "sound": "default", "priority": "high", "channelId": PUSH_CHANNEL_ID}
+
 async def notify(session, user_id, title, body="", order_id=None):
     if not user_id: return
     user = await session.get(User, user_id)
@@ -75,8 +85,8 @@ async def notify(session, user_id, title, body="", order_id=None):
         channel = "expo"
         try:
             async with httpx.AsyncClient(timeout=3) as client:
-                await client.post("https://exp.host/--/api/v2/push/send",
-                    json={"to": user.push_token, "title": title, "body": body, "data": {"order_id": order_id}},
+                await client.post(EXPO_PUSH_URL,
+                    json=expo_push_message(user.push_token, title, body, order_id),
                     headers={"Accept": "application/json", "Content-Type": "application/json"})
         except Exception as e:
             log.warning("Expo push failed (mock fallback): %s", e); channel = "mock"
