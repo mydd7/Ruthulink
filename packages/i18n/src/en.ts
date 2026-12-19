@@ -356,6 +356,7 @@ export const en = {
   feeMethodUpi: 'UPI',
   feeSaved: 'Fee recorded',
   tooHeavyForVehicle: 'Too heavy for your vehicle right now',
+  supportCodeHint: 'Farmer\u2019s phone off? Call support. After they check with the farmer, they can give you a one-time code to enter here instead.',
   whereIsDriver: 'Where the driver is',
   driverToYouEta: 'About {km} km from you, around {min} min away.',
   driverToShopEta: 'About {km} km from the shop, around {min} min away.',
