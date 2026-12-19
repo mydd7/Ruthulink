@@ -433,6 +433,7 @@ export default function Trip() {
             maxLength={6}
             error={otpError || undefined}
           />
+          <Caption>{t('supportCodeHint')}</Caption>
           <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
           {progress.feeReceived ? feeMethodChips : null}
         </Card>

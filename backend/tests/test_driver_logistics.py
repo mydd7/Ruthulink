@@ -359,6 +359,59 @@ async def test_unassigned_driver_offer_has_no_driver_location(ctx, farmer, shop,
     offers = (await c.get(f"{API}/driver/offers", headers=driver)).json()
     mine = [x for x in offers if x["id"] == o["id"]]
     assert mine and mine[0]["driver_location"] is None
+
+
+async def test_support_code_delivers_once_when_farmer_phone_is_off(ctx, farmer, shop, driver, admin):
+    from app.models import AuditLog as Audit, Order as OrderModel
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    # No code before the trip is on the road; reason is required; admins only.
+    r = await c.post(f"{API}/admin/orders/{o['id']}/delivery-code", headers=admin, json={"reason": "phone off"})
+    assert r.status_code == 409
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    assert (await c.post(f"{API}/admin/orders/{o['id']}/delivery-code", headers=admin, json={})).status_code == 422
+    assert (await c.post(f"{API}/admin/orders/{o['id']}/delivery-code", headers=driver,
+                         json={"reason": "phone off"})).status_code == 403
+    first = (await c.post(f"{API}/admin/orders/{o['id']}/delivery-code", headers=admin,
+                          json={"reason": "farmer phone off, confirmed by call to son"})).json()
+    second = (await c.post(f"{API}/admin/orders/{o['id']}/delivery-code", headers=admin,
+                           json={"reason": "reissued"})).json()
+    assert len(second["code"]) == 6 and second["expires_at"]
+    # Only a hash is stored, and the audit never contains the code.
+    async with ctx["maker"]() as s:
+        row = await s.get(OrderModel, o["id"])
+        assert row.support_code_hash and second["code"] not in row.support_code_hash
+        logs = (await s.execute(select(Audit).where(Audit.action == "admin.delivery_code_issued"))).scalars().all()
+        assert logs and all(second["code"] not in (l.detail or "") for l in logs)
+    if first["code"] != second["code"]:
+        r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": first["code"]})
+        assert r.status_code == 422  # the reissue replaced the first code
+    r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": second["code"]})
+    assert r.status_code == 200 and r.json()["state"] == "delivered", r.text
+    async with ctx["maker"]() as s:
+        row = await s.get(OrderModel, o["id"])
+        assert row.support_code_hash is None and row.support_code_expires_at is None
+        used = (await s.execute(select(Audit).where(Audit.action == "order.delivered_with_support_code",
+                                                    Audit.entity_id == o["id"]))).scalars().all()
+        assert len(used) == 1
+
+
+async def test_expired_support_code_is_refused(ctx, farmer, shop, driver, admin):
+    from app.models import Order as OrderModel
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    code = (await c.post(f"{API}/admin/orders/{o['id']}/delivery-code", headers=admin,
+                         json={"reason": "phone off"})).json()["code"]
+    async with ctx["maker"]() as s:
+        row = await s.get(OrderModel, o["id"])
+        row.support_code_expires_at = row.support_code_expires_at - timedelta(minutes=31)
+        await s.commit()
+    r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": code})
+    assert r.status_code == 422
+    # The farmer's own OTP still works.
+    r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": o["delivery_otp"]})
+    assert r.json()["state"] == "delivered"
 async def test_admin_live_trips_flags_stuck_and_reports(ctx, farmer, shop, driver, admin):
     from app.models import Order as OrderModel
     c = ctx["client"]
@@ -461,3 +514,15 @@ async def test_later_report_keeps_farmer_unavailable_and_return_wait(ctx, farmer
     assert r.status_code == 200, r.text
     r = await c.post(f"{API}/orders/{o['id']}/report", headers=driver, json={"kind": "breakdown"})
     assert r.status_code == 409
+async def test_driver_location_cleared_when_trip_ends(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json={"lat": 17.14, "lng": 79.62})
+    async with ctx["maker"]() as s:
+        row = await s.get(Order, o["id"])
+        assert row.driver_lat == 17.14
+    await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver, json={"otp": o["delivery_otp"]})
+    async with ctx["maker"]() as s:
+        row = await s.get(Order, o["id"])
+        assert row.driver_lat is None and row.driver_lng is None and row.driver_location_at is None

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**614 strings** · **202 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**615 strings** · **203 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -209,6 +209,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodCash` | Other (new strings — please still review) | money |
 | `feeMethodUpi` | Other (new strings — please still review) | money; same as English — check |
 | `feeSaved` | Other (new strings — please still review) | money |
+| `supportCodeHint` | Help, legal & support | code/OTP; legal/support |
 | `farmerNotPaidYet` | Other (new strings — please still review) | money |
 | `farmerPayTimeUp` | Other (new strings — please still review) | money |
 | `tripExpiredUnpaid` | Delivery app | money |
@@ -578,7 +579,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reportLabel_emergency` | Driver pressed the emergency button | డ్రైవర్ అత్యవసర బటన్ నొక్కారు |  |  |
 | `reportOtherProblem` | Report another problem | మరో సమస్య తెలపండి |  |  |
 
-## Help, legal & support (13)
+## Help, legal & support (14)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -595,6 +596,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `termsBody` | The shop is the seller and issues the bill. RythuLink never owns stock and never holds your money: you pay the shop directly, and the delivery fee directly to the driver. Refunds are made by the shop. Prices must not exceed MRP. Urea is availability-only here. | దుకాణమే అమ్మకందారు, బిల్లు దుకాణమే ఇస్తుంది. రైతులింక్ నిల్వను స్వంతం చేసుకోదు, మీ డబ్బును ఉంచుకోదు: దుకాణానికి నేరుగా, డెలివరీ రుసుము డ్రైవర్‌కు నేరుగా చెల్లిస్తారు. వాపసు దుకాణమే ఇస్తుంది. ధర MRP కంటే ఎక్కువ కాకూడదు. యూరియా ఇక్కడ నిల్వ సమాచారం మాత్రమే. | money; legal/support |  |
 | `updateRequired` | Please update the app to continue. | కొనసాగడానికి దయచేసి యాప్‌ను నవీకరించండి. | error |  |
 | `updateNow` | Update now | ఇప్పుడు నవీకరించండి |  |  |
+| `supportCodeHint` | Farmer’s phone off? Call support. After they check with the farmer, they can give you a one-time code to enter here instead. | రైతు ఫోన్ ఆఫ్‌లో ఉందా? సపోర్ట్‌కు కాల్ చేయండి. వారు రైతుతో నిర్ధారించుకున్నాక, ఇక్కడ ఎంటర్ చేయడానికి ఒక్కసారి పనిచేసే కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
 
 ## Shop app — registration & claim (45)
 

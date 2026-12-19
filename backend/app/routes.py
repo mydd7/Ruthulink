@@ -163,6 +163,10 @@ async def alert_drivers(session, o, shop):
 
 async def transition(session, o, state, actor, detail=""):
     old = o.state; o.state = state; o.updated_at = now()
+    if state not in LIVE_LOCATION_STATES:
+        # The trip is over (or back to waiting for a driver): don't keep the
+        # driver's last position in the order row (#39 follow-up).
+        o.driver_lat = None; o.driver_lng = None; o.driver_location_at = None
     await audit(session, actor, f"order.{state}", "order", o.id, detail or f"{old}->{state}")
     # notify farmer + shop owner + driver
     await notify(session, o.farmer_id, "Order update", f"Order {state}", o.id)
@@ -778,17 +782,36 @@ async def collect_order(order_id: str, body: CollectIn, user: User = Depends(SHO
     await transition(session, o, target, user)
     await session.commit(); return await enrich(session, o, viewer="shop")
 
+SUPPORT_CODE_TTL = timedelta(minutes=30)
+
+def _support_hash(order_id, code):
+    return hmac.new(settings.jwt_secret.encode(), f"delivery-support:{order_id}:{code}".encode(),
+                    "sha256").hexdigest()
+
+def support_code_matches(o, given):
+    """True when `given` is the unexpired one-time support code for this order (#42).
+    Six digits, so it can't collide with the farmer's four-digit OTP."""
+    g = str(given or "").strip()
+    if not (o.support_code_hash and o.support_code_expires_at and len(g) == 6 and g.isdigit()): return False
+    if aware(o.support_code_expires_at) <= now(): return False
+    return hmac.compare_digest(_support_hash(o.id, g), o.support_code_hash)
+
 @router.post("/orders/{order_id}/deliver")
 async def deliver_order(order_id: str, body: DeliverIn, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user); o = await get_order(session, order_id)
     if o.driver_id != drv.id: raise HTTPException(403, "Not your trip")
     if o.state != "out_for_delivery": raise HTTPException(409, f"Cannot deliver from {o.state}")
     if body.fee_method not in (None, "cash", "upi"): raise HTTPException(422, "fee_method must be cash or upi")
-    check_code(o.id, "deliver", body.otp, o.delivery_otp)
+    used_support = support_code_matches(o, body.otp)
+    if not used_support: check_code(o.id, "deliver", body.otp, o.delivery_otp)
     o.fee_received = body.fee_received
     if body.fee_received: o.fee_method = body.fee_method
     await claim_state(session, o, ("out_for_delivery",), "delivered")
-    await transition(session, o, "delivered", user, f"fee_received={body.fee_received}")
+    if used_support:
+        o.support_code_hash = None; o.support_code_expires_at = None  # single use
+        await audit(session, user, "order.delivered_with_support_code", "order", o.id, "farmer OTP not used")
+    await transition(session, o, "delivered", user,
+                     f"fee_received={body.fee_received}" + (" via support code" if used_support else ""))
     await session.commit(); return await enrich(session, o, viewer="driver")
 
 @router.post("/orders/{order_id}/rate")
@@ -1351,6 +1374,22 @@ async def admin_orders(user: User = Depends(ADMIN), session: AsyncSession = Depe
     rows = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return await enrich_many(session, rows, viewer="admin")
 
+@router.post("/admin/orders/{order_id}/delivery-code", status_code=201)
+async def admin_delivery_code(order_id: str, body: SupportCodeIn, user: User = Depends(ADMIN),
+                              session: AsyncSession = Depends(get_session)):
+    """Fallback when the farmer's phone is off: after support has confirmed the
+    handover with the farmer another way, issue a one-time 6-digit code the
+    driver enters instead of the OTP. Valid 30 minutes, single use, replaces
+    any earlier code; the audit log records who issued it and why, never the code."""
+    rate_check(f"delivery-code:{user.id}", 20, 3600)
+    o = await get_order(session, order_id)
+    if o.state != "out_for_delivery": raise HTTPException(409, f"No delivery in progress ({o.state})")
+    code = "".join(secrets.choice("0123456789") for _ in range(6))
+    o.support_code_hash = _support_hash(o.id, code)
+    o.support_code_expires_at = now() + SUPPORT_CODE_TTL
+    await audit(session, user, "admin.delivery_code_issued", "order", o.id, body.reason.strip())
+    await session.commit()
+    return {"code": code, "expires_at": iso(o.support_code_expires_at)}
 LIVE_TRIP_STATES = ("awaiting_driver", "awaiting_payment", "paid", "ready", "out_for_delivery", "returning")
 
 def trip_health(o, at):
