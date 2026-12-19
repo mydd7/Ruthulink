@@ -16,7 +16,7 @@ import {
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { progressFor, useDelivery } from '../../src/store';
-import { useShareTripLocation } from '../../src/location';
+import { handoverPoint, useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
 const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
@@ -79,6 +79,9 @@ export default function Trip() {
   }, []);
   const order = query.data ?? stored;
   const location = useShareTripLocation(order);
+  // A photo belongs to one step: the loading photo must not be sent again
+  // as the drop-point or handover photo once the trip moves on.
+  useEffect(() => { setPhotoUrl(null); setPhotoState(''); }, [order?.state]);
 
   if (!order) {
     if (isServerOrder && query.isLoading) {
@@ -197,10 +200,23 @@ export default function Trip() {
       setMessage(t('thankYou'));
       return;
     }
+    const photo = photoUrl ?? undefined;
+    // Proof is optional: GPS only if already allowed, and only a short wait.
+    busyRef.current = true;
+    setBusy(true);
+    void handoverPoint().then((point) => {
+      busyRef.current = false;
+      setBusy(false);
+      sendHandover(entered, photo, point);
+    });
+  };
+  const sendHandover = (entered: string, photo: string | undefined, point: { lat: number; lng: number } | null) => {
     runSync(`/orders/${order.id}/deliver`, {
       otp: entered,
       fee_received: progress.feeReceived,
       fee_method: progress.feeReceived ? progress.feeMethod ?? 'cash' : undefined,
+      ...(photo ? { photo_url: photo } : {}),
+      ...(point ? { lat: point.lat, lng: point.lng } : {}),
     }, {
       onDone: (o) => {
         if (o.result === 'queued') {
@@ -282,7 +298,7 @@ export default function Trip() {
       case 'handover':
         return pendingDelivery
           ? <PrimaryButton label={t('deliveryPendingSync')} icon="cloud-upload-outline" disabled onPress={() => undefined} />
-          : <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={handover} />;
+          : <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy || photoState === 'uploading'} onPress={handover} />;
       default:
         return <PrimaryButton label={t('home')} icon="home-outline" onPress={() => router.replace('/home')} />;
     }
@@ -446,6 +462,9 @@ export default function Trip() {
             error={otpError || undefined}
           />
           <Caption>{t('supportCodeHint')}</Caption>
+          <SecondaryButton label={t('handoverPhoto')} icon="camera-outline"
+            disabled={photoState === 'uploading'} onPress={pickPhoto} />
+          <Caption>{photoLine || t('handoverPhotoHint')}</Caption>
           <ToggleRow label={t('feeReceived')} value={progress.feeReceived} onChange={(v) => recordFee(v)} />
           {progress.feeReceived ? feeMethodChips : null}
         </Card>

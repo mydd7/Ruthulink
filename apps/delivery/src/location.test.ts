@@ -1,4 +1,4 @@
-import { askLocation, locationAllowed, sendTripLocation, shouldShareLocation, type LocationModule } from './location';
+import { askLocation, handoverPoint, locationAllowed, sendTripLocation, shouldShareLocation, type LocationModule } from './location';
 
 function fakeLocation(status: string, coords = { latitude: 17.14, longitude: 79.62 }): LocationModule & {
   requestForegroundPermissionsAsync: jest.Mock; getForegroundPermissionsAsync: jest.Mock;
@@ -41,5 +41,23 @@ describe('live driver location (#39)', () => {
     await expect(sendTripLocation('o1', fakeLocation('granted', { latitude: NaN, longitude: 1 }), post)).resolves.toBe(false);
     await expect(sendTripLocation('o1', null, post)).resolves.toBe(false);
     expect(post).not.toHaveBeenCalled();
+  });
+});
+
+describe('handover point (#42)', () => {
+  it('reads the point only when location is already allowed, never prompting', async () => {
+    const off = fakeLocation('denied');
+    await expect(handoverPoint(off)).resolves.toBeNull();
+    expect(off.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(off.getCurrentPositionAsync).not.toHaveBeenCalled();
+    await expect(handoverPoint(fakeLocation('granted'))).resolves.toEqual({ lat: 17.14, lng: 79.62 });
+    await expect(handoverPoint(null)).resolves.toBeNull();
+  });
+
+  it('gives up on a slow fix and drops (0,0)', async () => {
+    const slow = fakeLocation('granted');
+    slow.getCurrentPositionAsync = jest.fn(() => new Promise(() => {}));
+    await expect(handoverPoint(slow, 10)).resolves.toBeNull();
+    await expect(handoverPoint(fakeLocation('granted', { latitude: 0, longitude: 0 }))).resolves.toBeNull();
   });
 });

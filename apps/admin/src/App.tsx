@@ -39,6 +39,7 @@ import {
   DEFAULT_FEE_RULES,
   deliveryFeeWithRules,
   formatPaise,
+  handoverDistanceKm,
   isAuthorisationExpired,
   parseRupeesToPaise,
   productCreateBody,
@@ -1411,6 +1412,22 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
 /* ------------------------------- Orders ------------------------------- */
 
 /** Support fallback when the farmer's phone is off (#42): one-time code for the driver. */
+/** Handover proof (#42): delivery time, optional photo and GPS point. */
+function HandoverProof({ order }: { order: Order }) {
+  const photo = fileLink(order.handoverPhotoUrl);
+  const km = handoverDistanceKm(order);
+  const point = order.handoverLat !== undefined && order.handoverLng !== undefined
+    ? `https://www.google.com/maps/search/?api=1&query=${order.handoverLat},${order.handoverLng}` : '';
+  return (
+    <p className="meta">
+      Delivered {order.deliveredAt!.replace('T', ' ').slice(0, 16)}
+      {km !== null ? ` · handed over ${km} km from the drop point` : ' · no handover location'}
+      {point ? <> · <a href={point} target="_blank" rel="noopener noreferrer">Open handover point</a></> : null}
+      {photo ? <> · <a href={photo} target="_blank" rel="noopener noreferrer">Open handover photo</a></> : ' · no handover photo'}
+    </p>
+  );
+}
+
 function DeliveryCodeBox({ orderId }: { orderId: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -1608,6 +1625,9 @@ function Orders({ orders, onReleaseDriver, live }: {
                   {REPORT_TEXT[order.reportKind] ?? order.reportKind}
                   {order.reportNote ? `: ${order.reportNote}` : ''}
                 </p>
+              )}
+              {order.state === 'delivered' && order.deliveredAt && (
+                <HandoverProof order={order} />
               )}
               {order.fulfilment === 'delivery' && order.driverName && RELEASABLE.includes(order.state) && (
                 <button type="button" className="secondary" onClick={() => onReleaseDriver(order)}>

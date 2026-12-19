@@ -3,6 +3,7 @@ import {
   DEFAULT_FEE_RULES,
   deliveryFeeWithRules,
   formatPaise,
+  handoverDistanceKm,
   isAuthorisationExpired,
   parseRupeesToPaise,
   validateFeeRules,
@@ -121,5 +122,16 @@ describe('validateNewProduct / productCreateBody', () => {
     expect(validateNewProduct({ ...base, weightKg: 0 })).toMatch(/Weight/);
     expect(validateNewProduct({ ...base, mrpPaise: 0 })).toMatch(/MRP/);
     expect(validateNewProduct({ ...base, mrpPaise: 135000 })).toBeNull();
+  });
+});
+
+describe('handoverDistanceKm (#42)', () => {
+  it('measures from the handover point to the drop point', () => {
+    expect(handoverDistanceKm({ handoverLat: 17.14, handoverLng: 78.44, dropLat: 17.14, dropLng: 78.44 })).toBe(0);
+    expect(handoverDistanceKm({ handoverLat: 17.0, handoverLng: 79.0, dropLat: 17.1, dropLng: 79.0 })).toBe(11.1);
+  });
+  it('is null when a point is missing', () => {
+    expect(handoverDistanceKm({ handoverLat: 17.1, handoverLng: 78.4 })).toBeNull();
+    expect(handoverDistanceKm({ dropLat: 17.1, dropLng: 78.4 })).toBeNull();
   });
 });

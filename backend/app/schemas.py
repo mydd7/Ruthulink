@@ -59,6 +59,14 @@ class CollectIn(BaseModel): code: str = Field(max_length=12)
 class DeliverIn(BaseModel):
     otp: str = Field(max_length=12); fee_received: bool = False
     fee_method: Optional[str] = Field(default=None, max_length=8)
+    # Optional handover proof (#42): a photo the driver uploaded and the
+    # phone's GPS point at handover (only if location was already allowed).
+    photo_url: Optional[str] = Field(default=None, max_length=1024)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    @field_validator("photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class DriverLocationIn(BaseModel):
     lat: float = Field(ge=-90, le=90); lng: float = Field(ge=-180, le=180)
 class SupportCodeIn(BaseModel):

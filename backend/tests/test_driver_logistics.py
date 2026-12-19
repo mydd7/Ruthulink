@@ -544,3 +544,44 @@ async def test_driver_location_cleared_when_trip_ends(ctx, farmer, shop, driver)
     async with ctx["maker"]() as s:
         row = await s.get(Order, o["id"])
         assert row.driver_lat is None and row.driver_lng is None and row.driver_location_at is None
+
+
+async def test_handover_proof_saved_and_shown_to_the_right_people(ctx, farmer, shop, driver, admin):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver,
+                     json={"otp": o["delivery_otp"], "photo_url": PHOTO, "lat": 17.1405, "lng": 78.4402})
+    assert r.status_code == 200, r.text
+    mine = r.json()
+    assert mine["state"] == "delivered" and mine["delivered_at"]
+    assert mine["handover_photo_url"] == PHOTO
+    assert mine["handover_location"] == {"lat": 17.1405, "lng": 78.4402}
+    for who in (farmer, admin):
+        seen = (await c.get(f"{API}/orders/{o['id']}", headers=who)).json()
+        assert seen["handover_photo_url"] == PHOTO and seen["handover_location"]
+    # The shop gets the time but not the photo or the point near the farmer's home.
+    at_shop = (await c.get(f"{API}/orders/{o['id']}", headers=shop)).json()
+    assert at_shop["delivered_at"] and at_shop["handover_photo_url"] is None and at_shop["handover_location"] is None
+    async with ctx["maker"]() as s:
+        detail = (await s.execute(select(AuditLog.detail).where(
+            AuditLog.entity_id == o["id"], AuditLog.action == "order.delivered"))).scalar_one()
+    assert "km from drop point" in detail and "handover photo" in detail
+
+
+async def test_handover_proof_is_optional_and_checked(ctx, farmer, shop, driver):
+    c = ctx["client"]
+    o = await new_delivery(c, farmer, shop)
+    await to_out_for_delivery(c, o, farmer, shop, driver)
+    bad = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver,
+                       json={"otp": o["delivery_otp"], "photo_url": "https://evil.example/x.png"})
+    assert bad.status_code == 422
+    bad = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver,
+                       json={"otp": o["delivery_otp"], "lat": 95, "lng": 78.4})
+    assert bad.status_code == 422
+    # Half a point or (0,0) is dropped, and the delivery still goes through.
+    r = await c.post(f"{API}/orders/{o['id']}/deliver", headers=driver,
+                     json={"otp": o["delivery_otp"], "lat": 0, "lng": 0})
+    assert r.status_code == 200, r.text
+    assert r.json()["handover_location"] is None and r.json()["handover_photo_url"] is None
+    assert r.json()["delivered_at"]

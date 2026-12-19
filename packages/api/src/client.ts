@@ -430,6 +430,9 @@ export function normaliseOrder(raw: unknown): Order | null {
     ...(typeof (r.capacityFits ?? r.capacity_fits) === 'boolean'
       ? { capacityFits: Boolean(r.capacityFits ?? r.capacity_fits) } : {}),
     ...optNum('remainingCapacityKg', r.remainingCapacityKg ?? r.remaining_capacity_kg),
+    deliveredAt: str(r.deliveredAt ?? r.delivered_at) || undefined,
+    handoverPhotoUrl: str(r.handoverPhotoUrl ?? r.handover_photo_url) || undefined,
+    ...handoverPointOf(r.handoverLocation ?? r.handover_location),
     reportKind: str(r.reportKind ?? r.report_kind) || undefined,
     reportNote: str(r.reportNote ?? r.report_note) || undefined,
     reportAt: str(r.reportAt ?? r.report_at) || undefined,
@@ -451,6 +454,11 @@ function driverLocationOf(raw: unknown): { driverLocation?: { lat: number; lng: 
   if (lat === 0 && lng === 0) return {};
   const at = str(r.at);
   return { driverLocation: at ? { lat, lng, at } : { lat, lng } };
+}
+
+function handoverPointOf(raw: unknown): { handoverLat?: number; handoverLng?: number } {
+  const p = driverLocationOf(raw).driverLocation;
+  return p ? { handoverLat: p.lat, handoverLng: p.lng } : {};
 }
 
 /** {key: n} for a finite number (0 counts as missing for pins), else {}. */
