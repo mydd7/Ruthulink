@@ -88,6 +88,20 @@ interface ImagePickerModule {
 export interface PickedPhoto { uri: string; name: string; mimeType: string }
 
 /**
+ * Mime type for an upload: trust the picker's, else infer from the file
+ * extension. HEIC (iPhone default) must not fall through to jpeg labelling,
+ * or the stored file's media type mismatches its bytes (issue #15).
+ */
+export function inferMimeType(name: string, reported?: string | null): string {
+  if (reported) return reported;
+  if (/\.hei[cf]$/i.test(name)) return 'image/heic';
+  if (/\.png$/i.test(name)) return 'image/png';
+  if (/\.webp$/i.test(name)) return 'image/webp';
+  if (/\.pdf$/i.test(name)) return 'application/pdf';
+  return 'image/jpeg';
+}
+
+/**
  * Photo pick, called only from a tap handler after the camera-reason notice
  * has been shown. Lazy-requires expo-image-picker so tests/web never load it
  * at import time. Falls back to the gallery when the camera is refused.
@@ -109,8 +123,7 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
     const asset = result.assets?.[0];
     if (!asset) return null;
     const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
-    const mimeType = asset.mimeType
-      ?? (/\.png$/i.test(name) ? 'image/png' : /\.webp$/i.test(name) ? 'image/webp' : 'image/jpeg');
+    const mimeType = inferMimeType(name, asset.mimeType);
     return { uri: asset.uri, name, mimeType };
   } catch {
     return null;
