@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**589 strings** · **197 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**598 strings** · **197 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -805,7 +805,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (69)
+## Other (new strings — please still review) (78)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -855,6 +855,15 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodUpi` | UPI | UPI | money; same as English — check |  |
 | `feeSaved` | Fee recorded | రుసుము నమోదైంది | money |  |
 | `tooHeavyForVehicle` | Too heavy for your vehicle right now | ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు |  |  |
+| `whereIsDriver` | Where the driver is | డ్రైవర్ ఎక్కడ ఉన్నారు |  |  |
+| `driverToYouEta` | About {km} km from you, around {min} min away. | మీకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
+| `driverToShopEta` | About {km} km from the shop, around {min} min away. | షాపుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
+| `driverToFarmerEta` | About {km} km from the farmer, around {min} min away. | రైతుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో. |  |  |
+| `driverLocationKnown` | The driver is sharing their location. | డ్రైవర్ తమ లొకేషన్ పంచుకుంటున్నారు. |  |  |
+| `driverLocationStale` | The driver’s last location is {min} min old, so it may have changed. | డ్రైవర్ చివరి లొకేషన్ {min} నిమిషాల క్రితంది, కాబట్టి మారి ఉండవచ్చు. |  |  |
+| `driverLocationJustNow` | Updated just now | ఇప్పుడే అప్‌డేట్ అయింది |  |  |
+| `driverLocationAgo` | Updated {min} min ago | {min} నిమిషాల క్రితం అప్‌డేట్ అయింది |  |  |
+| `seeDriverOnMap` | See on map | మ్యాప్‌లో చూడండి |  |  |
 | `offerOpenFor` | Open for {min} more min | ఇంకా {min} నిమిషాలు అందుబాటులో ఉంటుంది |  |  |
 | `offerClosing` | Closing now | ఇప్పుడే ముగుస్తోంది |  |  |
 | `farmerNotPaidYet` | The farmer hasn’t paid yet. {min} min left for them to pay. | రైతు ఇంకా చెల్లించలేదు. చెల్లించడానికి వారికి {min} నిమిషాలు మిగిలి ఉన్నాయి. | money |  |

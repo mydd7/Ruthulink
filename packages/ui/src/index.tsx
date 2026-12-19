@@ -1414,3 +1414,32 @@ const s = StyleSheet.create({
     alignItems: 'center', width: '100%', maxWidth: 420,
   },
 });
+
+/** Where the driver is (#39): distance, rough arrival time and a map link. */
+export function DriverTrackingCard({ tracking, viewer, onOpenMap, index }: {
+  tracking: { heading: 'shop' | 'farmer'; ageMin: number; stale: boolean; km: number | null; etaMin: number | null };
+  /** farmer sees "to you", shop sees "to the shop" / "to the farmer". */
+  viewer: 'farmer' | 'shop';
+  onOpenMap: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  const km = tracking.km === null ? '' : tracking.km < 10 ? tracking.km.toFixed(1) : String(Math.round(tracking.km));
+  let line: string;
+  if (tracking.stale) line = t('driverLocationStale', { min: tracking.ageMin });
+  else if (tracking.km === null || tracking.etaMin === null) line = t('driverLocationKnown');
+  else if (tracking.heading === 'shop') line = t('driverToShopEta', { km, min: tracking.etaMin });
+  else line = viewer === 'farmer'
+    ? t('driverToYouEta', { km, min: tracking.etaMin })
+    : t('driverToFarmerEta', { km, min: tracking.etaMin });
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t('whereIsDriver')}</SectionTitle>
+      <Body>{line}</Body>
+      {!tracking.stale ? (
+        <Caption>{tracking.ageMin < 1 ? t('driverLocationJustNow') : t('driverLocationAgo', { min: tracking.ageMin })}</Caption>
+      ) : null}
+      <SecondaryButton label={t('seeDriverOnMap')} icon="map-marker-outline" onPress={onOpenMap} />
+    </Card>
+  );
+}
