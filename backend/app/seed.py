@@ -80,7 +80,7 @@ async def seed(session):
                         authorisation_no=f"DEMO-TS-{sid.upper()}-0000",
                         authorisation_expiry=date.fromisoformat(expiry), upi_id=f"{sid}.demo@okdemo",
                         phone="9000000000", opening_hours="8:00 AM – 8:00 PM", is_open=True,
-                        status="approved", lat=v[3]+0.01, lng=v[4]+0.01, rating=4.5,
+                        status="approved", lat=v[3]+0.01, lng=v[4]+0.01, rating=0,
                         subscription_status="inactive")
             session.add(shop)
     await session.flush()
