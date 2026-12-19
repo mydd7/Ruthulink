@@ -298,4 +298,11 @@ export const te: Record<TranslationKey, string> = {
   orderProgress: 'ఆర్డర్ పురోగతి',
   orderAlerts: 'కొత్త ఆర్డర్లకు శబ్ద హెచ్చరిక',
   orderAlertsOffHint: 'ఏ ఆర్డర్ మిస్ కాకుండా ఆన్ చేయండి',
+  buyAgain: 'మళ్ళీ కొనండి', popularProducts: 'ప్రాచుర్యం పొందిన ఉత్పత్తులు',
+  mostBought: 'మీరు ఎక్కువగా కొన్నవి', youBoughtHere: 'మీరు ఇక్కడ కొన్నారు',
+  viewAllShops: 'అన్ని దుకాణాలు చూడండి', viewAllProducts: 'అన్ని ఉత్పత్తులు చూడండి',
+  notYetOnRythuLink: 'ఇంకా RythuLink లో లేదు · కాల్ చేసి అడగండి',
+  orderHere: 'ఇక్కడ ఆర్డర్ చేయండి', joiningSoon: 'త్వరలో చేరుతుంది',
+  boughtFromShop: '{shop} నుండి', searchResults: 'వెతుకులాట ఫలితాలు',
+  productsCount: '{count} ఉత్పత్తులు',
 };

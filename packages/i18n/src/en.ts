@@ -298,5 +298,12 @@ export const en = {
   orderProgress: 'Order progress',
   orderAlerts: 'Sound alert for new orders',
   orderAlertsOffHint: 'Turn on so you don\'t miss an order',
+  buyAgain: 'Buy again', popularProducts: 'Popular products',
+  mostBought: 'Your most bought', youBoughtHere: 'You bought here',
+  viewAllShops: 'View all shops', viewAllProducts: 'View all products',
+  notYetOnRythuLink: 'Not yet on RythuLink · call to ask',
+  orderHere: 'Order here', joiningSoon: 'Joining soon',
+  boughtFromShop: 'From {shop}', searchResults: 'Search results',
+  productsCount: '{count} products',
 } as const;
 export type TranslationKey = keyof typeof en;

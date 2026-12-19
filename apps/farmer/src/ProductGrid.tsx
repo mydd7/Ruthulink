@@ -1,0 +1,84 @@
+import React from 'react';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Badge, ProductCard, showToast } from '@rythulink/ui';
+import { useT } from '@rythulink/i18n';
+import {
+  demoShops, demoStock, rupees, shopVisible, DEMO_MODE, type Product,
+} from '@rythulink/api';
+import { useFarmer } from './store';
+import { pastelFor, seedFor } from './visuals';
+
+/** Two-column product grid shared by home sections and the products screen. */
+export function ProductGrid({ products }: { products: Product[] }) {
+  const { t, lang } = useT();
+  const router = useRouter();
+  const cart = useFarmer((s) => s.cart);
+  const addToCart = useFarmer((s) => s.addToCart);
+  const setQty = useFarmer((s) => s.setQty);
+
+  const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
+  const bestOffer = (productId: string) => {
+    if (!DEMO_MODE) return null;
+    const offers = demoStock
+      .filter((st) => st.productId === productId && !st.outOfStock && st.qty > 0 &&
+        visibleShops.some((s) => s.id === st.shopId))
+      .sort((a, b) => a.pricePaise - b.pricePaise);
+    if (!offers.length) return null;
+    const stock = offers[0]!;
+    return { stock, shop: visibleShops.find((s) => s.id === stock.shopId)! };
+  };
+
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
+      {products.map((p, index) => {
+        const offer = bestOffer(p.id);
+        const price = offer?.stock.pricePaise ?? null;
+        const qty = cart.find((l) => l.productId === p.id)?.qty ?? 0;
+        const savings = price !== null && p.mrpPaise !== null && price < p.mrpPaise
+          ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
+        return (
+          <View key={p.id} style={{ width: '50%', padding: 4 }}>
+            <ProductCard
+              index={index}
+              name={lang === 'te' ? p.nameTe : p.name}
+              brand={p.brand} grade={p.grade} weightKg={p.weightKg}
+              category={p.category}
+              seed={seedFor(p)}
+              pastel={pastelFor(p.id)}
+              priceLabel={price !== null ? `₹${rupees(price)}`
+                : p.mrpPaise !== null ? t('mrp', { price: rupees(p.mrpPaise) }) : t('priceAtShop')}
+              {...(price !== null && p.mrpPaise !== null && price < p.mrpPaise
+                ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
+              {...(savings ? { savingsLabel: savings } : {})}
+              perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}`
+                : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
+              badge={p.availabilityOnly
+                ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
+                : p.subsidised
+                  ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
+                  : undefined}
+              qty={qty}
+              addLabel={price === null ? t('viewShop') : t('add')}
+              disabled={false}
+              onAdd={() => {
+                if (price === null || p.availabilityOnly || !offer) {
+                  router.push(`/product/${p.id}`);
+                  return;
+                }
+                addToCart(offer.shop.id, offer.shop.name, {
+                  productId: p.id, productName: p.name, qty: 1,
+                  pricePaise: offer.stock.pricePaise, weightKg: p.weightKg,
+                  subsidised: p.subsidised,
+                });
+                showToast(t('addedToCart', { name: lang === 'te' ? p.nameTe : p.name }), 'cart-check');
+              }}
+              onQtyChange={(q) => setQty(p.id, q)}
+              onPress={() => router.push(`/product/${p.id}`)}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}

@@ -1,57 +1,52 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import Animated, {
-  interpolate, useAnimatedScrollHandler, useAnimatedStyle,
-  useReducedMotion, useSharedValue,
-} from 'react-native-reanimated';
 import {
-  Screen, AppHeader, Card, Body, SectionHeader, Badge,
-  EmptyState, Row, SearchBar, CategoryTile, ProductCard, ShopCard,
-  PromoCarousel, BottomActionBar, FadeInView, Icon, SkeletonProductGrid, ErrorState, Notice,
-  showToast, tokens, AppText, AnimatedPressable,
+  Screen, AppHeader, Body, Caption, SectionHeader, Badge,
+  EmptyState, SearchBar, CategoryTile, ShopCard,
+  BottomActionBar, FadeInView, Icon, SkeletonProductGrid, ErrorState, Notice,
+  showToast, tokens, AppText, AnimatedPressable, ProductBag,
 } from '@rythulink/ui';
-import { useT, type TranslationKey } from '@rythulink/i18n';
+import { useT } from '@rythulink/i18n';
 import {
-  demoProducts, demoShops, demoStock, rupees, shopVisible,
-  useSession, REAL_SHOPS, fetchProducts, DEMO_MODE, type Product,
+  demoProducts, rupees, useSession, REAL_SHOPS, fetchProducts,
+  fetchOrders, fetchDirectoryShops, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
-import { nearbyRealShops, distanceLabel, locationLabel } from '../src/location';
+import { nearbyRealShops, distanceLabel, locationLabel, farmerPoint } from '../src/location';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
-import { CATEGORY_ICONS, pastelFor, seedFor } from '../src/visuals';
+import { CATEGORY_ICONS } from '../src/visuals';
+import { ProductGrid } from '../src/ProductGrid';
+import {
+  buyAgainItems, mostBoughtProducts, popularProducts, topShops,
+  type BuyAgainItem,
+} from '../src/homeRanking';
 
 const CATEGORIES = [
-  ['all', 'allProducts'], ['straight', 'catStraight'], ['complex', 'catComplex'],
+  ['straight', 'catStraight'], ['complex', 'catComplex'],
   ['water_soluble', 'catWaterSoluble'], ['micronutrient', 'catMicronutrient'],
   ['organic', 'catOrganic'], ['biofertiliser', 'catBiofertiliser'],
 ] as const;
 
+/**
+ * Home dashboard (Sathish, 2026-12-19), ordered how a farmer thinks:
+ * repeat purchase first (his trusted shop/product), then shops near him,
+ * then products. Guest/new farmer has no history, so nearest shops +
+ * popular staples carry the home and Buy again simply does not appear.
+ */
 export default function Home() {
   const { t, lang } = useT();
   const router = useRouter();
   const session = useSession();
   const cart = useFarmer((s) => s.cart);
   const orders = useFarmer((s) => s.orders);
-  const loggedIn = useSession((s) => s.loggedIn);
+  const setOrders = useFarmer((s) => s.setOrders);
   const addToCart = useFarmer((s) => s.addToCart);
-  const setQty = useFarmer((s) => s.setQty);
+  const loggedIn = useSession((s) => s.loggedIn);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState<string>('all');
   const [refreshing, setRefreshing] = useState(false);
-  const [bestFirst, setBestFirst] = useState(false);
-  const reduced = useReducedMotion();
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
-  // Parallax/shrink hero: gentle translate + scale as the list scrolls.
-  const heroStyle = useAnimatedStyle(() => reduced ? {} : ({
-    transform: [
-      { translateY: interpolate(scrollY.value, [0, 220], [0, 34], 'clamp') },
-      { scale: interpolate(scrollY.value, [0, 220], [1, 0.965], 'clamp') },
-    ],
-    opacity: interpolate(scrollY.value, [0, 320], [1, 0.82], 'clamp'),
-  }));
+  const [reordering, setReordering] = useState<string | null>(null);
 
   // Live catalogue only: on failure show error+retry, never demo products
   // with demo prices that checkout would then try to order for real.
@@ -59,180 +54,114 @@ export default function Home() {
     queryKey: ['products'],
     queryFn: async () => (DEMO_MODE ? demoProducts : fetchProducts()),
   });
-  const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
-  const realShops = nearbyRealShops(session);
-  const filtered = useMemo(() => {
-    const list = (products ?? []).filter((p) =>
-      (cat === 'all' || p.category === cat) &&
-      (!query || (p.brand ?? '').toLowerCase().includes(query.toLowerCase()) || (p.grade ?? '').toLowerCase().includes(query.toLowerCase()) || p.name.toLowerCase().includes(query.toLowerCase()) || p.nameTe.includes(query)));
-    // Branded shelf products first — farmers ask by brand (Gromor, IFFCO…).
-    const shelf = [...list].sort((a, b) =>
-      Number(Boolean(b.brand)) - Number(Boolean(a.brand)) || a.name.localeCompare(b.name));
-    return bestFirst ? shelf.sort((a, b) => (b.mrpPaise ?? -1) - (a.mrpPaise ?? -1)) : shelf;
-  }, [products, cat, query, bestFirst]);
+  // Purchase history drives Buy again / trusted shops / most bought.
+  const ordersQuery = useQuery({
+    queryKey: ['farmer-orders'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: fetchOrders,
+  });
+  useEffect(() => {
+    if (ordersQuery.data) setOrders(ordersQuery.data);
+  }, [ordersQuery.data, setOrders]);
+  // Live claimed/approved status so an unclaimed directory shop never
+  // looks orderable. Failure just means no status badge, not fake status.
+  const directoryQuery = useQuery({
+    queryKey: ['directory-shops'],
+    enabled: !DEMO_MODE,
+    queryFn: fetchDirectoryShops,
+    staleTime: 5 * 60 * 1000,
+  });
+  const shopStatus = useMemo(() => {
+    const map = new Map<string, { claimed: boolean; approved: boolean }>();
+    for (const s of directoryQuery.data ?? []) {
+      map.set(s.id, { claimed: Boolean(s.claimed), approved: s.approved });
+    }
+    return map;
+  }, [directoryQuery.data]);
 
-  const bestOffer = (productId: string) => {
-    if (!DEMO_MODE) return null;
-    const offers = demoStock
-      .filter((st) => st.productId === productId && !st.outOfStock && st.qty > 0 &&
-        visibleShops.some((s) => s.id === st.shopId))
-      .sort((a, b) => a.pricePaise - b.pricePaise);
-    if (!offers.length) return null;
-    const stock = offers[0]!;
-    return { stock, shop: visibleShops.find((s) => s.id === stock.shopId)! };
-  };
-  const cartQty = (productId: string) => cart.find((l) => l.productId === productId)?.qty ?? 0;
-
-  const addProduct = (p: Product) => {
-    const offer = bestOffer(p.id);
-    if (!offer) { router.push(`/product/${p.id}`); return; }
-    addToCart(offer.shop.id, offer.shop.name, {
-      productId: p.id, productName: p.name, qty: 1,
-      pricePaise: offer.stock.pricePaise, weightKg: p.weightKg, subsidised: p.subsidised,
-    });
-    showToast(t('addedToCart', { name: lang === 'te' ? p.nameTe : p.name }), 'cart-check');
-  };
-
-  const header = (
-    <View style={{ gap: 12, paddingBottom: 4 }}>
-      <Animated.View style={heroStyle}>
-        <AppHeader
-          eyebrow={`${t('deliveringTo')} · ${locationLabel(t, session)}`}
-          title={t('greeting')}
-          subtitle={t('farmerHomeSub')}
-        />
-        <View style={{ marginTop: -30, marginHorizontal: 12 }}>
-          <SearchBar label={t('searchProducts')} value={query} onChangeText={setQuery}
-            placeholder={t('searchPlaceholder')} />
-        </View>
-      </Animated.View>
-      <AnimatedPressable accessibilityLabel={t('changeLocation')} scaleTo={0.98}
-        onPress={() => router.push('/location')}>
-        <View style={{
-          flexDirection: 'row', alignItems: 'center', gap: 10,
-          backgroundColor: '#123524', borderRadius: 999,
-          paddingVertical: 12, paddingHorizontal: 18, minHeight: 52,
-        }}>
-          <Icon name="map-marker" size={22} color="#C6F16D" />
-          <AppText style={{ flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
-            {locationLabel(t, session)}
-          </AppText>
-          <AppText style={{ color: '#C6F16D', fontSize: 15, fontWeight: '800' }}>
-            {t('changeLocation')}
-          </AppText>
-        </View>
-      </AnimatedPressable>
-      <View style={{
-        flexDirection: 'row', backgroundColor: tokens.surface, borderWidth: 1,
-        borderColor: tokens.border, borderRadius: 24, paddingVertical: 14,
-      }}>
-        {[
-          { icon: 'storefront-outline' as const, text: `${REAL_SHOPS.length} ${t('shopsNearYou')}` },
-          { icon: 'tag-outline' as const, text: t('bestPrices') },
-          { icon: 'truck-delivery-outline' as const, text: t('doorDelivery') },
-        ].map((chip, i) => (
-          <AnimatedPressable key={chip.icon} accessibilityLabel={chip.text} scaleTo={0.94}
-            style={{ flex: 1 }}
-            onPress={() => {
-              if (i === 0) router.push('/shops');
-              else if (i === 1) { setBestFirst((v) => !v); showToast(t('bestPrices'), 'tag-outline'); }
-              else showToast(t('driverBeforePay'), 'truck-delivery-outline');
-            }}>
-          <View style={{
-            alignItems: 'center', gap: 7, paddingHorizontal: 8,
-            borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: tokens.border,
-          }}>
-            <View style={{
-              width: 40, height: 40, borderRadius: 14, backgroundColor: tokens.okBg,
-              alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Icon name={chip.icon} size={21} color={tokens.okInk} />
-            </View>
-            <AppText style={{ fontSize: 13, lineHeight: 18, fontWeight: '700', color: tokens.ink, textAlign: 'center' }}>{chip.text}</AppText>
-          </View>
-          </AnimatedPressable>
-        ))}
-      </View>
-      <LocationBanner />
-      <FadeInView index={1}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 4, paddingVertical: 2 }}>
-          {CATEGORIES.map(([key, label], i) => (
-            <CategoryTile key={key} label={t(label)} icon={CATEGORY_ICONS[key] ?? 'apps'}
-              pastel={i} selected={cat === key} onPress={() => setCat(key)} />
-          ))}
-        </ScrollView>
-      </FadeInView>
-
-      <PromoCarousel
-        index={2}
-        slides={[
-          { title: t('promoTitle'), subtitle: t('promoSub'), icon: 'shield-check-outline' },
-          { title: t('promo2Title'), subtitle: t('promo2Sub'), icon: 'truck-check-outline' },
-          { title: t('promo3Title'), subtitle: t('promo3Sub'), icon: 'tag-outline' },
-        ]}
-      />
-
-      <SectionHeader title={cat === 'all' ? t('allProducts') : t('shopByCategory')} />
-      {isLoading ? (
-        <>
-          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
-          <SkeletonProductGrid />
-        </>
-      ) : null}
-      {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
-      {!isLoading && !isError && filtered.length === 0
-        ? <EmptyState title={t('noShops')} kind="search" /> : null}
-    </View>
+  const history = loggedIn ? orders : [];
+  const buyAgain = useMemo(
+    () => (products ? buyAgainItems(history, products) : []),
+    [history, products],
   );
-
-  const footer = (
-    <View style={{ gap: 12, paddingTop: 14 }}>
-      {loggedIn && orders.length ? (
-        <Card index={3} onPress={() => router.push('/orders')} style={{ paddingVertical: 12 }}>
-          <Row>
-            <View style={{
-              width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: tokens.pastels[1].bg,
-            }}>
-              <Icon name="repeat" size={24} color={tokens.pastels[1].ink} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Body bold>{t('reorder')}</Body>
-              <Body muted>{orders[0]!.items.map((i) => i.productName).filter(Boolean).join(', ') || orders[0]!.shopName}</Body>
-            </View>
-            <Badge label={t(`state_${orders[0]!.state}` as TranslationKey)} tone="warn" />
-            <Icon name="chevron-right" size={22} color={tokens.muted} />
-          </Row>
-        </Card>
-      ) : null}
-
-      <FadeInView index={4}>
-        <SectionHeader title={t('nearbyShops')} actionLabel={t('viewAll')}
-          onAction={() => router.push('/shops')} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
-          {realShops.slice(0, 8).map((s, i) => (
-            <ShopCard key={s.id} index={i} width={262} name={s.name}
-              meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s)}`}
-              pills={(
-                <>
-                        {s.phone ? <Badge label={t('callShop')} tone="neutral" icon="phone-outline" /> : null}
-                </>
-              )}
-              onPress={() => router.push(`/shop/${s.id}`)} />
-          ))}
-        </ScrollView>
-      </FadeInView>
-
-    </View>
+  const shopsTop = useMemo(
+    () => topShops(nearbyRealShops(session), history, 10),
+    [session, history],
   );
+  const mostBought = useMemo(
+    () => (products ? mostBoughtProducts(history, products, 10) : []),
+    [history, products],
+  );
+  const popular = useMemo(
+    () => (products ? popularProducts(products, 10) : []),
+    [products],
+  );
+  const searching = query.trim().length > 0;
+  const searchResults = useMemo(() => {
+    if (!searching || !products) return [];
+    const q = query.trim().toLowerCase();
+    return products.filter((p) =>
+      (p.brand ?? '').toLowerCase().includes(q)
+      || (p.grade ?? '').toLowerCase().includes(q)
+      || p.name.toLowerCase().includes(q) || p.nameTe.includes(query.trim()))
+      .sort((a, b) => Number(Boolean(b.brand)) - Number(Boolean(a.brand))
+        || a.name.localeCompare(b.name))
+      .slice(0, 10);
+  }, [products, query, searching]);
+
+  /**
+   * One-tap reorder, safely: re-check the shop's current stock/price
+   * before adding — never add at last order's stale price. If the shop
+   * no longer stocks it, land on the product page to pick another shop.
+   */
+  const quickReorder = async (item: BuyAgainItem) => {
+    if (DEMO_MODE || item.product.availabilityOnly) {
+      router.push(`/product/${item.product.id}`);
+      return;
+    }
+    setReordering(item.product.id);
+    try {
+      const offers = await fetchProductShops(item.product.id, farmerPoint(session));
+      const offer = offers.find((o) => o.shop.id === item.shopId && o.stock.qty > 0)
+        ?? offers.find((o) => o.stock.qty > 0);
+      if (!offer) {
+        router.push(`/product/${item.product.id}`);
+        return;
+      }
+      addToCart(offer.shop.id, offer.shop.name, {
+        productId: item.product.id, productName: item.product.name,
+        qty: Math.min(item.lastQty, offer.stock.qty),
+        pricePaise: offer.stock.pricePaise, weightKg: item.product.weightKg,
+        subsidised: item.product.subsidised,
+      });
+      showToast(t('addedToCart', {
+        name: lang === 'te' ? item.product.nameTe : item.product.name,
+      }), 'cart-check');
+    } catch {
+      router.push(`/product/${item.product.id}`);
+    } finally {
+      setReordering(null);
+    }
+  };
+
+  const statusBadge = (shopId: string) => {
+    const status = shopStatus.get(shopId);
+    if (!status) return null;
+    if (status.approved) {
+      return <Badge label={t('orderHere')} tone="ok" icon="cart-outline" />;
+    }
+    if (status.claimed) {
+      return <Badge label={t('joiningSoon')} tone="amber" icon="clock-outline" />;
+    }
+    return <Badge label={t('notYetOnRythuLink')} tone="neutral" icon="phone-outline" />;
+  };
 
   return (
     <Screen
       onRefresh={() => {
         setRefreshing(true);
-        refetch().finally(() => setRefreshing(false));
+        Promise.allSettled([refetch(), ordersQuery.refetch(), directoryQuery.refetch()])
+          .finally(() => setRefreshing(false));
       }}
       refreshing={refreshing || isRefetching}
       bottom={cart.length ? (
@@ -244,47 +173,146 @@ export default function Home() {
         />
       ) : undefined}
     >
-      {header}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
-        {filtered.map((p, index) => {
-          const offer = bestOffer(p.id);
-          const price = offer?.stock.pricePaise ?? null;
-          const savings = price !== null && p.mrpPaise !== null && price < p.mrpPaise
-            ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
-          return (
-            <View key={p.id} style={{ width: '50%', padding: 4 }}>
-              <ProductCard
-                index={index}
-                name={lang === 'te' ? p.nameTe : p.name}
-                brand={p.brand} grade={p.grade} weightKg={p.weightKg}
-                category={p.category}
-                seed={seedFor(p)}
-                pastel={pastelFor(p.id)}
-                priceLabel={price !== null ? `₹${rupees(price)}`
-                  : p.mrpPaise !== null ? t('mrp', { price: rupees(p.mrpPaise) }) : t('priceAtShop')}
-                {...(price !== null && p.mrpPaise !== null && price < p.mrpPaise
-                  ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
-                {...(savings ? { savingsLabel: savings } : {})}
-                perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}`
-                  : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
-                badge={p.availabilityOnly
-                  ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
-                  : p.subsidised
-                    ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
-                    : undefined}
-                qty={cartQty(p.id)}
-                addLabel={price === null ? t('viewShop') : t('add')}
-                disabled={false}
-                onAdd={() => (price === null || p.availabilityOnly
-                  ? router.push(`/product/${p.id}`) : addProduct(p))}
-                onQtyChange={(q) => setQty(p.id, q)}
-                onPress={() => router.push(`/product/${p.id}`)}
-              />
-            </View>
-          );
-        })}
+      <View style={{ gap: 12 }}>
+        <View>
+          <AppHeader
+            eyebrow={`${t('deliveringTo')} · ${locationLabel(t, session)}`}
+            title={t('greeting')}
+            subtitle={t('farmerHomeSub')}
+          />
+          <View style={{ marginTop: -30, marginHorizontal: 12 }}>
+            <SearchBar label={t('searchProducts')} value={query} onChangeText={setQuery}
+              placeholder={t('searchPlaceholder')} />
+          </View>
+        </View>
+        <AnimatedPressable accessibilityLabel={t('changeLocation')} scaleTo={0.98}
+          onPress={() => router.push('/location')}>
+          <View style={{
+            flexDirection: 'row', alignItems: 'center', gap: 10,
+            backgroundColor: '#123524', borderRadius: 999,
+            paddingVertical: 12, paddingHorizontal: 18, minHeight: 52,
+          }}>
+            <Icon name="map-marker" size={22} color="#C6F16D" />
+            <AppText style={{ flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
+              {locationLabel(t, session)}
+            </AppText>
+            <AppText style={{ color: '#C6F16D', fontSize: 15, fontWeight: '800' }}>
+              {t('changeLocation')}
+            </AppText>
+          </View>
+        </AnimatedPressable>
+        <LocationBanner />
       </View>
-      {footer}
+
+      {searching ? (
+        <View style={{ gap: 8, paddingTop: 8 }}>
+          <SectionHeader title={t('searchResults')} actionLabel={t('viewAllProducts')}
+            onAction={() => router.push(`/products?q=${encodeURIComponent(query.trim())}` as never)} />
+          {isLoading ? <SkeletonProductGrid /> : null}
+          {!isLoading && searchResults.length === 0
+            ? <EmptyState title={t('noProductsMatch')} kind="search" /> : null}
+          <ProductGrid products={searchResults} />
+        </View>
+      ) : (
+        <>
+          {buyAgain.length ? (
+            <FadeInView index={1}>
+              <SectionHeader title={t('buyAgain')} actionLabel={t('orderHistory')}
+                onAction={() => router.push('/orders')} />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
+                {buyAgain.map((item) => (
+                  <View key={item.product.id} style={{
+                    width: 252, backgroundColor: tokens.surface, borderWidth: 1,
+                    borderColor: tokens.border, borderRadius: 24, padding: 14, gap: 8,
+                  }}>
+                    <AnimatedPressable
+                      accessibilityLabel={lang === 'te' ? item.product.nameTe : item.product.name}
+                      scaleTo={0.98}
+                      onPress={() => router.push(`/product/${item.product.id}`)}>
+                      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                        <ProductBag brand={item.product.brand} grade={item.product.grade}
+                          weightKg={item.product.weightKg} size={64} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Body bold>{lang === 'te' ? item.product.nameTe : item.product.name}</Body>
+                          <Caption>{t('boughtFromShop', { shop: item.shopName })}</Caption>
+                          <Caption>{`₹${rupees(item.lastPricePaise)} · ${t('bags', { count: item.lastQty })}`}</Caption>
+                        </View>
+                      </View>
+                    </AnimatedPressable>
+                    <AnimatedPressable
+                      accessibilityLabel={`${t('buyAgain')}: ${item.product.name}`}
+                      scaleTo={0.97} onPress={() => { void quickReorder(item); }}>
+                      <View style={{
+                        minHeight: 48, borderRadius: 999, alignItems: 'center',
+                        justifyContent: 'center', flexDirection: 'row', gap: 8,
+                        backgroundColor: '#0B5D2E',
+                        opacity: reordering === item.product.id ? 0.6 : 1,
+                      }}>
+                        <Icon name="repeat" size={20} color="#FFFFFF" />
+                        <AppText style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>
+                          {t('buyAgain')}
+                        </AppText>
+                      </View>
+                    </AnimatedPressable>
+                  </View>
+                ))}
+              </ScrollView>
+            </FadeInView>
+          ) : null}
+
+          <FadeInView index={2}>
+            <SectionHeader title={t('nearbyShops')} actionLabel={t('viewAllShops')}
+              onAction={() => router.push('/shops')} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
+              {shopsTop.map(({ shop: s, boughtHere }, i) => (
+                <ShopCard key={s.id} index={i} width={262} name={s.name}
+                  meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s)}`}
+                  pills={(
+                    <>
+                      {boughtHere
+                        ? <Badge label={t('youBoughtHere')} tone="ok" icon="repeat" /> : null}
+                      {statusBadge(s.id)}
+                      {s.phone && shopStatus.get(s.id)?.approved
+                        ? <Badge label={t('callShop')} tone="neutral" icon="phone-outline" /> : null}
+                    </>
+                  )}
+                  onPress={() => router.push(`/shop/${s.id}`)} />
+              ))}
+            </ScrollView>
+            <Caption>{`${REAL_SHOPS.length} ${t('shopsNearYou')}`}</Caption>
+          </FadeInView>
+
+          <View style={{ gap: 4, paddingTop: 6 }}>
+            <SectionHeader
+              title={mostBought.length ? t('mostBought') : t('popularProducts')}
+              actionLabel={t('viewAllProducts')}
+              onAction={() => router.push('/products')} />
+            {isLoading ? (
+              <>
+                <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+                <SkeletonProductGrid />
+              </>
+            ) : null}
+            {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
+            {!isLoading && !isError
+              ? <ProductGrid products={mostBought.length ? mostBought : popular} /> : null}
+          </View>
+
+          <FadeInView index={3}>
+            <SectionHeader title={t('categories')} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 4, paddingVertical: 2 }}>
+              {CATEGORIES.map(([key, label], i) => (
+                <CategoryTile key={key} label={t(label)} icon={CATEGORY_ICONS[key] ?? 'apps'}
+                  pastel={i} selected={false}
+                  onPress={() => router.push(`/products?cat=${key}` as never)} />
+              ))}
+            </ScrollView>
+          </FadeInView>
+        </>
+      )}
     </Screen>
   );
 }
