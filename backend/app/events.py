@@ -25,7 +25,7 @@ are documented in docs/ARCHITECTURE.md.
 """
 import asyncio, json, logging, os
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import select, exists, and_, or_
+from sqlalchemy import select, exists, and_, or_, delete
 from .models import OutboxEvent, ProcessedEvent
 from .services import notify, aware
 
@@ -34,6 +34,9 @@ log = logging.getLogger("rythulink.events")
 MAX_ATTEMPTS = int(os.getenv("OUTBOX_MAX_ATTEMPTS", "5"))
 LEASE_SECONDS = int(os.getenv("OUTBOX_LEASE_SECONDS", "120"))
 POLL_SECONDS = float(os.getenv("OUTBOX_POLL_SECONDS", "5"))
+# Done events (and their dedupe rows) are pruned after this many days (#81).
+# Dead/pending events are never pruned: they still need action or delivery.
+RETENTION_DAYS = int(os.getenv("OUTBOX_RETENTION_DAYS", "30"))
 
 # Versioned event catalogue. Add fields to payloads freely; never rename
 # or repurpose a field inside a version — bump to .v2 instead.
@@ -204,14 +207,44 @@ async def relay_once(maker, limit=50, now=None, consumers=None):
     return counts
 
 
+async def prune_done_events(maker, now=None, retention_days=None, limit=1000):
+    """Retention (#81): delete `done` events older than the retention window
+    plus their processed_events dedupe rows, in one bounded batch. Dead and
+    pending/processing events are never touched. Returns rows deleted."""
+    now = aware(now) or datetime.now(timezone.utc)
+    days = RETENTION_DAYS if retention_days is None else retention_days
+    cutoff = now - timedelta(days=days)
+    async with maker() as session:
+        rows = (await session.execute(
+            select(OutboxEvent.id, OutboxEvent.event_id).where(
+                OutboxEvent.status == "done",
+                OutboxEvent.processed_at <= cutoff)
+            .order_by(OutboxEvent.id).limit(limit))).all()
+        if not rows:
+            return 0
+        await session.execute(delete(ProcessedEvent).where(
+            ProcessedEvent.event_id.in_([r.event_id for r in rows])))
+        await session.execute(delete(OutboxEvent).where(
+            OutboxEvent.id.in_([r.id for r in rows])))
+        await session.commit()
+        return len(rows)
+
+
 async def relay_loop(maker):
     """Background relay for the API process / worker. Catch-up on wake is
     automatic: first poll drains everything that queued during sleep."""
+    last_prune = None
     while True:
         try:
             counts = await relay_once(maker)
             if any(counts.values()):
                 log.info("outbox relay: %s", counts)
+            at = datetime.now(timezone.utc)
+            if last_prune is None or at - last_prune >= timedelta(hours=1):
+                last_prune = at
+                pruned = await prune_done_events(maker, now=at)
+                if pruned:
+                    log.info("outbox retention: pruned %s done events", pruned)
         except asyncio.CancelledError:
             raise
         except Exception:

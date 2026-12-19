@@ -399,6 +399,62 @@ export async function fetchDeliveryStats(days: number): Promise<AdminResult<Deli
   return { ok: true, status: res.status, data: mapDeliveryStats(res.data) };
 }
 
+/** Event outbox / dead-letter visibility (#81). Counts are real rows only;
+ * the funnel covers the requested window (done events are pruned after the
+ * retention window, so it is never presented as all-time). */
+export interface OutboxEventRow {
+  id: number; eventType: string; aggregateType: string; aggregateId: string;
+  status: string; attempts: number; lastError: string | null; createdAt: string;
+}
+export interface OutboxStats {
+  days: number; retentionDays: number;
+  byStatus: { pending: number; processing: number; done: number; dead: number };
+  funnel: { eventType: string; count: number }[];
+  oldestPendingAt: string | null;
+}
+
+export function mapOutboxStats(data: unknown): OutboxStats {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  const s = (b.by_status && typeof b.by_status === 'object' ? b.by_status : {}) as Row;
+  return {
+    days: count(b.days), retentionDays: count(b.retention_days),
+    byStatus: {
+      pending: count(s.pending), processing: count(s.processing),
+      done: count(s.done), dead: count(s.dead),
+    },
+    funnel: rows(b.funnel).map((r) => ({
+      eventType: String(r.event_type ?? ''), count: count(r.count),
+    })).filter((r) => r.eventType),
+    oldestPendingAt: typeof b.oldest_pending_at === 'string' ? b.oldest_pending_at : null,
+  };
+}
+
+export function mapOutboxEvents(data: unknown): OutboxEventRow[] {
+  return rows(data).map((r) => ({
+    id: count(r.id), eventType: String(r.event_type ?? ''),
+    aggregateType: String(r.aggregate_type ?? ''), aggregateId: String(r.aggregate_id ?? ''),
+    status: String(r.status ?? ''), attempts: count(r.attempts),
+    lastError: typeof r.last_error === 'string' ? r.last_error : null,
+    createdAt: String(r.created_at ?? ''),
+  })).filter((r) => r.id > 0);
+}
+
+export async function fetchOutboxStats(days: number): Promise<AdminResult<OutboxStats>> {
+  const res = await adminGet<unknown>(`/admin/outbox/stats?days=${encodeURIComponent(String(days))}`);
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapOutboxStats(res.data) };
+}
+
+export async function fetchDeadOutboxEvents(): Promise<AdminResult<OutboxEventRow[]>> {
+  const res = await adminGet<unknown>('/admin/outbox?status=dead&limit=100');
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapOutboxEvents(res.data) };
+}
+
+export async function replayOutboxEvent(id: number): Promise<AdminResult<unknown>> {
+  return adminPost(`/admin/outbox/${encodeURIComponent(String(id))}/replay`);
+}
+
 /** "45 min" / "3 h 5 min" for the time a trip has spent in its state. */
 export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;

@@ -20,6 +20,8 @@ export interface Env {
   // Admin live-trips board thresholds (optional; backend defaults 60 and 120 minutes).
   STUCK_PICKUP_MINUTES?: string;
   STUCK_DELIVERY_MINUTES?: string;
+  // Outbox retention (optional; backend default 30 days for done events).
+  OUTBOX_RETENTION_DAYS?: string;
 
   // Secrets / dashboard-set variables. Forwarded to the container process
   // as environment variables on start. Set them in the Cloudflare dashboard
@@ -64,6 +66,7 @@ const FORWARDED_ENV = [
   "RETURN_WAIT_MINUTES",
   "STUCK_PICKUP_MINUTES",
   "STUCK_DELIVERY_MINUTES",
+  "OUTBOX_RETENTION_DAYS",
   "DATABASE_URL",
   "JWT_SECRET",
   "ADMIN_PHONES",

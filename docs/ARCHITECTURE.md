@@ -44,6 +44,16 @@ and the relay catches up on wake.
   not block their aggregate.
 - **Retries + DLQ**: exponential backoff (10s→300s cap), dead-letter
   (`status=dead`, `last_error` kept) after `OUTBOX_MAX_ATTEMPTS` (5).
+  Admin sees status counts + the event funnel and can replay a dead
+  event from the admin panel (#81; `GET /admin/outbox/stats`,
+  `GET /admin/outbox?status=dead`, `POST /admin/outbox/{id}/replay`,
+  audit-logged; payload is never returned). Replay is safe because
+  consumers dedupe via `processed_events`.
+- **Retention**: `done` events and their dedupe rows are pruned after
+  `OUTBOX_RETENTION_DAYS` (30) by the relay loop, hourly, in bounded
+  batches. Dead/pending events are never pruned. The admin funnel is
+  therefore a window over retained rows, labelled as such — audit
+  history itself stays in the synchronous audit log, unpruned.
 - **Lease claim**: `processing` + `lease_until`; Postgres uses
   `FOR UPDATE SKIP LOCKED`. Expired lease (crash/sleep) is reclaimed.
 - **Versioned types**: `order.placed.v1` etc. Add payload fields freely;
