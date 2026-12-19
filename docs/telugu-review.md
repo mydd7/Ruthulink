@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**645 strings** · **206 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**651 strings** · **206 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -833,10 +833,16 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (106)
+## Other (new strings — please still review) (112)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
+| `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
+| `slotMorning` | Morning | ఉదయం |  |  |
+| `slotEvening` | Evening | సాయంత్రం |  |  |
+| `deliverySlotNote` | Your preferred time. The shop and driver will try for this. | మీకు కావలసిన సమయం. దుకాణం, డ్రైవర్ దీనికోసం ప్రయత్నిస్తారు. |  |  |
+| `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
 | `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
 | `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |

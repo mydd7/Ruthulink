@@ -393,6 +393,8 @@ export function normaliseOrder(raw: unknown): Order | null {
     villageId: str(r.villageId ?? r.village_id),
     villageName: str(r.villageName ?? r.village_name),
     fulfilment: r.fulfilment === 'delivery' ? 'delivery' : 'pickup',
+    ...(['asap', 'morning', 'evening'].includes(str(r.deliverySlot ?? r.delivery_slot))
+      ? { deliverySlot: str(r.deliverySlot ?? r.delivery_slot) as Order['deliverySlot'] } : {}),
     state: ORDER_STATES.includes(r.state as OrderState) ? r.state as OrderState : 'requested',
     items: itemsRaw.map((it) => {
       const i = asRow(it);

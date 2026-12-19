@@ -547,6 +547,10 @@ async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)
 @router.post("/orders", status_code=201)
 async def create_order(body: OrderCreate, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     if body.fulfilment not in ("pickup", "delivery"): raise HTTPException(422, "fulfilment must be pickup or delivery")
+    if body.delivery_slot is not None and body.delivery_slot not in ("asap", "morning", "evening"):
+        raise HTTPException(422, "delivery_slot must be asap, morning or evening")
+    if body.delivery_slot is not None and body.fulfilment != "delivery":
+        raise HTTPException(422, "delivery_slot is for delivery orders only")
     if not body.items: raise HTTPException(422, "Order needs at least one item")
     rate_check(f"order-create:{user.id}", 60, 3600)
     shop = await session.get(Shop, body.shop_id)
@@ -600,6 +604,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
             if v and v.lat and v.lng: drop_lat, drop_lng = v.lat, v.lng
     created = now()
     order = Order(farmer_id=user.id, shop_id=shop.id, village_id=village_id, fulfilment=body.fulfilment,
+                  delivery_slot=body.delivery_slot,
                   drop_lat=drop_lat, drop_lng=drop_lng,
                   state="requested", address=body.address, item_total_paise=total, delivery_fee_paise=fee,
                   pickup_code=f"{secrets.randbelow(9000)+1000}",
@@ -729,6 +734,7 @@ async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: As
     # driver may already have been paid outside the app.
     waived = o.delivery_fee_paise
     o.fulfilment = "pickup"; o.delivery_fee_paise = 0; o.driver_timeout_offer = False
+    o.delivery_slot = None  # pickup has no delivery window
     o.previous_state = None
     if target == "awaiting_payment": o.payment_deadline = now() + timedelta(minutes=60)
     await transition(session, o, target, user,
