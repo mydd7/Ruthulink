@@ -30,7 +30,8 @@ import {
 } from '@rythulink/api';
 import {
   API_URL, adminPatch, adminPost, feeRuleBody, fetchLiveData, getAdminToken,
-  loginAdmin, registerAdmin, setAdminToken, type AdminAuditEntry, type AdminDispute, type AdminResult,
+  issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
+  type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -47,7 +48,7 @@ import {
   type NewProductInput,
 } from './lib';
 
-type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'orders' | 'disputes' | 'audit';
+type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'orders' | 'disputes' | 'passwords' | 'audit';
 
 type Dispute = AdminDispute;
 type AuditEntry = AdminAuditEntry;
@@ -61,6 +62,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'fees', label: 'Delivery fee rules' },
   { id: 'orders', label: 'Orders' },
   { id: 'disputes', label: 'Disputes' },
+  { id: 'passwords', label: 'Password reset' },
   { id: 'audit', label: 'Audit log' },
 ];
 
@@ -444,6 +446,13 @@ export default function App() {
           />
         )}
 
+        {tab === 'passwords' && (
+          <PasswordReset
+            live={live}
+            onIssued={(issued) => addAudit(`Issued a password reset code for ${issued.user.role} ${issued.user.phone ?? issued.user.id}`)}
+          />
+        )}
+
         {tab === 'audit' && (
           <section aria-labelledby="audit-heading">
             <h2 id="audit-heading">Audit log</h2>
@@ -470,7 +479,8 @@ export default function App() {
 /* ------------------------------- Login ------------------------------- */
 
 function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -478,8 +488,28 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
   const [busy, setBusy] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
   const registering = mode === 'register';
+  const resetting = mode === 'reset';
+
+  const submitReset = async () => {
+    const cleanPhone = phone.replace(/\s/g, '');
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError('Enter the 10-digit admin mobile number.'); return; }
+    if (!/^\d{8}$/.test(code.replace(/\s/g, ''))) { setError('Enter the 8-digit reset code.'); return; }
+    if (password.length < 6) { setError('Choose a new password of at least 6 characters.'); return; }
+    setBusy(true); setError('');
+    const res = await resetAdminPassword(cleanPhone, code, password);
+    setBusy(false);
+    if (res.ok && res.data) {
+      props.onLiveLogin(res.data.name ? `${res.data.name} (${cleanPhone})` : cleanPhone);
+      return;
+    }
+    if (res.status === 400) setError('The code is wrong, expired or already used. Ask for a new code.');
+    else if (res.status === 429) setError('Too many attempts. Wait 15 minutes and try again.');
+    else if (res.status === 0) setError('Could not reach the server. It may still be waking up — try again in a minute.');
+    else setError(res.error ?? 'Could not reset the password.');
+  };
 
   const submit = async () => {
+    if (resetting) { await submitReset(); return; }
     const cleanPhone = phone.replace(/\s/g, '');
     if (registering && !name.trim()) {
       setError('Enter your name.');
@@ -526,9 +556,11 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
       <div className="login-card">
         <h1>RythuLink Admin</h1>
         <p className="meta">
-          {registering
-            ? 'Internal panel. Create the admin account with the mobile number listed in ADMIN_PHONES on the server.'
-            : 'Internal panel. Log in with the admin mobile number and password.'}
+          {resetting
+            ? 'Set a new password with the 8-digit code from another admin or from the admin recovery command. The code works once and expires after 30 minutes.'
+            : registering
+              ? 'Internal panel. Create the admin account with the mobile number listed in ADMIN_PHONES on the server.'
+              : 'Internal panel. Log in with the admin mobile number and password.'}
           {' '}Farmer-facing apps are in English and Telugu.
         </p>
 
@@ -557,12 +589,28 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
           onChange={(e) => setPhone(e.target.value)}
         />
 
-        <label htmlFor="admin-password">Password</label>
+        {resetting && (
+          <>
+            <label htmlFor="admin-reset-code">Reset code</label>
+            <input
+              id="admin-reset-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              placeholder="8-digit code"
+              maxLength={12}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </>
+        )}
+
+        <label htmlFor="admin-password">{resetting ? 'New password' : 'Password'}</label>
         <input
           id="admin-password"
           type="password"
-          autoComplete={registering ? 'new-password' : 'current-password'}
-          placeholder={registering ? 'Choose a password (6+ characters)' : 'Admin password'}
+          autoComplete={registering || resetting ? 'new-password' : 'current-password'}
+          placeholder={registering || resetting ? 'Choose a password (6+ characters)' : 'Admin password'}
           value={password}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'login-error' : undefined}
@@ -579,19 +627,26 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
 
         <button type="button" className="primary" disabled={busy} onClick={() => void submit()}>
           {busy
-            ? `${registering ? 'Creating account' : 'Logging in'}… (server may take up to a minute to wake)`
-            : registering ? 'Create admin account' : 'Log in'}
+            ? `${registering ? 'Creating account' : resetting ? 'Saving new password' : 'Logging in'}… (server may take up to a minute to wake)`
+            : registering ? 'Create admin account' : resetting ? 'Set new password and log in' : 'Log in'}
         </button>
 
         <div className="row">
           <button
             type="button"
             className="secondary"
-            onClick={() => { setMode(registering ? 'login' : 'register'); setError(''); }}
+            onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
           >
-            {registering ? 'Already have an admin account? Log in' : 'First time? Create admin account'}
+            {mode === 'login' ? 'First time? Create admin account' : 'Back to log in'}
           </button>
         </div>
+        {mode === 'login' && (
+          <div className="row">
+            <button type="button" className="secondary" onClick={() => { setMode('reset'); setError(''); }}>
+              Forgot password? Use a reset code
+            </button>
+          </div>
+        )}
 
         <div className="row">
           <button type="button" className="secondary" onClick={props.onDemoLogin}>
@@ -605,6 +660,100 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
         </p>
       </div>
     </main>
+  );
+}
+
+/* --------------------------- Password reset --------------------------- */
+
+const RESET_ROLES: Array<{ id: ResetRole; label: string }> = [
+  { id: 'farmer', label: 'Farmer' },
+  { id: 'shop', label: 'Shop owner' },
+  { id: 'driver', label: 'Driver' },
+  { id: 'admin', label: 'Admin' },
+];
+
+function PasswordReset(props: { live: boolean; onIssued: (issued: IssuedResetCode) => void }) {
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState<ResetRole>('farmer');
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  // Held in memory only, never in storage; cleared on the next request.
+  const [issued, setIssued] = useState<IssuedResetCode | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const issue = async () => {
+    const cleanPhone = phone.replace(/\s/g, '');
+    setIssued(null); setCopied(false);
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) { setError('Enter the 10-digit mobile number of the account.'); return; }
+    if (!confirmed) { setError('Confirm that you have checked this is the account owner.'); return; }
+    setBusy(true); setError('');
+    const res = await issuePasswordReset(cleanPhone, role);
+    setBusy(false);
+    if (res.ok && res.data) {
+      setIssued(res.data); setConfirmed(false);
+      props.onIssued(res.data);
+    } else {
+      setError(issueResetError(res.status, res.error));
+    }
+  };
+
+  const copy = async () => {
+    if (!issued) return;
+    try { await navigator.clipboard.writeText(issued.code); setCopied(true); } catch { setCopied(false); }
+  };
+
+  return (
+    <section aria-labelledby="passwords-heading">
+      <h2 id="passwords-heading">Password reset</h2>
+      <p className="meta">
+        For someone who forgot their password. First check it is really them: call back the
+        registered mobile number, never a number they give you. Then issue a one-time code and read
+        it to them. They enter it in the app with a new password. The code works once, for 30 minutes,
+        and signs them out everywhere else.
+      </p>
+      {!props.live ? (
+        <p className="error" role="alert">Log in with a live admin account to issue reset codes. Demo mode can't.</p>
+      ) : (
+        <div className="card">
+          <label htmlFor="reset-phone">Mobile number of the account</label>
+          <input id="reset-phone" type="tel" inputMode="numeric" placeholder="10-digit mobile number"
+            value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <label htmlFor="reset-role">Account type</label>
+          <select id="reset-role" value={role} onChange={(e) => setRole(e.target.value as ResetRole)}>
+            {RESET_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+          </select>
+          <label className="check">
+            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+            {' '}I called back the registered number and spoke to the account owner.
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="row">
+            <button type="button" className="primary" disabled={busy} onClick={() => void issue()}>
+              {busy ? 'Issuing code…' : 'Issue reset code'}
+            </button>
+          </div>
+          {issued && (
+            <div className="card" role="status" style={{ marginTop: 16 }}>
+              <p className="meta">
+                Code for {issued.user.name || 'this account'} ({issued.user.role}, {issued.user.phone ?? 'no phone'}):
+              </p>
+              <p style={{ fontSize: 32, fontWeight: 800, letterSpacing: 4, margin: '6px 0' }}>{issued.code}</p>
+              <p className="meta">
+                Valid until {new Date(issued.expiresAt).toLocaleTimeString()}. It is shown only now and is
+                not saved anywhere. Issuing another code cancels this one.
+              </p>
+              <div className="row">
+                <button type="button" className="secondary" onClick={() => void copy()}>
+                  {copied ? 'Copied' : 'Copy code'}
+                </button>
+                <button type="button" className="secondary" onClick={() => setIssued(null)}>Hide code</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

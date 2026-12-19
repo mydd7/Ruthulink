@@ -29,6 +29,11 @@ class RegisterIn(BaseModel):
 class PasswordLoginIn(BaseModel):
     phone: str = Field(max_length=20); password: str = Field(max_length=128)
     role: str = Field(default="farmer", max_length=16)
+class AdminPasswordResetIn(BaseModel):
+    phone: str = Field(max_length=20); role: str = Field(max_length=16)
+class PasswordResetIn(BaseModel):
+    phone: str = Field(max_length=20); role: str = Field(default="farmer", max_length=16)
+    code: str = Field(max_length=32); new_password: str = Field(max_length=128)
 class GoogleAuthIn(BaseModel):
     id_token: str = Field(min_length=1, max_length=4096)
     role: str = Field(default="farmer", max_length=16)

@@ -226,7 +226,7 @@ The 12 must-fix items from the driver app logistics review:
     check before launch.
 
 New order states `returning` and `returned` are handled in all four apps.
-Migration `0007_driver_logistics` adds the new columns (runs on deploy).
+Migration `0008_driver_logistics` adds the new columns (runs on deploy).
 
 ### Services and setup for these features
 
@@ -236,10 +236,10 @@ Migration `0007_driver_logistics` adds the new columns (runs on deploy).
   (expo.dev -> project -> Credentials -> Android -> FCM V1 service account
   key from a free Firebase project). Expo Go/web only get the in-app ring.
 - **Maps (free):** Google Maps directions links; no API key.
-- **Photo storage (needed before launch):** uploads are saved on the
-  server's local disk, which a Cloudflare container loses when it restarts.
-  Licence, bill, loading and spot photos need object storage (S3 or
-  Cloudflare R2). Tracked in issue #2; pull request #30 adds R2/S3 storage.
+- **Photo storage (needed before launch):** licence, bill, loading and
+  spot photos use the R2/S3 storage added in PR #30. Until its `S3_*`
+  variables are set in production, uploads sit on the container's disk and
+  are lost when it restarts (see `cloudflare/README-cloudflare.md`).
 - **Optional env:** `DRIVER_OFFER_RADIUS_KM` (default 25),
   `RETURN_WAIT_MINUTES` (default 10). Both are forwarded by the Cloudflare
   worker; set them under Worker -> Settings -> Variables to change them.

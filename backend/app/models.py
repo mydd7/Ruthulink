@@ -19,6 +19,9 @@ class User(Base):
     email: Mapped[str|None] = mapped_column(String, index=True, nullable=True)
     push_token: Mapped[str|None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Bumped on password reset; tokens carrying an older value are rejected
+    # (security.current_user), which signs out every other device.
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     __table_args__ = (UniqueConstraint("phone", "role"),)
 
@@ -221,4 +224,17 @@ class Upload(Base):
     filename: Mapped[str] = mapped_column(String)
     content_type: Mapped[str] = mapped_column(String, default="application/octet-stream")
     stored_path: Mapped[str|None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+class PasswordReset(Base):
+    """One-time password reset code issued by an admin (interim path while SMS
+    OTP is parked, #3). Only a keyed hash of the code is stored."""
+    __tablename__ = "password_resets"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
+    user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
+    code_hash: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[str|None] = mapped_column(String, ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

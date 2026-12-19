@@ -21,6 +21,23 @@ let token: string | null = null;
 export const setToken = (t: string | null) => { token = t; };
 export const getToken = () => token;
 
+/**
+ * Session-expiry hook (issue #25). JWTs last 7 days; when a request that
+ * carried a bearer token gets 401 (expired / account deleted / secret
+ * rotated), the token is cleared and this hook fires ONCE per token so the
+ * app can log the session out, toast "please sign in again" and route to
+ * sign-in — instead of every screen erroring while half logged in.
+ * Credential endpoints (/auth/*) never fire it: a wrong password is also
+ * 401 and must stay a login-form error. Requests without a token (guest
+ * browsing hitting a private endpoint) never fire it either.
+ */
+let onUnauthorized: (() => void) | null = null;
+let unauthorizedFiredForToken: string | null = null;
+export function registerOnUnauthorized(fn: (() => void) | null) {
+  onUnauthorized = fn;
+}
+const isAuthPath = (path: string) => (path.split('?')[0] ?? path).startsWith('/auth/');
+
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 /** Network unreachable / timed out (as opposed to the server saying no). */
 export class NetworkError extends Error {
@@ -59,6 +76,10 @@ export async function api<T>(
     if (callerSignal.aborted) controller.abort();
     else callerSignal.addEventListener?.('abort', () => controller.abort(), { once: true });
   }
+  // Capture the token this request actually carries: a 401 for a token
+  // that has since been replaced (user already signed in again) must not
+  // log out the new session.
+  const requestToken = token;
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -66,7 +87,7 @@ export async function api<T>(
       ...(controller ? { signal: controller.signal } : {}),
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(requestToken ? { Authorization: `Bearer ${requestToken}` } : {}),
         ...(rest.headers ?? {}),
       },
     });
@@ -79,7 +100,15 @@ export async function api<T>(
   const text = await res.text().catch(() => '');
   let body: unknown = null;
   if (text) { try { body = JSON.parse(text); } catch { body = null; } }
-  if (!res.ok) throw new ApiError(res.status, detailMessage(body, res.statusText || `HTTP ${res.status}`));
+  if (!res.ok) {
+    if (res.status === 401 && requestToken && token === requestToken
+      && unauthorizedFiredForToken !== requestToken && !isAuthPath(path)) {
+      unauthorizedFiredForToken = requestToken;
+      token = null; // dead token: stop sending it even if no hook is registered
+      try { onUnauthorized?.(); } catch { /* hook must never mask the 401 */ }
+    }
+    throw new ApiError(res.status, detailMessage(body, res.statusText || `HTTP ${res.status}`));
+  }
   return body as T; // 204/empty body -> null, never a JSON parse crash
 }
 
@@ -147,12 +176,15 @@ export function onQueuedActionRejected(fn: RejectionListener): () => void {
 /** Whether an action for this path is still waiting to sync. */
 export const isQueued = (path: string) => load().some((a) => a.path === path);
 /**
- * Retry queued actions. A 401 (expired sign-in) stops the replay and keeps
- * the rest of the queue for after sign-in. Server rejections (other 4xx
- * except 408/429) are
+ * Retry queued actions. Server rejections (4xx other than 408/429) are
  * removed, not retried forever — a poison entry (e.g. an order the backend
- * refused) must not block the queue on every launch — but listeners are told,
- * so the app can warn the user instead of losing the action silently.
+ * refused) must not block the queue on every launch — but listeners are
+ * told, so the app can warn the user instead of losing the action silently.
+ * Exception: 401 means the session expired, not that the action is invalid.
+ * Keep this action and everything after it queued and stop replaying, so
+ * they sync after the user signs in again (issue #25 review finding: an
+ * offline handover confirmation must not be silently lost to an expired
+ * token). The onUnauthorized hook has already fired for the sign-in route.
  */
 let flushing: Promise<number> | null = null;
 export function flushQueue(): Promise<number> {
@@ -168,9 +200,6 @@ async function doFlush(): Promise<number> {
       await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
-        // Expired sign-in: the server never judged the action. Keep it and
-        // everything after it to replay once the user signs in again,
-        // instead of dropping a confirmed handover.
         remaining.push(...q.slice(i));
         break;
       }

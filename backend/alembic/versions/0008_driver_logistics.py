@@ -1,13 +1,13 @@
 """Driver logistics: drop point, reports, bag check, fee method, driver verification.
 
 Guarded like 0004-0006: fresh DBs get the columns from create_all metadata.
-Revision ID: 0007
+Revision ID: 0008
 """
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0007"
-down_revision = "0006"
+revision = "0008"
+down_revision = "0007"
 branch_labels = None
 depends_on = None
 

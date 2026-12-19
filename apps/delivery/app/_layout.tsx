@@ -7,11 +7,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   AppHeader, Body, Notice, OfflineBanner, PrimaryButton, SecondaryButton, Screen, ThemeProvider,
-  TabBar, ToastHost, useAppFonts, tokens,
+  TabBar, ToastHost, showToast, useAppFonts, tokens,
 } from '@rythulink/ui';
-import { useT } from '@rythulink/i18n';
+import { translate, useT } from '@rythulink/i18n';
 import {
-  api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStoreListing, updateRequired,
+  api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStoreListing, registerOnUnauthorized,
+  updateRequired, useSession,
 } from '@rythulink/api';
 import { setupForegroundAlerts } from '../src/alerts';
 import { queuedRejectionMessage } from '../src/lib';
@@ -51,7 +52,8 @@ function AppTabs() {
 }
 
 function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
-  const { t } = useT();
+  const { t, lang } = useT();
+  const router = useRouter();
   const [blocked, setBlocked] = useState(false);
   const [offline, setOffline] = useState(false);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -72,6 +74,21 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
     return () => { off(); clearInterval(timer); };
   }, [t]);
 
+  // Expired/invalid session (401 on a token-bearing request, issue #25):
+  // log out cleanly, tell the user, and route to the sign-in screen (index)
+  // instead of leaving every screen erroring while half logged in.
+  useEffect(() => {
+    registerOnUnauthorized(() => {
+      const wasLoggedIn = useSession.getState().loggedIn;
+      useSession.getState().logout(); // also clears the bearer token
+      queryClient.clear(); // drop cached private data (orders/profile)
+      showToast(translate(lang, 'sessionExpired'), 'account-alert-outline');
+      if (wasLoggedIn) {
+        try { router.replace('/' as never); } catch { /* nav not ready yet */ }
+      }
+    });
+    return () => registerOnUnauthorized(null);
+  }, [lang, router]);
   const [checking, setChecking] = useState(false);
   // Re-checkable so "Try again" can unblock after an update / server fix
   // without killing the app. A failed check never blocks (offline-safe).

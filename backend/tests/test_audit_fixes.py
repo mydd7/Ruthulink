@@ -412,3 +412,19 @@ async def test_rate_updates_shop_rating(ctx, farmer, shop):
     await c.post(f"/api/v1/orders/{o['id']}/rate", headers=farmer, json={"stars": 2})
     shop_row = (await c.get("/api/v1/shops/s1")).json()
     assert shop_row["rating"] == 2.0
+
+
+async def test_upload_type_aliases_are_normalised(ctx, farmer):
+    # #31: pickers may report image/heif or image/jpg; store the canonical type.
+    c = ctx["client"]
+    for reported, stored in (("image/heif", "image/heic"), ("image/jpg", "image/jpeg"), ("IMAGE/PNG", "image/png")):
+        r = await c.post("/api/v1/uploads", headers=farmer,
+                         json={"filename": "licence", "content_type": reported})
+        assert r.status_code == 200, (reported, r.text)
+        up = r.json()
+        assert (await c.put(up["upload_url"], content=b"bytes")).status_code == 200
+        got = await c.get(up["file_url"])
+        assert got.headers["content-type"].startswith(stored)
+    r = await c.post("/api/v1/uploads", headers=farmer,
+                     json={"filename": "x.svg", "content_type": "image/svg+xml"})
+    assert r.status_code == 422
