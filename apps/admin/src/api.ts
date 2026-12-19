@@ -399,6 +399,47 @@ export async function fetchDeliveryStats(days: number): Promise<AdminResult<Deli
   return { ok: true, status: res.status, data: mapDeliveryStats(res.data) };
 }
 
+/** Peak-season demand (#54): real orders by IST week, village and mandal. */
+export interface DemandWeek {
+  weekStart: string; orders: number; completed: number; cancelled: number;
+  returned: number; inProgress: number; completedItemTotalPaise: number;
+}
+export interface DemandReport {
+  weeksRequested: number; orders: number; driversApproved: number; driversOnline: number;
+  pickup: number; delivery: number; weeks: DemandWeek[];
+  villages: { village: string; mandal: string; orders: number; completed: number }[];
+  mandals: { mandal: string; orders: number; completed: number }[];
+}
+
+export function mapDemandReport(data: unknown): DemandReport {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  const f = (b.fulfilment && typeof b.fulfilment === 'object' ? b.fulfilment : {}) as Row;
+  return {
+    weeksRequested: count(b.weeks_requested), orders: count(b.orders),
+    driversApproved: count(b.drivers_approved), driversOnline: count(b.drivers_online),
+    pickup: count(f.pickup), delivery: count(f.delivery),
+    weeks: rows(b.weeks).map((r) => ({
+      weekStart: String(r.week_start ?? ''), orders: count(r.orders),
+      completed: count(r.completed), cancelled: count(r.cancelled),
+      returned: count(r.returned), inProgress: count(r.in_progress),
+      completedItemTotalPaise: count(r.completed_item_total_paise),
+    })),
+    villages: rows(b.villages).map((r) => ({
+      village: String(r.village ?? ''), mandal: String(r.mandal ?? ''),
+      orders: count(r.orders), completed: count(r.completed),
+    })),
+    mandals: rows(b.mandals).map((r) => ({
+      mandal: String(r.mandal ?? ''), orders: count(r.orders), completed: count(r.completed),
+    })),
+  };
+}
+
+export async function fetchDemandReport(weeks: number): Promise<AdminResult<DemandReport>> {
+  const res = await adminGet<unknown>(`/admin/demand?weeks=${encodeURIComponent(String(weeks))}`);
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapDemandReport(res.data) };
+}
+
 /** "45 min" / "3 h 5 min" for the time a trip has spent in its state. */
 export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
