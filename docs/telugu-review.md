@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**499 strings** · **159 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**502 strings** · **161 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -133,6 +133,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promo2Sub` | Home, search, shops & products | money |
 | `promo3Title` | Home, search, shops & products | money |
 | `promo3Sub` | Home, search, shops & products | money |
+| `orderQueuedSub` | Orders, tracking, codes & ratings | error |
 | `orderPlacedSub` | Orders, tracking, codes & ratings | money |
 | `googleNotConfigured` | Login, account & guest browsing | code/OTP |
 | `passwordLabel` | Login, account & guest browsing | code/OTP |
@@ -148,6 +149,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetCodeInvalid` | Other (new strings — please still review) | code/OTP; error; legal/support |
 | `tooManyTries` | Other (new strings — please still review) | error |
 | `loginFailed` | Login, account & guest browsing | code/OTP; error |
+| `sessionExpired` | Other (new strings — please still review) | error |
 | `registerFailed` | Login, account & guest browsing | error |
 | `googleFailed` | Login, account & guest browsing | error |
 | `priceAtShop` | Home, search, shops & products | money |
@@ -472,7 +474,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderFailed` | Could not send the order. Your cart is saved — please try again. | ఆర్డర్ పంపలేకపోయాం. మీ కార్ట్ భద్రంగా ఉంది — మళ్లీ ప్రయత్నించండి. | error |  |
 | `paymentDeclaredNote` | Payment sent. Waiting for the shop to confirm. | చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి. | money |  |
 
-## Orders, tracking, codes & ratings (43)
+## Orders, tracking, codes & ratings (45)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -512,6 +514,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `viewOrder` | View order | ఆర్డర్ చూడండి |  |  |
 | `orderAgain` | Order again | మళ్ళీ ఆర్డర్ చేయండి |  |  |
 | `trackOrder` | Track order | ఆర్డర్ గమనించండి |  |  |
+| `orderQueuedTitle` | Order saved on your phone | ఆర్డర్ మీ ఫోన్‌లో సేవ్ అయ్యింది |  |  |
+| `orderQueuedSub` | There is no internet right now. We will send it to the shop when the internet returns. Check Orders to see when the shop has it. | ఇప్పుడు ఇంటర్నెట్ లేదు. ఇంటర్నెట్ వచ్చినప్పుడు దుకాణానికి పంపుతాం. దుకాణానికి ఎప్పుడు చేరిందో ఆర్డర్లలో చూడండి. | error |  |
 | `orderPlacedTitle` | Order request sent! | ఆర్డర్ అభ్యర్థన పంపారు! |  |  |
 | `orderPlacedSub` | The shop will accept shortly. For delivery, a driver is confirmed before you pay. | దుకాణం త్వరలో అంగీకరిస్తుంది. డెలివరీకి, మీరు చెల్లించే ముందే డ్రైవర్ ఖాయం అవుతారు. | money |  |
 | `trackMyOrder` | Track my order | నా ఆర్డర్ చూడండి |  |  |
@@ -736,7 +740,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
 
-## Other (new strings — please still review) (10)
+## Other (new strings — please still review) (11)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -750,3 +754,4 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetSubmit` | Set new password and log in | కొత్త పాస్‌వర్డ్ పెట్టి లాగిన్ అవ్వండి | code/OTP |  |
 | `resetCodeInvalid` | The code is wrong, expired or already used. Ask support for a new code. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. సపోర్ట్‌ను కొత్త కోడ్ అడగండి. | code/OTP; error; legal/support |  |
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
+| `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
