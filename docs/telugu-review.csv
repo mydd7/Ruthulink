@@ -582,6 +582,8 @@ Other (new strings — please still review),feeMethodCash,Cash,నగదు,mone
 Other (new strings — please still review),feeMethodUpi,UPI,UPI,money; same as English — check,
 Other (new strings — please still review),feeSaved,Fee recorded,రుసుము నమోదైంది,money,
 Other (new strings — please still review),tooHeavyForVehicle,Too heavy for your vehicle right now,ప్రస్తుతం మీ వాహనానికి ఎక్కువ బరువు,,
+Other (new strings — please still review),arrivingButton,Tell the farmer I’m 10 minutes away,నేను 10 నిమిషాల్లో వస్తానని రైతుకు చెప్పండి,,
+Other (new strings — please still review),arrivingSent,The farmer has been told you are about 10 minutes away.,మీరు సుమారు 10 నిమిషాల్లో వస్తున్నారని రైతుకు తెలియజేశాం.,,
 Other (new strings — please still review),whereIsDriver,Where the driver is,డ్రైవర్ ఎక్కడ ఉన్నారు,,
 Other (new strings — please still review),driverToYouEta,"About {km} km from you, around {min} min away.","మీకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో.",,
 Other (new strings — please still review),driverToShopEta,"About {km} km from the shop, around {min} min away.","షాపుకు సుమారు {km} కి.మీ దూరంలో, దాదాపు {min} నిమిషాల్లో.",,
