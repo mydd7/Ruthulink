@@ -97,7 +97,7 @@ export default function Profile() {
             <Caption>{`${t('authorisationExpiry')}: ${shop.authorisationExpiry}`}</Caption>
           ) : null}
           {expiryDays !== null && expiryDays < 0 ? (
-            <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpired')}</Notice>
+            <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpiredRenew')}</Notice>
           ) : expiryDays !== null && expiryDays <= 30 ? (
             <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpiresSoon', { days: expiryDays })}</Notice>
           ) : null}

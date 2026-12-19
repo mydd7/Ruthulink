@@ -10,7 +10,7 @@ import {
   ApiError, DEMO_MODE, claimShop, fetchDirectoryShops, isNetworkError,
   useSession, type Shop,
 } from '@rythulink/api';
-import { pickPhoto } from '../src/lib';
+import { pickPhoto, uploadPhoto } from '../src/lib';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -31,7 +31,17 @@ export default function Claim() {
   const [upiId, setUpiId] = useState('');
   const [phone, setPhone] = useState(session.phone ?? '');
   const [openingHours, setOpeningHours] = useState('8:00 AM – 8:00 PM');
-  const [photo, setPhoto] = useState<string | null>(null);
+  // Real upload: the server needs a file URL, not just the file name.
+  const [photo, setPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const addDocument = async () => {
+    const picked = await pickPhoto();
+    if (!picked) return;
+    setUploading(true);
+    const url = await uploadPhoto(picked);
+    setUploading(false);
+    setPhoto({ name: picked.name, url });
+  };
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState('');
@@ -95,7 +105,7 @@ export default function Claim() {
         authorisationNo, authorisationExpiry, upiId,
         openingHours: openingHours.trim() || undefined,
         phone: phone.trim() || undefined,
-        documentUrl: photo ?? undefined,
+        documentUrl: photo?.url ?? undefined,
         lat: pin?.lat, lng: pin?.lng,
       });
       session.set({ name: shop.name, role: 'shop', loggedIn: true });
@@ -152,7 +162,7 @@ export default function Claim() {
   return (
     <Screen bottom={
       <PrimaryButton label={busy ? t('loading') : t('claimSubmit')} icon="send-outline"
-        disabled={busy || !formValid} onPress={submit} />
+        disabled={busy || uploading || !formValid} onPress={submit} />
     }>
       <AppHeader eyebrow={t('welcome')} title={t('claimFormTitle')} subtitle={selected.name} />
       <Body muted>{[selected.address, selected.mandal].filter(Boolean).join(' · ')}</Body>
@@ -163,9 +173,12 @@ export default function Claim() {
         placeholder="YYYY-MM-DD"
         error={authorisationExpiry && !expiryValid ? t('licenceExpired') : undefined} />
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
-      <SecondaryButton label={`${t('documentPhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"
-        onPress={() => { void pickPhoto().then(setPhoto); }} />
-      {photo ? <Body muted>{`${t('documentPhoto')}: ${photo}`}</Body> : null}
+      <SecondaryButton
+        label={uploading ? t('uploading') : `${t('documentPhoto')}: ${t('uploadPhoto')}`}
+        icon="camera-outline" disabled={uploading}
+        onPress={() => { void addDocument(); }} />
+      {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
+      {photo && !photo.url ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
         onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none" />
       <TextField label={t('shopPhone')} icon="cellphone" value={phone}

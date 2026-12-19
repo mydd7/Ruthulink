@@ -229,7 +229,7 @@ export const en = {
   newOrderAlertBody: '{count} new order(s) waiting for you',
   shopClosedBanner: 'Your shop is closed. Farmers cannot order from you.',
   openShopNow: 'Open shop now',
-  licenceExpired: 'Your licence has expired. Renew it to keep getting orders.',
+  licenceExpiredRenew: 'Your licence has expired. Renew it to keep getting orders.',
   licenceExpiresSoon: 'Your licence expires in {days} days.',
   alertsDenied: 'Notifications are off for this app. Turn them on in phone settings to hear new orders.',
   needsAction: 'Needs your action ({count})',

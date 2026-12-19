@@ -89,7 +89,7 @@ export default function Home() {
       ) : null}
       {licenceDays !== null && licenceDays <= 30 ? (
         <Notice tone="warn" icon="shield-alert-outline">
-          {licenceDays < 0 ? t('licenceExpired') : t('licenceExpiresSoon', { days: licenceDays })}
+          {licenceDays < 0 ? t('licenceExpiredRenew') : t('licenceExpiresSoon', { days: licenceDays })}
         </Notice>
       ) : null}
 
