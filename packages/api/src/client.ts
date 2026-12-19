@@ -235,6 +235,28 @@ export function serverUrl(path: string): string {
   return `${origin}${path}`;
 }
 
+/** Picker-reported types the API's allow-list spells differently (#31). */
+const MIME_ALIASES: Record<string, string> = {
+  'image/heif': 'image/heic', 'image/heic-sequence': 'image/heic', 'image/heif-sequence': 'image/heic',
+  'image/jpg': 'image/jpeg', 'image/pjpeg': 'image/jpeg',
+};
+
+/**
+ * Media type for an upload. Trusts the picker's type (normalised to the
+ * API's spelling), else infers from the file name. iPhone photos are often
+ * HEIC; defaulting them to JPEG made the server store a mismatched file
+ * (issue #15). Shared by the shop and driver apps (#62).
+ */
+export function inferMimeType(name: string, reported?: string | null): string {
+  const r = (reported ?? '').trim().toLowerCase();
+  if (r) return MIME_ALIASES[r] ?? r;
+  if (/\.hei[cf]$/i.test(name)) return 'image/heic';
+  if (/\.png$/i.test(name)) return 'image/png';
+  if (/\.webp$/i.test(name)) return 'image/webp';
+  if (/\.pdf$/i.test(name)) return 'application/pdf';
+  return 'image/jpeg';
+}
+
 /**
  * Upload a local file (photo uri) to the backend's private storage:
  * POST /uploads, then PUT the bytes to the signed upload URL. Returns the

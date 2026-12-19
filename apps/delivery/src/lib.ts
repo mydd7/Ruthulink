@@ -1,5 +1,5 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, queueAction, rupees, uploadFile,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, inferMimeType, queueAction, rupees, uploadFile,
   type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -196,8 +196,7 @@ export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
     const asset = result.assets?.[0];
     if (!asset) return null;
     const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
-    const mimeType = asset.mimeType
-      ?? (/\.png$/i.test(name) ? 'image/png' : /\.webp$/i.test(name) ? 'image/webp' : 'image/jpeg');
+    const mimeType = inferMimeType(name, asset.mimeType);
     return { uri: asset.uri, name, mimeType };
   } catch {
     return null;
