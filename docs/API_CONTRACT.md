@@ -60,7 +60,7 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
   delivery -> out_for_delivery, pickup -> collected)
 - POST /orders/{id}/deliver {otp, fee_received: bool} (driver)
 - POST /orders/{id}/rate {stars, comment?} ; POST /orders/{id}/dispute {reason}
-- POST /orders/{id}/report {kind: damage|farmer_unavailable, note?} (driver)
+- POST /orders/{id}/report {kind, note?, photo_url?} (driver). kind: damage, farmer_unavailable, bag_mismatch, breakdown, wrong_items, shop_closed, road_blocked, accident, fee_dispute, emergency. accident and emergency also notify every admin (with the last driver point) and are allowed while returning. A later report never replaces a farmer_unavailable report; it is added to its note.
 
 State machine: requested -(shop accept)-> accepted -(delivery)-> awaiting_driver
 -(driver accept)-> awaiting_payment; pickup: accepted -> awaiting_payment.
@@ -88,6 +88,7 @@ update: stock never goes negative, two orders never take the same stock.
 - GET /admin/shops?status= (full rows incl. upi/document) ;
   POST /admin/shops/{id}/approve|suspend
 - GET /admin/drivers?status= ; POST /admin/drivers/{id}/approve|suspend
+- POST /admin/orders/{id}/delivery-code {reason} -> {code, expires_at} (201): one-time 6-digit code for an out_for_delivery order when the farmer's phone is off; 30 min, single use, replaces earlier codes; audited with the reason, never the code. POST /orders/{id}/deliver accepts it in `otp`.
 - GET /admin/trips/live -> {thresholds:{pickup_minutes, delivery_minutes}, trips:[order + minutes_in_state, stuck, stuck_reason (no_driver|not_paid|not_picked_up|delivery_slow|return_slow), has_report]}: active delivery trips, stuck first. POST /admin/orders/{id}/release-driver takes a trip off its driver before pickup.
 - POST /admin/products ; PATCH /admin/products/{id} — FULL replace: body is
   the complete ProductIn {name, name_te, category, unit, weight_kg,

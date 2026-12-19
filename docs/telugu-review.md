@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**600 strings** · **197 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**625 strings** · **205 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -107,6 +107,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `earnings` | Delivery app | money |
 | `todayEarnings` | Delivery app | money |
 | `errorGeneric` | Shop app — orders, stock & sales | error |
+| `dropPointDenied` | Other (new strings — please still review) | error |
+| `dropPointFailed` | Other (new strings — please still review) | error |
 | `addressRequired` | Cart, checkout & payment | error |
 | `bestPrices` | Home, search, shops & products | money |
 | `total` | Cart, checkout & payment | money |
@@ -209,6 +211,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `feeMethodCash` | Other (new strings — please still review) | money |
 | `feeMethodUpi` | Other (new strings — please still review) | money; same as English — check |
 | `feeSaved` | Other (new strings — please still review) | money |
+| `supportCodeHint` | Help, legal & support | code/OTP; legal/support |
 | `farmerNotPaidYet` | Other (new strings — please still review) | money |
 | `farmerPayTimeUp` | Other (new strings — please still review) | money |
 | `tripExpiredUnpaid` | Delivery app | money |
@@ -228,6 +231,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `safetyBill` | Other (new strings — please still review) | money |
 | `safetyRain` | Other (new strings — please still review) | legal/support |
 | `reportLabel_farmer_unavailable` | Orders, tracking, codes & ratings | error |
+| `reportLabel_wrong_items` | Orders, tracking, codes & ratings | error |
+| `reportLabel_fee_dispute` | Orders, tracking, codes & ratings | money |
+| `problem_wrong_items` | Other (new strings — please still review) | error |
+| `problem_fee_dispute` | Other (new strings — please still review) | money |
+| `emergencyHint` | Other (new strings — please still review) | legal/support |
 | `errOwnOrder` | Shop app — orders, stock & sales | error |
 | `errChooseVillage` | Shop app — orders, stock & sales | error |
 | `errVehicleNumber` | Shop app — orders, stock & sales | error |
@@ -510,7 +518,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderFailed` | Could not send the order. Your cart is saved — please try again. | ఆర్డర్ పంపలేకపోయాం. మీ కార్ట్ భద్రంగా ఉంది — మళ్లీ ప్రయత్నించండి. | error |  |
 | `paymentDeclaredNote` | Payment sent. Waiting for the shop to confirm. | చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి. | money |  |
 
-## Orders, tracking, codes & ratings (50)
+## Orders, tracking, codes & ratings (58)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -564,8 +572,16 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reportLabel_damage` | Driver reported damaged bags | సంచులు పాడైనట్లు డ్రైవర్ తెలిపారు |  |  |
 | `reportLabel_farmer_unavailable` | Driver could not reach the farmer | డ్రైవర్ రైతును చేరుకోలేకపోయారు | error |  |
 | `reportLabel_bag_mismatch` | Driver says the bags don't match the order | సంచులు ఆర్డర్‌తో సరిపోలలేదని డ్రైవర్ చెప్పారు |  |  |
+| `reportLabel_breakdown` | Driver’s vehicle broke down | డ్రైవర్ వాహనం పాడైంది |  |  |
+| `reportLabel_wrong_items` | Driver says the shop has the wrong items | షాపులో తప్పు సరుకులు ఉన్నాయని డ్రైవర్ చెప్పారు | error |  |
+| `reportLabel_shop_closed` | Driver found the shop closed | షాపు మూసి ఉందని డ్రైవర్ చెప్పారు |  |  |
+| `reportLabel_road_blocked` | Driver says the road is blocked | దారి మూసుకుపోయిందని డ్రైవర్ చెప్పారు |  |  |
+| `reportLabel_accident` | Driver reported an accident | డ్రైవర్ ప్రమాదం గురించి తెలిపారు |  |  |
+| `reportLabel_fee_dispute` | Farmer disputes the delivery fee | డెలివరీ ఫీజు గురించి రైతు అభ్యంతరం చెప్పారు | money |  |
+| `reportLabel_emergency` | Driver pressed the emergency button | డ్రైవర్ అత్యవసర బటన్ నొక్కారు |  |  |
+| `reportOtherProblem` | Report another problem | మరో సమస్య తెలపండి |  |  |
 
-## Help, legal & support (13)
+## Help, legal & support (14)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -582,6 +598,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `termsBody` | The shop is the seller and issues the bill. RythuLink never owns stock and never holds your money: you pay the shop directly, and the delivery fee directly to the driver. Refunds are made by the shop. Prices must not exceed MRP. Urea is availability-only here. | దుకాణమే అమ్మకందారు, బిల్లు దుకాణమే ఇస్తుంది. రైతులింక్ నిల్వను స్వంతం చేసుకోదు, మీ డబ్బును ఉంచుకోదు: దుకాణానికి నేరుగా, డెలివరీ రుసుము డ్రైవర్‌కు నేరుగా చెల్లిస్తారు. వాపసు దుకాణమే ఇస్తుంది. ధర MRP కంటే ఎక్కువ కాకూడదు. యూరియా ఇక్కడ నిల్వ సమాచారం మాత్రమే. | money; legal/support |  |
 | `updateRequired` | Please update the app to continue. | కొనసాగడానికి దయచేసి యాప్‌ను నవీకరించండి. | error |  |
 | `updateNow` | Update now | ఇప్పుడు నవీకరించండి |  |  |
+| `supportCodeHint` | Farmer’s phone off? Call support. After they check with the farmer, they can give you a one-time code to enter here instead. | రైతు ఫోన్ ఆఫ్‌లో ఉందా? సపోర్ట్‌కు కాల్ చేయండి. వారు రైతుతో నిర్ధారించుకున్నాక, ఇక్కడ ఎంటర్ చేయడానికి ఒక్కసారి పనిచేసే కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
 
 ## Shop app — registration & claim (45)
 
@@ -805,10 +822,18 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (80)
+## Other (new strings — please still review) (96)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
+| `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
+| `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
+| `dropPointReason` | Stand where the bags should be dropped. Your location is used only for this order, so the driver can find you. | సంచులు దించాల్సిన చోట నిలబడండి. మీ లొకేషన్ ఈ ఆర్డర్ కోసమే వాడబడుతుంది, తద్వారా డ్రైవర్ మిమ్మల్ని కనుగొనగలరు. |  |  |
+| `dropPointSet` | Drop point set from your location. The driver’s map will go here. | మీ లొకేషన్ నుంచి డ్రాప్ పాయింట్ సెట్ అయింది. డ్రైవర్ మ్యాప్ ఇక్కడికే వెళ్తుంది. |  |  |
+| `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
+| `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
 | `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
 | `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |
@@ -887,5 +912,13 @@ at a fertiliser shop matter more than textbook Telugu.
 | `safetyRain` | Cover the bags from rain. Urea and DAP soak up moisture and spoil. | వర్షం నుండి సంచులను కప్పండి. యూరియా, DAP తేమను పీల్చుకుని పాడవుతాయి. | legal/support |  |
 | `safetyLoad` | Your vehicle limit is {kg} kg. This trip is {load} kg. | మీ వాహన పరిమితి {kg} కిలోలు. ఈ ప్రయాణం {load} కిలోలు. |  |  |
 | `safetyPesticide` | Never carry pesticides with food, animal feed or passengers. | పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు. |  |  |
+| `problem_breakdown` | My vehicle broke down | నా వాహనం పాడైంది |  |  |
+| `problem_wrong_items` | Wrong items at the shop | షాపులో తప్పు సరుకులు | error |  |
+| `problem_shop_closed` | Shop is closed | షాపు మూసి ఉంది |  |  |
+| `problem_road_blocked` | Road is blocked | దారి మూసుకుపోయింది |  |  |
+| `problem_accident` | Accident | ప్రమాదం |  |  |
+| `problem_fee_dispute` | Farmer disputes the fee | ఫీజుపై రైతు అభ్యంతరం | money |  |
+| `emergencyCall` | Emergency: call 112 | అత్యవసరం: 112కి కాల్ చేయండి |  |  |
+| `emergencyHint` | Opens your phone to call 112 and tells Ruthu support which trip you are on and where you were last seen. | మీ ఫోన్‌లో 112కి కాల్ తెరుస్తుంది, మరియు మీరు ఏ ట్రిప్‌లో ఉన్నారో, చివరిగా ఎక్కడ ఉన్నారో రుతు సపోర్ట్‌కు తెలియజేస్తుంది. | legal/support |  |
 | `confirmReturn` | Confirm bags are back | సంచులు తిరిగి వచ్చాయని నిర్ధారించండి |  |  |
 | `returnConfirmed` | Return confirmed. Stock is back on the shelf. | తిరిగి రావడం నిర్ధారించబడింది. స్టాక్ మళ్ళీ అందుబాటులో ఉంది. |  |  |

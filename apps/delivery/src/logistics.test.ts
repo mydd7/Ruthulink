@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
-  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, queuedRejectionMessage,
-  returnWaitLeftMin, shopMapsUrl, tripDistanceKm,
+  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
+  returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -119,5 +119,18 @@ describe('earnings chart labels (#44)', () => {
     expect(earningsDayLabel('2026-12-14', false)).toBe('dayMon');
     expect(earningsDayLabel('2026-12-19', false)).toBe('daySat');
     expect(earningsDayLabel('2026-12-19', true)).toBe('todayShort');
+  });
+});
+
+describe('driver problem reports (#45)', () => {
+  it('offers the problems that fit each stage', () => {
+    expect(otherProblems('toShop')).toEqual(['breakdown', 'wrong_items', 'shop_closed', 'accident']);
+    expect(otherProblems('handover')).toEqual(['breakdown', 'road_blocked', 'accident', 'fee_dispute']);
+    expect(otherProblems('offer')).toEqual([]);
+    expect(otherProblems('done')).toEqual([]);
+  });
+  it('shows the emergency button on every active stage, including the way back', () => {
+    for (const stage of ['toShop', 'bags', 'handover', 'returning']) expect(showEmergency(stage)).toBe(true);
+    for (const stage of ['offer', 'done', 'closed']) expect(showEmergency(stage)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issuePasswordReset, issueResetError, loginAdmin,
+  API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
   licenceState, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
@@ -177,6 +177,28 @@ describe('driver verification', () => {
     expect(d?.licencePhotoUrl).toBe('/api/v1/files/u1?token=t');
     expect(d?.vehicleNumber).toBe('TS29AB1234');
     expect(d?.licenceExpiry).toBe('2030-01-01');
+  });
+});
+
+describe('delivery support code (#42)', () => {
+  it('posts the reason and maps the code', async () => {
+    setAdminToken('t');
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ code: '482913', expires_at: '2026-12-19T17:00:00+00:00' }), { status: 201 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await issueDeliveryCode('o1', '  confirmed with son  ');
+    expect(res.ok).toBe(true);
+    expect(res.data).toEqual({ code: '482913', expiresAt: '2026-12-19T17:00:00+00:00' });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(`${API_URL}/admin/orders/o1/delivery-code`);
+    expect(JSON.parse(String(init.body))).toEqual({ reason: 'confirmed with son' });
+  });
+
+  it('reports a refusal without a code', async () => {
+    setAdminToken('t');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'No delivery in progress (delivered)' }), { status: 409 })));
+    const res = await issueDeliveryCode('o1', 'x y z');
+    expect(res.ok).toBe(false);
+    expect(res.data).toBeUndefined();
   });
 });
 
