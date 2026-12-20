@@ -183,3 +183,12 @@ export function parseOpeningHours(text: string | undefined): [number, number] {
 }
 
 export const UPI_PATTERN = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
+
+/**
+ * Home layout (#255): when any order waits on the shop, its list goes
+ * before the stats so the most urgent order (30-minute accept window) is on
+ * the first screen. With nothing to do, stats lead as before.
+ */
+export function actionsFirst(todo: readonly unknown[]): boolean {
+  return todo.length > 0;
+}
