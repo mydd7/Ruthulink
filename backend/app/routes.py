@@ -11,8 +11,8 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware
-from .events import emit, emit_order, note, ORDER_EVENTS
+from .services import notify, haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
 from .config import log
@@ -142,57 +142,6 @@ async def my_driver(session, user):
     d = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
     if not d: raise HTTPException(404, "Driver profile not registered")
     return d
-
-# Trips a driver is carrying or about to carry: their load counts against
-# the vehicle's capacity, not one trip at a time.
-ACTIVE_TRIP_STATES = ("awaiting_payment", "paid", "ready", "out_for_delivery", "returning")
-
-def order_weight(o):
-    return sum((i.weight_kg or 0) * i.qty for i in o.items)
-
-async def driver_load_kg(session, drv, exclude_id=None):
-    stmt = select(Order).where(Order.driver_id == drv.id, Order.state.in_(ACTIVE_TRIP_STATES))
-    rows = (await session.execute(stmt)).scalars().all()
-    return sum(order_weight(o) for o in rows if o.id != exclude_id)
-
-def same_person(a, b):
-    """Farmer and driver are separate user rows; the same phone or Google
-    email on both means one person, who must not deliver their own order
-    (they already know its delivery OTP)."""
-    if not a or not b: return False
-    if a.phone and b.phone and norm_phone(a.phone) == norm_phone(b.phone): return True
-    return bool(a.email and b.email and a.email.lower() == b.email.lower())
-
-async def is_own_order(session, o, driver_user):
-    return same_person(await session.get(User, o.farmer_id), driver_user)
-
-async def driver_home(session, drv):
-    """Driver's home village pin, or None when unknown (no radius filter)."""
-    if not drv.village_id: return None
-    v = await session.get(Village, drv.village_id)
-    return (v.lat, v.lng) if v and v.lat and v.lng else None
-
-def within_radius(home, shop):
-    if not home or not shop or not (shop.lat and shop.lng): return True
-    return haversine_km(home[0], home[1], shop.lat, shop.lng) <= settings.driver_offer_radius_km
-
-async def alert_drivers(session, o, shop):
-    """Push a loud new-trip alert to approved, online drivers near the shop
-    whose vehicle has room for the load."""
-    drivers = (await session.execute(select(Driver).where(
-        Driver.status == "approved", Driver.is_online == True))).scalars().all()  # noqa: E712
-    weight = order_weight(o); bags = sum(i.qty for i in o.items)
-    sent = 0
-    for drv in drivers:
-        if not drv.user_id: continue
-        if await is_own_order(session, o, await session.get(User, drv.user_id)): continue
-        if not within_radius(await driver_home(session, drv), shop): continue
-        if drv.capacity_kg < weight + await driver_load_kg(session, drv): continue
-        await notify(session, drv.user_id, "New trip",
-                     f"{bags} bags from {shop.name if shop else 'a shop'}", o.id,
-                     sound=True, channel_id="trips", kind="trip_offer")
-        sent += 1
-    return sent
 
 async def transition(session, o, state, actor, detail="", event_type=None):
     """State change + audit + domain event, all in the caller's
@@ -686,7 +635,10 @@ async def accept_order(order_id: str, user: User = Depends(SHOP), session: Async
     if o.fulfilment == "delivery":
         o.driver_deadline = now() + timedelta(minutes=30)
         await transition(session, o, "awaiting_driver", user)
-        await alert_drivers(session, o, shop)
+        # Driver fan-out is an event (#82): the relay's driver-offers
+        # consumer picks eligible drivers after commit, so shop-accept
+        # never waits on (or fails with) the alert path.
+        await emit_trip_offered(session, o)
     else:
         o.payment_deadline = now() + timedelta(minutes=60)
         await transition(session, o, "awaiting_payment", user)
@@ -998,7 +950,9 @@ async def release_trip(session, o, actor, reason):
     await transition(session, o, "awaiting_driver", actor, f"driver released: {reason or 'no reason'}")
     if old_driver and old_driver.user_id:
         await notify(session, old_driver.user_id, "Trip released", reason or "", o.id)
-    await alert_drivers(session, o, await session.get(Shop, o.shop_id))
+    # Re-offer as an event (#82), excluding the driver who handed it back.
+    await emit_trip_offered(session, o,
+                            exclude_driver_id=old_driver.id if old_driver else None)
 
 @router.post("/orders/{order_id}/driver-release")
 async def driver_release(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),

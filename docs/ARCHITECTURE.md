@@ -60,12 +60,21 @@ disputed, returning, returned` — all `order.<name>.v1`. A state with no
 catalogue entry still emits `order.<state>.v1` (fallback in
 `transition()`), so adding a state can never break the transition.
 
-Phase-1 exception — direct `notify()` call sites that are not order
-state changes stay direct for now (their pushes are still queued and
-sent after commit, batched): new-trip driver alert, driver problem
-reports (incl. urgent admin alert), trip released, and the driver's
-"10 minutes away" arriving alert. Moving them to events is a phase-2
-cleanup once their consumers exist.
+Phase-2 (#82): `trip.offered.v1` — emitted in the same transaction
+that puts an order into `awaiting_driver` (shop accept, driver/admin
+release). The `driver_offers` consumer selects eligible drivers at
+consume time (approved, online, within radius, capacity incl. current
+load, not the farmer, not the driver who just released) and pushes the
+loud new-trip alert in one batch outside the shop-accept request.
+Stale offers (trip taken/cancelled/past driver deadline) are skipped.
+Payload is ids + bags/weight only, no farmer PII. There is no driver
+decline endpoint yet; re-offer happens on release. Offer expiry stays
+the existing 30-minute driver deadline + timeout worker.
+
+Remaining direct `notify()` call sites (pushes still queued and sent
+after commit, batched): driver problem reports (incl. urgent admin
+alert), trip released, and the driver's "10 minutes away" arriving
+alert.
 Shop: `shop.claimed.v1`, `shop.approved.v1`, `shop.suspended.v1`.
 Driver: `driver.approved.v1`, `driver.suspended.v1`.
 
