@@ -73,8 +73,9 @@ async def test_patch_gps_sets_exact_and_zero_zero_never_wipes(ctx):
     assert r.status_code == 200, r.text
     assert r.json()["location_precision"] == "exact"
     assert r.json()["lat"] == 17.1405 and r.json()["lng"] == 79.6225
-    # (0,0) must not wipe the stored pin or its precision.
+    # (0,0) is rejected (422, #243) and must not wipe pin or precision.
     r = await c.patch("/api/v1/shops/me", headers=h, json={"lat": 0, "lng": 0})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 422, r.text
+    r = await c.get("/api/v1/shops/me", headers=h)
     assert r.json()["location_precision"] == "exact"
     assert r.json()["lat"] == 17.1405 and r.json()["lng"] == 79.6225

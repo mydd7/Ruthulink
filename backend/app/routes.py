@@ -1300,12 +1300,12 @@ async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: Async
     if ("lat" in data) != ("lng" in data):
         raise HTTPException(422, "lat and lng must be sent together")
     if "lat" in data:
-        if data["lat"] or data["lng"]:
-            # A fresh owner GPS pin is exact, same as claim/register (#183).
-            shop.location_precision = "exact"
-        else:
-            # (0,0) is not a point; never wipe a stored pin with it.
-            data.pop("lat"); data.pop("lng")
+        if not (data["lat"] or data["lng"]):
+            # (0,0) is the no-fix sentinel, not a point: tell the client it
+            # was rejected (422) instead of silently keeping the old pin.
+            raise HTTPException(422, "lat and lng must be a real location")
+        # A fresh owner GPS pin is exact, same as claim/register (#183).
+        shop.location_precision = "exact"
     for k, v in data.items(): setattr(shop, k, v)
     await audit(session, user, "shop.patch", "shop", shop.id)
     await session.commit(); return shop_out(shop)
