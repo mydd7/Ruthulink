@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**665 strings** · **214 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**669 strings** · **214 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -846,7 +846,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (121)
+## Other (new strings — please still review) (125)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -969,5 +969,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `driverRatingLine` | Farmers rate you {stars} ★ ({count} ratings) | రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు) |  |  |
 | `driverNoRatings` | No ratings from farmers yet | రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు |  |  |
 | `priorAddressFlag` | A driver noted last time: {flag} | గతసారి డ్రైవర్ రాశారు: {flag} |  |  |
+| `alertPromptTitle` | Turn on the new-order sound | కొత్త ఆర్డర్ శబ్దం ఆన్ చేయండి |  |  |
+| `alertPromptBody` | New orders will ring so you don’t miss one while the phone is in your pocket. | ఫోన్ జేబులో ఉన్నా ఏ ఆర్డర్ మిస్ కాకుండా కొత్త ఆర్డర్లు శబ్దంతో వస్తాయి. |  |  |
+| `alertPromptOn` | Turn on sound | శబ్దం ఆన్ చేయండి |  |  |
+| `alertPromptLater` | Not now | ఇప్పుడు కాదు |  |  |
 | `contactPhoneLabel` | Mobile number for the driver | డ్రైవర్ కోసం మొబైల్ నంబర్ |  |  |
 | `contactPhoneNote` | The driver calls this number at delivery. It is not used to log in. | డెలివరీ సమయంలో డ్రైవర్ ఈ నంబర్‌కు కాల్ చేస్తారు. దీన్ని లాగిన్‌కు వాడరు. |  |  |

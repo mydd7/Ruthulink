@@ -470,6 +470,10 @@ export const en = {
   addressFlagSaved: 'Saved. The next driver for this farmer will see it.',
   priorAddressFlag: 'A driver noted last time: {flag}',
   payTimeUpFarmer: 'The time to pay is up. This order will close soon if the shop doesn\u2019t get your payment.',
+  alertPromptTitle: 'Turn on the new-order sound',
+  alertPromptBody: 'New orders will ring so you don\u2019t miss one while the phone is in your pocket.',
+  alertPromptOn: 'Turn on sound',
+  alertPromptLater: 'Not now',
   contactPhoneLabel: 'Mobile number for the driver',
   contactPhoneNote: 'The driver calls this number at delivery. It is not used to log in.',
 } as const;

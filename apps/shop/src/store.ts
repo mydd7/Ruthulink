@@ -42,12 +42,16 @@ interface ShopState {
   profile: Shop | null;
   /** New-order sound/vibration alerts (persisted, see persist.ts). */
   alertsOn: boolean;
+  /** The one-time "turn on the sound" prompt on Home was dismissed (#258).
+   *  Starts true so nothing flashes before persist.ts loads the real value. */
+  alertPromptDismissed: boolean;
   orders: Order[];
   stock: ShopStock[];
   setOpen: (open: boolean) => void;
   setShopName: (name: string) => void;
   setProfile: (profile: Shop) => void;
   setAlertsOn: (on: boolean) => void;
+  setAlertPromptDismissed: (dismissed: boolean) => void;
   updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
   setStock: (stock: ShopStock[]) => void;
@@ -67,16 +71,18 @@ const initial = () => ({
 export const useShop = create<ShopState>((set) => ({
   ...initial(),
   alertsOn: false,
+  alertPromptDismissed: true,
   setOpen: (isOpen) => set((s) => ({ isOpen, profile: s.profile ? { ...s.profile, isOpen } : s.profile })),
   setShopName: (shopName) => set({ shopName }),
   setProfile: (profile) => set({ profile, isOpen: profile.isOpen, shopName: profile.name || '' }),
   setAlertsOn: (alertsOn) => set({ alertsOn }),
+  setAlertPromptDismissed: (alertPromptDismissed) => set({ alertPromptDismissed }),
   setOrders: (orders) => set({ orders }),
   updateOrder: (id, patch) => set((s) => ({
     orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
   })),
   setStock: (stock) => set({ stock }),
-  // alertsOn is a device preference, so it survives logout.
+  // alertsOn and alertPromptDismissed are device preferences, so they survive logout.
   reset: () => set(initial()),
 }));
 
