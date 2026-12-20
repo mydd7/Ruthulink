@@ -25,12 +25,12 @@ def test_blank_names_rejected_at_schema():
 
 def test_names_stored_stripped():
     assert ShopRegister(name="  Sri Sai Traders  ").name == "Sri Sai Traders"
-    assert ProductIn(name="  Urea  ").name == "Urea"
-    assert VillageIn(name="  Kodad  ").name == "Kodad"
+    assert ProductIn(name="  Urea  ", weight_kg=45).name == "Urea"
+    assert VillageIn(name="  Kodad  ", lat=16.99, lng=79.97).name == "Kodad"
     # Driver name is optional: whitespace becomes empty so the route falls
     # back to the account name instead of showing blanks to the farmer.
-    assert DriverRegister(name="   ").name == ""
-    assert DriverRegister(name="  Raju  ").name == "Raju"
+    assert DriverRegister(name="   ", capacity_kg=500).name == ""
+    assert DriverRegister(name="  Raju  ", capacity_kg=500).name == "Raju"
     assert ProductPatch().name is None  # omitted patch field untouched
     assert VillagePatch().name is None
 
