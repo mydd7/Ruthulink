@@ -1314,6 +1314,11 @@ async def _admin_driver_status(driver_id, status, user, session):
     if not drv: raise HTTPException(404, "Driver not found")
     if status == "approved" and (not drv.user_id or drv.capacity_kg <= 0):
         raise HTTPException(409, "Driver needs an account and vehicle capacity before approval")
+    if status == "approved" and (not (drv.licence_number or "").strip()
+                                  or not drv.licence_photo_url or not drv.licence_expiry):
+        # Registration requires all three; a legacy/manual row missing any
+        # must not be waved through to carry farmers' orders (#223).
+        raise HTTPException(409, "Driver licence number, photo and expiry are required before approval")
     if status == "approved" and drv.licence_expiry and drv.licence_expiry < date.today():
         raise HTTPException(409, "Driving licence has expired")
     drv.status = status

@@ -133,7 +133,9 @@ class StockPut(BaseModel):
     out_of_stock: bool = False
 class DriverRegister(BaseModel):
     name: str = Field(default="", max_length=120); vehicle_type: str = Field(default="", max_length=60)
-    capacity_kg: float = Field(default=0, ge=0, le=100_000)
+    # Required and > 0: admin approval refuses capacity <= 0, so accepting
+    # 0 here would register a driver who can never be approved (#223).
+    capacity_kg: float = Field(gt=0, le=100_000)
     licence_photo_url: Optional[str] = Field(default=None, max_length=1024)
     village_id: Optional[str] = Field(default=None, max_length=80)
     vehicle_number: str = Field(default="", max_length=20)
