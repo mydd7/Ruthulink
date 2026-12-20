@@ -393,6 +393,8 @@ export function normaliseOrder(raw: unknown): Order | null {
     villageId: str(r.villageId ?? r.village_id),
     villageName: str(r.villageName ?? r.village_name),
     fulfilment: r.fulfilment === 'delivery' ? 'delivery' : 'pickup',
+    ...(['asap', 'morning', 'evening'].includes(str(r.deliverySlot ?? r.delivery_slot))
+      ? { deliverySlot: str(r.deliverySlot ?? r.delivery_slot) as Order['deliverySlot'] } : {}),
     state: ORDER_STATES.includes(r.state as OrderState) ? r.state as OrderState : 'requested',
     items: itemsRaw.map((it) => {
       const i = asRow(it);
@@ -546,6 +548,33 @@ export async function fetchProductShops(
     || rank(a) - rank(b)
     || a.distanceKm - b.distanceKm
     || a.stock.pricePaise - b.stock.pricePaise);
+}
+
+export interface DeliveryFeeQuote { feePaise: number; distanceKm: number; }
+
+/**
+ * POST /delivery-fee/quote (#118): the fee the server will charge, from the
+ * admin fee rule and shop->village distance. Checkout must show this, not a
+ * hard-coded client rule that can drift from the charged fee. Pass the same
+ * shop/village/weight order creation will use. Throws on failure.
+ */
+export async function fetchDeliveryFeeQuote(
+  shopId: string,
+  villageId?: string,
+  weightKg = 0,
+): Promise<DeliveryFeeQuote> {
+  const row = asRow(await api<unknown>('/delivery-fee/quote', {
+    method: 'POST',
+    body: JSON.stringify({
+      shop_id: shopId,
+      village_id: villageId || undefined,
+      weight_kg: Number.isFinite(weightKg) ? Math.max(0, weightKg) : 0,
+    }),
+  }));
+  if (row.feePaise == null && row.fee_paise == null) throw new Error('Unexpected fee quote response');
+  const feePaise = num(row.feePaise ?? row.fee_paise, Number.NaN);
+  if (!Number.isFinite(feePaise) || feePaise < 0) throw new Error('Unexpected fee quote response');
+  return { feePaise: Math.round(feePaise), distanceKm: Math.max(0, num(row.distanceKm ?? row.distance_km)) };
 }
 
 export async function fetchOrders(): Promise<Order[]> {

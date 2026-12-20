@@ -1,5 +1,5 @@
 """Seeds. Default (live): REAL data only — 272 Suryapet shops as
-unclaimed/pending listings, 23 mandals + 302 villages, generic fertiliser
+unclaimed/pending listings, 23 mandals + 373 villages, generic fertiliser
 catalogue (MRP null = to be confirmed). Demo seed (fake farmers/shops/
 drivers/orders data) only with SEED_DEMO=1, never in production.
 Run: python -m app.seed"""

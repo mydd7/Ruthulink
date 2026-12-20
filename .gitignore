@@ -5,9 +5,15 @@ web-build/
 .venv/
 __pycache__/
 *.pyc
-.env
 *.db
 .turbo/
 coverage/
 .neon
-.env.local
+# Secrets: never commit env files (public repo); examples stay trackable.
+.env
+.env.*
+!.env.example
+# Local agent tooling and uploaded licence/bill photos must never be committed.
+.agents/
+skills-lock.json
+uploads/

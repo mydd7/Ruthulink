@@ -45,8 +45,24 @@
           "color": "#065F56"
         }
       ],
-      "expo-location",
-      "expo-image-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RythuLink Shop uses your location only when you tap to place your shop's exact pin on the map, so farmers can find your shop.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": "RythuLink Shop uses your location only when you tap to place your shop's exact pin on the map, so farmers can find your shop.",
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "RythuLink Shop uses the camera so you can photograph your shop licence and order bills.",
+          "photosPermission": "RythuLink Shop uses your photos so you can upload your shop licence and order bills.",
+          "microphonePermission": false
+        }
+      ],
       "expo-secure-store",
       "expo-font"
     ],

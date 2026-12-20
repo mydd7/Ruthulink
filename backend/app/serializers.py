@@ -117,6 +117,7 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "driver_phone": (driver.phone or "") if (driver and not offer) else "",
             "village_id": o.village_id, "villageId": o.village_id, "village_name": village.name if village else "",
             "villageName": village.name if village else "", "fulfilment": o.fulfilment, "state": o.state,
+            "delivery_slot": o.delivery_slot, "deliverySlot": o.delivery_slot,
             "items": items, "item_total_paise": o.item_total_paise, "itemTotalPaise": o.item_total_paise,
             "delivery_fee_paise": o.delivery_fee_paise, "deliveryFeePaise": o.delivery_fee_paise,
             "payment_method": o.payment_method, "paymentMethod": o.payment_method,
