@@ -1524,6 +1524,10 @@ async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), se
 async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
+    if r.active and body.active is False:
+        # No active rule = delivery_fee_paise silently falls back to
+        # hardcoded defaults; switch by activating another rule instead.
+        raise HTTPException(409, "Cannot deactivate the active fee rule; activate another rule first")
     for k, v in body.model_dump(exclude_unset=True).items():
         # light_base_paise may be explicitly cleared back to null (no discount).
         if v is not None or k == "light_base_paise": setattr(r, k, v)
@@ -1536,6 +1540,8 @@ async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = De
 async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
+    if r.active:
+        raise HTTPException(409, "Cannot delete the active fee rule; activate another rule first")
     await audit(session, user, "admin.fee_rule_delete", "fee_rule", r.id)
     await session.delete(r); await session.commit(); return {"deleted": True}
 
