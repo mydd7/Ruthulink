@@ -1521,6 +1521,28 @@ async def admin_delivery_stats(user: User = Depends(ADMIN), session: AsyncSessio
     shops = {s.id: s for s in (await session.execute(select(Shop).where(Shop.id.in_(shop_ids)))).scalars().all()} if shop_ids else {}
     return {"days": days, **delivery_stats(orders, audits, drivers, shops)}
 
+@router.get("/admin/demand")
+async def admin_demand(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                       weeks: int = Query(12, ge=1, le=52)):
+    """Peak-season demand (#54): real orders by IST week, village and mandal,
+    plus the current driver supply. No forecast is computed."""
+    from .analytics import IST_OFFSET, demand_report
+    end_date = (now() + IST_OFFSET).date()
+    monday = end_date - timedelta(days=end_date.weekday())
+    since = datetime.combine(monday - timedelta(weeks=weeks - 1),
+                             datetime.min.time(), tzinfo=timezone.utc) - IST_OFFSET
+    orders = (await session.execute(select(Order).where(
+        Order.created_at >= since))).scalars().all()
+    village_ids = {o.village_id for o in orders if o.village_id}
+    villages = {v.id: v for v in (await session.execute(select(Village).where(
+        Village.id.in_(village_ids)))).scalars().all()} if village_ids else {}
+    approved = (await session.execute(select(func.count()).select_from(Driver).where(
+        Driver.status == "approved"))).scalar() or 0
+    online = (await session.execute(select(func.count()).select_from(Driver).where(
+        Driver.status == "approved", Driver.is_online == True))).scalar() or 0  # noqa: E712
+    return {"weeks_requested": weeks, "drivers_approved": approved,
+            "drivers_online": online, **demand_report(orders, villages, weeks, end_date)}
+
 @router.post("/admin/orders/{order_id}/release-driver")
 async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),
                                user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
