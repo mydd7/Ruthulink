@@ -470,4 +470,6 @@ export const te: Record<TranslationKey, string> = {
   addressFlagSaved: 'సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు.',
   priorAddressFlag: 'గతసారి డ్రైవర్ రాశారు: {flag}',
   payTimeUpFarmer: 'చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది.',
+  contactPhoneLabel: 'డ్రైవర్ కోసం మొబైల్ నంబర్',
+  contactPhoneNote: 'డెలివరీ సమయంలో డ్రైవర్ ఈ నంబర్‌కు కాల్ చేస్తారు. దీన్ని లాగిన్‌కు వాడరు.',
 };

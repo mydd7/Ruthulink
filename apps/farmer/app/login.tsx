@@ -42,6 +42,7 @@ export default function Login() {
   const finish = (r: AuthResult) => {
     session.set({
       phone: r.user.phone ?? '', email: r.user.email ?? '',
+      contactPhone: r.user.contact_phone ?? r.user.contactPhone ?? '',
       name: r.user.name || session.name, role: 'farmer', loggedIn: true,
       villageId: r.user.village_id ?? r.user.villageId ?? session.villageId,
     });

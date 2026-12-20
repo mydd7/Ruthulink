@@ -395,7 +395,7 @@ async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(g
     await audit(session, user, "account.delete", "user", user.id)
     # Clear every login identity, else Google/OTP login resurrects the account.
     user.is_active = False; user.name = ""; user.push_token = None
-    user.phone = f"deleted-{user.id[:8]}"; user.email = None
+    user.phone = f"deleted-{user.id[:8]}"; user.email = None; user.contact_phone = None
     user.google_sub = None; user.password_hash = None
     shop = (await session.execute(select(Shop).where(Shop.owner_id == user.id))).scalars().first()
     if shop: shop.is_open = False; shop.status = "suspended"
@@ -549,6 +549,17 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
         raise HTTPException(422, "Delivery needs a village or address")
     if body.fulfilment == "pickup":
         village_id = village_id or shop.village_id
+    # A driver must be able to call the farmer at the door (#269). Google-only
+    # farmers have no login phone, so delivery needs a contact mobile; it is
+    # saved on the account and reused next time. Pickup needs none.
+    contact_phone = None
+    if body.fulfilment == "delivery" and not user.phone:
+        if body.contact_phone:
+            if not valid_phone(body.contact_phone):
+                raise HTTPException(422, "Invalid contact mobile number")
+            contact_phone = norm_phone(body.contact_phone)
+        elif not user.contact_phone:
+            raise HTTPException(422, "Delivery needs a contact mobile number for the driver")
     # Merge duplicate product lines so stock checks/reservation see totals.
     merged: dict[str, int] = {}
     for it in body.items:
@@ -600,6 +611,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
     if order.delivery_otp == order.pickup_code:
         order.delivery_otp = f"{(int(order.delivery_otp) + 1) % 9000 + 1000}"
     order.items = items
+    if contact_phone: user.contact_phone = contact_phone
     session.add(order); await session.flush()
     await audit(session, user, "order.requested", "order", order.id)
     await emit_order(session, order, ORDER_EVENTS["requested"],

@@ -12,7 +12,8 @@ def return_after(o):
     return _aware(o.report_at) + _timedelta(minutes=_settings.return_wait_minutes)
 
 def user_out(u):
-    return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id}
+    return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id,
+            "contact_phone": u.contact_phone, "contactPhone": u.contact_phone}
 
 def village_out(v):
     return {"id": v.id, "name": v.name, "name_te": v.name_te, "nameTe": v.name_te, "mandal": v.mandal, "lat": v.lat, "lng": v.lng}
@@ -83,7 +84,8 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
     pickup = o.pickup_code if (full or (viewer == "driver" and o.state in
                                         ("paid", "ready", "out_for_delivery"))) else ""
     delivery_otp = o.delivery_otp if full else ""
-    farmer_phone = (farmer.phone or "") if (farmer and not offer) else ""
+    # Google-only farmers have no login phone; use the contact mobile they gave (#269).
+    farmer_phone = (farmer.phone or farmer.contact_phone or "") if (farmer and not offer) else ""
     farmer_name = (farmer.name or "") if (farmer and not offer) else ""
     address = o.address if (full or viewer == "driver") else None
     shop_upi = (shop.upi_id or "") if (shop and viewer in ("farmer", "admin", "shop")) else ""

@@ -470,5 +470,7 @@ export const en = {
   addressFlagSaved: 'Saved. The next driver for this farmer will see it.',
   priorAddressFlag: 'A driver noted last time: {flag}',
   payTimeUpFarmer: 'The time to pay is up. This order will close soon if the shop doesn\u2019t get your payment.',
+  contactPhoneLabel: 'Mobile number for the driver',
+  contactPhoneNote: 'The driver calls this number at delivery. It is not used to log in.',
 } as const;
 export type TranslationKey = keyof typeof en;

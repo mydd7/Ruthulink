@@ -16,6 +16,8 @@ export const googleConfigured = Boolean(
 export interface AuthUser {
   id: string; phone: string | null; email: string | null;
   role: Role; name: string; village_id?: string | null; villageId?: string | null;
+  /** Delivery contact mobile for Google-only farmers (#269). */
+  contact_phone?: string | null; contactPhone?: string | null;
 }
 export interface AuthResult { access_token: string; token_type: string; user: AuthUser }
 

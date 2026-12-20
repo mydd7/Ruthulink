@@ -5,6 +5,8 @@ import type { Role } from './types';
 export type LocationSource = 'gps' | 'manual';
 export interface Session {
   phone: string; email: string; name: string; villageId: string; role: Role | null; loggedIn: boolean; isGuest: boolean;
+  /** Mobile a Google-only farmer gave for delivery calls (#269); '' if none. Not a login. */
+  contactPhone: string;
   district: string; mandal: string; villageName: string;
   latitude: number | null; longitude: number | null;
   locationSource: LocationSource | null;
@@ -14,6 +16,7 @@ export const useSession = create<Session>((set) => ({
   // villageId '' = unknown. (Was demo 'v1', which the live backend rejects
   // as a foreign key when sent on order creation.)
   phone: '', email: '', name: '', villageId: '', role: null, loggedIn: false, isGuest: true,
+  contactPhone: '',
   district: 'Suryapet', mandal: '', villageName: '',
   latitude: null, longitude: null, locationSource: null,
   set: (p) => set(p.loggedIn === undefined ? p : { ...p, isGuest: !p.loggedIn }),
@@ -22,7 +25,7 @@ export const useSession = create<Session>((set) => ({
     // the previous user. Location is kept (guest browsing stays local);
     // the farmer cart lives in its own store and is preserved on purpose.
     setToken(null);
-    set({ loggedIn: false, isGuest: true, phone: '', email: '', name: '', role: null });
+    set({ loggedIn: false, isGuest: true, phone: '', email: '', name: '', role: null, contactPhone: '' });
   },
 }));
 export const MOCK_OTP = '123456';
