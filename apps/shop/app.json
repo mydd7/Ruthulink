@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "in.rythulink.shop",
+      "scheme": "in.rythulink.shop",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
@@ -71,6 +72,11 @@
     },
     "extra": {
       "minSupportedVersion": "1.0.0",
+      "googleClientIds": {
+        "web": "",
+        "ios": "",
+        "android": ""
+      },
       "router": {
         "asyncRoutes": {
           "web": true
