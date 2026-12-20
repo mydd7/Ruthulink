@@ -14,9 +14,9 @@ import {
   useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
+import { canCancel, canDispute, payMinutesLeft, TERMINAL_STATES } from '../../src/orderActions';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
-const TERMINAL: OrderState[] = ['delivered', 'collected', 'rejected', 'cancelled', 'expired', 'disputed'];
 
 export default function OrderPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,7 +43,7 @@ export default function OrderPage() {
     queryKey: ['order', id],
     enabled: isServerOrder,
     queryFn: () => fetchOrder(String(id)),
-    refetchInterval: (q) => (q.state.data && TERMINAL.includes(q.state.data.state) ? false : 15_000),
+    refetchInterval: (q) => (q.state.data && TERMINAL_STATES.includes(q.state.data.state) ? false : 15_000),
   });
   useEffect(() => {
     if (query.data) addOrder(query.data);
@@ -114,7 +114,10 @@ export default function OrderPage() {
   const idx = flow.indexOf(order.state === 'collected' ? 'delivered' : order.state);
   const live = idx >= 0 && idx < flow.length - 1;
   const stateLabel = t(`state_${order.state}` as TranslationKey);
-  const canDispute = ['paid', 'ready', 'collected', 'out_for_delivery', 'delivered'].includes(order.state);
+  const showDispute = canDispute(order);
+  // The awaiting-driver card has its own cancel next to "switch to pickup".
+  const showCancel = canCancel(order) && order.state !== 'awaiting_driver';
+  const payLeft = order.state === 'awaiting_payment' ? payMinutesLeft(order) : null;
   // Farmers don't need the driver's position on the way back to the shop.
   const tracking = order.fulfilment === 'delivery' && order.state !== 'returning' ? driverTracking(order) : null;
 
@@ -194,7 +197,11 @@ export default function OrderPage() {
       {order.state === 'awaiting_payment' ? (
         <Card index={3}>
           <Title>{t('payNow')}</Title>
-          <Notice tone="info" icon="clock-outline">{t('payWithin', { minutes: 60 })}</Notice>
+          {payLeft === null ? null : payLeft > 0 ? (
+            <Notice tone="info" icon="clock-outline">{t('payWithin', { minutes: payLeft })}</Notice>
+          ) : (
+            <Notice tone="warn" icon="clock-alert-outline">{t('payTimeUpFarmer')}</Notice>
+          )}
           {upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
           {order.paymentDeclared ? (
             <Notice tone="ok" icon="check-circle-outline">{t('paymentDeclaredNote')}</Notice>
@@ -258,7 +265,12 @@ export default function OrderPage() {
         </Card>
       ) : null}
 
-      {canDispute ? (
+      {showCancel ? (
+        <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger disabled={busy}
+          onPress={() => void act(`/orders/${order.id}/cancel`, undefined, { state: 'cancelled' })} />
+      ) : null}
+
+      {showDispute ? (
         <Card index={5}>
           <SectionTitle>{t('reportProblem')}</SectionTitle>
           <Body muted>{t('reportHint')}</Body>

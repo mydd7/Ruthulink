@@ -244,6 +244,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicencePhoto` | Shop app — orders, stock & sales | error; legal/support |
 | `errLicenceExpired` | Shop app — orders, stock & sales | error; legal/support |
 | `addressFlag_no_vehicle_access` | Cart, checkout & payment | error |
+| `payTimeUpFarmer` | Cart, checkout & payment | money |
 
 ## App, language & common actions (45)
 
@@ -469,7 +470,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `searchResults` | Search results | వెతుకులాట ఫలితాలు |  |  |
 | `productsCount` | {count} products | {count} ఉత్పత్తులు |  |  |
 
-## Cart, checkout & payment (54)
+## Cart, checkout & payment (55)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -527,6 +528,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `addressFlagNote` | What should the next driver know? (optional) | తదుపరి డ్రైవర్ ఏం తెలుసుకోవాలి? (ఐచ్ఛికం) |  |  |
 | `addressFlagSend` | Save for the next driver | తదుపరి డ్రైవర్ కోసం సేవ్ చేయండి |  |  |
 | `addressFlagSaved` | Saved. The next driver for this farmer will see it. | సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు. |  |  |
+| `payTimeUpFarmer` | The time to pay is up. This order will close soon if the shop doesn’t get your payment. | చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది. | money |  |
 
 ## Orders, tracking, codes & ratings (60)
 
