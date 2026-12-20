@@ -10,6 +10,15 @@ def own_file_url(v):
     if not OWN_FILE_URL.match(v): raise ValueError("photo must be an uploaded file URL")
     return v
 
+def required_text(min_len):
+    """Reason/resolution text that must still say something after stripping:
+    min_length alone lets "   " through as a blank audit/dispute record."""
+    def check(v):
+        v = v.strip()
+        if len(v) < min_len: raise ValueError("must not be blank")
+        return v
+    return check
+
 # Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
 # huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
 # Only declared fields can reach setattr loops (mass-assignment safe).
@@ -73,6 +82,9 @@ class DriverLocationIn(BaseModel):
     lat: float = Field(ge=-90, le=90); lng: float = Field(ge=-180, le=180)
 class SupportCodeIn(BaseModel):
     reason: str = Field(min_length=3, max_length=300)
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, v): return required_text(3)(v)
 class FeeReceivedIn(BaseModel):
     received: bool = True; method: Optional[str] = Field(default=None, max_length=8)
 class ReleaseIn(BaseModel): reason: str = Field(default="", max_length=200)
@@ -88,7 +100,11 @@ class AddressFlagIn(BaseModel):
     kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=200)
 class RateDriverIn(BaseModel):
     stars: int = Field(ge=1, le=5)
-class DisputeIn(BaseModel): reason: str = Field(min_length=1, max_length=1000)
+class DisputeIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=1000)
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, v): return required_text(1)(v)
 class ReportIn(BaseModel):
     kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=500)
     photo_url: Optional[str] = Field(default=None, max_length=1024)
@@ -207,7 +223,11 @@ class FeeRulePatch(BaseModel):
     light_base_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000)
     light_max_kg: Optional[float] = Field(default=None, gt=0, le=1000)
     active: Optional[bool] = None
-class ResolveIn(BaseModel): resolution: str = Field(default="resolved", max_length=1000)
+class ResolveIn(BaseModel):
+    resolution: str = Field(default="resolved", min_length=1, max_length=1000)
+    @field_validator("resolution")
+    @classmethod
+    def _resolution_not_blank(cls, v): return required_text(1)(v)
 class UploadIn(BaseModel):
     filename: str = Field(min_length=1, max_length=200)
     content_type: str = Field(default="application/octet-stream", max_length=120)
