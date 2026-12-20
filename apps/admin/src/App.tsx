@@ -38,8 +38,10 @@ import {
 import {
   DEFAULT_FEE_RULES,
   deliveryFeeWithRules,
+  formatOutboxEventAge,
   formatPaise,
   handoverDistanceKm,
+  isStaleOutboxEvent,
   isAuthorisationExpired,
   parseRupeesToPaise,
   productCreateBody,
@@ -1623,6 +1625,14 @@ function OutboxPanel({ live }: { live: boolean }) {
     );
   }
   const replay = (row: OutboxEventRow) => {
+    // Stale events (#163): replaying can send an out-of-date notification
+    // for an order that has since moved on — confirm before requeuing.
+    if (isStaleOutboxEvent(row.createdAt)
+      && !window.confirm(
+        `Event #${row.id} (${row.eventType}) is ${formatOutboxEventAge(row.createdAt)} old. `
+        + 'Replaying it may send an out-of-date notification. Replay anyway?')) {
+      return;
+    }
     setBusyId(row.id); setError(''); setNotice('');
     void replayOutboxEvent(row.id).then((res) => {
       setBusyId(null);
@@ -1665,13 +1675,17 @@ function OutboxPanel({ live }: { live: boolean }) {
       {dead.length === 0 ? <p className="empty">None — every event has been delivered or is still retrying.</p> : (
         <table>
           <thead>
-            <tr><th>#</th><th>Event</th><th>For</th><th>Attempts</th><th>Last error</th><th /></tr>
+            <tr><th>#</th><th>Event</th><th>For</th><th>Age</th><th>Attempts</th><th>Last error</th><th /></tr>
           </thead>
           <tbody>
             {dead.map((row) => (
               <tr key={row.id}>
                 <td>{row.id}</td><td>{row.eventType}</td>
                 <td>{row.aggregateType} {row.aggregateId}</td>
+                <td title={row.createdAt ? new Date(row.createdAt).toLocaleString() : undefined}>
+                  {formatOutboxEventAge(row.createdAt)}
+                  {isStaleOutboxEvent(row.createdAt) ? ' (stale)' : ''}
+                </td>
                 <td>{row.attempts}</td><td>{row.lastError ?? ''}</td>
                 <td>
                   <button type="button" disabled={busyId === row.id} onClick={() => replay(row)}>
