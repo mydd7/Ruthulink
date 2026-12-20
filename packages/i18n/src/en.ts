@@ -122,6 +122,8 @@ export const en = {
   history: 'History', soundAlertNote: 'New orders will ring with a sound alert.',
   driverRegisterTitle: 'Register as delivery partner', vehicleType: 'Vehicle type',
   capacityKg: 'Load capacity (kg)', licencePhoto: 'Driving licence photo',
+  onlineHint: 'You get trip offers from shops near you.',
+  goOnlineHint: 'Go online to get trip offers from shops near you.',
   online: 'Online — ready for trips', offline: 'Offline',
   tripOffers: 'Trip offers', noTrips: 'No trips right now. Stay online.',
   tripFee: 'You earn ₹{fee}', acceptTrip: 'Accept trip', navigate: 'Navigate (Google Maps)',
@@ -476,5 +478,9 @@ export const en = {
   addressFlagSaved: 'Saved. The next driver for this farmer will see it.',
   priorAddressFlag: 'A driver noted last time: {flag}',
   payTimeUpFarmer: 'The time to pay is up. This order will close soon if the shop doesn\u2019t get your payment.',
+  alertPromptTitle: 'Turn on the new-order sound',
+  alertPromptBody: 'New orders will ring so you don\u2019t miss one while the phone is in your pocket.',
+  alertPromptOn: 'Turn on sound',
+  alertPromptLater: 'Not now',
 } as const;
 export type TranslationKey = keyof typeof en;

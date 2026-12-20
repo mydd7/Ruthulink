@@ -13,8 +13,9 @@ import { MY_SHOP, syncAction } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
+import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
 import {
-  SALE_STATES, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, sortByUrgency,
+  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -27,6 +28,8 @@ export default function Home() {
   const setOpen = useShop((s) => s.setOpen);
   const alertsOn = useShop((s) => s.alertsOn);
   const setAlertsOn = useShop((s) => s.setAlertsOn);
+  const alertPromptDismissed = useShop((s) => s.alertPromptDismissed);
+  const setAlertPromptDismissed = useShop((s) => s.setAlertPromptDismissed);
   const sessionName = useSession((s) => s.name);
   const ordersQuery = useLiveShopOrders(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,10 +63,58 @@ export default function Home() {
   const turnOnAlerts = () => {
     setAlertsDenied(false);
     void enableOrderAlerts().then((granted) => {
-      if (granted) setAlertsOn(true);
+      if (granted) { setAlertsOn(true); setAlertPromptDismissed(true); }
       else setAlertsDenied(true);
     });
   };
+
+  const showAlertPrompt = shouldShowAlertPrompt(alertsOn, alertPromptDismissed);
+
+  // Orders waiting on the shop come first (#255): a new order has a
+  // 30-minute accept window, so it must be on the first screen.
+  const statsSection = (
+    <>
+      {/* Two big numbers on one row, sales on its own row so long rupee
+          amounts and Telugu labels never squeeze into a third column. */}
+      <FadeInView index={1}>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <StatCard index={1} icon="bell-ring-outline" pastel={1}
+            value={String(newOrders.length)} label={t('statNewOrders')}
+            onPress={() => router.replace('/orders?filter=new' as never)} />
+          <StatCard index={2} icon="receipt-text-outline" pastel={3}
+            value={String(active.length)} label={t('statActiveOrders')}
+            onPress={() => router.replace('/orders' as never)} />
+        </View>
+      </FadeInView>
+      <StatCard index={3} icon="cash-multiple" pastel={0}
+        value={`₹${rupees(salesToday)}`} label={t('statSalesToday')}
+        onPress={() => router.push('/history')} />
+
+      {/* A switch (not a one-off button) so owners can see and change the
+          alert setting at any time. */}
+      <Card index={2}>
+        <ToggleRow
+          label={t('orderAlerts')}
+          sub={alertsOn ? t('soundAlertNote') : t('orderAlertsOffHint')}
+          value={alertsOn}
+          onChange={(on) => { if (on) turnOnAlerts(); else { setAlertsOn(false); setAlertsDenied(false); } }}
+        />
+        {alertsDenied && !showAlertPrompt ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
+      </Card>
+    </>
+  );
+  const actionSection = (
+    <>
+      <SectionHeader title={todo.length ? t('needsAction', { count: todo.length }) : t('needsActionNone')}
+        actionLabel={t('viewAll')} onAction={() => router.push('/orders')} />
+      {todo.length === 0 ? (
+        <EmptyState title={t('allCaughtUp')} hint={t('stockReminder')} kind="basket" />
+      ) : todo.map((order, i) => (
+        <OrderCard key={order.id} index={i + 3} order={order}
+          onPress={() => router.push(`/order/${order.id}`)} />
+      ))}
+    </>
+  );
 
   return (
     <Screen
@@ -96,42 +147,15 @@ export default function Home() {
         </Notice>
       ) : null}
 
-      {/* Two big numbers on one row, sales on its own row so long rupee
-          amounts and Telugu labels never squeeze into a third column. */}
-      <FadeInView index={1}>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <StatCard index={1} icon="bell-ring-outline" pastel={1}
-            value={String(newOrders.length)} label={t('statNewOrders')}
-            onPress={() => router.replace('/orders?filter=new' as never)} />
-          <StatCard index={2} icon="receipt-text-outline" pastel={3}
-            value={String(active.length)} label={t('statActiveOrders')}
-            onPress={() => router.replace('/orders' as never)} />
-        </View>
-      </FadeInView>
-      <StatCard index={3} icon="cash-multiple" pastel={0}
-        value={`₹${rupees(salesToday)}`} label={t('statSalesToday')}
-        onPress={() => router.push('/history')} />
+      {/* Until the owner turns alerts on or says not now (#258). */}
+      {showAlertPrompt ? (
+        <AlertPrompt index={1} denied={alertsDenied} onTurnOn={turnOnAlerts}
+          onDismiss={() => setAlertPromptDismissed(true)} />
+      ) : null}
 
-      {/* A switch (not a one-off button) so owners can see and change the
-          alert setting at any time. */}
-      <Card index={2}>
-        <ToggleRow
-          label={t('orderAlerts')}
-          sub={alertsOn ? t('soundAlertNote') : t('orderAlertsOffHint')}
-          value={alertsOn}
-          onChange={(on) => { if (on) turnOnAlerts(); else { setAlertsOn(false); setAlertsDenied(false); } }}
-        />
-        {alertsDenied ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
-      </Card>
-
-      <SectionHeader title={todo.length ? t('needsAction', { count: todo.length }) : t('needsActionNone')}
-        actionLabel={t('viewAll')} onAction={() => router.push('/orders')} />
-      {todo.length === 0 ? (
-        <EmptyState title={t('allCaughtUp')} hint={t('stockReminder')} kind="basket" />
-      ) : todo.map((order, i) => (
-        <OrderCard key={order.id} index={i + 3} order={order}
-          onPress={() => router.push(`/order/${order.id}`)} />
-      ))}
+      {actionsFirst(todo)
+        ? <>{actionSection}{statsSection}</>
+        : <>{statsSection}{actionSection}</>}
 
       {DEMO_MODE ? (
         <Card index={2}>

@@ -358,19 +358,36 @@ async def reset_password(body: PasswordResetIn, request: Request, session: Async
     _login_failures.pop(f"{phone}:{body.role}", None)
     return await _auth_response(session, target, "auth.password_reset")
 
+def _admin_phone_ok(user):
+    return bool(user.phone) and user.phone in [x.strip() for x in settings.admin_phones.split(",") if x.strip()]
+
+async def _verified_google_claims(id_token):
+    if not configured_client_ids():
+        raise HTTPException(503, "Google sign-in is not configured yet")
+    try:
+        return await verify_google_id_token(id_token)
+    except GoogleAuthError as e:
+        raise HTTPException(401, str(e))
+
 @router.post("/auth/google")
 async def google_login(body: GoogleAuthIn, request: Request, session: AsyncSession = Depends(get_session)):
     if not configured_client_ids():
         raise HTTPException(503, "Google sign-in is not configured yet")
+    if body.role not in ("farmer", "shop", "driver", "admin"): raise HTTPException(422, "Invalid role")
     rate_check(f"google-ip:{client_key(request)}", 50, 3600)
-    _check_role(body.role)
-    try:
-        claims = await verify_google_id_token(body.id_token)
-    except GoogleAuthError as e:
-        raise HTTPException(401, str(e))
+    claims = await _verified_google_claims(body.id_token)
     sub, email = claims["sub"], (claims.get("email") or "").lower() or None
     user = (await session.execute(select(User).where(
         User.google_sub == sub, User.role == body.role))).scalars().first()
+    if body.role == "admin":
+        # Google never makes anyone an admin and never links an admin by
+        # email: only an admin who signed in with phone + password and
+        # linked this Google account (POST /me/google) can use it, and only
+        # while their phone is still in ADMIN_PHONES (#264).
+        if not user or not user.is_active or not _admin_phone_ok(user):
+            raise HTTPException(403, "This Google account is not linked to an admin. "
+                                     "Sign in with your mobile and password, then link Google.")
+        return await _auth_response(session, user, "auth.google_login")
     if not user and email:
         user = (await session.execute(select(User).where(
             User.email == email, User.role == body.role))).scalars().first()
@@ -386,6 +403,44 @@ async def google_login(body: GoogleAuthIn, request: Request, session: AsyncSessi
         if email: user.email = email
         if not user.name and claims.get("name"): user.name = claims["name"][:120]
     return await _auth_response(session, user, "auth.google_login")
+
+@router.post("/me/google")
+async def link_google(body: GoogleLinkIn, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+    """Link a Google account to the signed-in account, so an existing phone +
+    password user (or admin) can sign in with Google later instead of
+    getting a second, empty account (#264)."""
+    if not configured_client_ids():
+        raise HTTPException(503, "Google sign-in is not configured yet")
+    rate_check(f"google-link:{user.id}", 10, 3600)
+    claims = await _verified_google_claims(body.id_token)
+    sub, email = claims["sub"], (claims.get("email") or "").lower() or None
+    if user.google_sub == sub:
+        return {"linked": True, "user": user_out(user)}
+    if user.google_sub:
+        raise HTTPException(409, "This account is already linked to a different Google account. Unlink it first.")
+    other = (await session.execute(select(User).where(
+        User.google_sub == sub, User.role == user.role, User.id != user.id))).scalars().first()
+    if other:
+        raise HTTPException(409, "This Google account is already used by another account")
+    user.google_sub = sub
+    if email: user.email = email
+    await audit(session, user, "auth.google_linked", "user", user.id)
+    await session.commit(); await session.refresh(user)
+    return {"linked": True, "user": user_out(user)}
+
+@router.delete("/me/google")
+async def unlink_google(user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+    if not user.google_sub:
+        return {"linked": False, "user": user_out(user)}
+    # Never leave an account with no way to sign in.
+    if not user.password_hash:
+        raise HTTPException(409, "Set a password before unlinking Google, or you could not sign in again")
+    # The email came from Google; keeping it would let the email fallback in
+    # /auth/google link the same Google account straight back.
+    user.google_sub = None; user.email = None
+    await audit(session, user, "auth.google_unlinked", "user", user.id)
+    await session.commit(); await session.refresh(user)
+    return {"linked": False, "user": user_out(user)}
 
 @router.get("/me")
 async def me(user: User = Depends(ANY)): return user_out(user)
@@ -1274,8 +1329,13 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
         raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
     if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
     cap_error = vehicle_capacity_error(body.vehicle_type, body.capacity_kg)
+    # Contact number farmers call. A Google-only account has no phone, so it
+    # must give one here (#264); it is a contact number, not a login.
+    contact_phone = norm_phone(body.phone) if body.phone else (user.phone or "")
+    if body.phone and not valid_phone(contact_phone): raise HTTPException(422, "Invalid Indian mobile number")
+    if not contact_phone: raise HTTPException(422, "Enter a mobile number farmers can call")
     if cap_error: raise HTTPException(422, cap_error)
-    drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
+    drv = Driver(user_id=user.id, name=body.name or user.name, phone=contact_phone, vehicle_type=body.vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
                  village_id=body.village_id, status="pending", vehicle_number=vehicle_number,
                  licence_number=licence_number, licence_expiry=licence_expiry)
@@ -1524,6 +1584,10 @@ async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), se
 async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
+    if r.active and body.active is False:
+        # No active rule = delivery_fee_paise silently falls back to
+        # hardcoded defaults; switch by activating another rule instead.
+        raise HTTPException(409, "Cannot deactivate the active fee rule; activate another rule first")
     for k, v in body.model_dump(exclude_unset=True).items():
         # light_base_paise may be explicitly cleared back to null (no discount).
         if v is not None or k == "light_base_paise": setattr(r, k, v)
@@ -1536,6 +1600,8 @@ async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = De
 async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
+    if r.active:
+        raise HTTPException(409, "Cannot delete the active fee rule; activate another rule first")
     await audit(session, user, "admin.fee_rule_delete", "fee_rule", r.id)
     await session.delete(r); await session.commit(); return {"deleted": True}
 
@@ -1741,7 +1807,13 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     d.status = "resolved"; d.resolution = body.resolution
     o = await session.get(Order, d.order_id)
     if o and o.state == "disputed" and o.previous_state:
-        o.state = o.previous_state
+        # Restore through transition() like every other state change (#239):
+        # direct assignment left the farmer/shop/driver unnotified, emitted
+        # no order event, kept a stale updated_at and previous_state.
+        target, o.previous_state = o.previous_state, None
+        await transition(session, o, target, user,
+                         f"dispute resolved: {body.resolution}",
+                         event_type="order.dispute_resolved.v1")
     await audit(session, user, "admin.dispute_resolve", "dispute", d.id, body.resolution)
     await session.commit()
     return {"id": d.id, "order_id": d.order_id, "status": d.status, "resolution": d.resolution}

@@ -145,13 +145,27 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
 }
 
 /** Gradient hero header with soft decorative harvest circles. */
-export function AppHeader({ title, subtitle, eyebrow, right, children }: {
+export function AppHeader({ title, subtitle, eyebrow, right, children, onEyebrowPress, eyebrowA11yLabel }: {
   title: string; subtitle?: string; eyebrow?: string;
   right?: React.ReactNode; children?: React.ReactNode;
+  /** Makes the eyebrow chip a tappable control (e.g. change location), ≥48dp. */
+  onEyebrowPress?: () => void; eyebrowA11yLabel?: string;
 }) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const eyebrowChip = eyebrow ? (
+    <View style={[
+      { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
+      onEyebrowPress ? { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 } : null,
+    ]}>
+      {onEyebrowPress ? <Icon name="map-marker" size={18} color="#C6F16D" /> : null}
+      <AppText style={[s.eyebrow, { color: '#FFFFFF', marginBottom: 0 }, onEyebrowPress ? { flexShrink: 1 } : null]}
+        numberOfLines={onEyebrowPress ? 1 : undefined}>{eyebrow}</AppText>
+      {onEyebrowPress ? <Icon name="chevron-down" size={18} color="#FFFFFF" /> : null}
+    </View>
+  ) : null;
   return (
-    <Animated.View entering={FadeIn.duration(350)}>
+    <Animated.View entering={reduced ? undefined : FadeIn.duration(350)}>
       <LinearGradient
         colors={[...theme.gradient]} locations={[0, 0.58, 1]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
@@ -161,11 +175,12 @@ export function AppHeader({ title, subtitle, eyebrow, right, children }: {
         <View style={[s.heroCircle, s.heroCircleB]} />
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
-            {eyebrow ? (
-              <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 }}>
-                <AppText style={[s.eyebrow, { color: '#FFFFFF', marginBottom: 0 }]}>{eyebrow}</AppText>
-              </View>
-            ) : null}
+            {eyebrowChip && onEyebrowPress ? (
+              <AnimatedPressable accessibilityLabel={eyebrowA11yLabel ?? eyebrow} scaleTo={0.97}
+                onPress={onEyebrowPress} style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+                {eyebrowChip}
+              </AnimatedPressable>
+            ) : eyebrowChip}
             <AppText style={s.headerTitle} accessibilityRole="header">{title}</AppText>
             {subtitle ? <AppText style={[s.headerSub, { color: theme.onAccentMuted }]}>{subtitle}</AppText> : null}
           </View>
@@ -446,8 +461,9 @@ export function Notice({ children, tone = 'warn', icon }: {
   const bg = tone === 'warn' ? tokens.warnBg : tone === 'ok' ? tokens.okBg : theme.tint;
   const fg = tone === 'warn' ? tokens.warnInk : tone === 'ok' ? tokens.okInk : theme.tintInk;
   const ic = icon ?? (tone === 'warn' ? 'alert-circle-outline' : tone === 'ok' ? 'check-circle-outline' : 'information-outline');
+  const reduced = useReducedMotion();
   return (
-    <Animated.View entering={FadeInDown.springify().damping(20)} style={[s.notice, { backgroundColor: bg }]}>
+    <Animated.View entering={reduced ? undefined : FadeInDown.springify().damping(20)} style={[s.notice, { backgroundColor: bg }]}>
       <View style={[s.noticeWell, { backgroundColor: 'rgba(255,255,255,0.65)' }]}>
         <Icon name={ic} size={21} color={fg} />
       </View>
@@ -518,6 +534,7 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
 }) {
   const { t } = useT();
   const theme = useTheme();
+  const reduced = useReducedMotion();
   return (
     <View style={s.addWrap}>
       {qty <= 0 ? (
@@ -532,7 +549,7 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
           <AnimatedPressable accessibilityLabel={t('decreaseQty')} disabled={disabled} scaleTo={0.85} onPress={() => onChange(qty - 1)}>
             <View style={s.addStepBtn}><Icon name="minus" size={21} color="#fff" /></View>
           </AnimatedPressable>
-          <Animated.View key={qty} entering={ZoomIn.springify().damping(13).stiffness(320)}>
+          <Animated.View key={qty} entering={reduced ? undefined : ZoomIn.springify().damping(13).stiffness(320)}>
             <AppText style={s.addQty}>{qty}</AppText>
           </Animated.View>
           <AnimatedPressable accessibilityLabel={t('increaseQty')} disabled={disabled} scaleTo={0.85} onPress={() => onChange(qty + 1)}>
@@ -806,8 +823,9 @@ export function EmptyState({ title, hint, emoji, kind = 'basket' }: {
 }) {
   const theme = useTheme();
   const artKind = emoji === '🔍' ? 'search' : emoji === '🛺' ? 'truck' : kind;
+  const reduced = useReducedMotion();
   return (
-    <Animated.View entering={FadeInDown.springify().damping(20)} style={s.empty}>
+    <Animated.View entering={reduced ? undefined : FadeInDown.springify().damping(20)} style={s.empty}>
       <View style={[s.emptyWell, { backgroundColor: theme.tint }]}>
         <EmptyArt kind={artKind} size={96} />
       </View>
@@ -894,9 +912,10 @@ export function LanguagePicker() {
 
 export function OfflineBanner({ offline }: { offline?: boolean }) {
   const { t } = useT();
+  const reduced = useReducedMotion();
   if (!offline) return null;
   return (
-    <Animated.View entering={FadeInDown.springify().damping(20)} style={s.offline}>
+    <Animated.View entering={reduced ? undefined : FadeInDown.springify().damping(20)} style={s.offline}>
       <Icon name="wifi-off" size={19} color={tokens.warnInk} />
       <AppText style={s.offlineText}>{t('offlineBanner')}</AppText>
     </Animated.View>
@@ -1108,11 +1127,12 @@ export function SuccessOverlay({ visible, title, subtitle, actionLabel, onAction
   actionLabel: string; onAction: () => void;
 }) {
   const theme = useTheme();
+  const reduced = useReducedMotion();
   if (!visible) return null;
   return (
-    <Modal transparent visible animationType="fade" onRequestClose={onAction}>
+    <Modal transparent visible animationType={reduced ? 'none' : 'fade'} onRequestClose={onAction}>
     <View style={s.successScrim} accessibilityViewIsModal>
-      <Animated.View entering={ZoomIn.springify().damping(17).stiffness(210)} style={[s.successCard, tokens.shadowLg]}>
+      <Animated.View entering={reduced ? undefined : ZoomIn.springify().damping(17).stiffness(210)} style={[s.successCard, tokens.shadowLg]}>
         <SuccessArt accent={theme.accent} />
         <AppText style={[s.title, { textAlign: 'center' }]} accessibilityRole="header">{title}</AppText>
         {subtitle ? (

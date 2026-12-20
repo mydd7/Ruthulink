@@ -10,7 +10,7 @@ from tests.conftest import login
 from app import routes
 from app.config import Settings, settings
 from app.google_auth import GoogleAuthError
-from app.models import Order, Shop, ShopStock
+from app.models import Order, OutboxEvent, Shop, ShopStock
 from app.services import shop_deadline
 from app.worker import run_timeouts
 
@@ -217,6 +217,34 @@ async def test_pay_redeclare_and_cancel_after_declared(ctx, farmer, shop, admin)
     assert r.status_code == 200, r.text
     r = await c.post(f"/api/v1/admin/disputes/{disputes[0]['id']}/resolve", headers=admin, json={})
     assert r.status_code == 409
+
+
+async def test_dispute_resolve_notifies_and_clears_previous_state(ctx, farmer, shop, admin):
+    # #239: resolution used to flip state silently — no event/notification,
+    # previous_state left set. It must go through the transition path.
+    import json as _json
+    c = ctx["client"]
+    o = await make_order(c, farmer, "pickup")
+    await c.post(f"/api/v1/orders/{o['id']}/accept", headers=shop)
+    await c.post(f"/api/v1/orders/{o['id']}/pay", headers=farmer, json={"method": "upi"})
+    r = await c.post(f"/api/v1/orders/{o['id']}/dispute", headers=farmer,
+                     json={"reason": "paid, shop silent"})
+    assert r.json()["state"] == "disputed"
+    disputes = (await c.get("/api/v1/admin/disputes", headers=admin)).json()
+    r = await c.post(f"/api/v1/admin/disputes/{disputes[0]['id']}/resolve",
+                     headers=admin, json={"resolution": "shop confirmed payment"})
+    assert r.status_code == 200, r.text
+    body = (await c.get(f"/api/v1/orders/{o['id']}", headers=farmer)).json()
+    assert body["state"] == "awaiting_payment"
+    async with ctx["maker"]() as s:
+        order = await s.get(Order, o["id"])
+        assert order.previous_state is None
+        ev = (await s.execute(select(OutboxEvent).where(
+            OutboxEvent.event_type == "order.dispute_resolved.v1",
+            OutboxEvent.aggregate_id == o["id"]))).scalars().first()
+        assert ev is not None, "resolve must emit order.dispute_resolved.v1"
+        notes = _json.loads(ev.payload).get("notifications", [])
+        assert any(n["user_id"] == order.farmer_id for n in notes)
 
 
 # ---- Code brute-force cap ----

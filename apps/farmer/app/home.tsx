@@ -180,8 +180,13 @@ export default function Home() {
     >
       <View style={{ gap: 12 }}>
         <View>
+          {/* One location control (#254): the header chip opens the
+              location screen; the separate full-width pill is gone so the
+              nearby shops reach the first screen. */}
           <AppHeader
-            eyebrow={`${t('deliveringTo')} · ${locationLabel(t, session)}`}
+            eyebrow={locationLabel(t, session)}
+            onEyebrowPress={() => router.push('/location')}
+            eyebrowA11yLabel={`${t('changeLocation')}: ${locationLabel(t, session)}`}
             title={t('greeting')}
             subtitle={t('farmerHomeSub')}
           />
@@ -190,22 +195,6 @@ export default function Home() {
               placeholder={t('searchPlaceholder')} />
           </View>
         </View>
-        <AnimatedPressable accessibilityLabel={t('changeLocation')} scaleTo={0.98}
-          onPress={() => router.push('/location')}>
-          <View style={{
-            flexDirection: 'row', alignItems: 'center', gap: 10,
-            backgroundColor: '#123524', borderRadius: 999,
-            paddingVertical: 12, paddingHorizontal: 18, minHeight: 52,
-          }}>
-            <Icon name="map-marker" size={22} color="#C6F16D" />
-            <AppText style={{ flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
-              {locationLabel(t, session)}
-            </AppText>
-            <AppText style={{ color: '#C6F16D', fontSize: 15, fontWeight: '800' }}>
-              {t('changeLocation')}
-            </AppText>
-          </View>
-        </AnimatedPressable>
         <LocationBanner />
       </View>
 

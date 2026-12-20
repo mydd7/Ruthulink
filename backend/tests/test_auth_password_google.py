@@ -15,7 +15,10 @@ async def test_register_then_login(ctx):
     assert r.status_code == 201, r.text
     body = r.json()
     assert body["access_token"] and body["user"]["phone"] == REG["phone"]
-    assert "password" not in str(body).lower().replace("password_hash", "")
+    # has_password is a yes/no flag for the apps' Unlink Google button (#264).
+    assert body["user"]["has_password"] is True
+    flat = str({**body, "user": {k: v for k, v in body["user"].items() if k not in ("has_password", "hasPassword")}})
+    assert "password" not in flat.lower()
     r = await c.post("/api/v1/auth/login",
                      json={"phone": REG["phone"], "password": REG["password"], "role": "farmer"})
     assert r.status_code == 200, r.text

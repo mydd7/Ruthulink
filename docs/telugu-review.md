@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**669 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**675 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -854,7 +854,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (119)
+## Other (new strings — please still review) (125)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -864,6 +864,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `slotEvening` | Evening | సాయంత్రం |  |  |
 | `deliverySlotNote` | Your preferred time. The shop and driver will try for this. | మీకు కావలసిన సమయం. దుకాణం, డ్రైవర్ దీనికోసం ప్రయత్నిస్తారు. |  |  |
 | `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
+| `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
+| `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
 | `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
 | `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
@@ -977,3 +979,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `driverRatingLine` | Farmers rate you {stars} ★ ({count} ratings) | రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు) |  |  |
 | `driverNoRatings` | No ratings from farmers yet | రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు |  |  |
 | `priorAddressFlag` | A driver noted last time: {flag} | గతసారి డ్రైవర్ రాశారు: {flag} |  |  |
+| `alertPromptTitle` | Turn on the new-order sound | కొత్త ఆర్డర్ శబ్దం ఆన్ చేయండి |  |  |
+| `alertPromptBody` | New orders will ring so you don’t miss one while the phone is in your pocket. | ఫోన్ జేబులో ఉన్నా ఏ ఆర్డర్ మిస్ కాకుండా కొత్త ఆర్డర్లు శబ్దంతో వస్తాయి. |  |  |
+| `alertPromptOn` | Turn on sound | శబ్దం ఆన్ చేయండి |  |  |
+| `alertPromptLater` | Not now | ఇప్పుడు కాదు |  |  |

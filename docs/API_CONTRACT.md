@@ -26,6 +26,21 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
   rate limit. A reset signs out all earlier sessions of that account (their
   tokens return 401).
 - POST /auth/google {id_token, role} -> same; 503 until GOOGLE_CLIENT_IDS set.
+  The ID token is verified server-side (audience must be one of
+  GOOGLE_CLIENT_IDS). farmer/shop/driver: signs in the account linked to that
+  Google account, else creates a new one (no shop/driver rights until
+  register + admin approval, as with a phone account). admin: only an active
+  admin already linked via POST /me/google whose phone is still in
+  ADMIN_PHONES; never creates or email-links an admin (403 otherwise).
+- POST /me/google {id_token} (signed in) -> {linked, user}: links Google to
+  this account so the same account is reached by Google later. 409 if this
+  Google account is already on another account of the same role, or this
+  account has a different Google account; 401 bad token; 503 unconfigured.
+- DELETE /me/google -> {linked: false, user}; 409 when the account has no
+  password (it could not sign in again).
+- `user` objects carry `google_linked` and `has_password` (booleans only).
+- POST /drivers/register takes optional `phone` (contact mobile farmers
+  call); required when the account has no phone (Google-only).
 - POST /auth/otp/request {phone} -> {sent, mock_otp? (dev only)} (SMS parked
   on DLT registration; production returns an error until a provider is set)
 - POST /auth/otp/verify {phone, code, role} -> {access_token, user}
