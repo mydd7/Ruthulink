@@ -117,6 +117,42 @@ describe('flushQueue and expired sign-in', () => {
   });
 });
 
+describe('flushQueue ordering on transient failure (#229)', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+  it('stops replaying after a 500 so a dependent later action is not sent early and dropped', async () => {
+    queueAction({ path: '/orders/o-229/accept', method: 'POST' });
+    queueAction({ path: '/orders/o-229/ready', method: 'POST' });
+    const heard: string[] = [];
+    const off = onQueuedActionRejected((r) => heard.push(r.action.path));
+    // First action hits a transient 500; if the ready action were sent next
+    // the server would 409 it (order not accepted yet) and it would be
+    // dropped as a poison pill.
+    const fetchMock = jest.fn(async () => new Response(
+      JSON.stringify({ detail: 'Internal server error' }), { status: 500 },
+    ));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+    await flushQueue();
+    off();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(heard).toEqual([]);
+    expect(isQueued('/orders/o-229/accept')).toBe(true);
+    expect(isQueued('/orders/o-229/ready')).toBe(true);
+    // Healthy again: both replay, in the original order.
+    const sent: string[] = [];
+    globalThis.fetch = jest.fn(async (url: unknown) => {
+      sent.push(String(url));
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+    await flushQueue();
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toContain('/orders/o-229/accept');
+    expect(sent[1]).toContain('/orders/o-229/ready');
+    expect(isQueued('/orders/o-229/accept')).toBe(false);
+    expect(isQueued('/orders/o-229/ready')).toBe(false);
+  });
+});
+
 describe('driver logistics fields', () => {
   it('maps navigation pins, distance, capacity, reports and fee method', () => {
     const order = normaliseOrder({

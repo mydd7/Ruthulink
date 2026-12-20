@@ -185,6 +185,11 @@ export const isQueued = (path: string) => load().some((a) => a.path === path);
  * they sync after the user signs in again (issue #25 review finding: an
  * offline handover confirmation must not be silently lost to an expired
  * token). The onUnauthorized hook has already fired for the sign-in route.
+ * Transient failures (network, 408/429, 5xx) stop the replay the same way
+ * (#229): queued actions are often dependent steps (accept -> ready,
+ * loaded -> deliver), so sending a later step after an earlier one failed
+ * transiently gets it refused with a state 409 and dropped as poison,
+ * even though the earlier step succeeds on the next flush.
  */
 let flushing: Promise<number> | null = null;
 export function flushQueue(): Promise<number> {
@@ -199,15 +204,15 @@ async function doFlush(): Promise<number> {
     try {
       await api(a.path, { method: a.method, body: a.body ? JSON.stringify(a.body) : undefined });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        remaining.push(...q.slice(i));
-        break;
-      }
       if (e instanceof ApiError && e.status >= 400 && e.status < 500
-        && e.status !== 408 && e.status !== 429) {
+        && e.status !== 401 && e.status !== 408 && e.status !== 429) {
+        // Genuine refusal: drop it (listeners told) and keep replaying —
+        // later actions may still be valid on their own.
         rejected.push({ action: a, status: e.status, message: e.message });
       } else {
-        remaining.push(a);
+        // 401 or transient: stop here, preserving order for the next flush.
+        remaining.push(...q.slice(i));
+        break;
       }
     }
   }
