@@ -11,7 +11,7 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, ist_today, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
@@ -1095,7 +1095,7 @@ async def shop_claim(shop_id: str, body: ShopClaim, user: User = Depends(SHOP),
         expiry = date.fromisoformat(body.authorisation_expiry)
     except ValueError:
         raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
-    if expiry < date.today():
+    if expiry < ist_today():
         raise HTTPException(422, "Authorisation has expired; renew it before claiming")
     if "@" not in body.upi_id.strip():
         raise HTTPException(422, "Enter a valid UPI ID")
@@ -1196,7 +1196,7 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
         licence_expiry = date.fromisoformat(body.licence_expiry or "")
     except ValueError:
         raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
-    if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
+    if licence_expiry < ist_today(): raise HTTPException(422, "Driving licence has expired")
     cap_error = vehicle_capacity_error(body.vehicle_type, body.capacity_kg)
     if cap_error: raise HTTPException(422, cap_error)
     drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
@@ -1285,7 +1285,7 @@ async def _admin_shop_status(shop_id, status, user, session):
         # approval requires a currently-valid authorisation.
         if not shop.owner_id:
             raise HTTPException(409, "Shop is unclaimed; owner must claim/register first")
-        if not shop.authorisation_expiry or shop.authorisation_expiry < date.today():
+        if not shop.authorisation_expiry or shop.authorisation_expiry < ist_today():
             raise HTTPException(409, "Shop authorisation missing or expired")
     shop.status = status
     await audit(session, user, f"admin.shop_{status}", "shop", shop.id)
@@ -1314,7 +1314,7 @@ async def _admin_driver_status(driver_id, status, user, session):
     if not drv: raise HTTPException(404, "Driver not found")
     if status == "approved" and (not drv.user_id or drv.capacity_kg <= 0):
         raise HTTPException(409, "Driver needs an account and vehicle capacity before approval")
-    if status == "approved" and drv.licence_expiry and drv.licence_expiry < date.today():
+    if status == "approved" and drv.licence_expiry and drv.licence_expiry < ist_today():
         raise HTTPException(409, "Driving licence has expired")
     drv.status = status
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)

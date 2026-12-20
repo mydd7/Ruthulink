@@ -49,8 +49,16 @@ def delivery_fee_paise(distance_km, rule=None, weight_kg=None):
     raw = base + per_km * max(0.0, distance_km)
     return int(round(raw / rnd) * rnd)
 
+def ist_today(now=None):
+    """Today's calendar date in India. Licence/authorisation expiry dates
+    are India-local; date.today() on the (UTC) production container lags
+    IST by a day between 00:00 and 05:29 IST, leaving expired shops
+    orderable past midnight (#191)."""
+    from zoneinfo import ZoneInfo
+    return (aware(now) or datetime.now(timezone.utc)).astimezone(ZoneInfo("Asia/Kolkata")).date()
+
 def shop_visible(shop, today=None):
-    today = today or date.today()
+    today = today or ist_today()
     return shop.status == "approved" and shop.authorisation_expiry is not None and shop.authorisation_expiry >= today
 
 def shop_orderable(shop, today=None):
