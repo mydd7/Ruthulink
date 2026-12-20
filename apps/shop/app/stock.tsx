@@ -14,6 +14,7 @@ import {
 import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
+import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
 
 interface DraftRow {
   product: Product;
@@ -41,9 +42,7 @@ const isDirty = (r: DraftRow) => r.qty !== r.initial.qty
 const buildRows = (products: Product[], stock: ShopStock[]): DraftRow[] =>
   products.map((product) => {
     const entry = stock.find((s) => s.productId === product.id);
-    const priceText = entry
-      ? String(Math.round(entry.pricePaise / 100))
-      : product.mrpPaise !== null ? String(Math.round(product.mrpPaise / 100)) : '';
+    const priceText = priceTextFromPaise(entry ? entry.pricePaise : product.mrpPaise);
     const row = {
       product,
       qty: entry?.qty ?? 0,
@@ -106,7 +105,7 @@ export default function Stock() {
     setStock(query.data.myStock);
   }, [query.data, setStock]);
 
-  const pricePaise = (row: DraftRow) => Math.round((Number(row.priceText) || 0) * 100);
+  const pricePaise = (row: DraftRow) => paiseFromPriceText(row.priceText);
   const changed = useMemo(() => rows.filter(isDirty), [rows]);
   // Only changed rows need a valid price; untouched zero rows must not
   // block saving (previously every demo row was PUT with a price).
@@ -289,7 +288,7 @@ export default function Stock() {
                   label={t('pricePerBag')} icon="currency-inr"
                   value={row.priceText}
                   onChangeText={(priceText) => patch(row.product.id, {
-                    priceText: priceText.replace(/[^0-9.]/g, ''),
+                    priceText: cleanPriceInput(priceText),
                   })}
                   keyboardType="numeric"
                   error={aboveMrp && row.product.mrpPaise !== null
