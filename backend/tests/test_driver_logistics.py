@@ -701,3 +701,35 @@ async def test_admin_delivery_stats_from_real_records(ctx, farmer, shop, driver,
     assert stats["avg_km_per_trip"] is not None
     row = stats["drivers"][0]
     assert row["accepted"] == 2 and row["delivered"] == 1 and row["returned"] == 1
+
+
+async def test_driver_register_capacity_and_admin_approve_licence_bar(ctx, admin):
+    """#223: register must not accept capacity 0 that admin approve then
+    refuses, and admin approve must not wave through a driver whose licence
+    number/photo/expiry are missing (registration requires all three)."""
+    c = ctx["client"]
+    new = await login(c, "9000000045", "driver")
+    base = {"name": "Ravi", "vehicle_type": "Mini truck", "capacity_kg": 750, "village_id": "v1",
+            "vehicle_number": "TS 29 AB 1234", "licence_number": "TS2920200001234",
+            "licence_expiry": (date.today() + timedelta(days=400)).isoformat(),
+            "licence_photo_url": PHOTO}
+    r = await c.post(f"{API}/drivers/register", headers=new, json={**base, "capacity_kg": 0})
+    assert r.status_code == 422, r.text
+    r = await c.post(f"{API}/drivers/register", headers=new, json=base)
+    assert r.status_code == 201, r.text
+    driver_id = r.json()["id"]
+    # Legacy/manual row: licence details wiped after registration.
+    async with ctx["maker"]() as s:
+        d = await s.get(Driver, driver_id)
+        d.licence_number = ""; d.licence_photo_url = None; d.licence_expiry = None
+        await s.commit()
+    r = await c.post(f"{API}/admin/drivers/{driver_id}/approve", headers=admin)
+    assert r.status_code == 409, r.text
+    # Complete again -> approves.
+    async with ctx["maker"]() as s:
+        d = await s.get(Driver, driver_id)
+        d.licence_number = "TS2920200001234"; d.licence_photo_url = PHOTO
+        d.licence_expiry = date.today() + timedelta(days=400)
+        await s.commit()
+    r = await c.post(f"{API}/admin/drivers/{driver_id}/approve", headers=admin)
+    assert r.status_code == 200 and r.json()["status"] == "approved", r.text
