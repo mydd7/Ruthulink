@@ -7,6 +7,7 @@ import {
   demoShops, demoStock, rupees, shopVisible, DEMO_MODE, type Product,
 } from '@rythulink/api';
 import { useFarmer } from './store';
+import { productCardAction } from './productGridAction';
 import { pastelFor, seedFor } from './visuals';
 
 /** Two-column product grid shared by home sections and the products screen. */
@@ -34,7 +35,10 @@ export function ProductGrid({ products }: { products: Product[] }) {
       {products.map((p, index) => {
         const offer = bestOffer(p.id);
         const price = offer?.stock.pricePaise ?? null;
-        const qty = cart.find((l) => l.productId === p.id)?.qty ?? 0;
+        const cartQty = cart.find((l) => l.productId === p.id)?.qty ?? 0;
+        const action = productCardAction({
+          availabilityOnly: p.availabilityOnly, hasPrice: price !== null, cartQty,
+        });
         const savings = price !== null && p.mrpPaise !== null && price < p.mrpPaise
           ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
         return (
@@ -58,8 +62,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
                 : p.subsidised
                   ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
                   : undefined}
-              qty={qty}
-              addLabel={price === null ? t('viewShop') : t('add')}
+              qty={action.qty}
+              addLabel={action.kind === 'view' ? t('viewShop') : t('add')}
               disabled={false}
               onAdd={() => {
                 if (price === null || p.availabilityOnly || !offer) {
