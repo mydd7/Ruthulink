@@ -109,7 +109,7 @@ export default function ProductPage() {
           if (!chosen || addedRef.current) return; // double-tap guard
           addedRef.current = true;
           addToCart(chosen.shop.id, chosen.shop.name, {
-            productId: product.id, productName: product.name,
+            productId: product.id, productName: product.name, productNameTe: product.nameTe,
             qty: Math.min(qty, maxQty),
             pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg,
             subsidised: product.subsidised,

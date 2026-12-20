@@ -10,10 +10,10 @@ import { useT } from '@rythulink/i18n';
 import {
   ApiError, apiOrQueue, deliveryFeePaise, demoProducts, demoShops, fetchDeliveryFeeQuote,
   normaliseOrder, rupees,
-  useSession, DEMO_MODE, type DeliverySlot, type Order,
+  useCatalogue, useSession, DEMO_MODE, type DeliverySlot, type Order,
 } from '@rythulink/api';
 import { nearbyRealShops, locationLabel } from '../src/location';
-import { useFarmer, cartTotalPaise, cartWeightKg } from '../src/store';
+import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '../src/store';
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
 
@@ -25,6 +25,7 @@ export default function Checkout() {
   const { t, lang } = useT();
   const router = useRouter();
   const session = useSession();
+  const catalogue = useCatalogue((s) => s.products);
   const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, addOrder, clearCart } = useFarmer();
   const realShop = nearbyRealShops(session).find((s) => s.id === cartShopId);
   const demoShop = demoShops.find((s) => s.id === cartShopId);
@@ -240,11 +241,13 @@ export default function Checkout() {
       <Card index={2}>
         <Title>{t('billDetails')}</Title>
         {cart.map((l) => {
-          const product = demoProducts.find((p) => p.id === l.productId);
+          // Live catalogue first (#325), demo data only in demo mode.
+          const product = catalogue?.find((p) => p.id === l.productId)
+            ?? (DEMO_MODE ? demoProducts.find((p) => p.id === l.productId) : undefined);
           return (
             <Row key={l.productId}>
               <View style={{ flex: 1 }}>
-                <Body>{lang === 'te' && product ? product.nameTe : l.productName} × {l.qty}</Body>
+                <Body>{cartLineDisplayName(l, lang, product?.nameTe)} × {l.qty}</Body>
                 <Caption>₹{rupees(l.pricePaise)} {t('perBag')}</Caption>
               </View>
               <Body bold>₹{rupees(l.pricePaise * l.qty)}</Body>

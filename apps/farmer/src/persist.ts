@@ -88,7 +88,12 @@ export async function initAppPersistence(): Promise<void> {
           (l): l is CartLine => !!l && typeof l.productId === 'string'
             && Number.isFinite(l.pricePaise) && l.pricePaise > 0
             && Number.isFinite(l.qty) && l.qty > 0,
-        ).map((l) => ({ ...l, qty: Math.min(50, Math.floor(l.qty)) }));
+        ).map((l) => ({
+          ...l,
+          qty: Math.min(50, Math.floor(l.qty)),
+          // #325: only a real string may ride along as the Telugu name.
+          productNameTe: typeof l.productNameTe === 'string' ? l.productNameTe : undefined,
+        }));
         useFarmer.setState({
           cart,
           cartShopId: cart.length ? (saved.cartShopId ?? null) : null,

@@ -6,12 +6,29 @@ import { DEMO_MODE, demoOrders, type Fulfilment, type Order } from '@rythulink/a
 // empty and is hydrated from secure-store (see src/persist.ts); orders are
 // fetched from the API after login — never seeded with demo orders.
 const demoCart: CartLine[] = DEMO_MODE ? [
-  { productId: 'p7', productName: 'Neem Cake 25kg', qty: 2, pricePaise: 88000, weightKg: 25, subsidised: false },
-  { productId: 'p8', productName: 'Vermicompost 25kg', qty: 1, pricePaise: 62000, weightKg: 25, subsidised: false },
+  { productId: 'p7', productName: 'Neem Cake 25kg', productNameTe: 'వేప పిండి 25 కిలోలు', qty: 2, pricePaise: 88000, weightKg: 25, subsidised: false },
+  { productId: 'p8', productName: 'Vermicompost 25kg', productNameTe: 'వానపాము ఎరువు 25 కిలోలు', qty: 1, pricePaise: 62000, weightKg: 25, subsidised: false },
 ] : [];
 
 export const MAX_QTY = 50;
-export interface CartLine { productId: string; productName: string; qty: number; pricePaise: number; weightKg: number; subsidised: boolean; }
+export interface CartLine {
+  productId: string; productName: string;
+  // Captured at add-to-cart time so cart/checkout show the Telugu name in
+  // live mode too (#325); optional for carts saved before this field existed.
+  productNameTe?: string;
+  qty: number; pricePaise: number; weightKg: number; subsidised: boolean;
+}
+
+/** Name to show for a cart line; `fallbackNameTe` is the catalogue lookup
+ *  for lines saved before productNameTe was captured. */
+export function cartLineDisplayName(
+  line: Pick<CartLine, 'productName' | 'productNameTe'>,
+  lang: string,
+  fallbackNameTe?: string,
+): string {
+  if (lang === 'te') return line.productNameTe || fallbackNameTe || line.productName;
+  return line.productName;
+}
 interface FarmerState {
   cartShopId: string | null; cartShopName: string; cart: CartLine[];
   fulfilment: Fulfilment; address: string; orders: Order[];
