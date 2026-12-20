@@ -24,6 +24,14 @@ FARMER = require("farmer"); SHOP = require("shop"); DRIVER = require("driver"); 
 
 def now(): return datetime.now(timezone.utc)
 
+# Public catalogue reads (products/villages/mandals) are identical for
+# everyone, carry no PII or live stock, and change only on admin edits, so
+# they may be cached briefly (#171) — the guest-first home screen hits them
+# on every cold start over slow 3G. Everything else stays no-store via the
+# security-headers middleware setdefault. A cached list can show an admin
+# MRP edit ~60s late; checkout re-validates price/MRP cap server-side.
+CATALOGUE_CACHE = "public, max-age=60, stale-while-revalidate=300"
+
 ADDRESS_FLAGS = ("narrow_road", "hard_to_find", "no_vehicle_access", "other")
 ADDRESS_FLAG_DAYS = 365
 
@@ -479,26 +487,30 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 
 # ---- Catalogue ----
 @router.get("/villages")
-async def villages(session: AsyncSession = Depends(get_session),
+async def villages(response: Response, session: AsyncSession = Depends(get_session),
                    limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(Village)
             .order_by(Village.mandal, Village.name, Village.id)
             .limit(limit).offset(offset))).scalars().all()
+    response.headers["Cache-Control"] = CATALOGUE_CACHE
     return [village_out(v) for v in rows]
 
 @router.get("/mandals")
-async def mandals(session: AsyncSession = Depends(get_session)):
+async def mandals(response: Response, session: AsyncSession = Depends(get_session)):
     rows = (await session.execute(select(Village.mandal).distinct())).scalars().all()
+    response.headers["Cache-Control"] = CATALOGUE_CACHE
     return sorted(m for m in rows if m)
 
 @router.get("/products/{product_id}")
-async def product_detail(product_id: str, session: AsyncSession = Depends(get_session)):
+async def product_detail(product_id: str, response: Response,
+                         session: AsyncSession = Depends(get_session)):
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
+    response.headers["Cache-Control"] = CATALOGUE_CACHE
     return product_out(product)
 
 @router.get("/products")
-async def products(session: AsyncSession = Depends(get_session),
+async def products(response: Response, session: AsyncSession = Depends(get_session),
                    limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0, le=10_000_000),
                    q: str = Query("", max_length=100)):
     stmt = select(Product)
@@ -516,6 +528,7 @@ async def products(session: AsyncSession = Depends(get_session),
     stmt = stmt.order_by(case((Product.brand != "", 0), else_=1),
                          Product.category, Product.name, Product.id)
     rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
+    response.headers["Cache-Control"] = CATALOGUE_CACHE
     return [product_out(p) for p in rows]
 
 @router.get("/products/{product_id}/shops")
