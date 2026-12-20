@@ -122,6 +122,8 @@ export const en = {
   history: 'History', soundAlertNote: 'New orders will ring with a sound alert.',
   driverRegisterTitle: 'Register as delivery partner', vehicleType: 'Vehicle type',
   capacityKg: 'Load capacity (kg)', licencePhoto: 'Driving licence photo',
+  onlineHint: 'You get trip offers from shops near you.',
+  goOnlineHint: 'Go online to get trip offers from shops near you.',
   online: 'Online — ready for trips', offline: 'Offline',
   tripOffers: 'Trip offers', noTrips: 'No trips right now. Stay online.',
   tripFee: 'You earn ₹{fee}', acceptTrip: 'Accept trip', navigate: 'Navigate (Google Maps)',
