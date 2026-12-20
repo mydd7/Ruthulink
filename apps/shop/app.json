@@ -71,6 +71,11 @@
     },
     "extra": {
       "minSupportedVersion": "1.0.0",
+      "googleClientIds": {
+        "web": "",
+        "ios": "",
+        "android": ""
+      },
       "router": {
         "asyncRoutes": {
           "web": true

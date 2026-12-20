@@ -3,12 +3,12 @@ import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, Body, LanguagePicker, Notice, PrimaryButton, Screen,
-  SecondaryButton, TextField, FadeInView, Banner,
+  SecondaryButton, TextField, FadeInView, Banner, GoogleSignInButton,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, fetchMyShop, isNetworkError, isValidIndianPhone,
-  normaliseIndianPhone, useSession,
+  normaliseIndianPhone, useSession, googleErrorKey, loginWithGoogle, type AuthResult,
   loginWithPassword, registerWithPassword, resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
 import { DEMO_PHONE, MY_SHOP } from '../src/lib';
@@ -25,6 +25,36 @@ export default function Index() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+
+  // Existing account (password or Google): route by shop profile status
+  // instead of dropping a pending/unregistered user into an empty home.
+  const routeExisting = async () => {
+    try {
+      const profile = await fetchMyShop();
+      router.replace(profile.approved ? '/home' : '/waiting');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) router.replace('/claim');
+      else router.replace('/home'); // transient failure: home shows retry
+    }
+  };
+
+  const signInWithGoogle = async (idToken: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setError(''); setBusy(true);
+    try {
+      const r: AuthResult = await loginWithGoogle(idToken, 'shop');
+      session.set({
+        phone: r.user.phone ?? '', email: r.user.email ?? '', role: 'shop', loggedIn: true,
+        name: r.user.name || session.name,
+      });
+      // A new Google account still has to claim/register its shop and wait
+      // for admin approval (#266): fetchMyShop 404 sends it to /claim.
+      await routeExisting();
+    } catch (e) {
+      setError(t(googleErrorKey(e)));
+    } finally { busyRef.current = false; setBusy(false); }
+  };
 
   const submit = async () => {
     if (busyRef.current) return; // double-tap guard
@@ -51,15 +81,7 @@ export default function Index() {
         return;
       }
       if (mode === 'register') { router.replace('/claim'); return; }
-      // Existing account: route by shop profile status instead of
-      // dropping a pending/unregistered user into a home screen with no data.
-      try {
-        const profile = await fetchMyShop();
-        router.replace(profile.approved ? '/home' : '/waiting');
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 404) router.replace('/claim');
-        else router.replace('/home'); // transient failure: home shows retry
-      }
+      await routeExisting();
     } catch (e) {
       if (isNetworkError(e) || (e instanceof ApiError && e.status >= 500)) {
         setError(t('networkError'));
@@ -79,6 +101,9 @@ export default function Index() {
       <FadeInView index={1}><LanguagePicker /></FadeInView>
       {DEMO_MODE ? <Notice tone="ok" icon="flask-outline">{t('demoMode')}</Notice> : null}
       <FadeInView index={2}>
+        <GoogleSignInButton disabled={busy} onIdToken={signInWithGoogle}
+          onError={() => setError(t('googleFailed'))} />
+        <Body muted>{t('orUseMobile')}</Body>
         {mode === 'register' ? (
           <TextField label={t('yourName')} icon="account-outline" value={name}
             onChangeText={setName} placeholder={t('namePlaceholder')}
