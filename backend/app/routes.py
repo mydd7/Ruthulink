@@ -481,10 +481,17 @@ async def shops_directory(session: AsyncSession = Depends(get_session),
 
 
 @router.post("/delivery-fee/quote")
-async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)):
+async def fee_quote(body: FeeQuote, user: User = Depends(optional_user),
+                    session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, body.shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
-    village = await session.get(Village, body.village_id) if body.village_id else None
+    # Mirror create_order's village resolution exactly (#151): explicit
+    # village, else the farmer's profile village. Falling back to the
+    # shop's own coordinates for a logged-in farmer understated the fee
+    # shown at checkout versus the fee charged on the order.
+    await require_village(session, body.village_id)
+    village_id = body.village_id or (user.village_id if user else None)
+    village = await session.get(Village, village_id) if village_id else None
     olat = body.lat if body.lat is not None else (village.lat if village else shop.lat)
     olng = body.lng if body.lng is not None else (village.lng if village else shop.lng)
     dist = haversine_km(shop.lat, shop.lng, olat, olng)
