@@ -1178,6 +1178,9 @@ async def shop_detail(shop_id: str, user: User = Depends(optional_user), session
     # ordering still requires approved + unexpired authorisation.
     if user and (user.role == "admin" or shop.owner_id == user.id):
         return shop_out(shop)
+    # Suspended shops are hidden from the directory; direct-ID detail must
+    # not defeat the suspension (or an owner account deletion) either.
+    if shop.status == "suspended": raise HTTPException(404, "Shop not found")
     return shop_out_public(shop)
 
 # ---- Driver ----
