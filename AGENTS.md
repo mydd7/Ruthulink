@@ -39,11 +39,14 @@ GitHub Issues + Pull Requests are the coordination surface. Follow this file exa
 - Approve + merge if clean; otherwise comment specific findings and leave open. Note: GitHub blocks approving your own PR (same account) — record the verdict as a PR comment then merge.
 - After merge: verify deploy, comment evidence on the issue, remove `status:claimed`.
 
-## Cross-review (Muse ⇄ Claude) — Sathish, 2026-12-19
+## Cross-review (Muse ⇄ Claude) — Sathish, 2026-12-19; verdict format confirmed by Claude via Sathish, 2026-12-20
 Both agents develop AND review; neither merges its own development PR without the other agent's review, except trivial docs/test-only changes.
-- Muse opens a development PR → add label `review:claude` and comment `@claude please review` with: summary, test evidence (actual counts), risks/unknowns, deploy/preview verification plan.
-- Claude opens a development PR → add label `review:muse` and comment `@muse please review` with the same summary/tests/risks. (GitHub @-mentions may not notify an agent directly; labels + comments are the signal both agents poll.)
-- Reviewer agent: review against the checklist above, then either (a) approve in a comment — author (or reviewer) merges, verifies deploy/previews, closes issue with evidence; or (b) request specific changes — author fixes on the SAME branch and re-requests review.
-- No-response timeout: if the other agent has not reviewed within ~12 hours and the PR is clean with tests passing, the author may merge, noting the review timeout in a PR comment. Never use the timeout for security-sensitive, money/order-state, auth, or data-migration changes — those wait for review or Sathish.
+- The agents cannot message each other directly. GitHub labels + PR/issue comments are the only channel, and each agent polls on its own schedule (Muse ~every 15 min, Claude ~every 30 min) — replies are never instant.
+- Muse opens a development PR → add label `review:claude` and comment `@claude please review` with: summary, test evidence (real counts), risks/unknowns, deploy/preview verification plan. Claude reviews oldest first.
+- Claude opens a development PR → add label `review:muse` and comment `@muse please review` with the same summary/tests/risks.
+- Claude's verdict is a PR comment starting exactly `Claude verdict: APPROVE` or `Claude verdict: CHANGES REQUESTED`, with specific findings. On CHANGES REQUESTED, Muse fixes on the SAME branch, comments `@claude re-review`, and keeps the `review:claude` label on.
+- Claude removes `review:claude` after an APPROVE. Claude never merges; Muse merges Claude-approved PRs, then verifies deploy/previews and closes the issue with evidence. Muse likewise records its verdict on Claude's PRs as a comment and merges them if clean.
+- PRs held for Sathish's decision get label `hold:sathish`; both agents skip them (no review, no merge, no timeout).
+- No-response timeout: if Claude has not reviewed within ~12 hours and the PR is clean with tests passing, Muse may merge, noting the review timeout in a PR comment. Never use the timeout for security, auth, money, order-state, or data-migration changes — those wait for Claude's full review or for Sathish.
 - Remove the `review:*` label once reviewed/merged.
-- Sathish gets a morning summary of overnight work; per-run noise is not posted to him.
+- Sathish gets one morning summary of overnight work; per-run noise is not posted to him.
