@@ -71,8 +71,11 @@ async def test_phone_login_farmer_unchanged(ctx, farmer):
 async def test_delete_account_clears_contact_mobile(ctx, monkeypatch):
     c = ctx["client"]
     h = await google_farmer(c, monkeypatch, sub="g-contact-3")
-    await c.post("/api/v1/orders", headers=h,
-                 json={**ORDER, "fulfilment": "delivery", "contact_phone": "9848012345"})
+    o = (await c.post("/api/v1/orders", headers=h,
+                 json={**ORDER, "fulfilment": "delivery", "contact_phone": "9848012345"})).json()
+    # Deletion is blocked while the order is live (#247); cancel first.
+    assert (await c.delete("/api/v1/me", headers=h)).status_code == 409
+    await c.post(f"/api/v1/orders/{o['id']}/cancel", headers=h)
     assert (await c.delete("/api/v1/me", headers=h)).status_code == 200
     from sqlalchemy import select
     from app.models import User
