@@ -462,3 +462,20 @@ async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
         s.expire_all()
         assert (await s.get(Shop, fresh_id)).rating == 0
         assert (await s.get(Shop, "s1")).rating == 3.0
+
+
+async def test_reject_reason_stripped(ctx, farmer, shop):
+    """#217: whitespace-only reject reason must not reach the farmer as a
+    truthy-but-blank explanation; a real reason is stored stripped."""
+    c = ctx["client"]
+    o = await make_order(c, farmer, "pickup")
+    r = await c.post(f"/api/v1/orders/{o['id']}/reject", headers=shop,
+                     json={"reason": "   "})
+    assert r.status_code == 200, r.text
+    assert r.json()["state"] == "rejected"
+    assert r.json()["reject_reason"] == ""
+    o2 = await make_order(c, farmer, "pickup")
+    r = await c.post(f"/api/v1/orders/{o2['id']}/reject", headers=shop,
+                     json={"reason": "  out of stock today  "})
+    assert r.status_code == 200, r.text
+    assert r.json()["reject_reason"] == "out of stock today"

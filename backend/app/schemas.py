@@ -54,7 +54,11 @@ class OrderCreate(BaseModel):
     drop_lng: Optional[float] = Field(default=None, ge=-180, le=180)
     # Optional preferred delivery window (#50): asap|morning|evening.
     delivery_slot: Optional[str] = Field(default=None, max_length=16)
-class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
+class RejectIn(BaseModel):
+    reason: str = Field(default="", max_length=500)
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, v): return v.strip()
 class PayIn(BaseModel): method: str = Field(max_length=16)
 class ReadyIn(BaseModel): bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
 class CollectIn(BaseModel): code: str = Field(max_length=12)
