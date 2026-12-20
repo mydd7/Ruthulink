@@ -415,6 +415,35 @@ async def test_upload_type_and_token_purpose(ctx, farmer):
     assert "attachment" in got.headers.get("content-disposition", "")
 
 
+async def test_upload_download_filename_header_is_safe(ctx, farmer):
+    """#211: raw filename in Content-Disposition 500s on non-Latin names
+    (headers are latin-1) and lets quotes/newlines/paths into the header."""
+    from urllib.parse import quote
+    c = ctx["client"]
+    cases = [
+        ("లైసెన్స్.jpg", "filename*=UTF-8''" + quote("లైసెన్స్.jpg", safe="")),
+        ('a"b\nc.jpg', None),
+        ("../../etc/passwd.jpg", None),
+        ("bill.jpg", 'filename="bill.jpg"'),
+    ]
+    for filename, expect in cases:
+        r = await c.post("/api/v1/uploads", headers=farmer,
+                         json={"filename": filename, "content_type": "image/jpeg"})
+        assert r.status_code == 200, (filename, r.text)
+        up = r.json()
+        assert (await c.put(up["upload_url"], content=b"jpeg-bytes")).status_code == 200
+        got = await c.get(up["file_url"])
+        assert got.status_code == 200, (filename, got.status_code)
+        disp = got.headers.get("content-disposition", "")
+        assert disp.startswith("attachment;"), (filename, disp)
+        assert "\n" not in disp and ".." not in disp, (filename, disp)
+        # The quoted ASCII fallback must be a single well-formed token.
+        fallback = disp.split('filename="', 1)[1].split('"', 1)[0]
+        assert fallback and all(32 < ord(ch) < 127 for ch in fallback), (filename, disp)
+        if expect:
+            assert expect in disp, (filename, disp)
+
+
 # ---- Rating aggregate ----
 async def test_rate_updates_shop_rating(ctx, farmer, shop):
     c = ctx["client"]

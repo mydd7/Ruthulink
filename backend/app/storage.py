@@ -88,6 +88,24 @@ def _safe_name(filename: str) -> str:
     return "".join(c for c in (filename or "") if c.isalnum() or c in "._-") or "file"
 
 
+def content_disposition(filename: str) -> str:
+    """Safe attachment header for a user-supplied filename (#211).
+
+    Headers are latin-1, so a raw Telugu filename raised UnicodeEncodeError
+    and the download 500ed; quotes/newlines/paths broke the header too.
+    Emit an ASCII fallback plus RFC 5987 filename* with the cleaned
+    original (basename only, no controls/quotes) when they differ."""
+    cleaned = "".join(c for c in (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+                      if c >= " " and c != '"').strip() or "file"
+    fallback = "".join(c for c in cleaned if c.isascii() and (c.isalnum() or c in "._-"))
+    if not fallback or fallback.startswith("."):
+        fallback = "file" + fallback
+    header = f'attachment; filename="{fallback}"'
+    if cleaned != fallback:
+        header += f"; filename*=UTF-8''{quote(cleaned, safe='')}"
+    return header
+
+
 def object_key(upload_id: str, filename: str) -> str:
     return f"uploads/{upload_id}/{_safe_name(filename)}"
 
