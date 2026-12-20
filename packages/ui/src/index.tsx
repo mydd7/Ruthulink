@@ -56,6 +56,10 @@ export const useFontFamily = (weight: 'regular' | 'semibold' | 'bold' | 'extrabo
   return lang === 'te' ? tokens.fonts.telugu[weight] : tokens.fonts.latin[weight];
 };
 
+// Gradient fade height above Screen's bottom bar; scroll content reserves
+// more than this below itself so the last item rests clear of the fade (#288).
+const BOTTOM_FADE_HEIGHT = 28;
+
 const SPRING = tokens.motion.spring;
 const SPRING_SOFT = tokens.motion.springSoft;
 
@@ -115,7 +119,7 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'ios' ? 47 : 24);
-  const contentStyle = [s.scrollContent, { paddingTop: 14 }];
+  const contentStyle = [s.scrollContent, { paddingTop: 14, paddingBottom: bottom ? BOTTOM_FADE_HEIGHT + 16 : 24 }];
   const body = scroll
     ? (
       <ScrollView
@@ -1172,7 +1176,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.bg },
   scrollContent: { padding: 14, paddingBottom: 24, gap: 12, maxWidth: 640, width: '100%', alignSelf: 'center' },
   bottomWrap: { position: 'relative' },
-  bottomFade: { position: 'absolute', left: 0, right: 0, top: -28, height: 28 },
+  bottomFade: { position: 'absolute', left: 0, right: 0, top: -BOTTOM_FADE_HEIGHT, height: BOTTOM_FADE_HEIGHT },
   bottomBar: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 16, gap: 10 },
   bottomAction: {
     flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#123524',
