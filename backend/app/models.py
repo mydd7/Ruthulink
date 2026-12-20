@@ -128,6 +128,10 @@ class Order(Base):
     driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True, index=True)
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
     fulfilment: Mapped[str] = mapped_column(String)  # pickup|delivery
+    # Farmer's preferred delivery window (#50): asap|morning|evening.
+    # A preference shown to shop/driver, not a promised time; deadlines
+    # and the driver-before-pay flow are unchanged. Null = not chosen.
+    delivery_slot: Mapped[str|None] = mapped_column(String, nullable=True)
     state: Mapped[str] = mapped_column(String, default="requested", index=True)
     address: Mapped[str|None] = mapped_column(Text, nullable=True)
     item_total_paise: Mapped[int] = mapped_column(Integer, default=0)
@@ -239,6 +243,11 @@ class FeeRule(Base):
     base_paise: Mapped[int] = mapped_column(Integer, default=10000)       # ₹100
     per_km_paise: Mapped[int] = mapped_column(Integer, default=2000)      # ₹20/km
     round_to_paise: Mapped[int] = mapped_column(Integer, default=1000)    # round ₹10
+    # Light orders (#53, e.g. two-wheeler trips): when light_base_paise is
+    # set by admin, orders up to light_max_kg use it instead of base_paise.
+    # Null = no light discount (default; amount is Sathish's decision).
+    light_base_paise: Mapped[int|None] = mapped_column(Integer, nullable=True)
+    light_max_kg: Mapped[float] = mapped_column(Float, default=40.0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 class Upload(Base):

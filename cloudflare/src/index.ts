@@ -22,6 +22,17 @@ export interface Env {
   STUCK_DELIVERY_MINUTES?: string;
   // Outbox retention (optional; backend default 30 days for done events).
   OUTBOX_RETENTION_DAYS?: string;
+  // App version gate + auth/rate-limit/worker tuning (optional; backend
+  // defaults apply when unset). Without forwarding, setting these in the
+  // dashboard silently does nothing in the container.
+  APP_MIN_VERSION?: string;
+  APP_LATEST_VERSION?: string;
+  JWT_EXPIRE_DAYS?: string;
+  RATE_LIMIT_PER_MINUTE?: string;
+  WORKER_INTERVAL_SECONDS?: string;
+  OUTBOX_MAX_ATTEMPTS?: string;
+  OUTBOX_LEASE_SECONDS?: string;
+  OUTBOX_POLL_SECONDS?: string;
 
   // Secrets / dashboard-set variables. Forwarded to the container process
   // as environment variables on start. Set them in the Cloudflare dashboard
@@ -67,6 +78,14 @@ const FORWARDED_ENV = [
   "STUCK_PICKUP_MINUTES",
   "STUCK_DELIVERY_MINUTES",
   "OUTBOX_RETENTION_DAYS",
+  "APP_MIN_VERSION",
+  "APP_LATEST_VERSION",
+  "JWT_EXPIRE_DAYS",
+  "RATE_LIMIT_PER_MINUTE",
+  "WORKER_INTERVAL_SECONDS",
+  "OUTBOX_MAX_ATTEMPTS",
+  "OUTBOX_LEASE_SECONDS",
+  "OUTBOX_POLL_SECONDS",
   "DATABASE_URL",
   "JWT_SECRET",
   "ADMIN_PHONES",

@@ -53,3 +53,42 @@ def test_a_handed_back_trip_still_counts_as_accepted_for_that_driver():
     rows = {r["driver_id"]: r for r in delivery_stats([o], audits, drivers, {})["drivers"]}
     assert rows["d1"]["accepted"] == 1 and rows["d1"]["released"] == 1 and rows["d1"]["delivered"] == 0
     assert rows["d2"]["accepted"] == 1 and rows["d2"]["delivered"] == 1
+
+
+def test_demand_report_buckets_by_ist_week_and_counts_real_orders_only():
+    from datetime import date
+    from app.analytics import demand_report
+    # 2026-12-14 is a Monday. 19:00 UTC Sunday = 00:30 IST Monday, so the
+    # late-UTC order belongs to the next IST week.
+    def order(state, when, village="v1", fulfilment="delivery", total=10000):
+        return NS(state=state, created_at=when, village_id=village,
+                  fulfilment=fulfilment, item_total_paise=total)
+    orders = [
+        order("delivered", datetime(2026, 12, 15, 5, 0, tzinfo=timezone.utc)),
+        order("cancelled", datetime(2026, 12, 16, 5, 0, tzinfo=timezone.utc), total=99900),
+        order("collected", datetime(2026, 12, 20, 19, 0, tzinfo=timezone.utc),
+              village=None, fulfilment="pickup", total=5000),
+        order("returned", datetime(2026, 12, 21, 5, 0, tzinfo=timezone.utc)),
+        order("paid", datetime(2026, 12, 21, 6, 0, tzinfo=timezone.utc)),
+    ]
+    villages = {"v1": NS(name="Balemla", mandal="Suryapet")}
+    r = demand_report(orders, villages, weeks=2, end_date=date(2026, 12, 23))
+    assert [w["week_start"] for w in r["weeks"]] == ["2026-12-14", "2026-12-21"]
+    assert r["weeks"][0] == {"week_start": "2026-12-14", "orders": 2, "completed": 1,
+                             "cancelled": 1, "returned": 0, "in_progress": 0,
+                             "completed_item_total_paise": 10000}  # cancelled value excluded
+    assert r["weeks"][1]["orders"] == 3 and r["weeks"][1]["completed"] == 1
+    assert r["weeks"][1]["returned"] == 1 and r["weeks"][1]["in_progress"] == 1
+    assert r["fulfilment"] == {"pickup": 1, "delivery": 4}
+    assert r["villages"][0]["village"] == "Balemla" and r["villages"][0]["orders"] == 4
+    assert r["villages"][1]["village"] == "No village recorded"
+    assert r["mandals"][0] == {"mandal": "Suryapet", "orders": 4, "completed": 1}
+
+
+def test_demand_report_zero_fills_empty_weeks():
+    from datetime import date
+    from app.analytics import demand_report
+    r = demand_report([], {}, weeks=3, end_date=date(2026, 12, 23))
+    assert r["orders"] == 0 and len(r["weeks"]) == 3
+    assert all(w["orders"] == 0 for w in r["weeks"])
+    assert r["villages"] == [] and r["mandals"] == []

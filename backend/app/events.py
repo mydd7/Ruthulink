@@ -1,4 +1,4 @@
-"""Event-driven phase 1 (#80): transactional outbox + in-process relay.
+"""Event-driven phase 1/2 (#80/#82): transactional outbox + in-process relay.
 
 Swiggy-style split inside one monolith: the request path stays synchronous
 for anything money/stock-correct (auth, stock reservation, order state
@@ -26,8 +26,8 @@ are documented in docs/ARCHITECTURE.md.
 import asyncio, json, logging, os
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, exists, and_, or_, delete
-from .models import OutboxEvent, ProcessedEvent
-from .services import notify, aware
+from .models import Order, OutboxEvent, ProcessedEvent, Shop
+from .services import alert_drivers, notify, order_weight, aware
 
 log = logging.getLogger("rythulink.events")
 
@@ -93,6 +93,20 @@ async def emit_order(session, order, event_type, notifications=None, **payload):
         notifications=notifications)
 
 
+async def emit_trip_offered(session, order, exclude_driver_id=None):
+    """trip.offered.v1 (#82): emitted in the same transaction that puts
+    the order into awaiting_driver (shop accept, driver/admin release).
+    Payload is ids + load only — no farmer PII; eligibility (online,
+    radius, capacity, own-order) is decided by the consumer at consume
+    time, not frozen at emit time."""
+    return await emit(
+        session, "trip.offered.v1", "order", order.id,
+        payload={"order_id": order.id, "shop_id": order.shop_id,
+                 "bags": sum(i.qty for i in order.items),
+                 "weight_kg": order_weight(order),
+                 "exclude_driver_id": exclude_driver_id})
+
+
 # ---- consumers -----------------------------------------------------------
 
 async def notifications_consumer(session, event, payload):
@@ -104,7 +118,28 @@ async def notifications_consumer(session, event, payload):
                      channel_id=n.get("channel_id"), kind=n.get("kind"))
 
 
-CONSUMERS = {"notifications": notifications_consumer}
+async def driver_offers_consumer(session, event, payload):
+    """Phase-2 consumer (#82): fan a trip.offered.v1 out to eligible
+    drivers (approved, online, within radius, capacity incl. current
+    load, not the farmer, not the driver who just released) as one
+    batched loud push. A stale offer — order taken, cancelled, switched
+    to pickup, or past its driver deadline by consume time — is skipped
+    silently: alerting drivers to a trip that no longer exists is worse
+    than no alert. Idempotent via processed_events like notifications."""
+    order = await session.get(Order, payload.get("order_id"))
+    if order is None or order.state != "awaiting_driver" or order.driver_id:
+        return
+    if order.driver_deadline and aware(order.driver_deadline) <= datetime.now(timezone.utc):
+        return
+    shop = await session.get(Shop, order.shop_id)
+    await alert_drivers(session, order, shop,
+                        exclude_driver_id=payload.get("exclude_driver_id"))
+
+
+CONSUMERS = {"notifications": notifications_consumer,
+             "driver_offers": driver_offers_consumer}
+# Consumers that only handle specific event types; absent = all events.
+CONSUMER_EVENT_TYPES = {"driver_offers": {"trip.offered.v1"}}
 
 
 # ---- relay ---------------------------------------------------------------
@@ -148,6 +183,9 @@ async def _claim_next(maker, now, exclude_ids):
 async def _run_consumers(maker, snap, consumers):
     payload = json.loads(snap["payload"] or "{}")
     for name, consumer in consumers.items():
+        types = CONSUMER_EVENT_TYPES.get(name)
+        if types is not None and snap["event_type"] not in types:
+            continue  # not this consumer's event: no processed row
         async with maker() as session:
             seen = (await session.execute(select(ProcessedEvent).where(
                 ProcessedEvent.consumer_name == name,

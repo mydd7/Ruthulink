@@ -1,6 +1,7 @@
 """Delivery numbers for operations (#56), computed only from real records:
 order rows and the audit log that transition() writes for every state
 change. Pure functions so they are unit-testable without a database."""
+from datetime import timedelta
 from statistics import median
 
 from .services import aware, haversine_km
@@ -95,4 +96,66 @@ def delivery_stats(orders, audits_by_order, drivers_by_id, shops_by_id):
         "avg_km_per_trip": round(sum(km) / len(km), 1) if km else None,
         "avg_fee_paise": round(sum(fees) / len(fees)) if fees else None,
         "drivers": sorted(per_driver.values(), key=lambda r: (-r["delivered"], r["name"])),
+    }
+
+
+# Peak-season demand (#54): real orders only, bucketed by IST week so the
+# kharif/rabi build-up is visible. No forecast is computed from this.
+IST_OFFSET = timedelta(hours=5, minutes=30)
+COMPLETED_STATES = {"delivered", "collected"}
+CANCELLED_STATES = {"cancelled", "expired"}
+
+
+def _ist_monday(dt):
+    d = (aware(dt) + IST_OFFSET).date()
+    return d - timedelta(days=d.weekday())
+
+
+def demand_report(orders, villages_by_id, weeks, end_date):
+    """orders: all orders in the window. villages_by_id: {id: Village}.
+    end_date: IST date of the last (current) week to show. Returns one row
+    per week (oldest first, zero-filled), village/mandal totals and the
+    pickup/delivery split. Item value counts completed orders only, so a
+    cancelled order never inflates demand value."""
+    last_monday = end_date - timedelta(days=end_date.weekday())
+    mondays = [last_monday - timedelta(weeks=i) for i in range(weeks - 1, -1, -1)]
+    week_rows = {m: {"week_start": m.isoformat(), "orders": 0, "completed": 0,
+                     "cancelled": 0, "returned": 0, "in_progress": 0,
+                     "completed_item_total_paise": 0} for m in mondays}
+    villages, mandals = {}, {}
+    fulfilment = {"pickup": 0, "delivery": 0}
+    for o in orders:
+        row = week_rows.get(_ist_monday(o.created_at))
+        if row is None:
+            continue
+        row["orders"] += 1
+        if o.state in COMPLETED_STATES:
+            row["completed"] += 1
+            row["completed_item_total_paise"] += o.item_total_paise or 0
+        elif o.state in CANCELLED_STATES:
+            row["cancelled"] += 1
+        elif o.state == "returned":
+            row["returned"] += 1
+        else:
+            row["in_progress"] += 1
+        if o.fulfilment in fulfilment:
+            fulfilment[o.fulfilment] += 1
+        v = villages_by_id.get(o.village_id) if o.village_id else None
+        vkey = o.village_id or ""
+        vrow = villages.setdefault(vkey, {
+            "village_id": vkey, "village": v.name if v else "No village recorded",
+            "mandal": v.mandal if v else "", "orders": 0, "completed": 0})
+        vrow["orders"] += 1
+        vrow["completed"] += 1 if o.state in COMPLETED_STATES else 0
+        mname = (v.mandal if v else "") or "Unknown mandal"
+        mrow = mandals.setdefault(mname, {"mandal": mname, "orders": 0, "completed": 0})
+        mrow["orders"] += 1
+        mrow["completed"] += 1 if o.state in COMPLETED_STATES else 0
+    return {
+        "weeks": [week_rows[m] for m in mondays],
+        "villages": sorted(villages.values(),
+                           key=lambda r: (-r["orders"], r["village"]))[:20],
+        "mandals": sorted(mandals.values(), key=lambda r: (-r["orders"], r["mandal"])),
+        "fulfilment": fulfilment,
+        "orders": sum(r["orders"] for r in week_rows.values()),
     }

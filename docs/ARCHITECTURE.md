@@ -70,12 +70,21 @@ disputed, returning, returned` — all `order.<name>.v1`. A state with no
 catalogue entry still emits `order.<state>.v1` (fallback in
 `transition()`), so adding a state can never break the transition.
 
-Phase-1 exception — direct `notify()` call sites that are not order
-state changes stay direct for now (their pushes are still queued and
-sent after commit, batched): new-trip driver alert, driver problem
-reports (incl. urgent admin alert), trip released, and the driver's
-"10 minutes away" arriving alert. Moving them to events is a phase-2
-cleanup once their consumers exist.
+Phase-2 (#82): `trip.offered.v1` — emitted in the same transaction
+that puts an order into `awaiting_driver` (shop accept, driver/admin
+release). The `driver_offers` consumer selects eligible drivers at
+consume time (approved, online, within radius, capacity incl. current
+load, not the farmer, not the driver who just released) and pushes the
+loud new-trip alert in one batch outside the shop-accept request.
+Stale offers (trip taken/cancelled/past driver deadline) are skipped.
+Payload is ids + bags/weight only, no farmer PII. There is no driver
+decline endpoint yet; re-offer happens on release. Offer expiry stays
+the existing 30-minute driver deadline + timeout worker.
+
+Remaining direct `notify()` call sites (pushes still queued and sent
+after commit, batched): driver problem reports (incl. urgent admin
+alert), trip released, and the driver's "10 minutes away" arriving
+alert.
 Shop: `shop.claimed.v1`, `shop.approved.v1`, `shop.suspended.v1`.
 Driver: `driver.approved.v1`, `driver.suspended.v1`.
 
@@ -101,3 +110,45 @@ The outbox table and event contracts survive that move unchanged: the
 relay would publish to the queue instead of dispatching in-process.
 Microservices remain unjustified until team size or independent scaling
 demands them — modules inside the monolith first.
+
+## Broker-trigger review runbook (#84)
+
+Review the four triggers above **quarterly**, and immediately whenever a
+signal below crosses its threshold. Record each review in the decision log
+at the end of this section (date, signal values actually observed, verdict).
+A trigger firing does not auto-adopt a broker: it starts a scoped proposal
+(Cloudflare Queues first) that Sathish approves, because it changes hosting
+cost and the deployment shape.
+
+| # | Trigger | Observable signal | Where to check | Threshold |
+|---|---------|-------------------|----------------|-----------|
+| 1 | Past one instance | Container instance count; any plan to raise it | `cloudflare/wrangler.jsonc` (`max_instances`), Cloudflare dashboard | `max_instances` > 1, or a concrete need for it (relay, rate limits and the timeout loop all assume one process) |
+| 2 | Volume / relay lag | Orders per day; outbox backlog depth; age of oldest pending event; dead-letter count | Admin outbox panel + `GET /admin/outbox/stats` (PR #110, pending merge — until it lands, query the `outbox_events` table directly); admin demand report for orders/week (PR #115, pending merge) | >5,000 orders/day sustained, or oldest pending regularly >1 min, or dead letters recurring for non-poison reasons |
+| 3 | Second team/service | A consumer owned outside this monolith needs the event stream | Product/roadmap decision, not a metric | Any external consumer that cannot share this codebase and database |
+| 4 | Replay / streaming analytics | A consumer needs event history beyond the retention window | Feature proposal; check `OUTBOX_RETENTION_DAYS` (30, PR #110) against the lookback asked for | Lookback longer than retention, or continuous streaming (not periodic reports) |
+
+Notes for whoever runs the review:
+
+- Backlog depth alone is not lag: a burst that drains in seconds is
+  healthy. Judge trigger 2 on oldest-pending age sustained over days,
+  not a single spike (e.g. the relay catching up after container sleep).
+- Dead letters from one poison event are a bug to fix and replay from the
+  admin panel, not a broker signal. Recurring dead letters across event
+  types are.
+- Raising `max_instances` for cold-start or latency reasons (see #10)
+  fires trigger 1 even at low order volume — the relay lease uses
+  `FOR UPDATE SKIP LOCKED`, but rate limits and the timeout loop are
+  still single-process assumptions that must be revisited first.
+
+### Decision log
+
+- **2026-12-20 (first review, Muse):** no trigger fired. (1)
+  `max_instances: 1` in `cloudflare/wrangler.jsonc`, no plan to raise it.
+  (2) No orderable supply yet (directory shops still unclaimed), so order
+  volume is effectively zero and the >5,000/day and backlog thresholds are
+  nowhere near firing; the backlog/oldest-pending metrics themselves land
+  with PR #110 and should be read at the next review. (3) One codebase,
+  one agent team, no external consumer. (4) Analytics so far are periodic
+  admin reports (delivery stats; demand report in PR #115), served from order/audit
+  tables — no replay or streaming need. Next review: 2027-03-20, or sooner
+  if shops onboard and orders start flowing.
