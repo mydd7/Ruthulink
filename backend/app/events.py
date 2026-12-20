@@ -23,7 +23,7 @@ How it works:
 No Kafka/RabbitMQ/Redis: one instance, one DB. Broker adoption triggers
 are documented in docs/ARCHITECTURE.md.
 """
-import asyncio, json, logging, os
+import asyncio, json, logging, os, re
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, exists, and_, or_, delete
 from .models import Order, OutboxEvent, ProcessedEvent, Shop
@@ -37,6 +37,26 @@ POLL_SECONDS = float(os.getenv("OUTBOX_POLL_SECONDS", "5"))
 # Done events (and their dedupe rows) are pruned after this many days (#81).
 # Dead/pending events are never pruned: they still need action or delivery.
 RETENTION_DAYS = int(os.getenv("OUTBOX_RETENTION_DAYS", "30"))
+
+# A consumer exception can embed payload PII (phone, email, tokenised URL).
+# last_error is stored, logged and shown in the admin DLQ view, so keep only
+# the exception type + a short single-line message with those shapes removed
+# (#153, split from #148).
+_ERROR_REDACTIONS = (
+    (re.compile(r"https?://\S+"), "[url]"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
+    # Phone/licence-like runs: 7+ digits, allowing spaces/dashes/+ between.
+    (re.compile(r"\+?\d[\d -]{5,}\d"), "[number]"),
+)
+
+def safe_error_text(text):
+    """Redacted, single-line, capped error text safe to store and display."""
+    if not text:
+        return None
+    out = str(text).splitlines()[0].strip()
+    for pattern, replacement in _ERROR_REDACTIONS:
+        out = pattern.sub(replacement, out)
+    return out[:200]
 
 # Versioned event catalogue. Add fields to payloads freely; never rename
 # or repurpose a field inside a version — bump to .v2 instead.
@@ -209,7 +229,7 @@ async def _finish(maker, snap, now, error=None):
             await session.commit()
             return "done"
         ev.attempts += 1
-        ev.last_error = f"{type(error).__name__}: {error}"[:500]
+        ev.last_error = safe_error_text(f"{type(error).__name__}: {error}")
         ev.lease_until = None
         if ev.attempts >= MAX_ATTEMPTS:
             ev.status = "dead"
