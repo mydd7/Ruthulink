@@ -447,7 +447,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promoTitle` | Licensed shops, honest prices | లైసెన్స్ దుకాణాలు, నిజాయితీ ధరలు | money |  |
 | `promoSub` | Prices never above MRP. You pay the shop directly. | ధర MRP కంటే ఎక్కువ కాదు. దుకాణానికే నేరుగా చెల్లిస్తారు. | money |  |
 | `shopByCategory` | Shop by category | రకం ప్రకారం కొనండి |  |  |
-| `bestPrice` | Best price nearby | దగ్గరలో ఉత్తమ ధర | money |  |
+| `bestPrice` | Best nearby | దగ్గరలో ఉత్తమం | money |  |
 | `add` | ADD | వేయండి |  |  |
 | `viewAll` | View all | అన్నీ చూడండి |  |  |
 | `chooseShop` | Choose a shop | దుకాణాన్ని ఎంచుకోండి |  |  |
@@ -455,7 +455,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `comparePrices` | Compare shop prices | దుకాణాల ధరలు పోల్చండి | money |  |
 | `pickupOnlyShort` | Pickup only | పికప్ మాత్రమే |  |  |
 | `availabilityShort` | Availability only | నిల్వ సమాచారం |  |  |
-| `saveVsMrp` | Save ₹{amount} vs MRP | MRP కంటే ₹{amount} ఆదా | money |  |
+| `saveVsMrp` | Save ₹{amount} | ₹{amount} ఆదా | money |  |
 | `addedToCart` | {name} added to cart | {name} కార్ట్‌లో వేశారు |  |  |
 | `promo2Title` | Driver confirmed before you pay | మీరు చెల్లించే ముందే డ్రైవర్ ఖాయం | money |  |
 | `promo2Sub` | No driver found? You pay nothing. Pickup is always an option. | డ్రైవర్ దొరకకపోతే మీరు ఏమీ చెల్లించరు. పికప్ ఎప్పుడూ ఉంది. | money |  |

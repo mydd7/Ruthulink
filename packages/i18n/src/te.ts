@@ -167,7 +167,7 @@ export const te: Record<TranslationKey, string> = {
   deliveringTo: 'మీ ఊరు', farmerHomeSub: 'మీ దగ్గరలోని లైసెన్స్ దుకాణాల తాజా నిల్వ',
   promoTitle: 'లైసెన్స్ దుకాణాలు, నిజాయితీ ధరలు',
   promoSub: 'ధర MRP కంటే ఎక్కువ కాదు. దుకాణానికే నేరుగా చెల్లిస్తారు.',
-  shopByCategory: 'రకం ప్రకారం కొనండి', bestPrice: 'దగ్గరలో ఉత్తమ ధర',
+  shopByCategory: 'రకం ప్రకారం కొనండి', bestPrice: 'దగ్గరలో ఉత్తమం',
   add: 'వేయండి', viewCart: 'కార్ట్ చూడండి', viewAll: 'అన్నీ చూడండి',
   deliveryFeeChecking: 'ఖచ్చితమైన డెలివరీ రుసుము చూస్తున్నాము…',
   deliveryFeeEstimateNote: 'ఇది అంచనా మాత్రమే — ఆర్డర్ చేసినప్పుడు ఖచ్చితమైన రుసుము నిర్ధారించబడుతుంది. డ్రైవర్‌కు నేరుగా చెల్లించండి.',
@@ -188,7 +188,7 @@ export const te: Record<TranslationKey, string> = {
   pickupOnlyShort: 'పికప్ మాత్రమే', availabilityShort: 'నిల్వ సమాచారం',
   reservedNote: 'దుకాణం అంగీకరించిన తర్వాత నిల్వ మీ కోసం కేటాయిస్తారు.',
 
-  saveVsMrp: 'MRP కంటే \u20B9{amount} ఆదా', addedToCart: '{name} కార్ట్‌లో వేశారు',
+  saveVsMrp: '\u20B9{amount} ఆదా', addedToCart: '{name} కార్ట్‌లో వేశారు',
   trips: 'ప్రయాణాలు', last7DaysSales: 'అమ్మకాలు \u00B7 గత 7 రోజులు',
   last7DaysEarnings: 'సంపాదన \u00B7 గత 7 రోజులు',
   statEarned7Days: 'సంపాదన \u00B7 గత 7 రోజులు', statTrips7Days: 'ప్రయాణాలు \u00B7 గత 7 రోజులు',

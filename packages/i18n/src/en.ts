@@ -166,7 +166,7 @@ export const en = {
   deliveringTo: 'Your village', farmerHomeSub: 'Fresh stock from licensed shops near you',
   promoTitle: 'Licensed shops, honest prices',
   promoSub: 'Prices never above MRP. You pay the shop directly.',
-  shopByCategory: 'Shop by category', bestPrice: 'Best price nearby',
+  shopByCategory: 'Shop by category', bestPrice: 'Best nearby',
   add: 'ADD', viewCart: 'View cart', viewAll: 'View all',
   deliveryFeeChecking: 'Checking the exact delivery fee…',
   deliveryFeeEstimateNote: 'Estimate only — the exact fee is confirmed when you order. Pay it directly to the driver.',
@@ -187,7 +187,7 @@ export const en = {
   pickupOnlyShort: 'Pickup only', availabilityShort: 'Availability only',
   reservedNote: 'Stock is reserved for you once the shop accepts.',
   // v3 polish
-  saveVsMrp: 'Save \u20B9{amount} vs MRP', addedToCart: '{name} added to cart',
+  saveVsMrp: 'Save \u20B9{amount}', addedToCart: '{name} added to cart',
   trips: 'Trips', last7DaysSales: 'Sales \u00B7 last 7 days',
   last7DaysEarnings: 'Earnings \u00B7 last 7 days',
   statEarned7Days: 'Earned \u00B7 last 7 days', statTrips7Days: 'Trips \u00B7 last 7 days',
