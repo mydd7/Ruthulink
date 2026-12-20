@@ -1,5 +1,5 @@
 import re
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Optional, List
 
 # Photo URLs a client may attach must be our own signed upload links
@@ -192,21 +192,33 @@ class ProductPatch(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: Optional[bool] = None; availability_only: Optional[bool] = None
     description: Optional[str] = Field(default=None, max_length=2000)
+# NOTE: no brand/manufacturer/grade here — those are Product fields. They
+# were copy-pasted onto the village schemas and made POST /admin/villages
+# 500 on every call (Village(**model_dump()) TypeError), same root cause
+# as the #146 boot crash on the model. Coordinates must be a real non-zero
+# pair: (0,0)/half-points feed haversine delivery-fee distance (#201).
 class VillageIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
-    brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
-    grade: str = Field(default="", max_length=60)
     mandal: str = Field(default="", max_length=120)
     lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+    @model_validator(mode="after")
+    def _real_point(self):
+        if not self.lat or not self.lng:
+            raise ValueError("lat and lng must both be non-zero")
+        return self
 class VillagePatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     name_te: Optional[str] = Field(default=None, max_length=200)
-    brand: Optional[str] = Field(default=None, max_length=120)
-    manufacturer: Optional[str] = Field(default=None, max_length=160)
-    grade: Optional[str] = Field(default=None, max_length=60)
     mandal: Optional[str] = Field(default=None, max_length=120)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    @model_validator(mode="after")
+    def _real_point(self):
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must be sent together")
+        if self.lat is not None and (not self.lat or not self.lng):
+            raise ValueError("lat and lng must both be non-zero")
+        return self
 class FeeRuleIn(BaseModel):
     # Admin app sends base_fee_paise/rounding_paise; canonical backend names
     # are base_paise/round_to_paise. Accept both.
