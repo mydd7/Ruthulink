@@ -397,7 +397,7 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 # ---- Catalogue ----
 @router.get("/villages")
 async def villages(session: AsyncSession = Depends(get_session),
-                   limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
+                   limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(Village).limit(limit).offset(offset))).scalars().all()
     return [village_out(v) for v in rows]
 
@@ -414,7 +414,7 @@ async def product_detail(product_id: str, session: AsyncSession = Depends(get_se
 
 @router.get("/products")
 async def products(session: AsyncSession = Depends(get_session),
-                   limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+                   limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0, le=10_000_000),
                    q: str = Query("", max_length=100)):
     stmt = select(Product)
     if q:
@@ -471,7 +471,7 @@ async def shops_nearby(session: AsyncSession = Depends(get_session),
 @router.get("/shops/directory")
 async def shops_directory(session: AsyncSession = Depends(get_session),
                           lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180),
-                          limit: int = Query(300, ge=1, le=500), offset: int = Query(0, ge=0)):
+                          limit: int = Query(300, ge=1, le=500), offset: int = Query(0, ge=0, le=10_000_000)):
     """All listings incl. unclaimed/pending (browsable, not orderable until
     claimed + licence-verified + approved). Suspended shops are hidden."""
     shops = (await session.execute(select(Shop).where(Shop.status != "suspended"))).scalars().all()
@@ -572,7 +572,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
 
 @router.get("/orders")
 async def list_orders(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
-                      limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
+                      limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
     stmt = select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset)
     if user.role == "farmer": stmt = stmt.where(Order.farmer_id == user.id)
     elif user.role == "shop":
@@ -1272,7 +1272,7 @@ async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depend
 # ---- Admin ----
 @router.get("/admin/shops")
 async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
-                      status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
+                      status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
     stmt = select(Shop).limit(limit).offset(offset)
     if status: stmt = stmt.where(Shop.status == status)
     return [shop_out(s) for s in (await session.execute(stmt)).scalars().all()]
@@ -1304,7 +1304,7 @@ async def admin_shop_suspend(shop_id: str, user: User = Depends(ADMIN), session:
 
 @router.get("/admin/drivers")
 async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
-                        status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
+                        status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
     stmt = select(Driver).limit(limit).offset(offset)
     if status: stmt = stmt.where(Driver.status == status)
     return [driver_out(d) for d in (await session.execute(stmt)).scalars().all()]
@@ -1451,7 +1451,7 @@ async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), sessi
 
 @router.get("/admin/orders")
 async def admin_orders(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
-                       limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
+                       limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(Order).order_by(Order.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return await enrich_many(session, rows, viewer="admin")
 
@@ -1580,7 +1580,7 @@ async def admin_outbox_stats(user: User = Depends(ADMIN), session: AsyncSession 
 async def admin_outbox_list(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                             status: str | None = Query(None),
                             limit: int = Query(100, ge=1, le=500),
-                            offset: int = Query(0, ge=0)):
+                            offset: int = Query(0, ge=0, le=10_000_000)):
     """Newest events first (metadata only). Filter by status, e.g. dead."""
     if status is not None and status not in OUTBOX_STATUSES:
         raise HTTPException(422, "Unknown outbox status")
@@ -1637,7 +1637,7 @@ async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_fac
 
 @router.get("/admin/disputes")
 async def admin_disputes(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
-                         limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):
+                         limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(Dispute).order_by(Dispute.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return [{"id": d.id, "order_id": d.order_id, "reason": d.reason, "status": d.status,
              "resolution": d.resolution, "created_at": iso(d.created_at)} for d in rows]
@@ -1658,7 +1658,7 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
 
 @router.get("/admin/audit-log")
 async def admin_audit(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
-                      limit: int = Query(200, ge=1, le=500), offset: int = Query(0, ge=0)):
+                      limit: int = Query(200, ge=1, le=500), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).offset(offset))).scalars().all()
     return [{"id": a.id, "actor_id": a.actor_id, "actor_role": a.actor_role, "action": a.action,
              "entity": a.entity, "entity_id": a.entity_id, "detail": a.detail, "created_at": iso(a.created_at)} for a in rows]

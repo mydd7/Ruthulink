@@ -51,3 +51,16 @@ async def test_protected_endpoints_still_401(ctx):
                          ("GET", "/api/v1/admin/products")):
         r = await c.request(method, path, json={} if method in ("POST", "PUT") else None)
         assert r.status_code == 401, (method, path, r.status_code, r.text)
+
+
+@pytest.mark.asyncio
+async def test_huge_pagination_offset_is_422_not_500(ctx):
+    # Offset beyond Postgres bigint would overflow in OFFSET -> 500 (#181);
+    # every paginated endpoint must reject it as 422 instead.
+    c = ctx["client"]
+    for path in ("/api/v1/villages", "/api/v1/products",
+                 "/api/v1/shops/directory"):
+        r = await c.get(f"{path}?offset=99999999999999999999")
+        assert r.status_code == 422, (path, r.status_code, r.text)
+        r = await c.get(f"{path}?offset=1")
+        assert r.status_code == 200, (path, r.status_code, r.text)
