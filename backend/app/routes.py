@@ -11,7 +11,7 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
@@ -489,7 +489,7 @@ async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)
     olng = body.lng if body.lng is not None else (village.lng if village else shop.lng)
     dist = haversine_km(shop.lat, shop.lng, olat, olng)
     rule = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first()  # noqa
-    fee = delivery_fee_paise(dist, rule)
+    fee = delivery_fee_paise(dist, rule, weight_kg=body.weight_kg or None)
     return {"fee_paise": fee, "feePaise": fee, "distance_km": dist}
 
 # ---- Orders ----
@@ -537,7 +537,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
         village = await session.get(Village, village_id) if village_id else None
         dist = haversine_km(shop.lat, shop.lng, village.lat, village.lng) if village else 0
         rule = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first()  # noqa
-        fee = delivery_fee_paise(dist, rule)
+        fee = delivery_fee_paise(dist, rule, weight_kg=sum(i.weight_kg * i.qty for i in items) or None)
     drop_lat = drop_lng = None
     if body.fulfilment == "delivery":
         if (body.drop_lat is None) != (body.drop_lng is None):
@@ -1191,6 +1191,8 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
     except ValueError:
         raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
     if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
+    cap_error = vehicle_capacity_error(body.vehicle_type, body.capacity_kg)
+    if cap_error: raise HTTPException(422, cap_error)
     drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
                  village_id=body.village_id, status="pending", vehicle_number=vehicle_number,
@@ -1207,6 +1209,9 @@ async def driver_me(user: User = Depends(DRIVER), session: AsyncSession = Depend
 @router.patch("/drivers/me")
 async def driver_patch(body: DriverPatch, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
+    cap_error = vehicle_capacity_error(body.vehicle_type or drv.vehicle_type,
+                                       body.capacity_kg if body.capacity_kg is not None else drv.capacity_kg)
+    if cap_error: raise HTTPException(422, cap_error)
     for k, v in body.model_dump(exclude_none=True).items(): setattr(drv, k, v)
     await audit(session, user, "driver.patch", "driver", drv.id)
     await session.commit(); return driver_out(drv)
@@ -1381,11 +1386,15 @@ async def admin_village_delete(village_id: str, user: User = Depends(ADMIN), ses
 async def admin_villages(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     return [village_out(v) for v in (await session.execute(select(Village))).scalars().all()]
 
+def fee_rule_out(r):
+    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
+            "round_to_paise": r.round_to_paise, "light_base_paise": r.light_base_paise,
+            "light_max_kg": r.light_max_kg, "active": r.active}
+
 @router.get("/admin/fee-rules")
 async def admin_fee_rules(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     rows = (await session.execute(select(FeeRule))).scalars().all()
-    return [{"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
-             "round_to_paise": r.round_to_paise, "active": r.active} for r in rows]
+    return [fee_rule_out(r) for r in rows]
 
 async def _deactivate_fee_rules(session, keep_id=None):
     rows = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().all()  # noqa
@@ -1401,10 +1410,11 @@ async def admin_fee_rule_put(body: FeeRuleIn, user: User = Depends(ADMIN), sessi
         r = FeeRule(); session.add(r)
     r.base_paise = body.base_paise; r.per_km_paise = body.per_km_paise
     r.round_to_paise = body.round_to_paise; r.active = True
+    r.light_base_paise = body.light_base_paise; r.light_max_kg = body.light_max_kg
     await session.flush(); await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_update", "fee_rule", r.id)
     await session.commit(); await session.refresh(r)
-    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+    return fee_rule_out(r)
 
 @router.post("/admin/fee-rules", status_code=201)
 async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
@@ -1412,18 +1422,19 @@ async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), se
     if r.active: await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_create", "fee_rule", r.id)
     await session.commit(); await session.refresh(r)
-    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+    return fee_rule_out(r)
 
 @router.patch("/admin/fee-rules/{rule_id}")
 async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
     for k, v in body.model_dump(exclude_unset=True).items():
-        if v is not None: setattr(r, k, v)
+        # light_base_paise may be explicitly cleared back to null (no discount).
+        if v is not None or k == "light_base_paise": setattr(r, k, v)
     if r.active: await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_update", "fee_rule", r.id)
     await session.commit()
-    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+    return fee_rule_out(r)
 
 @router.delete("/admin/fee-rules/{rule_id}")
 async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):

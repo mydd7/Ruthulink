@@ -6,7 +6,9 @@ import type { TranslationKey } from '@rythulink/i18n';
 
 export const MY_DRIVER = demoDrivers.find((d) => d.id === 'd1') ?? demoDrivers[0]!;
 export const DEMO_PHONE = '9000000011';
-export const VEHICLE_TYPES = ['Tractor trolley', 'Mini truck', 'Auto rickshaw', 'Pickup van'];
+export const VEHICLE_TYPES = ['Tractor trolley', 'Mini truck', 'Auto rickshaw', 'Pickup van', 'Two-wheeler'];
+/** Server-enforced cap (#53): a two-wheeler takes small orders only. */
+export const TWO_WHEELER_MAX_KG = 40;
 
 export const money = (paise: number) => `₹${rupees(paise)}`;
 

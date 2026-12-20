@@ -12,10 +12,12 @@ describe('admin API defaults', () => {
     expect(API_URL).toBe('https://ruthulink.17211a04a5.workers.dev/api/v1');
   });
   it('fee rule body uses backend field names', () => {
-    expect(feeRuleBody({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000 }))
-      .toEqual({ base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, active: true });
+    expect(feeRuleBody({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000, lightBaseFeePaise: null, lightMaxKg: 40 }))
+      .toEqual({ base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, light_base_paise: null, light_max_kg: 40, active: true });
     expect(mapFeeRule({ id: 'r1', base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, active: true }).rules)
-      .toEqual({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000 });
+      .toEqual({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000, lightBaseFeePaise: null, lightMaxKg: 40 });
+    expect(mapFeeRule({ id: 'r1', base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, light_base_paise: 5000, light_max_kg: 25, active: true }).rules)
+      .toMatchObject({ lightBaseFeePaise: 5000, lightMaxKg: 25 });
   });
   it('maps live dispute rows (no farmer/shop names)', () => {
     const d = mapDispute({ id: 'd1', order_id: 'o1', reason: 'torn bag', status: 'open', created_at: '2026-12-17T09:00:00Z' });

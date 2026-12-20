@@ -12,7 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoVillages, fetchVillages, useSession, vehicleFits } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
-import { MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, VEHICLE_TYPES } from '../src/lib';
+import { MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER_MAX_KG, VEHICLE_TYPES } from '../src/lib';
 
 const futureDate = (v: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
@@ -68,6 +68,9 @@ export default function Register() {
     if (busy) return;
     setExtraError('');
     if (!villageId) { setExtraError(t('homeVillage')); return; }
+    if (vehicleType === 'Two-wheeler' && Number(values.capacityKg) > TWO_WHEELER_MAX_KG) {
+      setExtraError(t('vehicleTwoWheelerHint')); return;
+    }
     if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
     setBusy(true);
     setSubmitError('');
@@ -115,12 +118,14 @@ export default function Register() {
               'Mini truck': 'vehicleMiniTruck',
               'Auto rickshaw': 'vehicleAuto',
               'Pickup van': 'vehiclePickup',
+              'Two-wheeler': 'vehicleTwoWheeler',
             } as Record<string, TranslationKey>)[vehicle] ?? 'vehicleType')} icon="truck-outline"
             selected={vehicleType === vehicle}
             onPress={() => setVehicleType(vehicle)}
           />
         ))}
       </View>
+      {vehicleType === 'Two-wheeler' ? <Notice tone="info" icon="motorbike">{t('vehicleTwoWheelerHint')}</Notice> : null}
       <Controller control={control} name="capacityKg" render={({ field }) => (
         <TextField
           label={t('capacityKg')} icon="weight-kilogram"

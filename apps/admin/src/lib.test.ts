@@ -34,7 +34,7 @@ describe('deliveryFeeWithRules (defaults: base ₹100 + ₹20/km, rounded to ₹
   });
 
   it('honours custom rules', () => {
-    const rules = { baseFeePaise: 50 * 100, perKmPaise: 10 * 100, roundingPaise: 5 * 100 };
+    const rules = { baseFeePaise: 50 * 100, perKmPaise: 10 * 100, roundingPaise: 5 * 100, lightBaseFeePaise: null, lightMaxKg: 40 };
     // 50 + 10 * 3.3 = ₹83 -> nearest ₹5 is ₹85.
     expect(deliveryFeeWithRules(3.3, rules)).toBe(85 * 100);
     // Zero rounding step must not divide by zero.
@@ -51,6 +51,16 @@ describe('validateFeeRules', () => {
     expect(validateFeeRules({ ...DEFAULT_FEE_RULES, baseFeePaise: -1 })).toMatch(/Base fee/);
     expect(validateFeeRules({ ...DEFAULT_FEE_RULES, perKmPaise: -100 })).toMatch(/Per-km/);
     expect(validateFeeRules({ ...DEFAULT_FEE_RULES, roundingPaise: 0 })).toMatch(/Rounding/);
+  });
+
+  it('light-order base applies only at or under the weight limit', () => {
+    const rules = { ...DEFAULT_FEE_RULES, lightBaseFeePaise: 40 * 100, lightMaxKg: 40 };
+    expect(deliveryFeeWithRules(0, rules, 5)).toBe(40 * 100);
+    expect(deliveryFeeWithRules(0, rules, 40)).toBe(40 * 100);
+    expect(deliveryFeeWithRules(0, rules, 41)).toBe(100 * 100);
+    expect(deliveryFeeWithRules(0, rules)).toBe(100 * 100);
+    expect(validateFeeRules({ ...rules, lightBaseFeePaise: -1 })).toMatch(/Light-order/);
+    expect(validateFeeRules({ ...rules, lightMaxKg: 0 })).toMatch(/weight limit/);
   });
 
   it('rejects fractional paise', () => {

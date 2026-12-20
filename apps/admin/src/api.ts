@@ -218,6 +218,9 @@ export function mapFeeRule(r: Row): { id: string; rules: FeeRules; active: boole
       baseFeePaise: Number(r.base_paise ?? 0),
       perKmPaise: Number(r.per_km_paise ?? 0),
       roundingPaise: Number(r.round_to_paise ?? 0),
+      lightBaseFeePaise: r.light_base_paise === null || r.light_base_paise === undefined
+        ? null : Number(r.light_base_paise),
+      lightMaxKg: Number(r.light_max_kg ?? 40) || 40,
     },
     active: r.active !== false,
   };
@@ -226,6 +229,8 @@ export const feeRuleBody = (rules: FeeRules) => ({
   base_paise: rules.baseFeePaise,
   per_km_paise: rules.perKmPaise,
   round_to_paise: rules.roundingPaise,
+  light_base_paise: rules.lightBaseFeePaise,
+  light_max_kg: rules.lightMaxKg,
   active: true,
 });
 

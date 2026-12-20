@@ -9,6 +9,10 @@ export interface FeeRules {
   perKmPaise: number;
   /** Final fee is rounded to the nearest multiple of this, in paise. */
   roundingPaise: number;
+  /** Light orders (#53): base fee for orders up to lightMaxKg, in paise.
+   *  Null = no light discount (standard base for every order). */
+  lightBaseFeePaise: number | null;
+  lightMaxKg: number;
 }
 
 /** Matches the shared rule in @rythulink/api: base ₹100 + ₹20/km, rounded to ₹10. */
@@ -16,6 +20,8 @@ export const DEFAULT_FEE_RULES: FeeRules = {
   baseFeePaise: 100 * 100,
   perKmPaise: 20 * 100,
   roundingPaise: 10 * 100,
+  lightBaseFeePaise: null,
+  lightMaxKg: 40,
 };
 
 /**
@@ -23,9 +29,11 @@ export const DEFAULT_FEE_RULES: FeeRules = {
  * The fee is shown to the farmer before ordering and paid directly to the
  * driver at handover; the platform never holds it.
  */
-export function deliveryFeeWithRules(distanceKm: number, rules: FeeRules): number {
+export function deliveryFeeWithRules(distanceKm: number, rules: FeeRules, weightKg?: number): number {
   const distance = Number.isFinite(distanceKm) ? Math.max(0, distanceKm) : 0;
-  const raw = rules.baseFeePaise + rules.perKmPaise * distance;
+  const light = rules.lightBaseFeePaise !== null && weightKg !== undefined
+    && weightKg > 0 && weightKg <= rules.lightMaxKg;
+  const raw = (light ? rules.lightBaseFeePaise! : rules.baseFeePaise) + rules.perKmPaise * distance;
   const step = rules.roundingPaise > 0 ? rules.roundingPaise : 1;
   return Math.round(raw / step) * step;
 }
@@ -45,6 +53,13 @@ export function validateFeeRules(rules: FeeRules): string | null {
   if (rules.baseFeePaise < 0) return 'Base fee cannot be negative.';
   if (rules.perKmPaise < 0) return 'Per-km fee cannot be negative.';
   if (rules.roundingPaise <= 0) return 'Rounding must be more than zero.';
+  if (rules.lightBaseFeePaise !== null
+    && (!Number.isInteger(rules.lightBaseFeePaise) || rules.lightBaseFeePaise < 0)) {
+    return 'Light-order base fee cannot be negative.';
+  }
+  if (!Number.isFinite(rules.lightMaxKg) || rules.lightMaxKg <= 0) {
+    return 'Light-order weight limit must be more than zero kg.';
+  }
   return null;
 }
 

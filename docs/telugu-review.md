@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**648 strings** · **209 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**650 strings** · **209 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -790,7 +790,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicencePhoto` | Upload a photo of the driving licence. | డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి. | error; legal/support |  |
 | `errLicenceExpired` | Your driving licence has expired. | మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది. | error; legal/support |  |
 
-## Delivery app (44)
+## Delivery app (46)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -832,6 +832,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleMiniTruck` | Mini truck | మినీ ట్రక్కు |  |  |
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
+| `vehicleTwoWheeler` | Two-wheeler (bike) | ద్విచక్ర వాహనం (బైక్) |  |  |
+| `vehicleTwoWheelerHint` | Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers. | ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు. |  |  |
 | `tripAlerts` | Sound alert for new trips | కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక |  |  |
 | `tripAlertsHint` | Turn on so you don't miss a trip | ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి |  |  |
 | `tripHandedBack` | Trip handed back. Another driver will be found. | ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము. |  |  |

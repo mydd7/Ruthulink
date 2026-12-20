@@ -1327,6 +1327,9 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
   const [base, setBase] = useState(String(props.rules.baseFeePaise / 100));
   const [perKm, setPerKm] = useState(String(props.rules.perKmPaise / 100));
   const [rounding, setRounding] = useState(String(props.rules.roundingPaise / 100));
+  const [lightBase, setLightBase] = useState(
+    props.rules.lightBaseFeePaise === null ? '' : String(props.rules.lightBaseFeePaise / 100));
+  const [lightMaxKg, setLightMaxKg] = useState(String(props.rules.lightMaxKg));
   const [exampleKm, setExampleKm] = useState('5');
   const [error, setError] = useState('');
 
@@ -1334,9 +1337,13 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
     const b = parseRupeesToPaise(base);
     const p = parseRupeesToPaise(perKm);
     const r = parseRupeesToPaise(rounding);
+    const lb = lightBase.trim() === '' ? null : parseRupeesToPaise(lightBase);
+    const lkg = Number(lightMaxKg);
     if (b === null || p === null || r === null) return null;
-    return { baseFeePaise: b, perKmPaise: p, roundingPaise: r };
-  }, [base, perKm, rounding]);
+    if (lightBase.trim() !== '' && lb === null) return null;
+    if (!Number.isFinite(lkg) || lkg <= 0) return null;
+    return { baseFeePaise: b, perKmPaise: p, roundingPaise: r, lightBaseFeePaise: lb, lightMaxKg: lkg };
+  }, [base, perKm, rounding, lightBase, lightMaxKg]);
 
   const draftProblem = draft ? validateFeeRules(draft) : 'Enter all three amounts in rupees.';
   const km = Number(exampleKm);
@@ -1378,7 +1385,19 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
             <label htmlFor="fee-rounding">Round fee to nearest (₹)</label>
             <input id="fee-rounding" type="text" inputMode="decimal" value={rounding} onChange={(e) => setRounding(e.target.value)} />
           </div>
+          <div className="field">
+            <label htmlFor="fee-light-base">Light-order base fee (₹, blank = none)</label>
+            <input id="fee-light-base" type="text" inputMode="decimal" value={lightBase} onChange={(e) => setLightBase(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="fee-light-max-kg">Light order up to (kg)</label>
+            <input id="fee-light-max-kg" type="text" inputMode="decimal" value={lightMaxKg} onChange={(e) => setLightMaxKg(e.target.value)} />
+          </div>
         </div>
+        <p className="hint">
+          Light orders (e.g. two-wheeler trips for a few kg of seed) use the light base fee
+          instead of the standard base when one is set; leave it blank for no discount.
+        </p>
         {error && (
           <p className="error" role="alert">
             {error}

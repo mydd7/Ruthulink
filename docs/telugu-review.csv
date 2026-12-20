@@ -535,6 +535,8 @@ Delivery app,vehicleTractor,Tractor trolley,ట్రాక్టర్ ట్�
 Delivery app,vehicleMiniTruck,Mini truck,మినీ ట్రక్కు,,
 Delivery app,vehicleAuto,Auto rickshaw,ఆటో రిక్షా,,
 Delivery app,vehiclePickup,Pickup van,పికప్ వ్యాన్,,
+Delivery app,vehicleTwoWheeler,Two-wheeler (bike),ద్విచక్ర వాహనం (బైక్),,
+Delivery app,vehicleTwoWheelerHint,"Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers.","ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు.",,
 Delivery app,tripAlerts,Sound alert for new trips,కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక,,
 Delivery app,tripAlertsHint,Turn on so you don't miss a trip,ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి,,
 Delivery app,tripHandedBack,Trip handed back. Another driver will be found.,ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము.,,
