@@ -6,7 +6,14 @@ import type { TranslationKey } from '@rythulink/i18n';
 
 export const MY_DRIVER = demoDrivers.find((d) => d.id === 'd1') ?? demoDrivers[0]!;
 export const DEMO_PHONE = '9000000011';
-export const VEHICLE_TYPES = ['Tractor trolley', 'Mini truck', 'Auto rickshaw', 'Pickup van', 'Two-wheeler'];
+/**
+ * Vehicle types sent to the backend as `vehicle_type` — these strings are
+ * the wire format (backend VEHICLE_CAPACITY_CAPS_KG keys on 'Two-wheeler'),
+ * so compare against the constants, never a retyped literal.
+ */
+export const VEHICLE_TYPES = ['Tractor trolley', 'Mini truck', 'Auto rickshaw', 'Pickup van', 'Two-wheeler'] as const;
+export type VehicleType = (typeof VEHICLE_TYPES)[number];
+export const TWO_WHEELER: VehicleType = 'Two-wheeler';
 /** Server-enforced cap (#53): a two-wheeler takes small orders only. */
 export const TWO_WHEELER_MAX_KG = 40;
 

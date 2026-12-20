@@ -12,7 +12,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoVillages, fetchVillages, useSession, vehicleFits } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
-import { MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER_MAX_KG, VEHICLE_TYPES } from '../src/lib';
+import {
+  MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
+  VEHICLE_TYPES, type VehicleType,
+} from '../src/lib';
+
+const VEHICLE_LABEL_KEYS: Record<VehicleType, TranslationKey> = {
+  'Tractor trolley': 'vehicleTractor',
+  'Mini truck': 'vehicleMiniTruck',
+  'Auto rickshaw': 'vehicleAuto',
+  'Pickup van': 'vehiclePickup',
+  'Two-wheeler': 'vehicleTwoWheeler',
+};
 
 const futureDate = (v: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
@@ -68,7 +79,7 @@ export default function Register() {
     if (busy) return;
     setExtraError('');
     if (!villageId) { setExtraError(t('homeVillage')); return; }
-    if (vehicleType === 'Two-wheeler' && Number(values.capacityKg) > TWO_WHEELER_MAX_KG) {
+    if (vehicleType === TWO_WHEELER && Number(values.capacityKg) > TWO_WHEELER_MAX_KG) {
       setExtraError(t('vehicleTwoWheelerHint')); return;
     }
     if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
@@ -113,19 +124,13 @@ export default function Register() {
         {VEHICLE_TYPES.map((vehicle) => (
           <Chip
             key={vehicle}
-            label={t(({
-              'Tractor trolley': 'vehicleTractor',
-              'Mini truck': 'vehicleMiniTruck',
-              'Auto rickshaw': 'vehicleAuto',
-              'Pickup van': 'vehiclePickup',
-              'Two-wheeler': 'vehicleTwoWheeler',
-            } as Record<string, TranslationKey>)[vehicle] ?? 'vehicleType')} icon="truck-outline"
+            label={t(VEHICLE_LABEL_KEYS[vehicle])} icon="truck-outline"
             selected={vehicleType === vehicle}
             onPress={() => setVehicleType(vehicle)}
           />
         ))}
       </View>
-      {vehicleType === 'Two-wheeler' ? <Notice tone="info" icon="motorbike">{t('vehicleTwoWheelerHint')}</Notice> : null}
+      {vehicleType === TWO_WHEELER ? <Notice tone="info" icon="motorbike">{t('vehicleTwoWheelerHint')}</Notice> : null}
       <Controller control={control} name="capacityKg" render={({ field }) => (
         <TextField
           label={t('capacityKg')} icon="weight-kilogram"

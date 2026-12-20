@@ -59,6 +59,9 @@ describe('validateFeeRules', () => {
     expect(deliveryFeeWithRules(0, rules, 40)).toBe(40 * 100);
     expect(deliveryFeeWithRules(0, rules, 41)).toBe(100 * 100);
     expect(deliveryFeeWithRules(0, rules)).toBe(100 * 100);
+    // Only the base changes for light orders; per-km is unchanged.
+    expect(deliveryFeeWithRules(5, rules, 5)).toBe((40 + 20 * 5) * 100);
+    expect(deliveryFeeWithRules(5, rules, 41)).toBe((100 + 20 * 5) * 100);
     expect(validateFeeRules({ ...rules, lightBaseFeePaise: -1 })).toMatch(/Light-order/);
     expect(validateFeeRules({ ...rules, lightMaxKg: 0 })).toMatch(/weight limit/);
   });
