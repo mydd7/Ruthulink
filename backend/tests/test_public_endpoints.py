@@ -81,3 +81,18 @@ async def test_huge_pagination_offset_is_422_not_500(ctx):
         assert r.status_code == 422, (path, r.status_code, r.text)
         r = await c.get(f"{path}?offset=1")
         assert r.status_code == 200, (path, r.status_code, r.text)
+
+
+@pytest.mark.asyncio
+async def test_listing_zero_point_rejected(ctx):
+    """#219: (0,0) no-fix sentinel must 422 on listing origins (half-point
+    and unknown-village cases are covered by listing_origin's other tests)."""
+    c = ctx["client"]
+    product = (await c.get("/api/v1/products")).json()[0]
+    bases = ("/api/v1/shops/nearby", "/api/v1/shops/directory",
+             f"/api/v1/products/{product['id']}/shops")
+    for base in bases:
+        r = await c.get(base + "?lat=0&lng=0")
+        assert r.status_code == 422, (base, r.status_code, r.text)
+        assert (await c.get(base + "?lat=17.1&lng=79.6")).status_code == 200
+        assert (await c.get(base)).status_code == 200
