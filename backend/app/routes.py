@@ -385,7 +385,14 @@ async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(g
 
 @router.post("/me/push-token")
 async def push_token(body: PushToken, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
-    user.push_token = body.token; await session.commit(); return {"saved": True}
+    token = body.token.strip()
+    if not token: raise HTTPException(422, "Push token is blank")
+    # A token identifies one app installation: registering it here means the
+    # phone changed account, so the previous account must stop receiving
+    # its order pushes on this phone (#227).
+    await session.execute(update(User).where(User.push_token == token, User.id != user.id)
+                          .values(push_token=None))
+    user.push_token = token; await session.commit(); return {"ok": True}
 
 @router.get("/app/version")
 async def app_version():
