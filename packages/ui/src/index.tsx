@@ -1188,7 +1188,7 @@ const s = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   heroCircle: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.13)' },
   heroCircleA: { width: 190, height: 190, right: -60, top: -90 },
-  heroCircleB: { width: 110, height: 110, right: 46, bottom: -70, backgroundColor: 'rgba(255,176,32,0.28)' },
+  heroCircleB: { width: 110, height: 110, right: 52, top: -74, backgroundColor: 'rgba(255,176,32,0.28)' },
   bannerCircle: { width: 150, height: 150, right: -50, top: -70 },
   headerTitle: { color: '#fff', fontSize: 30, fontWeight: '800', lineHeight: 38, letterSpacing: -0.5 },
   headerSub: { fontSize: 16.5, lineHeight: 24, marginTop: 4, fontWeight: '600' },

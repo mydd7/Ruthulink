@@ -443,7 +443,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopsOpenNow` | shops open now | దుకాణాలు తెరిచి ఉన్నాయి |  |  |
 | `bestPrices` | Best prices nearby | దగ్గరలో ఉత్తమ ధరలు | money |  |
 | `doorDelivery` | Door delivery | ఇంటి వద్ద డెలివరీ |  |  |
-| `farmerHomeSub` | Fresh stock from licensed shops near you | మీ దగ్గరలోని లైసెన్స్ దుకాణాల తాజా నిల్వ |  |  |
+| `farmerHomeSub` | Licensed shops near you, fresh stock | మీ దగ్గరలోని లైసెన్స్ దుకాణాల తాజా నిల్వ |  |  |
 | `promoTitle` | Licensed shops, honest prices | లైసెన్స్ దుకాణాలు, నిజాయితీ ధరలు | money |  |
 | `promoSub` | Prices never above MRP. You pay the shop directly. | ధర MRP కంటే ఎక్కువ కాదు. దుకాణానికే నేరుగా చెల్లిస్తారు. | money |  |
 | `shopByCategory` | Shop by category | రకం ప్రకారం కొనండి |  |  |
@@ -835,7 +835,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statOffers` | Trip offers | ప్రయాణ ఆఫర్లు |  |  |
 | `activeTrip` | Your active trip | మీ నడుస్తున్న ప్రయాణం |  |  |
 | `newTripOffer` | New trip offer | కొత్త ప్రయాణ ఆఫర్ |  |  |
-| `deliveryHomeSub` | Trips near your village, fee paid to you directly | మీ ఊరి దగ్గర ప్రయాణాలు, రుసుము నేరుగా మీకే | money |  |
+| `deliveryHomeSub` | Nearby trips, fee paid directly to you | మీ ఊరి దగ్గర ప్రయాణాలు, రుసుము నేరుగా మీకే | money |  |
 | `trips` | Trips | ప్రయాణాలు |  |  |
 | `last7DaysEarnings` | Earnings · last 7 days | సంపాదన · గత 7 రోజులు | money |  |
 | `statEarned7Days` | Earned · last 7 days | సంపాదన · గత 7 రోజులు | money |  |
