@@ -11,6 +11,7 @@ import { BatchCard, TripCard } from '../src/components';
 import { MY_DRIVER, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
+import { OnlineCard } from '../src/OnlineCard';
 
 export default function Home() {
   const { t } = useT();
@@ -66,6 +67,8 @@ export default function Home() {
       {!DEMO_MODE && query.isError && orders.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : null}
+      {/* Going online is the first thing a driver does each shift (#253). */}
+      <OnlineCard index={0} />
       <FadeInView index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <StatCard index={1} icon="cash-multiple" pastel={2}
@@ -87,10 +90,7 @@ export default function Home() {
       ) : null}
       <SectionHeader title={t('tripOffers')} />
       {!isOnline ? (
-        <>
-          <Notice icon="wifi-off">{t('offline')}</Notice>
-          <EmptyState title={t('noTrips')} kind="truck" />
-        </>
+        <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck" />
       ) : offers.length === 0 ? (
         <EmptyState title={t('noTrips')} kind="truck" />
       ) : null}
