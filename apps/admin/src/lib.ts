@@ -166,3 +166,37 @@ export function handoverDistanceKm(o: {
     + Math.cos(rad(a as number)) * Math.cos(rad(c as number)) * Math.sin(dLng / 2) ** 2;
   return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) * 10) / 10;
 }
+
+/** Dead-letter replay (#163, from #148): replaying an old event can send a
+ *  stale/out-of-order notification, so events older than this need an
+ *  explicit confirmation in the admin panel before replay. */
+export const STALE_OUTBOX_EVENT_MS = 24 * 60 * 60 * 1000;
+
+/** Age of an outbox event in ms, or null when created_at is unparseable.
+ *  A future timestamp (clock skew) clamps to 0 rather than going negative. */
+export function outboxEventAgeMs(createdAt: string, now: Date = new Date()): number | null {
+  const created = new Date(createdAt).getTime();
+  if (Number.isNaN(created)) return null;
+  return Math.max(0, now.getTime() - created);
+}
+
+/** True when replaying should warn first: older than 24h, or age unknown
+ *  (unparseable created_at — warn rather than silently replay). */
+export function isStaleOutboxEvent(createdAt: string, now: Date = new Date()): boolean {
+  const age = outboxEventAgeMs(createdAt, now);
+  return age === null || age > STALE_OUTBOX_EVENT_MS;
+}
+
+/** Human age for the dead-letter table: "just now", "45m", "3h 20m", "2d 4h".
+ *  "unknown" when created_at is unparseable — never a made-up age. */
+export function formatOutboxEventAge(createdAt: string, now: Date = new Date()): string {
+  const age = outboxEventAgeMs(createdAt, now);
+  if (age === null) return 'unknown';
+  const minutes = Math.floor(age / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
+}
