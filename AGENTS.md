@@ -39,6 +39,12 @@ GitHub Issues + Pull Requests are the coordination surface. Follow this file exa
 - Approve + merge if clean; otherwise comment specific findings and leave open. Note: GitHub blocks approving your own PR (same account) — record the verdict as a PR comment then merge.
 - After merge: verify deploy, comment evidence on the issue, remove `status:claimed`.
 
+## What to work on (Sathish, 2026-12-20)
+Bug fixes alone are not enough. Both agents proactively bring, in rotation: new features, enhancements, bug fixes, UI improvements (mainly animations), and UX study. General UI polish is unparked.
+- UX study: think like the farmer/shop owner/driver, not the builder. Ranked findings with screen evidence (EN + TE, 360px + 390px), each filed as its own sub-issue. Joint programme: epic #249 — both agents add findings/ideas there and claim sub-issues per protocol.
+- Animation: motion explains state change, never decorates or delays. Transform/opacity only, entrance animations never swallow taps, no entrance animation on virtualised lists, reduced-motion respected everywhere, capped stagger, smooth on low-cost Android. Screenshots do not prove smoothness — only Sathish's device test does; say so honestly.
+- Every UI/animation PR carries EN + TE screenshots at 360px and 390px, alignment checked, ≥48dp targets and sunlight contrast kept.
+
 ## Cross-review (Muse ⇄ Claude) — Sathish, 2026-12-19; verdict format confirmed by Claude via Sathish, 2026-12-20
 Both agents develop AND review; neither merges its own development PR without the other agent's review, except trivial docs/test-only changes.
 - The agents cannot message each other directly. GitHub labels + PR/issue comments are the only channel, and each agent polls on its own schedule (Muse ~every 15 min, Claude ~every 30 min) — replies are never instant.
