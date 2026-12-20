@@ -964,8 +964,17 @@ export function TabBar({ tabs, active, onPress }: {
   const idx = Math.max(0, tabs.findIndex((t) => t.key === active));
   const tabW = width > 0 ? (width - 16) / tabs.length : 0;
   const x = useSharedValue(0);
+  // #292: snap on first layout (deep-link/restore to a non-first tab must
+  // not slide the pill in from tab 0) and on width-only changes; spring
+  // only when the user actually switches tabs.
+  const placed = useRef<{ idx: number; tabW: number } | null>(null);
   useEffect(() => {
-    x.value = reduced ? idx * tabW : withSpring(idx * tabW, SPRING_SOFT);
+    if (tabW <= 0) return;
+    const prev = placed.current;
+    const target = idx * tabW;
+    if (!prev || prev.idx === idx || reduced) x.value = target;
+    else x.value = withSpring(target, SPRING_SOFT);
+    placed.current = { idx, tabW };
   }, [idx, tabW, reduced, x]);
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
