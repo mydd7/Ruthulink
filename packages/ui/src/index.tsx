@@ -818,54 +818,121 @@ export function BottomActionBar({ totalLabel, totalValue, actionLabel, onAction,
   );
 }
 
-export function EmptyState({ title, hint, emoji, kind = 'basket' }: {
+/**
+ * Layered harvest scene behind empty/error art: concentric rings, a sun dot
+ * and field rows, so a waiting screen feels designed rather than blank.
+ * Decoration only — hidden from accessibility, never intercepts touches.
+ */
+function StateScene({ tint, ring, children }: {
+  tint: string; ring: string; children: React.ReactNode;
+}) {
+  return (
+    <View style={[s.emptyWell, { backgroundColor: tint }]} pointerEvents="none"
+      accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[s.emptyRing, s.emptyRingOuter, { borderColor: ring }]} />
+      <View style={[s.emptyRing, s.emptyRingInner, { borderColor: ring }]} />
+      <View style={s.emptySun} />
+      {children}
+      <View style={s.emptyField}>
+        <FieldMotif color={ring} height={26} />
+      </View>
+    </View>
+  );
+}
+
+export function EmptyState({ title, hint, emoji, kind = 'basket', actionLabel, onAction, actionIcon }: {
   title: string; hint?: string; emoji?: string; kind?: 'basket' | 'search' | 'truck';
+  /** One clear next step, so an empty screen is never a dead end. */
+  actionLabel?: string; onAction?: () => void; actionIcon?: IconName;
 }) {
   const theme = useTheme();
   const artKind = emoji === '🔍' ? 'search' : emoji === '🛺' ? 'truck' : kind;
   const reduced = useReducedMotion();
   return (
-    <Animated.View entering={reduced ? undefined : FadeInDown.springify().damping(20)} style={s.empty}>
-      <View style={[s.emptyWell, { backgroundColor: theme.tint }]}>
-        <EmptyArt kind={artKind} size={96} />
-      </View>
-      <Title>{title}</Title>
-      {hint ? <AppText style={[s.body, { color: tokens.muted, textAlign: 'center' }]}>{hint}</AppText> : null}
-    </Animated.View>
+    <View style={s.empty}>
+      <Animated.View entering={reduced ? undefined : FadeInDown.springify().damping(20)} style={s.emptyInner}>
+        <StateScene tint={theme.tint} ring={`${theme.accent}38`}>
+          <EmptyArt kind={artKind} size={118} />
+        </StateScene>
+        <AppText style={s.emptyTitle} accessibilityRole="header">{title}</AppText>
+        {hint ? <AppText style={s.emptyHint}>{hint}</AppText> : null}
+      </Animated.View>
+      {actionLabel && onAction ? (
+        <View style={s.emptyAction}>
+          <PrimaryButton label={actionLabel} onPress={onAction} {...(actionIcon ? { icon: actionIcon } : {})} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { t } = useT();
+  const reduced = useReducedMotion();
   return (
     <View style={s.empty}>
-      <View style={[s.emptyWell, { backgroundColor: tokens.dangerBg }]}>
-        <Icon name="alert-circle-outline" size={38} color={tokens.danger} />
-      </View>
-      <Body>{message}</Body>
-      {onRetry ? <SecondaryButton label={t('retry')} icon="refresh" onPress={onRetry} /> : null}
+      <Animated.View entering={reduced ? undefined : FadeInDown.springify().damping(20)} style={s.emptyInner}>
+        <StateScene tint={tokens.dangerBg} ring={`${tokens.danger}30`}>
+          <View style={s.errorBadge}>
+            <Icon name="alert-circle-outline" size={42} color={tokens.danger} />
+          </View>
+        </StateScene>
+        <AppText style={s.emptyTitle} accessibilityRole="header">{message}</AppText>
+      </Animated.View>
+      {onRetry ? (
+        <View style={s.emptyAction}>
+          <PrimaryButton label={t('retry')} icon="refresh" onPress={onRetry} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Shimmer sweep for skeletons: a soft light band travels across the card
+ * (transform only). Reduced motion = completely static shapes.
+ */
+function SkeletonShell({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    if (reduced) return;
+    progress.value = withRepeat(withTiming(1, { duration: 1400 }), -1, false);
+  }, [reduced, progress]);
+  const band = useAnimatedStyle(() => ({
+    transform: [{ translateX: -width * 0.55 + progress.value * width * 1.65 }],
+  }));
+  return (
+    <View style={[s.skelShell, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {children}
+      {!reduced && width > 0 ? (
+        <Animated.View pointerEvents="none" style={[s.skelBand, { width: width * 0.55 }, band]}>
+          <LinearGradient
+            colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }}
+          />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
 
 export function SkeletonCard() {
   const { t } = useT();
-  const reduced = useReducedMotion();
-  const opacity = useSharedValue(0.45);
-  useEffect(() => {
-    if (reduced) return;
-    opacity.value = withRepeat(withSequence(
-      withTiming(0.9, { duration: 650 }), withTiming(0.45, { duration: 650 }),
-    ), -1);
-  }, [reduced, opacity]);
-  const shimmer = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
     <View style={[s.card, tokens.shadowSm]} accessibilityLabel={t('loading')}>
-      <Animated.View style={shimmer}>
-        <View style={[s.skelLine, { width: '55%', height: 22 }]} />
-        <View style={[s.skelLine, { width: '85%' }]} />
-        <View style={[s.skelLine, { width: '40%' }]} />
-      </Animated.View>
+      <SkeletonShell>
+        <View style={s.skelRow}>
+          <View style={s.skelAvatar} />
+          <View style={{ flex: 1, gap: 9 }}>
+            <View style={[s.skelLine, { width: '62%', height: 20, marginBottom: 0 }]} />
+            <View style={[s.skelLine, { width: '42%', marginBottom: 0 }]} />
+          </View>
+        </View>
+        <View style={[s.skelLine, { width: '88%', marginTop: 14 }]} />
+        <View style={[s.skelLine, s.skelPill]} />
+      </SkeletonShell>
     </View>
   );
 }
@@ -1147,7 +1214,7 @@ export function SuccessOverlay({ visible, title, subtitle, actionLabel, onAction
   );
 }
 
-/** Product-grid skeleton matching the home layout (shimmer). */
+/** Product-grid skeleton matching the real product card (bag, name, price, ADD). */
 export function SkeletonProductGrid() {
   const { t } = useT();
   return (
@@ -1156,9 +1223,15 @@ export function SkeletonProductGrid() {
         <View key={row} style={{ flexDirection: 'row', gap: 10 }}>
           {[0, 1].map((col) => (
             <View key={col} style={[s.productCard, tokens.shadowSm, { flex: 1 }]}>
-              <View style={[s.skelLine, { height: 88, width: '100%' }]} />
-              <View style={[s.skelLine, { width: '80%' }]} />
-              <View style={[s.skelLine, { width: '45%', marginBottom: 0 }]} />
+              <SkeletonShell>
+                <View style={[s.skelLine, { height: 104, width: '100%', borderRadius: 18 }]} />
+                <View style={[s.skelLine, { width: '82%', height: 19 }]} />
+                <View style={[s.skelLine, { width: '52%' }]} />
+                <View style={s.skelPriceRow}>
+                  <View style={[s.skelLine, { width: '38%', height: 22, marginBottom: 0 }]} />
+                  <View style={[s.skelLine, s.skelAddPill]} />
+                </View>
+              </SkeletonShell>
             </View>
           ))}
         </View>
@@ -1166,7 +1239,6 @@ export function SkeletonProductGrid() {
     </View>
   );
 }
-
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.bg },
@@ -1376,9 +1448,41 @@ const s = StyleSheet.create({
   ticketNotchR: { right: -15 },
   ticketCode: { fontSize: 44, fontWeight: '800', letterSpacing: 8, lineHeight: 54 },
 
-  empty: { alignItems: 'center', gap: 10, paddingVertical: 34, paddingHorizontal: 18 },
-  emptyWell: { width: 128, height: 108, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
+  empty: { alignItems: 'center', gap: 18, paddingVertical: 30, paddingHorizontal: 18 },
+  emptyInner: { alignItems: 'center', gap: 12, alignSelf: 'stretch' },
+  emptyWell: {
+    width: 196, height: 168, borderRadius: 44, alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  emptyRing: { position: 'absolute', borderWidth: 2, borderRadius: 999 },
+  emptyRingOuter: { width: 176, height: 176, top: -34 },
+  emptyRingInner: { width: 128, height: 128, top: -10 },
+  emptySun: {
+    position: 'absolute', width: 22, height: 22, borderRadius: 999,
+    backgroundColor: tokens.amber, top: 18, right: 26,
+  },
+  emptyField: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  emptyTitle: {
+    fontSize: 22, fontWeight: '800', color: tokens.ink, lineHeight: 30,
+    textAlign: 'center', maxWidth: 320,
+  },
+  emptyHint: {
+    fontSize: 16, color: tokens.muted, lineHeight: 24, fontWeight: '600',
+    textAlign: 'center', maxWidth: 300,
+  },
+  emptyAction: { alignSelf: 'stretch', maxWidth: 340, width: '100%' },
+  errorBadge: {
+    width: 84, height: 84, borderRadius: 999, backgroundColor: tokens.surface,
+    alignItems: 'center', justifyContent: 'center',
+  },
   emptyEmoji: { fontSize: 46 },
+  skelShell: { overflow: 'hidden', borderRadius: 18 },
+  skelBand: { position: 'absolute', top: 0, bottom: 0, left: 0 },
+  skelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  skelAvatar: { width: 52, height: 52, borderRadius: 18, backgroundColor: '#F1E4CC' },
+  skelPill: { width: 104, height: 34, borderRadius: 999, marginBottom: 0 },
+  skelPriceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  skelAddPill: { width: 72, height: 38, borderRadius: 999, marginBottom: 0 },
   skelLine: { height: 17, borderRadius: 8, backgroundColor: '#F1E4CC', width: '90%', marginBottom: 10 },
   langCard: {
     minHeight: 104, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
