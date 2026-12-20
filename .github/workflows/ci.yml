@@ -1,0 +1,53 @@
+name: CI
+
+# Test signal for every PR and for main. Read-only: no secrets, no deploy,
+# no publish steps. Deploys stay on Cloudflare (backend) / EAS previews /
+# GitHub Pages (admin) as documented in AGENTS.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run backend tests
+        working-directory: backend
+        run: python -m pytest
+
+  js:
+    name: JS test / typecheck / lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        # Version comes from the packageManager field in package.json.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Test
+        run: pnpm exec turbo run test --concurrency=2
+      - name: Typecheck
+        run: pnpm exec turbo run typecheck --concurrency=2
+      - name: Lint
+        run: pnpm exec turbo run lint --concurrency=2

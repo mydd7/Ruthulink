@@ -45,8 +45,24 @@
           "color": "#B93A0A"
         }
       ],
-      "expo-location",
-      "expo-image-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RythuLink Delivery uses your location only while you use the app, to show trips near you and confirm pickup and handover points.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": "RythuLink Delivery uses your location only while you use the app, to show trips near you and confirm pickup and handover points.",
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "RythuLink Delivery uses the camera so you can photograph your driving licence, loaded bags and handover proof.",
+          "photosPermission": "RythuLink Delivery uses your photos so you can upload your driving licence and delivery proof.",
+          "microphonePermission": false
+        }
+      ],
       "expo-secure-store",
       "expo-font"
     ],

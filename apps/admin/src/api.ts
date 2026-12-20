@@ -218,6 +218,9 @@ export function mapFeeRule(r: Row): { id: string; rules: FeeRules; active: boole
       baseFeePaise: Number(r.base_paise ?? 0),
       perKmPaise: Number(r.per_km_paise ?? 0),
       roundingPaise: Number(r.round_to_paise ?? 0),
+      lightBaseFeePaise: r.light_base_paise === null || r.light_base_paise === undefined
+        ? null : Number(r.light_base_paise),
+      lightMaxKg: Number(r.light_max_kg ?? 40) || 40,
     },
     active: r.active !== false,
   };
@@ -226,6 +229,8 @@ export const feeRuleBody = (rules: FeeRules) => ({
   base_paise: rules.baseFeePaise,
   per_km_paise: rules.perKmPaise,
   round_to_paise: rules.roundingPaise,
+  light_base_paise: rules.lightBaseFeePaise,
+  light_max_kg: rules.lightMaxKg,
   active: true,
 });
 
@@ -397,6 +402,103 @@ export async function fetchDeliveryStats(days: number): Promise<AdminResult<Deli
   const res = await adminGet<unknown>(`/admin/delivery-stats?days=${encodeURIComponent(String(days))}`);
   if (!res.ok) return { ok: false, status: res.status, error: res.error };
   return { ok: true, status: res.status, data: mapDeliveryStats(res.data) };
+}
+
+/** Event outbox / dead-letter visibility (#81). Counts are real rows only;
+ * the funnel covers the requested window (done events are pruned after the
+ * retention window, so it is never presented as all-time). */
+export interface OutboxEventRow {
+  id: number; eventType: string; aggregateType: string; aggregateId: string;
+  status: string; attempts: number; lastError: string | null; createdAt: string;
+}
+export interface OutboxStats {
+  days: number; retentionDays: number;
+  byStatus: { pending: number; processing: number; done: number; dead: number };
+  funnel: { eventType: string; count: number }[];
+  oldestPendingAt: string | null;
+}
+
+export function mapOutboxStats(data: unknown): OutboxStats {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  const s = (b.by_status && typeof b.by_status === 'object' ? b.by_status : {}) as Row;
+  return {
+    days: count(b.days), retentionDays: count(b.retention_days),
+    byStatus: {
+      pending: count(s.pending), processing: count(s.processing),
+      done: count(s.done), dead: count(s.dead),
+    },
+    funnel: rows(b.funnel).map((r) => ({
+      eventType: String(r.event_type ?? ''), count: count(r.count),
+    })).filter((r) => r.eventType),
+    oldestPendingAt: typeof b.oldest_pending_at === 'string' ? b.oldest_pending_at : null,
+  };
+}
+
+export function mapOutboxEvents(data: unknown): OutboxEventRow[] {
+  return rows(data).map((r) => ({
+    id: count(r.id), eventType: String(r.event_type ?? ''),
+    aggregateType: String(r.aggregate_type ?? ''), aggregateId: String(r.aggregate_id ?? ''),
+    status: String(r.status ?? ''), attempts: count(r.attempts),
+    lastError: typeof r.last_error === 'string' ? r.last_error : null,
+    createdAt: String(r.created_at ?? ''),
+  })).filter((r) => r.id > 0);
+}
+
+export async function fetchOutboxStats(days: number): Promise<AdminResult<OutboxStats>> {
+  const res = await adminGet<unknown>(`/admin/outbox/stats?days=${encodeURIComponent(String(days))}`);
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapOutboxStats(res.data) };
+}
+
+export async function fetchDeadOutboxEvents(): Promise<AdminResult<OutboxEventRow[]>> {
+  const res = await adminGet<unknown>('/admin/outbox?status=dead&limit=100');
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapOutboxEvents(res.data) };
+}
+
+export async function replayOutboxEvent(id: number): Promise<AdminResult<unknown>> {
+  return adminPost(`/admin/outbox/${encodeURIComponent(String(id))}/replay`);
+}
+
+/** Peak-season demand (#54): real orders by IST week, village and mandal. */
+export interface DemandWeek {
+  weekStart: string; orders: number; completed: number; cancelled: number;
+  returned: number; inProgress: number; completedItemTotalPaise: number;
+}
+export interface DemandReport {
+  weeksRequested: number; orders: number; driversApproved: number; driversOnline: number;
+  pickup: number; delivery: number; weeks: DemandWeek[];
+  villages: { village: string; mandal: string; orders: number; completed: number }[];
+  mandals: { mandal: string; orders: number; completed: number }[];
+}
+
+export function mapDemandReport(data: unknown): DemandReport {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  const f = (b.fulfilment && typeof b.fulfilment === 'object' ? b.fulfilment : {}) as Row;
+  return {
+    weeksRequested: count(b.weeks_requested), orders: count(b.orders),
+    driversApproved: count(b.drivers_approved), driversOnline: count(b.drivers_online),
+    pickup: count(f.pickup), delivery: count(f.delivery),
+    weeks: rows(b.weeks).map((r) => ({
+      weekStart: String(r.week_start ?? ''), orders: count(r.orders),
+      completed: count(r.completed), cancelled: count(r.cancelled),
+      returned: count(r.returned), inProgress: count(r.in_progress),
+      completedItemTotalPaise: count(r.completed_item_total_paise),
+    })),
+    villages: rows(b.villages).map((r) => ({
+      village: String(r.village ?? ''), mandal: String(r.mandal ?? ''),
+      orders: count(r.orders), completed: count(r.completed),
+    })),
+    mandals: rows(b.mandals).map((r) => ({
+      mandal: String(r.mandal ?? ''), orders: count(r.orders), completed: count(r.completed),
+    })),
+  };
+}
+
+export async function fetchDemandReport(weeks: number): Promise<AdminResult<DemandReport>> {
+  const res = await adminGet<unknown>(`/admin/demand?weeks=${encodeURIComponent(String(weeks))}`);
+  if (!res.ok) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: mapDemandReport(res.data) };
 }
 
 /** "45 min" / "3 h 5 min" for the time a trip has spent in its state. */

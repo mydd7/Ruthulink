@@ -24,7 +24,8 @@
         "android.permission.ACCESS_FINE_LOCATION"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
       ]
     },
     "ios": {
@@ -45,8 +46,24 @@
           "color": "#0B5D2E"
         }
       ],
-      "expo-location",
-      "expo-image-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "RythuLink Farmer uses your location only when you tap to find fertiliser shops nearest to you or to set your delivery point. You can also pick your village instead.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": "RythuLink Farmer uses your location only when you tap to find fertiliser shops nearest to you or to set your delivery point. You can also pick your village instead.",
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "photosPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "expo-secure-store",
       "expo-font",
       "expo-web-browser"
