@@ -67,6 +67,17 @@ export default function Home() {
       {!DEMO_MODE && query.isError && orders.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : null}
+      {/* Mid-trip the next stop is what the driver glances for (#256):
+          an active trip comes before the online switch and the stats. */}
+      {active.length > 0 ? (
+        <>
+          <SectionHeader title={t('activeTrip')} />
+          {active.map((order, i) => (
+            <TripCard key={order.id} index={i} order={order}
+              onPress={() => router.push(`/trip/${order.id}`)} />
+          ))}
+        </>
+      ) : null}
       {/* Going online is the first thing a driver does each shift (#253). */}
       <OnlineCard index={0} />
       {/* Two counts on one row, earnings on its own row (#257): three cards
@@ -82,15 +93,6 @@ export default function Home() {
       </FadeInView>
       <StatCard index={3} icon="cash-multiple" pastel={2}
         value={`₹${rupees(earnedPaise)}`} label={t('statEarnedToday')} />
-      {active.length > 0 ? (
-        <>
-          <SectionHeader title={t('activeTrip')} />
-          {active.map((order, i) => (
-            <TripCard key={order.id} index={i + 3} order={order}
-              onPress={() => router.push(`/trip/${order.id}`)} />
-          ))}
-        </>
-      ) : null}
       <SectionHeader title={t('tripOffers')} />
       {!isOnline ? (
         <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck" />
