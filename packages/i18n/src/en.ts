@@ -42,7 +42,7 @@ export const en = {
   searchPlaceholder: 'Search fertiliser, e.g. DAP', searchProducts: 'Search products',
   categories: 'Categories', nearbyShops: 'Nearby shops', reorder: 'Order again',
   allProducts: 'All products', catFertiliser: 'Fertilisers', catPesticide: 'Pesticides',
-  catStraight: 'Straight', catComplex: 'Complex NPK', catWaterSoluble: 'Water soluble', catMicronutrient: 'Micronutrients', catBiofertiliser: 'Biofertilisers', catSeed: 'Seeds', catOrganic: 'Organic', catTools: 'Tools',
+  catStraight: 'Straight', catComplex: 'Complex NPK', catWaterSoluble: 'Water soluble', catMicronutrient: 'Micro-nutrients', catBiofertiliser: 'Bio-fertilisers', catSeed: 'Seeds', catOrganic: 'Organic', catTools: 'Tools',
   perBag: 'per bag', inStock: '{count} bags in stock', outOfStock: 'Out of stock',
   lowStock: 'Only {count} bags left', updatedAt: 'Updated {time}', kmAway: '{km} km away',
   mrp: 'MRP ₹{price}', licenceNo: 'Licence no. {no}', openNow: 'Open now', closedNow: 'Closed',

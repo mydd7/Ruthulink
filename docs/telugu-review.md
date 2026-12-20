@@ -418,8 +418,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `catStraight` | Straight | స్ట్రెయిట్ ఎరువులు |  |  |
 | `catComplex` | Complex NPK | కాంప్లెక్స్ NPK |  |  |
 | `catWaterSoluble` | Water soluble | నీటిలో కరిగేవి |  |  |
-| `catMicronutrient` | Micronutrients | సూక్ష్మ పోషకాలు |  |  |
-| `catBiofertiliser` | Biofertilisers | జీవ ఎరువులు |  |  |
+| `catMicronutrient` | Micro-nutrients | సూక్ష్మ పోషకాలు |  |  |
+| `catBiofertiliser` | Bio-fertilisers | జీవ ఎరువులు |  |  |
 | `catSeed` | Seeds | విత్తనాలు |  |  |
 | `catOrganic` | Organic | సేంద్రీయం |  |  |
 | `catTools` | Tools | పనిముట్లు |  |  |
