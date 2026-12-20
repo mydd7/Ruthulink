@@ -144,9 +144,18 @@ class DriverRegister(BaseModel):
     def _own_photo(cls, v): return own_file_url(v)
 class DriverPatch(BaseModel):
     is_online: Optional[bool] = None
-    capacity_kg: Optional[float] = Field(default=None, ge=0, le=100_000)
+    # gt=0: admin approval refuses capacity_kg <= 0, so PATCH must not be
+    # able to zero it afterwards (online but never matchable, #197).
+    capacity_kg: Optional[float] = Field(default=None, gt=0, le=100_000)
     vehicle_type: Optional[str] = Field(default=None, max_length=60)
     name: Optional[str] = Field(default=None, max_length=120)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v):
+        if v is None: return v
+        v = v.strip()
+        if not v: raise ValueError("Name cannot be blank")
+        return v
 class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
     brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
