@@ -51,3 +51,20 @@ async def test_protected_endpoints_still_401(ctx):
                          ("GET", "/api/v1/admin/products")):
         r = await c.request(method, path, json={} if method in ("POST", "PUT") else None)
         assert r.status_code == 401, (method, path, r.status_code, r.text)
+
+
+@pytest.mark.asyncio
+async def test_suspended_shop_detail_hidden_from_public(ctx, admin, farmer, shop):
+    """Directory hides suspended shops; direct-ID detail must too (#225).
+    Owner/admin keep the full view; other listings stay guest-browsable."""
+    c = ctx["client"]
+    assert (await c.get("/api/v1/shops/s1")).status_code == 200
+    r = await c.post("/api/v1/admin/shops/s1/suspend", headers=admin)
+    assert r.status_code == 200, r.text
+    assert (await c.get("/api/v1/shops/s1")).status_code == 404  # guest
+    assert (await c.get("/api/v1/shops/s1", headers=farmer)).status_code == 404
+    owner = await c.get("/api/v1/shops/s1", headers=shop)
+    assert owner.status_code == 200 and owner.json()["status"] == "suspended"
+    assert (await c.get("/api/v1/shops/s1", headers=admin)).status_code == 200
+    # Non-suspended directory listings remain publicly browsable.
+    assert (await c.get("/api/v1/shops/s2")).status_code == 200
