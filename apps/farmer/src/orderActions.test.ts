@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { canCancel, canDispute, payMinutesLeft, TERMINAL_STATES } from './orderActions';
+import { canCancel, canDispute, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from './orderActions';
 
 const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
 
@@ -34,5 +34,15 @@ describe('farmer order actions match the server', () => {
 
   it('stops polling a returned order', () => {
     expect(TERMINAL_STATES).toContain('returned');
+  });
+
+  it('chosen delivery slot shows on the farmer order screen (#155)', () => {
+    expect(slotLabelKey({ fulfilment: 'delivery', deliverySlot: 'asap' })).toBe('slotAsap');
+    expect(slotLabelKey({ fulfilment: 'delivery', deliverySlot: 'morning' })).toBe('slotMorning');
+    expect(slotLabelKey({ fulfilment: 'delivery', deliverySlot: 'evening' })).toBe('slotEvening');
+    expect(slotLabelKey({ fulfilment: 'delivery' })).toBeUndefined();
+    // Pickup never shows a slot, even before a switch-to-pickup refetch.
+    expect(slotLabelKey({ fulfilment: 'pickup', deliverySlot: 'evening' })).toBeUndefined();
+    expect(slotLabelKey({ fulfilment: 'pickup' })).toBeUndefined();
   });
 });
