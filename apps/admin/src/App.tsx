@@ -1402,7 +1402,8 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
         </div>
         <p className="hint">
           Light orders (e.g. two-wheeler trips for a few kg of seed) use the light base fee
-          instead of the standard base when one is set; leave it blank for no discount.
+          instead of the standard base when one is set — only the base changes, the per-km
+          fee stays the same. Leave it blank for no discount.
         </p>
         {error && (
           <p className="error" role="alert">
@@ -1427,6 +1428,12 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
         {exampleFee !== null ? (
           <p className="quote" role="status">
             Example: {km} km delivery fee = {formatPaise(exampleFee)}
+            {draft && draft.lightBaseFeePaise !== null && (
+              <>
+                {' '}· light order (up to {draft.lightMaxKg} kg) ={' '}
+                {formatPaise(deliveryFeeWithRules(km, draft, draft.lightMaxKg))}
+              </>
+            )}
           </p>
         ) : (
           <p className="hint">Enter valid rules and a distance to see an example quote.</p>
