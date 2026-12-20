@@ -12,7 +12,7 @@ from .security import require, current_user, optional_user, make_token, hash_cod
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
-from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
+from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
 from .config import log
@@ -1555,7 +1555,7 @@ def _outbox_row(e):
     return {"id": e.id, "event_id": e.event_id, "event_type": e.event_type,
             "aggregate_type": e.aggregate_type, "aggregate_id": e.aggregate_id,
             "status": e.status, "attempts": e.attempts,
-            "last_error": e.last_error, "created_at": iso(e.created_at),
+            "last_error": safe_error_text(e.last_error), "created_at": iso(e.created_at),
             "next_attempt_at": iso(e.next_attempt_at),
             "processed_at": iso(e.processed_at)}
 
