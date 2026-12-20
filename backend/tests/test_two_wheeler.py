@@ -96,3 +96,35 @@ async def test_driver_patch_cannot_zero_capacity_or_blank_name(ctx):
                             "is_online": True}, headers=h)
     assert r.status_code == 200, r.text
     assert r.json()["name"] == "Renamed Driver" and r.json()["capacity_kg"] == 600
+
+
+def test_capacity_cap_matches_spelling_variants():
+    # #193: free-text vehicle_type let spelling variants bypass the cap.
+    for variant in ("two-wheeler", "Two Wheeler", " TWO-WHEELER ", "two  wheeler"):
+        assert vehicle_capacity_error(variant, 41), variant
+        assert vehicle_capacity_error(variant, 40) is None, variant
+
+
+@pytest.mark.asyncio
+async def test_driver_register_and_patch_reject_unknown_vehicle_type(ctx):
+    c = ctx["client"]
+    h = await login(c, "9000000092", "driver")
+    villages = (await c.get("/api/v1/villages")).json()
+    body = {"name": "Variant Driver", "vehicle_type": "Bike", "capacity_kg": 5000,
+            "village_id": villages[0]["id"], "vehicle_number": "TS29AB1234",
+            "licence_number": "TS2920200001234", "licence_expiry": "2030-03-31",
+            "licence_photo_url": "/api/v1/files/0b7c6e2e-1111-4a2b-9c3d-123456789abc?token=tok"}
+    for bad in ("Bike", "", "two-wheeler"):
+        body["vehicle_type"] = bad
+        r = await c.post("/api/v1/drivers/register", json=body, headers=h)
+        assert r.status_code == 422, (bad, r.text)
+    # Variant spelling is normalised to canonical and capped.
+    body["vehicle_type"] = "two wheeler"; body["capacity_kg"] = 40
+    r = await c.post("/api/v1/drivers/register", json=body, headers=h)
+    assert r.status_code in (200, 201), r.text
+    assert r.json()["vehicle_type"] == "Two-wheeler"
+    r = await c.patch("/api/v1/drivers/me", json={"vehicle_type": "Bike", "capacity_kg": 5000}, headers=h)
+    assert r.status_code == 422, r.text
+    r = await c.patch("/api/v1/drivers/me", json={"vehicle_type": "MINI TRUCK", "capacity_kg": 500}, headers=h)
+    assert r.status_code in (200, 201), r.text
+    assert r.json()["vehicle_type"] == "Mini truck"
