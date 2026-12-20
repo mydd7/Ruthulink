@@ -95,7 +95,11 @@ export const adminPatch = <T = unknown>(path: string, body: unknown): Promise<Ad
   adminFetch<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 export const adminGet = <T = unknown>(path: string): Promise<AdminResult<T>> => adminFetch<T>(path);
 
-export interface AdminUser { id: string; phone: string | null; name: string; role: string }
+export interface AdminUser {
+  id: string; phone: string | null; name: string; role: string;
+  /** Google linked / password set (#264); booleans only. */
+  google_linked?: boolean; has_password?: boolean;
+}
 
 /**
  * Phone+password admin login. On success the JWT is stored and the user
@@ -104,7 +108,7 @@ export interface AdminUser { id: string; phone: string | null; name: string; rol
  * NOT silently fall back to demo.
  */
 async function adminAuth(
-  path: '/auth/login' | '/auth/register',
+  path: '/auth/login' | '/auth/register' | '/auth/google',
   body: Record<string, string>,
 ): Promise<AdminResult<AdminUser>> {
   const res = await adminPost<{ access_token: string; user: AdminUser }>(path, body);
@@ -120,6 +124,28 @@ export async function loginAdmin(phone: string, password: string): Promise<Admin
   return adminAuth('/auth/login', {
     phone: phone.replace(/\s/g, ''), password, role: 'admin',
   });
+}
+
+/**
+ * Google sign-in (#268). The backend signs in only an active admin who
+ * already linked this Google account (POST /me/google) and whose phone is
+ * still in ADMIN_PHONES; 403 otherwise, 503 while GOOGLE_CLIENT_IDS is unset.
+ */
+export async function loginAdminWithGoogle(idToken: string): Promise<AdminResult<AdminUser>> {
+  return adminAuth('/auth/google', { id_token: idToken, role: 'admin' });
+}
+
+/** Signed-in admin, incl. google_linked / has_password. */
+export const fetchAdminMe = () => adminGet<AdminUser>('/me');
+
+/** Link / unlink Google on the signed-in admin account (#264). */
+export async function linkAdminGoogle(idToken: string): Promise<AdminResult<AdminUser>> {
+  const res = await adminPost<{ linked: boolean; user: AdminUser }>('/me/google', { id_token: idToken });
+  return res.ok && res.data ? { ok: true, status: res.status, data: res.data.user } : { ok: false, status: res.status, error: res.error };
+}
+export async function unlinkAdminGoogle(): Promise<AdminResult<AdminUser>> {
+  const res = await adminFetch<{ linked: boolean; user: AdminUser }>('/me/google', { method: 'DELETE' });
+  return res.ok && res.data ? { ok: true, status: res.status, data: res.data.user } : { ok: false, status: res.status, error: res.error };
 }
 
 /**

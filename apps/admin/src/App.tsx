@@ -13,6 +13,8 @@
 // delivery fee is paid directly to the driver.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { GoogleButton, GoogleLinkControl, googleLoginError } from './GoogleAdmin';
+import { googleConfigured } from './google';
 import {
   demoDrivers,
   demoOrders,
@@ -31,7 +33,7 @@ import {
 import {
   API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
-  issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
+  issuePasswordReset, issueResetError, loginAdmin, loginAdminWithGoogle, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
   type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type OutboxEventRow, type OutboxStats, type StuckReason,
 } from './api';
@@ -257,6 +259,7 @@ export default function App() {
             <p>Approvals, products, villages, fees, orders, disputes</p>
           </div>
           <div className="spacer" />
+          {live ? <GoogleLinkControl /> : null}
           <button
             type="button"
             className="secondary"
@@ -546,6 +549,17 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
     else setError(res.error ?? 'Could not reset the password.');
   };
 
+  const submitGoogle = async (idToken: string) => {
+    setBusy(true); setError(''); setUnreachable(false);
+    const res = await loginAdminWithGoogle(idToken);
+    setBusy(false);
+    if (res.ok && res.data) {
+      props.onLiveLogin(res.data.name ? `${res.data.name} (Google)` : 'admin (Google)');
+      return;
+    }
+    setError(googleLoginError(res.status, res.error));
+  };
+
   const submit = async () => {
     if (resetting) { await submitReset(); return; }
     const cleanPhone = phone.replace(/\s/g, '');
@@ -668,6 +682,14 @@ function Login(props: { onLiveLogin: (label: string) => void; onDemoLogin: () =>
             ? `${registering ? 'Creating account' : resetting ? 'Saving new password' : 'Logging in'}… (server may take up to a minute to wake)`
             : registering ? 'Create admin account' : resetting ? 'Set new password and log in' : 'Log in'}
         </button>
+
+        {mode === 'login' && googleConfigured() && (
+          <div className="row google-row">
+            <GoogleButton onToken={(t) => void submitGoogle(t)}
+              onError={() => setError('Google sign-in was cancelled or failed.')} />
+            <p className="meta">Google works after you log in once with mobile and password and choose “Link Google” at the top.</p>
+          </div>
+        )}
 
         <div className="row">
           <button
