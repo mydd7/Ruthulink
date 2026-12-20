@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**661 strings** · **214 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**669 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -159,6 +159,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `sessionExpired` | Other (new strings — please still review) | error |
 | `registerFailed` | Login, account & guest browsing | error |
 | `googleFailed` | Login, account & guest browsing | error |
+| `googleNeedsInstalledApp` | Login, account & guest browsing | code/OTP |
+| `googleUnlinkDone` | Login, account & guest browsing | code/OTP |
 | `priceAtShop` | Home, search, shops & products | money |
 | `mrpOnBag` | Home, search, shops & products | money |
 | `networkError` | App, language & common actions | error |
@@ -302,7 +304,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `networkError` | No internet, or the server is waking up. Please try again. | ఇంటర్నెట్ లేదు, లేదా సర్వర్ మేల్కొంటోంది. మళ్లీ ప్రయత్నించండి. | error |  |
 | `serverWaking` | Loading… the first load can take up to a minute. | లోడ్ అవుతోంది… మొదటిసారి ఒక నిమిషం పట్టవచ్చు. |  |  |
 
-## Login, account & guest browsing (39)
+## Login, account & guest browsing (45)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -345,6 +347,12 @@ at a fertiliser shop matter more than textbook Telugu.
 | `loginFailed` | Wrong mobile number or password. Please try again. | మొబైల్ నంబర్ లేదా పాస్‌వర్డ్ తప్పు. మళ్లీ ప్రయత్నించండి. | code/OTP; error |  |
 | `registerFailed` | Could not create account. This number may already be registered. | ఖాతా సృష్టించలేకపోయాం. ఈ నంబర్ ఇప్పటికే నమోదై ఉండవచ్చు. | error |  |
 | `googleFailed` | Google sign-in failed. Please try mobile number login. | Google లాగిన్ విఫలమైంది. మొబైల్ నంబర్ లాగిన్ ప్రయత్నించండి. | error |  |
+| `googleNeedsInstalledApp` | Google sign-in works in the installed app, not in Expo Go. Use mobile number and password here. | Google లాగిన్ ఇన్‌స్టాల్ చేసిన యాప్‌లో పనిచేస్తుంది, Expo Go లో కాదు. ఇక్కడ మొబైల్ నంబర్, పాస్‌వర్డ్ వాడండి. | code/OTP |  |
+| `googleExistingHint` | Already signed up with your mobile number? Sign in with it, then link Google in Profile. | మొబైల్ నంబర్‌తో ఇప్పటికే ఖాతా ఉందా? దానితో లాగిన్ అయి, ప్రొఫైల్‌లో Google ని లింక్ చేయండి. |  |  |
+| `googleLinked` | Google account linked. You can sign in with Google. | Google ఖాతా లింక్ అయింది. Google తో లాగిన్ అవ్వవచ్చు. |  |  |
+| `googleLinkTaken` | This Google account is already used by another account. | ఈ Google ఖాతా ఇప్పటికే వేరే ఖాతాకు వాడబడుతోంది. |  |  |
+| `googleLinkDone` | Google account linked. | Google ఖాతా లింక్ అయింది. |  |  |
+| `googleUnlinkDone` | Google account unlinked. Sign in with mobile number and password. | Google ఖాతా లింక్ తీసివేయబడింది. మొబైల్ నంబర్, పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. | code/OTP |  |
 
 ## Location & map (38)
 
@@ -846,7 +854,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (117)
+## Other (new strings — please still review) (119)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -879,6 +887,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `resetCodeInvalid` | The code is wrong, expired or already used. Ask support for a new code. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. సపోర్ట్‌ను కొత్త కోడ్ అడగండి. | code/OTP; error; legal/support |  |
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
 | `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
+| `linkGoogle` | Link Google account | Google ఖాతాను లింక్ చేయండి |  |  |
+| `unlinkGoogle` | Unlink Google account | Google ఖాతా లింక్ తీసివేయండి |  |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
 | `upiNoApp` | No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid. | UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |

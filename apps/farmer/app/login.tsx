@@ -1,22 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
 import {
   Screen, AppHeader, PrimaryButton, SecondaryButton, TextField, LanguagePicker,
-  Notice, Body, FadeInView, Banner,
+  Notice, Body, FadeInView, Banner, GoogleSignInButton,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
   ApiError, isNetworkError, isValidIndianPhone, normaliseIndianPhone,
-  useSession, DEMO_MODE, googleConfigured,
-  GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, GOOGLE_ANDROID_CLIENT_ID,
+  useSession, DEMO_MODE, googleErrorKey,
   loginWithPassword, registerWithPassword, loginWithGoogle, type AuthResult,
   resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
-
-WebBrowser.maybeCompleteAuthSession();
 
 export default function Login() {
   const { t } = useT();
@@ -31,14 +26,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
-    webClientId: GOOGLE_WEB_CLIENT_ID || 'not-configured',
-    iosClientId: GOOGLE_IOS_CLIENT_ID || undefined,
-    androidClientId: GOOGLE_ANDROID_CLIENT_ID || undefined,
-  });
-
   const busyRef = useRef(false);
-  const googleHandledRef = useRef<string | null>(null);
   const finish = (r: AuthResult) => {
     session.set({
       phone: r.user.phone ?? '', email: r.user.email ?? '',
@@ -54,22 +42,15 @@ export default function Login() {
     }
   };
 
-  useEffect(() => {
-    if (googleResponse?.type === 'success') {
-      const idToken = googleResponse.params.id_token;
-      if (!idToken) { setError(t('googleFailed')); return; }
-      if (googleHandledRef.current === idToken) return; // handle once
-      googleHandledRef.current = idToken;
-      setBusy(true);
-      loginWithGoogle(idToken, 'farmer')
-        .then(finish)
-        .catch((e) => setError(isNetworkError(e) ? t('networkError') : t('googleFailed')))
-        .finally(() => setBusy(false));
-    } else if (googleResponse?.type === 'error') {
-      setError(t('googleFailed'));
-    }
-    // finish is stable enough for this one-shot response handler.
-  }, [googleResponse]);
+  const signInWithGoogle = (idToken: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setError(''); setBusy(true);
+    loginWithGoogle(idToken, 'farmer')
+      .then(finish)
+      .catch((e) => setError(t(googleErrorKey(e))))
+      .finally(() => { busyRef.current = false; setBusy(false); });
+  };
 
   const submit = async () => {
     if (busyRef.current) return; // double-tap guard
@@ -109,15 +90,8 @@ export default function Login() {
         subtitle={next === '/checkout' ? t('loginReasonCheckout') : t('tagline')} />
       <FadeInView index={1}><LanguagePicker /></FadeInView>
       <FadeInView index={2}>
-        <SecondaryButton label={t('continueWithGoogle')} icon="google"
-          disabled={!googleConfigured || busy}
-          onPress={() => {
-            setError('');
-            promptGoogle().catch(() => setError(t('googleFailed')));
-          }} />
-        {!googleConfigured ? (
-          <Notice tone="info" icon="information-outline">{t('googleNotConfigured')}</Notice>
-        ) : null}
+        <GoogleSignInButton disabled={busy} onIdToken={signInWithGoogle}
+          onError={() => setError(t('googleFailed'))} />
         <Body muted>{t('orUseMobile')}</Body>
         {mode === 'register' ? (
           <TextField label={t('yourName')} icon="account-outline" value={name}

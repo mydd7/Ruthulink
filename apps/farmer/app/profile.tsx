@@ -4,9 +4,10 @@ import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Title, Body, PrimaryButton, SecondaryButton,
   LanguagePicker, SectionTitle, Row, Caption, Icon, useTheme, type IconName,
+  GoogleAccountSection,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, useSession } from '@rythulink/api';
+import { DEMO_MODE, useGoogleLink, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { locationLabel } from '../src/location';
 
@@ -18,6 +19,7 @@ export default function Profile() {
   const setOrders = useFarmer((s) => s.setOrders);
   const name = session.name || (DEMO_MODE ? 'Demo Farmer 1' : t('profile'));
   const guest = !session.loggedIn;
+  const google = useGoogleLink(session.loggedIn);
   const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
     { label: t('changeLocation'), icon: 'map-marker-outline', go: () => router.push('/location') },
     ...(guest ? [] : [
@@ -56,6 +58,11 @@ export default function Profile() {
           onPress={() => router.push('/login?next=/profile' as never)} />
       ) : null}
       <LanguagePicker />
+      {!guest ? (
+        <GoogleAccountSection linked={google.linked} canUnlink={google.canUnlink} busy={google.busy}
+          error={google.error ? t(google.error) : ''} notice={google.notice ? t(google.notice) : ''}
+          onIdToken={google.link} onUnlink={google.unlink} onError={google.fail} />
+      ) : null}
       <SectionTitle>{t('settings')}</SectionTitle>
       {menu.map((m) => (
         <SecondaryButton key={m.label} label={m.label} icon={m.icon} danger={m.danger} onPress={m.go} />
