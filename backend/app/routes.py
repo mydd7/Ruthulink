@@ -1796,6 +1796,12 @@ async def upload_content(upload_id: str, request: Request, token: str = "", sess
     if not verify_file_token(upload_id, token, purpose="upload"): raise HTTPException(403, "Invalid upload token")
     up = await session.get(Upload, upload_id)
     if not up: raise HTTPException(404, "Upload not found")
+    if up.stored_path:
+        # Stored uploads are evidence (licence/bill/loading photos checked
+        # by others under this URL); the 30-day upload token must not let
+        # the owner swap the bytes afterwards (#233). The client always
+        # creates a fresh upload per file, so no legit flow re-PUTs.
+        raise HTTPException(409, "File already uploaded; create a new upload to replace it")
     if int(request.headers.get("content-length") or 0) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "File too large (max 10 MB)")
     data = await request.body()
