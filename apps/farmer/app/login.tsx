@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Screen, AppHeader, PrimaryButton, SecondaryButton, TextField, LanguagePicker,
-  Notice, Body, FadeInView, Banner, GoogleSignInButton,
+  Notice, Body, FadeInView, PromoCarousel, GoogleSignInButton,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -128,7 +128,13 @@ export default function Login() {
             onPress={() => { setError(''); setPassword(''); setMode('reset'); }} />
         ) : null}
       </FadeInView>
-      <Banner index={3} icon="sprout" title={t('promoTitle')} subtitle={t('promoSub')} />
+      {/* Swipeable reassurance slides (#309): the old static banner looked
+          tappable but did nothing. Existing EN/TE promo copy, no new strings. */}
+      <PromoCarousel index={3} slides={[
+        { icon: 'sprout', title: t('promoTitle'), subtitle: t('promoSub') },
+        { icon: 'truck-delivery-outline', title: t('promo2Title'), subtitle: t('promo2Sub') },
+        { icon: 'shield-check-outline', title: t('promo3Title'), subtitle: t('promo3Sub') },
+      ]} />
       <SecondaryButton label={t('browseAsGuest')} icon="arrow-left"
         onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/home'); }} />
     </Screen>
