@@ -745,15 +745,27 @@ export function ProgressStepper({ steps, current }: { steps: string[]; current: 
   const reduced = useReducedMotion();
   const [height, setHeight] = useState(0);
   const frac = steps.length > 1 ? Math.min(1, Math.max(0, current / (steps.length - 1))) : 1;
-  const fill = useSharedValue(0);
+  const fill = useSharedValue(frac);
+  const mounted = useRef(false);
   useEffect(() => {
-    fill.value = reduced ? frac : withTiming(frac, { duration: 700 });
+    // Snap on first mount (real progress, no replay from zero); animate
+    // only when progress actually changes. Transform only — never height.
+    if (!mounted.current || reduced) {
+      mounted.current = true;
+      fill.value = frac;
+      return;
+    }
+    fill.value = withTiming(frac, { duration: 700 });
   }, [frac, reduced, fill]);
-  const fillStyle = useAnimatedStyle(() => ({ height: Math.max(0, (height - 36) * fill.value) }));
+  const fillStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: fill.value }],
+    transformOrigin: 'top',
+  }));
+  const trackHeight = Math.max(0, height - 36);
   return (
     <View style={s.progressWrap} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-      <View style={[s.progressTrack, { height: Math.max(0, height - 36) }]} />
-      <Animated.View style={[s.progressFill, { backgroundColor: theme.accent }, fillStyle]} />
+      <View style={[s.progressTrack, { height: trackHeight }]} />
+      <Animated.View style={[s.progressFill, { backgroundColor: theme.accent, height: trackHeight }, fillStyle]} />
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
