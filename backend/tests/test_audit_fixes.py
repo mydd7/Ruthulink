@@ -431,7 +431,7 @@ async def test_upload_download_filename_header_is_safe(ctx, farmer):
                          json={"filename": filename, "content_type": "image/jpeg"})
         assert r.status_code == 200, (filename, r.text)
         up = r.json()
-        assert (await c.put(up["upload_url"], content=b"jpeg-bytes")).status_code == 200
+        assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
         got = await c.get(up["file_url"])
         assert got.status_code == 200, (filename, got.status_code)
         disp = got.headers.get("content-disposition", "")
