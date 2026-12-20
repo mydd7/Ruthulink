@@ -698,9 +698,16 @@ export function ToggleRow({ label, value, onChange, sub }: {
 }) {
   const theme = useTheme();
   const reduced = useReducedMotion();
-  const x = useSharedValue(value ? 26 : 0);
-  useEffect(() => { x.value = reduced ? (value ? 26 : 0) : withSpring(value ? 26 : 0, SPRING); }, [value, reduced, x]);
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
+  // One spring progress drives knob travel, track colour and icon crossfade
+  // together; flipping colour/icon instantly left them ahead of the knob.
+  const progress = useSharedValue(value ? 1 : 0);
+  useEffect(() => {
+    progress.value = reduced ? (value ? 1 : 0) : withSpring(value ? 1 : 0, SPRING);
+  }, [value, reduced, progress]);
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: progress.value * 26 }] }));
+  const trackOn = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const checkIcon = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const closeIcon = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
   return (
     <Pressable
       accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}
@@ -710,9 +717,15 @@ export function ToggleRow({ label, value, onChange, sub }: {
         <AppText style={s.toggleLabel}>{label}</AppText>
         {sub ? <Caption>{sub}</Caption> : null}
       </View>
-      <View style={[s.toggleTrack, { backgroundColor: value ? theme.accent : '#D8CBB2' }]}>
+      <View style={[s.toggleTrack, { backgroundColor: '#D8CBB2' }]}>
+        <Animated.View style={[s.toggleTrackOn, { backgroundColor: theme.accent }, trackOn]} />
         <Animated.View style={[s.toggleKnob, tokens.shadowSm, knob]}>
-          <Icon name={value ? 'check' : 'close'} size={16} color={value ? theme.accent : tokens.muted} />
+          <Animated.View style={[s.toggleIcon, closeIcon]}>
+            <Icon name="close" size={16} color={tokens.muted} />
+          </Animated.View>
+          <Animated.View style={[s.toggleIcon, checkIcon]}>
+            <Icon name="check" size={16} color={theme.accent} />
+          </Animated.View>
         </Animated.View>
       </View>
     </Pressable>
@@ -1343,10 +1356,12 @@ const s = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 12, paddingVertical: 6 },
   toggleLabel: { fontSize: 17, fontWeight: '800', color: tokens.ink, lineHeight: 24 },
   toggleTrack: { width: 62, height: 38, borderRadius: 999, justifyContent: 'center', paddingHorizontal: 4 },
+  toggleTrackOn: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999 },
   toggleKnob: {
     width: 30, height: 30, borderRadius: 999, backgroundColor: '#fff',
     alignItems: 'center', justifyContent: 'center',
   },
+  toggleIcon: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   pulseWrap: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
   pulseHalo: { position: 'absolute', width: 14, height: 14, borderRadius: 999 },
   pulseCore: { width: 11, height: 11, borderRadius: 999, borderWidth: 2 },
