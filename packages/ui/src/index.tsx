@@ -504,16 +504,21 @@ export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
   const { t } = useT();
   const theme = useTheme();
   const reduced = useReducedMotion();
-  const btn = (delta: number, icon: IconName, a11y: string) => (
-    <AnimatedPressable
-      accessibilityLabel={a11y} scaleTo={0.88}
-      onPress={() => onChange(Math.min(max, Math.max(min, value + delta)))}
-    >
-      <View style={[compact ? s.stepBtnSm : s.stepBtn, { backgroundColor: theme.accent }]}>
-        <Icon name={icon} size={compact ? 20 : 24} color="#fff" />
-      </View>
-    </AnimatedPressable>
-  );
+  const btn = (delta: number, icon: IconName, a11y: string) => {
+    // At the bound the button must read as disabled (muted, no spring/haptic)
+    // rather than looking enabled while the clamp silently does nothing.
+    const atBound = delta < 0 ? value <= min : value >= max;
+    return (
+      <AnimatedPressable
+        accessibilityLabel={a11y} scaleTo={0.88} disabled={atBound}
+        onPress={() => onChange(Math.min(max, Math.max(min, value + delta)))}
+      >
+        <View style={[compact ? s.stepBtnSm : s.stepBtn, { backgroundColor: atBound ? tokens.border : theme.accent }]}>
+          <Icon name={icon} size={compact ? 20 : 24} color={atBound ? tokens.muted : '#fff'} />
+        </View>
+      </AnimatedPressable>
+    );
+  };
   return (
     <View style={[s.stepper, { backgroundColor: theme.tint }]}>
       {btn(-1, 'minus', t('decreaseQty'))}
