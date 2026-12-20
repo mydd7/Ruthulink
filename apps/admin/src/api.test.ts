@@ -286,11 +286,12 @@ describe('mapDemandReport (#54)', () => {
       weeks_requested: 2, orders: 3, drivers_approved: 5, drivers_online: 2,
       fulfilment: { pickup: 1, delivery: 2 },
       weeks: [{ week_start: '2026-12-14', orders: 3, completed: 2, cancelled: 1,
-        returned: 0, in_progress: 0, completed_item_total_paise: 15000 }],
+        returned: 0, disputed: 1, in_progress: 0, completed_item_total_paise: 15000 }],
       villages: [{ village: 'Balemla', mandal: 'Suryapet', orders: 3, completed: 2 }],
       mandals: [{ mandal: 'Suryapet', orders: 3, completed: 2 }],
     });
     expect(r.weeks[0]?.completedItemTotalPaise).toBe(15000);
+    expect(r.weeks[0]?.disputed).toBe(1);
     expect(r.villages[0]?.village).toBe('Balemla');
     expect(r.driversOnline).toBe(2);
     expect(mapDemandReport(null).weeks).toEqual([]);
