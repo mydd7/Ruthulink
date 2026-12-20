@@ -145,6 +145,10 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "return_after": iso(return_after(o)) if show_report else None,
             "returnAfter": iso(return_after(o)) if show_report else None,
             "loaded_at": iso(o.loaded_at), "loadedAt": iso(o.loaded_at),
+            # Bag-check proof: parties to the order + admin, like the report
+            # photo; never unassigned drivers browsing offers.
+            "loading_photo_url": o.loading_photo_url if show_report else None,
+            "loadingPhotoUrl": o.loading_photo_url if show_report else None,
             "delivered_at": iso(o.delivered_at), "deliveredAt": iso(o.delivered_at),
             "handover_photo_url": o.handover_photo_url if show_proof else None,
             "handoverPhotoUrl": o.handover_photo_url if show_proof else None,

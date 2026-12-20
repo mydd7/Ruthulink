@@ -1011,7 +1011,8 @@ async def order_loaded(order_id: str, body: LoadedIn, user: User = Depends(DRIVE
     expected = sum(i.qty for i in o.items)
     if body.bags_counted != expected:
         raise HTTPException(422, f"Bag count {body.bags_counted} does not match the order ({expected})")
-    o.loaded_at = now(); o.loading_photo_url = body.photo_url
+    o.loaded_at = now()
+    if body.photo_url: o.loading_photo_url = body.photo_url  # re-check keeps proof
     await audit(session, user, "order.loaded", "order", o.id, f"bags={expected}")
     await session.commit(); return await enrich(session, o, viewer="driver")
 
