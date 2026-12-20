@@ -98,7 +98,10 @@ def village_key(name):
     """Normalised identity for dedupe across sources' spelling variants."""
     k = re.sub(r"\((municipality|part|ct)\)", "", name.lower())
     k = re.sub(r"[^a-z0-9]", "", k)
-    for a, b in (("palle", "palli"), ("pally", "palli"),
+    # Hand-checked spelling variants the ratio misses (Claude review #116).
+    k = {"nereduavai": "neradvai"}.get(k, k)
+    for a, b in (("elly", "alli"), ("ally", "alli"), ("nemila", "nemali"),
+                 ("palle", "palli"), ("pally", "palli"),
                  ("cheruvu", "chervu"), ("puram", "pur"), ("poor", "pur"),
                  ("gudem", "guda"), ("thanda", "tanda"), ("oo", "u"),
                  ("ee", "i"), ("th", "t"), ("dh", "d"), ("bh", "b"),
@@ -108,6 +111,9 @@ def village_key(name):
 
 
 def lgd_display(name):
+    # Source typos (voiceofvillage, not LGD itself).
+    name = {"Naranayapuram": "Narayanapuram",
+            "Venugoplapuram": "Venugopalapuram"}.get(name.strip(), name)
     name = re.sub(r"\s*\((Municipality|Part|CT)\)\s*$", "", name).strip()
     name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)  # KothaGudem
     name = name.replace("-", " ")

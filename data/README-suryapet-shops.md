@@ -185,7 +185,7 @@ as e.g. "in Kodad area" rather than showing a precise-looking pin.
 
 ## Villages + app loading (2026-12-17)
 
-- `suryapet-villages.json`: 23 mandals, **379 villages** = JaaGa land-records
+- `suryapet-villages.json`: 23 mandals, **373 villages** = JaaGa land-records
   list (279 villages, https://www.jaaga.ai/telangana/villages/suryapet)
   merged with mandal towns, villages named in shop data, and the LGD
   revenue-village list (353 villages, per-mandal LGD-coded pages at
@@ -193,7 +193,7 @@ as e.g. "in Kodad area" rather than showing a precise-looking pin.
   2026-12-20; generator asserts the 353 total). LGD villages already listed
   under a spelling variant (normalised fuzzy match ≥0.85, e.g.
   Nemmikal/Nammikal) were not re-added — 77 genuinely missing villages
-  (mostly thandas) were added; the 379 total exceeds 353 because the
+  (mostly thandas) were added; the 373 total exceeds 353 because the
   pre-existing list also carries mandal towns and shop-data villages that
   are not LGD revenue villages. Existing display names were kept (no
   renames, so seeded village ids are stable).

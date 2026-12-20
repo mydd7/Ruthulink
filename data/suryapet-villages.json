@@ -236,10 +236,8 @@
    "villages": [
     "Chandupatla",
     "Chinanemali",
-    "Chinna Nemila",
     "Ganjivari Kothapalli",
     "Gorentla",
-    "Gummadavally",
     "Gummadavelli",
     "Kukkadam",
     "Kuntlapally",
@@ -313,7 +311,6 @@
     "Mothey",
     "Namavaram",
     "Neradvai",
-    "Nereduavai",
     "Raghavapur",
     "Rampur Tanda",
     "Ravipahad",
@@ -366,16 +363,15 @@
     "Karivirala",
     "Keshavapuram",
     "Nadigudem",
-    "Naranayapuram",
+    "Narayanapuram",
     "Puram",
     "Ramapuram",
     "Rathnavaram",
     "Siripuram",
-    "Tellabali",
     "Tellebelly",
     "Vailasingaram",
     "Vallapuram",
-    "Venugoplapuram"
+    "Venugopalapuram"
    ]
   },
   {
@@ -445,12 +441,10 @@
     "Nuthankal",
     "Pande Pally",
     "Pedanemila",
-    "Peddanemali",
     "Somla Thanda",
     "Talla Singaramm",
     "Venke palle",
     "Yadavalli",
-    "Yadavelly",
     "Yerrapahad"
    ]
   },
