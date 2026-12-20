@@ -1075,16 +1075,29 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
     if existing: raise HTTPException(409, "Shop already registered")
     await require_village(session, body.village_id)
     if body.close_hour <= body.open_hour: raise HTTPException(422, "close_hour must be after open_hour")
+    if (body.lat is None) != (body.lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
     phone = norm_phone(body.phone) if body.phone else (user.phone or "")
     if phone and not valid_phone(phone): raise HTTPException(422, "Invalid shop phone number")
     try:
         expiry = date.fromisoformat(body.authorisation_expiry) if body.authorisation_expiry else None
     except ValueError:
         raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
+    # Location honesty (#183): a real GPS pin is 'exact' (claim parity);
+    # no GPS falls back to the village centre labelled 'village' so the
+    # shop still reaches the farmer directory; (0,0) is not a point.
+    lat, lng, precision = 0.0, 0.0, "mandal"
+    if body.lat is not None and body.lng is not None and (body.lat or body.lng):
+        lat, lng, precision = body.lat, body.lng, "exact"
+    elif body.village_id:
+        village = await session.get(Village, body.village_id)
+        if village and (village.lat or village.lng):
+            lat, lng, precision = village.lat, village.lng, "village"
     shop = Shop(owner_id=user.id, name=body.name.strip(), village_id=body.village_id, authorisation_no=body.authorisation_no,
                 authorisation_expiry=expiry, upi_id=body.upi_id, phone=phone, claimed=True,
                 opening_hours=body.opening_hours, open_hour=body.open_hour, close_hour=body.close_hour,
-                document_url=body.document_url, lat=body.lat, lng=body.lng, status="pending",
+                document_url=body.document_url, lat=lat, lng=lng, location_precision=precision,
+                status="pending",
                 rating=0)  # no rating until a farmer gives one (#105)
     session.add(shop); await session.flush()
     await audit(session, user, "shop.register", "shop", shop.id)
@@ -1157,6 +1170,15 @@ async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: Async
         if not valid_phone(data["phone"]): raise HTTPException(422, "Invalid shop phone number")
     if (data.get("close_hour", shop.close_hour) or 0) <= (data.get("open_hour", shop.open_hour) or 0):
         raise HTTPException(422, "close_hour must be after open_hour")
+    if ("lat" in data) != ("lng" in data):
+        raise HTTPException(422, "lat and lng must be sent together")
+    if "lat" in data:
+        if data["lat"] or data["lng"]:
+            # A fresh owner GPS pin is exact, same as claim/register (#183).
+            shop.location_precision = "exact"
+        else:
+            # (0,0) is not a point; never wipe a stored pin with it.
+            data.pop("lat"); data.pop("lng")
     for k, v in data.items(): setattr(shop, k, v)
     await audit(session, user, "shop.patch", "shop", shop.id)
     await session.commit(); return shop_out(shop)

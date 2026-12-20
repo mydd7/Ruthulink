@@ -108,7 +108,10 @@ class ShopRegister(BaseModel):
     opening_hours: str = Field(default="8:00 AM – 8:00 PM", max_length=60)
     open_hour: int = Field(default=8, ge=0, le=23); close_hour: int = Field(default=20, ge=1, le=24)
     document_url: Optional[str] = Field(default=None, max_length=1024)
-    lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+    # Optional like ShopClaim: omitted GPS must not silently become (0,0)
+    # labelled as a real pin (#183).
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
     phone: Optional[str] = Field(default=None, max_length=20)
     @field_validator("document_url")
     @classmethod
