@@ -11,6 +11,7 @@ import {
   nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
 } from '../src/location';
 import { LocationBanner } from '../src/LocationBanner';
+import { shopMatchesQuery } from '../src/shopSearch';
 import { ShopsMap } from '../src/ShopsMap';
 
 export default function Shops() {
@@ -22,7 +23,7 @@ export default function Shops() {
   const [view, setView] = useState<'list' | 'map'>('list');
   const directoryShops = useDirectory((st) => st.shops); // re-sort after a live refresh (#16)
   const shops = useMemo(() => nearbyRealShops(session).filter((s) =>
-    `${s.name} ${s.village} ${s.mandal}`.toLowerCase().includes(query.toLowerCase())),
+    shopMatchesQuery(s, query)),
   [session, query, directoryShops]);
 
   return (
