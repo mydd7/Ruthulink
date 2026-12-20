@@ -43,6 +43,15 @@ def normalize_vehicle_type(vehicle_type):
             return known
     return None
 
+def driver_licence_expired(drv, today=None):
+    """True when a stored licence expiry has passed. Expiry was only checked
+    at register/approve, so an approved driver could take trips forever on
+    an expired licence (#237); offers/accept/fan-out re-check it. A missing
+    expiry (legacy/demo rows approved before #224 required licence details)
+    is not treated as expired here."""
+    expiry = getattr(drv, "licence_expiry", None)
+    return expiry is not None and expiry < (today or ist_today())
+
 def vehicle_capacity_error(vehicle_type, capacity_kg):
     canonical = normalize_vehicle_type(vehicle_type)
     cap = VEHICLE_CAPACITY_CAPS_KG.get(canonical) if canonical else None
@@ -277,6 +286,7 @@ async def eligible_drivers(session, o, shop, exclude_driver_id=None):
     out = []
     for drv in drivers:
         if not drv.user_id or drv.id == exclude_driver_id: continue
+        if driver_licence_expired(drv): continue
         if await is_own_order(session, o, await session.get(User, drv.user_id)): continue
         if not within_radius(await driver_home(session, drv), shop): continue
         if drv.capacity_kg < weight + await driver_load_kg(session, drv): continue
