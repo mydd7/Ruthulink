@@ -13,6 +13,8 @@ export interface AuthUser {
   role: Role; name: string; village_id?: string | null; villageId?: string | null;
   /** Google account linked (POST /me/google) and password set (#264/#265). */
   google_linked?: boolean; has_password?: boolean;
+  /** Delivery contact mobile for Google-only farmers (#269). */
+  contact_phone?: string | null; contactPhone?: string | null;
 }
 export interface AuthResult { access_token: string; token_type: string; user: AuthUser }
 

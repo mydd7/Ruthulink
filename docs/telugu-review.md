@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**676 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**678 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -854,7 +854,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (126)
+## Other (new strings — please still review) (128)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -891,7 +891,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
 | `linkGoogle` | Link Google account | Google ఖాతాను లింక్ చేయండి |  |  |
 | `unlinkGoogle` | Unlink Google account | Google ఖాతా లింక్ తీసివేయండి |  |  |
-| `contactPhoneLabel` | Mobile number farmers can call | రైతులు కాల్ చేయగల మొబైల్ నంబర్ |  |  |
+| `driverContactPhoneLabel` | Mobile number farmers can call | రైతులు కాల్ చేయగల మొబైల్ నంబర్ |  |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
 | `upiNoApp` | No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid. | UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
@@ -984,3 +984,5 @@ at a fertiliser shop matter more than textbook Telugu.
 | `alertPromptBody` | New orders will ring so you don’t miss one while the phone is in your pocket. | ఫోన్ జేబులో ఉన్నా ఏ ఆర్డర్ మిస్ కాకుండా కొత్త ఆర్డర్లు శబ్దంతో వస్తాయి. |  |  |
 | `alertPromptOn` | Turn on sound | శబ్దం ఆన్ చేయండి |  |  |
 | `alertPromptLater` | Not now | ఇప్పుడు కాదు |  |  |
+| `contactPhoneLabel` | Mobile number for the driver | డ్రైవర్ కోసం మొబైల్ నంబర్ |  |  |
+| `contactPhoneNote` | The driver calls this number at delivery. It is not used to log in. | డెలివరీ సమయంలో డ్రైవర్ ఈ నంబర్‌కు కాల్ చేస్తారు. దీన్ని లాగిన్‌కు వాడరు. |  |  |

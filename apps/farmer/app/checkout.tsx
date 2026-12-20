@@ -15,6 +15,7 @@ import {
 import { nearbyRealShops, locationLabel } from '../src/location';
 import { useFarmer, cartTotalPaise, cartWeightKg } from '../src/store';
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
+import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -69,6 +70,11 @@ export default function Checkout() {
   const drop = useDropPoint();
   const fullAddress = orderAddress(address, landmark);
   const [sending, setSending] = useState(false);
+  // Google sign-in accounts have no phone: delivery asks for one (#269).
+  const askContact = needsContactPhone(session, effectiveFulfilment);
+  const [contactInput, setContactInput] = useState(session.contactPhone);
+  const contactToSend = askContact ? contactPhoneToSend(contactInput) : null;
+  const callNumber = driverCallNumber(session);
   const sendingRef = useRef(false);
 
   const send = async () => {
@@ -88,7 +94,7 @@ export default function Checkout() {
     const order: Order = {
       id: `o-${Date.now()}`,
       farmerName: session.name || (DEMO_MODE ? 'Demo Farmer 1' : ''),
-      farmerPhone: session.phone || (DEMO_MODE ? '9000000020' : ''), shopId, shopName,
+      farmerPhone: (askContact ? contactToSend : callNumber) || (DEMO_MODE ? '9000000020' : ''), shopId, shopName,
       villageId: session.villageId, villageName,
       fulfilment: effectiveFulfilment, state: 'requested',
       ...(effectiveFulfilment === 'delivery' ? { deliverySlot: slot } : {}),
@@ -114,6 +120,7 @@ export default function Checkout() {
           address: fullAddress || undefined,
           ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
           ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),
+          ...(askContact && contactToSend ? { contact_phone: contactToSend } : {}),
           items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
         });
         // Adopt the server order (real id, pickup code, shop UPI) when we got one.
@@ -136,6 +143,7 @@ export default function Checkout() {
       }
     }
     setSendError('');
+    if (askContact && contactToSend) session.set({ contactPhone: contactToSend });
     addOrder(placed); clearCart();
     setPlacedId(placed.id);
   };
@@ -146,7 +154,8 @@ export default function Checkout() {
         actionLabel={sending ? t('loading') : session.loggedIn ? t('sendOrder') : t('loginToOrder')}
         icon="send-outline"
         disabled={sending || !cart.length || !shopId
-          || (effectiveFulfilment === 'delivery' && !address.trim())}
+          || (effectiveFulfilment === 'delivery' && !address.trim())
+          || (askContact && !contactToSend)}
         onAction={send} />
     )}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
@@ -190,9 +199,19 @@ export default function Checkout() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Caption>{t('deliverTo')}</Caption>
                 <Title>{locationLabel(t, session)}</Title>
-                <Caption>{session.phone ? `${t('driverWillCall')}: ${session.phone}` : t('loginReasonCheckout')}</Caption>
+                {!session.loggedIn ? <Caption>{t('loginReasonCheckout')}</Caption>
+                  : !askContact && callNumber ? <Caption>{`${t('driverWillCall')}: ${callNumber}`}</Caption> : null}
               </View>
             </Row>
+            {askContact ? (
+              <>
+                <TextField label={t('contactPhoneLabel')} icon="phone-outline" value={contactInput}
+                  onChangeText={setContactInput} keyboardType="phone-pad" maxLength={16}
+                  placeholder="98XXXXXXXX"
+                  error={contactInput.trim() && !contactToSend ? t('invalidPhone') : undefined} />
+                <Caption>{t('contactPhoneNote')}</Caption>
+              </>
+            ) : null}
             <TextField label={t('address')} icon="home-map-marker" value={address}
               onChangeText={setAddress} placeholder={t('addressPlaceholder')} />
             {!address.trim() ? <Notice tone="warn" icon="alert-circle-outline">{t('addressRequired')}</Notice> : null}

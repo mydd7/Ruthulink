@@ -128,7 +128,7 @@ export default function Register() {
         />
       )} />
       {needsContactPhone ? (
-        <TextField label={t('contactPhoneLabel')} icon="cellphone" value={contactPhone}
+        <TextField label={t('driverContactPhoneLabel')} icon="cellphone" value={contactPhone}
           onChangeText={(v) => setContactPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
           placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
           testID="contact-phone" />

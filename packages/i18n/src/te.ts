@@ -232,7 +232,7 @@ export const te: Record<TranslationKey, string> = {
   googleLinkTaken: 'ఈ Google ఖాతా ఇప్పటికే వేరే ఖాతాకు వాడబడుతోంది.',
   googleLinkDone: 'Google ఖాతా లింక్ అయింది.',
   googleUnlinkDone: 'Google ఖాతా లింక్ తీసివేయబడింది. మొబైల్ నంబర్, పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.',
-  contactPhoneLabel: 'రైతులు కాల్ చేయగల మొబైల్ నంబర్',
+  driverContactPhoneLabel: 'రైతులు కాల్ చేయగల మొబైల్ నంబర్',
   stockLevel: 'నిల్వ స్థాయి', refreshHint: 'రిఫ్రెష్ కోసం కిందికి లాగండి',
   priceAtShop: 'దుకాణంలో ధర', mrpOnBag: 'బస్తాపై MRP',
   networkError: 'ఇంటర్నెట్ లేదు, లేదా సర్వర్ మేల్కొంటోంది. మళ్లీ ప్రయత్నించండి.',
@@ -483,4 +483,6 @@ export const te: Record<TranslationKey, string> = {
   alertPromptBody: 'ఫోన్ జేబులో ఉన్నా ఏ ఆర్డర్ మిస్ కాకుండా కొత్త ఆర్డర్లు శబ్దంతో వస్తాయి.',
   alertPromptOn: 'శబ్దం ఆన్ చేయండి',
   alertPromptLater: 'ఇప్పుడు కాదు',
+  contactPhoneLabel: 'డ్రైవర్ కోసం మొబైల్ నంబర్',
+  contactPhoneNote: 'డెలివరీ సమయంలో డ్రైవర్ ఈ నంబర్‌కు కాల్ చేస్తారు. దీన్ని లాగిన్‌కు వాడరు.',
 };

@@ -55,6 +55,7 @@ interface PersistedSession {
   token: string | null;
   phone: string; email: string; name: string; villageId: string;
   role: Session['role']; loggedIn: boolean;
+  contactPhone?: string;
   district: string; mandal: string; villageName: string;
   latitude: number | null; longitude: number | null;
   locationSource: Session['locationSource'];
@@ -108,6 +109,7 @@ export async function initPersistence(adapter?: KVAdapter | null): Promise<KVAda
         useSession.setState({
           phone: usable ? (saved.phone ?? '') : '',
           email: usable ? (saved.email ?? '') : '',
+          contactPhone: usable ? (saved.contactPhone ?? '') : '',
           name: usable ? (saved.name ?? '') : '',
           villageId: saved.villageId ?? '',
           role: usable ? (saved.role ?? null) : null,
@@ -130,7 +132,7 @@ export async function initPersistence(adapter?: KVAdapter | null): Promise<KVAda
     const payload: PersistedSession = {
       token: s.loggedIn ? getToken() : null,
       phone: s.phone, email: s.email, name: s.name, villageId: s.villageId,
-      role: s.role, loggedIn: s.loggedIn,
+      role: s.role, loggedIn: s.loggedIn, contactPhone: s.contactPhone,
       district: s.district, mandal: s.mandal, villageName: s.villageName,
       latitude: s.latitude, longitude: s.longitude,
       locationSource: s.locationSource,

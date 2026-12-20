@@ -17,6 +17,9 @@ class User(Base):
     password_hash: Mapped[str|None] = mapped_column(String, nullable=True)
     google_sub: Mapped[str|None] = mapped_column(String, index=True, nullable=True)
     email: Mapped[str|None] = mapped_column(String, index=True, nullable=True)
+    # Mobile a Google-only farmer gives for delivery calls (#269). A contact
+    # number only: never used to log in, not unique, not verified by OTP.
+    contact_phone: Mapped[str|None] = mapped_column(String, nullable=True)
     push_token: Mapped[str|None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Bumped on password reset; tokens carrying an older value are rejected

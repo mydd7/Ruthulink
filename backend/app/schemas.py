@@ -65,6 +65,9 @@ class OrderCreate(BaseModel):
     drop_lng: Optional[float] = Field(default=None, ge=-180, le=180)
     # Optional preferred delivery window (#50): asap|morning|evening.
     delivery_slot: Optional[str] = Field(default=None, max_length=16)
+    # Contact mobile for the driver, needed on delivery when the farmer's
+    # account has no phone (Google sign-in, #269). Ignored otherwise.
+    contact_phone: Optional[str] = Field(default=None, max_length=20)
 class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
 class PayIn(BaseModel): method: str = Field(max_length=16)
 class ReadyIn(BaseModel):

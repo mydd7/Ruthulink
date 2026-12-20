@@ -231,7 +231,7 @@ export const en = {
   googleLinkTaken: 'This Google account is already used by another account.',
   googleLinkDone: 'Google account linked.',
   googleUnlinkDone: 'Google account unlinked. Sign in with mobile number and password.',
-  contactPhoneLabel: 'Mobile number farmers can call',
+  driverContactPhoneLabel: 'Mobile number farmers can call',
   stockLevel: 'Stock level', refreshHint: 'Pull down to refresh',
   // audit fixes: live-data / network states
   priceAtShop: 'Price at shop', mrpOnBag: 'MRP on bag',
@@ -483,5 +483,7 @@ export const en = {
   alertPromptBody: 'New orders will ring so you don\u2019t miss one while the phone is in your pocket.',
   alertPromptOn: 'Turn on sound',
   alertPromptLater: 'Not now',
+  contactPhoneLabel: 'Mobile number for the driver',
+  contactPhoneNote: 'The driver calls this number at delivery. It is not used to log in.',
 } as const;
 export type TranslationKey = keyof typeof en;
