@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**645 strings** · **206 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**649 strings** · **210 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -162,6 +162,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `networkError` | App, language & common actions | error |
 | `savedCatalogue` | Other (new strings — please still review) | money |
 | `orderFailed` | Cart, checkout & payment | error |
+| `upiNoApp` | Other (new strings — please still review) | money |
+| `upiConfirmHint` | Other (new strings — please still review) | money |
+| `upiMissing` | Other (new strings — please still review) | money |
+| `upiOpenAgain` | Other (new strings — please still review) | money |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
 | `productNotFound` | Home, search, shops & products | error |
@@ -833,7 +837,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (106)
+## Other (new strings — please still review) (110)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -861,6 +865,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
 | `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
+| `upiNoApp` | No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid. | UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి. | money |  |
+| `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
+| `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
+| `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
 | `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
 | `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |

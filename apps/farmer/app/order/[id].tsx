@@ -14,6 +14,7 @@ import {
   useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
+import { isUpiId, upiPayUrl } from '../../src/upi';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 const TERMINAL: OrderState[] = ['delivered', 'collected', 'rejected', 'cancelled', 'expired', 'disputed'];
@@ -32,6 +33,9 @@ export default function OrderPage() {
   const [driverStars, setDriverStars] = useState(5);
   const [report, setReport] = useState('');
   const [notice, setNotice] = useState('');
+  // #138: the farmer opens their UPI app first, then confirms they paid.
+  const [upiOpened, setUpiOpened] = useState(false);
+  const [upiNoApp, setUpiNoApp] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -75,6 +79,10 @@ export default function OrderPage() {
 
   const shop = DEMO_MODE ? demoShops.find((s) => s.id === order.shopId) : undefined;
   const upiId = order.shopUpiId || shop?.upiId || '';
+  const upiUrl = upiPayUrl({
+    upiId, payeeName: order.shopName, amountPaise: order.itemTotalPaise,
+    note: `RUTHU order ${order.id.slice(0, 8).toUpperCase()}`,
+  });
 
   /**
    * Run a farmer action. Server orders: call the API first and only update
@@ -194,15 +202,42 @@ export default function OrderPage() {
             <Notice tone="ok" icon="check-circle-outline">{t('paymentDeclaredNote')}</Notice>
           ) : (
             <>
-              <PrimaryButton
-                label={`${t('payUpi')} · ₹${rupees(order.itemTotalPaise)}`}
-                icon="cellphone-check" disabled={busy}
-                onPress={() => void act(`/orders/${order.id}/pay`, { method: 'upi' },
-                  // /pay declares payment; shop confirmation moves it to paid.
-                  DEMO_MODE
-                    ? { state: 'paid', paymentMethod: 'upi', paymentDeclared: true }
-                    : { paymentMethod: 'upi', paymentDeclared: true },
-                  t('paymentDeclaredNote'))} />
+              {upiUrl && !upiOpened ? (
+                <PrimaryButton
+                  label={`${t('payUpi')} · ₹${rupees(order.itemTotalPaise)}`}
+                  icon="cellphone-arrow-down"
+                  onPress={() => {
+                    Linking.openURL(upiUrl)
+                      .then(() => setUpiNoApp(false))
+                      .catch(() => setUpiNoApp(true))
+                      .finally(() => setUpiOpened(true));
+                  }} />
+              ) : null}
+              {!isUpiId(upiId) ? (
+                <Notice tone="warn" icon="alert-circle-outline">{t('upiMissing')}</Notice>
+              ) : null}
+              {upiNoApp ? (
+                <Notice tone="warn" icon="cellphone-off">
+                  {t('upiNoApp', { amount: rupees(order.itemTotalPaise), upi: upiId })}
+                </Notice>
+              ) : upiOpened ? (
+                <Notice tone="info" icon="information-outline">{t('upiConfirmHint')}</Notice>
+              ) : null}
+              {upiOpened || !upiUrl ? (
+                <PrimaryButton
+                  label={`${t('iHavePaid')} · ₹${rupees(order.itemTotalPaise)}`}
+                  icon="cellphone-check" disabled={busy}
+                  onPress={() => void act(`/orders/${order.id}/pay`, { method: 'upi' },
+                    // /pay declares payment; shop confirmation moves it to paid.
+                    DEMO_MODE
+                      ? { state: 'paid', paymentMethod: 'upi', paymentDeclared: true }
+                      : { paymentMethod: 'upi', paymentDeclared: true },
+                    t('paymentDeclaredNote'))} />
+              ) : null}
+              {upiOpened ? (
+                <SecondaryButton label={t('upiOpenAgain')} icon="refresh"
+                  onPress={() => { setUpiOpened(false); setUpiNoApp(false); }} />
+              ) : null}
               {order.fulfilment === 'pickup' ? (
                 <SecondaryButton label={t('payCash')} icon="cash" disabled={busy}
                   onPress={() => void act(`/orders/${order.id}/pay`, { method: 'cash' },
