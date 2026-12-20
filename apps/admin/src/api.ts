@@ -463,7 +463,7 @@ export async function replayOutboxEvent(id: number): Promise<AdminResult<unknown
 /** Peak-season demand (#54): real orders by IST week, village and mandal. */
 export interface DemandWeek {
   weekStart: string; orders: number; completed: number; cancelled: number;
-  returned: number; inProgress: number; completedItemTotalPaise: number;
+  returned: number; disputed: number; inProgress: number; completedItemTotalPaise: number;
 }
 export interface DemandReport {
   weeksRequested: number; orders: number; driversApproved: number; driversOnline: number;
@@ -482,7 +482,7 @@ export function mapDemandReport(data: unknown): DemandReport {
     weeks: rows(b.weeks).map((r) => ({
       weekStart: String(r.week_start ?? ''), orders: count(r.orders),
       completed: count(r.completed), cancelled: count(r.cancelled),
-      returned: count(r.returned), inProgress: count(r.in_progress),
+      returned: count(r.returned), disputed: count(r.disputed), inProgress: count(r.in_progress),
       completedItemTotalPaise: count(r.completed_item_total_paise),
     })),
     villages: rows(b.villages).map((r) => ({

@@ -1715,20 +1715,20 @@ function DemandPanel({ live }: { live: boolean }) {
       {data && (
         <>
           <p className="meta">
-            {data.orders} orders ({data.delivery} delivery · {data.pickup} pickup) · drivers: {data.driversOnline} online of {data.driversApproved} approved
+            {data.orders} orders ({data.delivery} delivery · {data.pickup} pickup) · drivers: {data.driversOnline} online now of {data.driversApproved} approved
           </p>
           <p className="hint">Real orders only, weeks start Monday (IST). No forecast — use the build-up to plan driver supply before kharif/rabi.</p>
           {data.orders === 0 ? <p className="empty">No orders in this period yet.</p> : (
             <>
               <table>
                 <thead>
-                  <tr><th>Week of</th><th>Orders</th><th>Completed</th><th>Cancelled</th><th>Returned</th><th>In progress</th><th>Completed value</th></tr>
+                  <tr><th>Week of</th><th>Orders</th><th>Completed</th><th>Cancelled</th><th>Returned</th><th>Disputed</th><th>In progress</th><th>Completed value</th></tr>
                 </thead>
                 <tbody>
                   {data.weeks.map((w) => (
                     <tr key={w.weekStart}>
                       <td>{w.weekStart}</td><td>{w.orders}</td><td>{w.completed}</td>
-                      <td>{w.cancelled}</td><td>{w.returned}</td><td>{w.inProgress}</td>
+                      <td>{w.cancelled}</td><td>{w.returned}</td><td>{w.disputed}</td><td>{w.inProgress}</td>
                       <td>{formatPaise(w.completedItemTotalPaise)}</td>
                     </tr>
                   ))}

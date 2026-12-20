@@ -120,7 +120,7 @@ def demand_report(orders, villages_by_id, weeks, end_date):
     last_monday = end_date - timedelta(days=end_date.weekday())
     mondays = [last_monday - timedelta(weeks=i) for i in range(weeks - 1, -1, -1)]
     week_rows = {m: {"week_start": m.isoformat(), "orders": 0, "completed": 0,
-                     "cancelled": 0, "returned": 0, "in_progress": 0,
+                     "cancelled": 0, "returned": 0, "disputed": 0, "in_progress": 0,
                      "completed_item_total_paise": 0} for m in mondays}
     villages, mandals = {}, {}
     fulfilment = {"pickup": 0, "delivery": 0}
@@ -136,6 +136,10 @@ def demand_report(orders, villages_by_id, weeks, end_date):
             row["cancelled"] += 1
         elif o.state == "returned":
             row["returned"] += 1
+        elif o.state == "disputed":
+            # A dispute is not normal in-progress movement, and its value
+            # stays out of completed value until it resolves (#161).
+            row["disputed"] += 1
         else:
             row["in_progress"] += 1
         if o.fulfilment in fulfilment:

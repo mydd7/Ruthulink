@@ -70,19 +70,23 @@ def test_demand_report_buckets_by_ist_week_and_counts_real_orders_only():
               village=None, fulfilment="pickup", total=5000),
         order("returned", datetime(2026, 12, 21, 5, 0, tzinfo=timezone.utc)),
         order("paid", datetime(2026, 12, 21, 6, 0, tzinfo=timezone.utc)),
+        order("disputed", datetime(2026, 12, 21, 7, 0, tzinfo=timezone.utc), total=77700),
     ]
     villages = {"v1": NS(name="Balemla", mandal="Suryapet")}
     r = demand_report(orders, villages, weeks=2, end_date=date(2026, 12, 23))
     assert [w["week_start"] for w in r["weeks"]] == ["2026-12-14", "2026-12-21"]
     assert r["weeks"][0] == {"week_start": "2026-12-14", "orders": 2, "completed": 1,
-                             "cancelled": 1, "returned": 0, "in_progress": 0,
+                             "cancelled": 1, "returned": 0, "disputed": 0, "in_progress": 0,
                              "completed_item_total_paise": 10000}  # cancelled value excluded
-    assert r["weeks"][1]["orders"] == 3 and r["weeks"][1]["completed"] == 1
+    assert r["weeks"][1]["orders"] == 4 and r["weeks"][1]["completed"] == 1
     assert r["weeks"][1]["returned"] == 1 and r["weeks"][1]["in_progress"] == 1
-    assert r["fulfilment"] == {"pickup": 1, "delivery": 4}
-    assert r["villages"][0]["village"] == "Balemla" and r["villages"][0]["orders"] == 4
+    # Disputed is its own bucket, not in-progress, and adds no completed value.
+    assert r["weeks"][1]["disputed"] == 1
+    assert r["weeks"][1]["completed_item_total_paise"] == 5000
+    assert r["fulfilment"] == {"pickup": 1, "delivery": 5}
+    assert r["villages"][0]["village"] == "Balemla" and r["villages"][0]["orders"] == 5
     assert r["villages"][1]["village"] == "No village recorded"
-    assert r["mandals"][0] == {"mandal": "Suryapet", "orders": 4, "completed": 1}
+    assert r["mandals"][0] == {"mandal": "Suryapet", "orders": 5, "completed": 1}
 
 
 def test_demand_report_zero_fills_empty_weeks():
