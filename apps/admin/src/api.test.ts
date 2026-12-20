@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDeliveryStats, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -249,5 +249,22 @@ describe('mapDeliveryStats (#56)', () => {
     });
     expect(s.failedRate).toBe(0.25);
     expect(s.drivers[0]).toEqual(expect.objectContaining({ name: 'Raju', delivered: 3, rating: 4.5 }));
+  });
+});
+
+describe('mapDemandReport (#54)', () => {
+  it('maps weeks, villages and driver supply; empty payload stays zeroed', () => {
+    const r = mapDemandReport({
+      weeks_requested: 2, orders: 3, drivers_approved: 5, drivers_online: 2,
+      fulfilment: { pickup: 1, delivery: 2 },
+      weeks: [{ week_start: '2026-12-14', orders: 3, completed: 2, cancelled: 1,
+        returned: 0, in_progress: 0, completed_item_total_paise: 15000 }],
+      villages: [{ village: 'Balemla', mandal: 'Suryapet', orders: 3, completed: 2 }],
+      mandals: [{ mandal: 'Suryapet', orders: 3, completed: 2 }],
+    });
+    expect(r.weeks[0]?.completedItemTotalPaise).toBe(15000);
+    expect(r.villages[0]?.village).toBe('Balemla');
+    expect(r.driversOnline).toBe(2);
+    expect(mapDemandReport(null).weeks).toEqual([]);
   });
 });

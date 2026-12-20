@@ -6,6 +6,7 @@ from sqlalchemy import select
 from tests.conftest import login
 from app.models import AuditLog, Driver, Notification, Order, ShopStock, User
 from app import services
+from app.events import relay_once
 from app.config import settings
 
 pytestmark = pytest.mark.asyncio
@@ -86,6 +87,7 @@ async def test_radius_filters_offers(ctx, farmer, shop, driver, monkeypatch):
 async def test_new_trip_alert_goes_to_online_drivers_only(ctx, farmer, shop):
     c = ctx["client"]
     o = await new_delivery(c, farmer, shop)
+    await relay_once(ctx["maker"])  # trip.offered.v1 fan-out (#82)
     async with ctx["maker"]() as s:
         rows = (await s.execute(select(Notification).where(
             Notification.order_id == o["id"], Notification.title == "New trip"))).scalars().all()
@@ -248,6 +250,7 @@ async def test_driver_cannot_deliver_own_order(ctx, shop):
     assert all(x["id"] != o["id"] for x in offers)
     r = await c.post(f"{API}/orders/{o['id']}/driver-accept", headers=me_driver)
     assert r.status_code == 403 and "own order" in r.text
+    await relay_once(ctx["maker"])  # trip.offered.v1 fan-out (#82)
     async with ctx["maker"]() as s:
         alerted = (await s.execute(select(Notification).where(
             Notification.order_id == o["id"], Notification.title == "New trip",
@@ -265,6 +268,7 @@ async def test_pushes_go_out_after_commit_in_one_batch(ctx, farmer, shop, monkey
             (await s.get(User, uid)).push_token = f"ExponentPushToken[{uid}]"
         await s.commit()
     o = await new_delivery(c, farmer, shop)
+    await relay_once(ctx["maker"])  # trip.offered.v1 fan-out (#82)
     await services.drain_pushes()
     trips = [m for batch in sent for m in batch if m["data"].get("kind") == "trip_offer"]
     assert {m["to"] for m in trips} == {"ExponentPushToken[u-d1]", "ExponentPushToken[u-d2]"}

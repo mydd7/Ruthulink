@@ -81,6 +81,20 @@ async def unhandled_error(request: Request, exc: Exception):
     return JSONResponse({"detail": "Internal server error"}, status_code=500)
 
 @app.middleware("http")
+async def security_headers(request: Request, call_next):
+    # API responses carry order codes, phone numbers and live price/stock:
+    # never let a browser/intermediary cache store them, never let a
+    # response be sniffed as another type or framed. setdefault keeps
+    # explicit per-route headers (e.g. upload downloads) authoritative.
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+@app.middleware("http")
 async def rate_limit(request: Request, call_next):
     # Simple in-process rate limiting (per IP, sliding minute).
     ip = client_ip(request)
