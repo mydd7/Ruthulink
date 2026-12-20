@@ -98,15 +98,15 @@ async def test_upload_and_download_go_through_s3(ctx, farmer, bucket, tmp_path, 
     assert r.status_code == 200, r.text
     up = r.json()
     assert up["storage"] == "s3"
-    r = await c.put(up["upload_url"], content=b"jpeg-bytes")
+    r = await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")
     assert r.status_code == 200, r.text
     # Stored in the bucket under uploads/<id>/<safe name>, not on local disk.
     key = f"/rythulink-docs/uploads/{up['id']}/licencephoto.jpg"
-    assert bucket.objects[key] == (b"jpeg-bytes", "image/jpeg")
+    assert bucket.objects[key] == (b"\xff\xd8\xff\xe0jpeg-bytes", "image/jpeg")
     assert not (tmp_path / "local").exists()
     r = await c.get(up["file_url"])
     assert r.status_code == 200
-    assert r.content == b"jpeg-bytes"
+    assert r.content == b"\xff\xd8\xff\xe0jpeg-bytes"
     assert r.headers["content-type"].startswith("image/jpeg")
     assert r.headers["content-disposition"].startswith("attachment")
     assert r.headers["x-content-type-options"] == "nosniff"
@@ -121,14 +121,14 @@ async def test_missing_object_is_404_and_outage_is_503(ctx, farmer, bucket, monk
     c = ctx["client"]
     up = (await c.post("/api/v1/uploads", headers=farmer,
                        json={"filename": "bill.pdf", "content_type": "application/pdf"})).json()
-    assert (await c.put(up["upload_url"], content=b"%PDF")).status_code == 200
+    assert (await c.put(up["upload_url"], content=b"%PDF-1.7")).status_code == 200
     bucket.objects.clear()
     assert (await c.get(up["file_url"])).status_code == 404
     bucket.fail = True
     assert (await c.get(up["file_url"])).status_code == 503
     up2 = (await c.post("/api/v1/uploads", headers=farmer,
                         json={"filename": "bill2.pdf", "content_type": "application/pdf"})).json()
-    r = await c.put(up2["upload_url"], content=b"%PDF")
+    r = await c.put(up2["upload_url"], content=b"%PDF-1.7")
     assert r.status_code == 503
     assert "try again" in r.json()["detail"].lower()
 
@@ -143,7 +143,7 @@ async def test_unconfigured_falls_back_to_local_disk(ctx, farmer, tmp_path, monk
     up = (await c.post("/api/v1/uploads", headers=farmer,
                        json={"filename": "bill.jpg", "content_type": "image/jpeg"})).json()
     assert up["storage"] == "local-mock"
-    assert (await c.put(up["upload_url"], content=b"local-bytes")).status_code == 200
-    assert (tmp_path / "local" / f"{up['id']}_bill.jpg").read_bytes() == b"local-bytes"
+    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0local-bytes")).status_code == 200
+    assert (tmp_path / "local" / f"{up['id']}_bill.jpg").read_bytes() == b"\xff\xd8\xff\xe0local-bytes"
     r = await c.get(up["file_url"])
-    assert r.status_code == 200 and r.content == b"local-bytes"
+    assert r.status_code == 200 and r.content == b"\xff\xd8\xff\xe0local-bytes"

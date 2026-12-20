@@ -1,5 +1,5 @@
 import re
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Optional, List
 
 # Photo URLs a client may attach must be our own signed upload links
@@ -9,6 +9,15 @@ def own_file_url(v):
     if v is None or v == "": return None
     if not OWN_FILE_URL.match(v): raise ValueError("photo must be an uploaded file URL")
     return v
+
+def required_text(min_len):
+    """Reason/resolution text that must still say something after stripping:
+    min_length alone lets "   " through as a blank audit/dispute record."""
+    def check(v):
+        v = v.strip()
+        if len(v) < min_len: raise ValueError("must not be blank")
+        return v
+    return check
 
 # Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
 # huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
@@ -56,7 +65,11 @@ class OrderCreate(BaseModel):
     delivery_slot: Optional[str] = Field(default=None, max_length=16)
 class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
 class PayIn(BaseModel): method: str = Field(max_length=16)
-class ReadyIn(BaseModel): bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
+class ReadyIn(BaseModel):
+    bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
+    @field_validator("bill_photo_url")
+    @classmethod
+    def _own_photo(cls, v): return own_file_url(v)
 class CollectIn(BaseModel): code: str = Field(max_length=12)
 class DeliverIn(BaseModel):
     otp: str = Field(max_length=12); fee_received: bool = False
@@ -71,8 +84,19 @@ class DeliverIn(BaseModel):
     def _own_photo(cls, v): return own_file_url(v)
 class DriverLocationIn(BaseModel):
     lat: float = Field(ge=-90, le=90); lng: float = Field(ge=-180, le=180)
+    @model_validator(mode="after")
+    def _not_no_fix_sentinel(self):
+        # (0,0) is the no-GPS-fix sentinel (sea off Africa), not a position:
+        # accepting it overwrites the last real point shown to farmer/shop
+        # and paged to admins on an emergency report (#205).
+        if self.lat == 0 and self.lng == 0:
+            raise ValueError("lat/lng (0,0) is not a real position")
+        return self
 class SupportCodeIn(BaseModel):
     reason: str = Field(min_length=3, max_length=300)
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, v): return required_text(3)(v)
 class FeeReceivedIn(BaseModel):
     received: bool = True; method: Optional[str] = Field(default=None, max_length=8)
 class ReleaseIn(BaseModel): reason: str = Field(default="", max_length=200)
@@ -88,7 +112,11 @@ class AddressFlagIn(BaseModel):
     kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=200)
 class RateDriverIn(BaseModel):
     stars: int = Field(ge=1, le=5)
-class DisputeIn(BaseModel): reason: str = Field(min_length=1, max_length=1000)
+class DisputeIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=1000)
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, v): return required_text(1)(v)
 class ReportIn(BaseModel):
     kind: str = Field(max_length=40); note: Optional[str] = Field(default=None, max_length=500)
     photo_url: Optional[str] = Field(default=None, max_length=1024)
@@ -104,8 +132,14 @@ class ShopRegister(BaseModel):
     opening_hours: str = Field(default="8:00 AM – 8:00 PM", max_length=60)
     open_hour: int = Field(default=8, ge=0, le=23); close_hour: int = Field(default=20, ge=1, le=24)
     document_url: Optional[str] = Field(default=None, max_length=1024)
-    lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+    # Optional like ShopClaim: omitted GPS must not silently become (0,0)
+    # labelled as a real pin (#183).
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
     phone: Optional[str] = Field(default=None, max_length=20)
+    @field_validator("document_url")
+    @classmethod
+    def _own_document(cls, v): return own_file_url(v)
 class ShopClaim(BaseModel):
     """Claim an existing unclaimed directory listing. Licence + UPI are
     required so admin approval has something to verify; GPS is optional
@@ -119,6 +153,9 @@ class ShopClaim(BaseModel):
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
     phone: Optional[str] = Field(default=None, max_length=20)
+    @field_validator("document_url")
+    @classmethod
+    def _own_document(cls, v): return own_file_url(v)
 class ShopPatch(BaseModel):
     is_open: Optional[bool] = None; name: Optional[str] = Field(default=None, max_length=200)
     upi_id: Optional[str] = Field(default=None, max_length=120)
@@ -133,7 +170,9 @@ class StockPut(BaseModel):
     out_of_stock: bool = False
 class DriverRegister(BaseModel):
     name: str = Field(default="", max_length=120); vehicle_type: str = Field(default="", max_length=60)
-    capacity_kg: float = Field(default=0, ge=0, le=100_000)
+    # Required and > 0: admin approval refuses capacity <= 0, so accepting
+    # 0 here would register a driver who can never be approved (#223).
+    capacity_kg: float = Field(gt=0, le=100_000)
     licence_photo_url: Optional[str] = Field(default=None, max_length=1024)
     village_id: Optional[str] = Field(default=None, max_length=80)
     vehicle_number: str = Field(default="", max_length=20)
@@ -144,16 +183,25 @@ class DriverRegister(BaseModel):
     def _own_photo(cls, v): return own_file_url(v)
 class DriverPatch(BaseModel):
     is_online: Optional[bool] = None
-    capacity_kg: Optional[float] = Field(default=None, ge=0, le=100_000)
+    # gt=0: admin approval refuses capacity_kg <= 0, so PATCH must not be
+    # able to zero it afterwards (online but never matchable, #197).
+    capacity_kg: Optional[float] = Field(default=None, gt=0, le=100_000)
     vehicle_type: Optional[str] = Field(default=None, max_length=60)
     name: Optional[str] = Field(default=None, max_length=120)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v):
+        if v is None: return v
+        v = v.strip()
+        if not v: raise ValueError("Name cannot be blank")
+        return v
 class ProductIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
     brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
     grade: str = Field(default="", max_length=60)
     category: str = Field(default="fertiliser", max_length=60); unit: str = Field(default="bag", max_length=30)
     weight_kg: float = Field(default=0, ge=0, le=10_000)
-    mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: bool = False; availability_only: bool = False
     description: str = Field(default="", max_length=2000)
 class ProductPatch(BaseModel):
@@ -167,24 +215,36 @@ class ProductPatch(BaseModel):
     category: Optional[str] = Field(default=None, max_length=60)
     unit: Optional[str] = Field(default=None, max_length=30)
     weight_kg: Optional[float] = Field(default=None, ge=0, le=10_000)
-    mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: Optional[bool] = None; availability_only: Optional[bool] = None
     description: Optional[str] = Field(default=None, max_length=2000)
+# NOTE: no brand/manufacturer/grade here — those are Product fields. They
+# were copy-pasted onto the village schemas and made POST /admin/villages
+# 500 on every call (Village(**model_dump()) TypeError), same root cause
+# as the #146 boot crash on the model. Coordinates must be a real non-zero
+# pair: (0,0)/half-points feed haversine delivery-fee distance (#201).
 class VillageIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
-    brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
-    grade: str = Field(default="", max_length=60)
     mandal: str = Field(default="", max_length=120)
     lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+    @model_validator(mode="after")
+    def _real_point(self):
+        if not self.lat or not self.lng:
+            raise ValueError("lat and lng must both be non-zero")
+        return self
 class VillagePatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     name_te: Optional[str] = Field(default=None, max_length=200)
-    brand: Optional[str] = Field(default=None, max_length=120)
-    manufacturer: Optional[str] = Field(default=None, max_length=160)
-    grade: Optional[str] = Field(default=None, max_length=60)
     mandal: Optional[str] = Field(default=None, max_length=120)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    @model_validator(mode="after")
+    def _real_point(self):
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must be sent together")
+        if self.lat is not None and (not self.lat or not self.lng):
+            raise ValueError("lat and lng must both be non-zero")
+        return self
 class FeeRuleIn(BaseModel):
     # Admin app sends base_fee_paise/rounding_paise; canonical backend names
     # are base_paise/round_to_paise. Accept both.
@@ -207,7 +267,11 @@ class FeeRulePatch(BaseModel):
     light_base_paise: Optional[int] = Field(default=None, ge=0, le=1_000_000)
     light_max_kg: Optional[float] = Field(default=None, gt=0, le=1000)
     active: Optional[bool] = None
-class ResolveIn(BaseModel): resolution: str = Field(default="resolved", max_length=1000)
+class ResolveIn(BaseModel):
+    resolution: str = Field(default="resolved", min_length=1, max_length=1000)
+    @field_validator("resolution")
+    @classmethod
+    def _resolution_not_blank(cls, v): return required_text(1)(v)
 class UploadIn(BaseModel):
     filename: str = Field(min_length=1, max_length=200)
     content_type: str = Field(default="application/octet-stream", max_length=120)

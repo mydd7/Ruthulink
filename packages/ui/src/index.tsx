@@ -145,12 +145,25 @@ export function Screen({ children, bottom, scroll = true, onRefresh, refreshing 
 }
 
 /** Gradient hero header with soft decorative harvest circles. */
-export function AppHeader({ title, subtitle, eyebrow, right, children }: {
+export function AppHeader({ title, subtitle, eyebrow, right, children, onEyebrowPress, eyebrowA11yLabel }: {
   title: string; subtitle?: string; eyebrow?: string;
   right?: React.ReactNode; children?: React.ReactNode;
+  /** Makes the eyebrow chip a tappable control (e.g. change location), ≥48dp. */
+  onEyebrowPress?: () => void; eyebrowA11yLabel?: string;
 }) {
   const theme = useTheme();
   const reduced = useReducedMotion();
+  const eyebrowChip = eyebrow ? (
+    <View style={[
+      { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
+      onEyebrowPress ? { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14 } : null,
+    ]}>
+      {onEyebrowPress ? <Icon name="map-marker" size={18} color="#C6F16D" /> : null}
+      <AppText style={[s.eyebrow, { color: '#FFFFFF', marginBottom: 0 }, onEyebrowPress ? { flexShrink: 1 } : null]}
+        numberOfLines={onEyebrowPress ? 1 : undefined}>{eyebrow}</AppText>
+      {onEyebrowPress ? <Icon name="chevron-down" size={18} color="#FFFFFF" /> : null}
+    </View>
+  ) : null;
   return (
     <Animated.View entering={reduced ? undefined : FadeIn.duration(350)}>
       <LinearGradient
@@ -162,11 +175,12 @@ export function AppHeader({ title, subtitle, eyebrow, right, children }: {
         <View style={[s.heroCircle, s.heroCircleB]} />
         <View style={s.heroRow}>
           <View style={{ flex: 1 }}>
-            {eyebrow ? (
-              <View style={{ alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 }}>
-                <AppText style={[s.eyebrow, { color: '#FFFFFF', marginBottom: 0 }]}>{eyebrow}</AppText>
-              </View>
-            ) : null}
+            {eyebrowChip && onEyebrowPress ? (
+              <AnimatedPressable accessibilityLabel={eyebrowA11yLabel ?? eyebrow} scaleTo={0.97}
+                onPress={onEyebrowPress} style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+                {eyebrowChip}
+              </AnimatedPressable>
+            ) : eyebrowChip}
             <AppText style={s.headerTitle} accessibilityRole="header">{title}</AppText>
             {subtitle ? <AppText style={[s.headerSub, { color: theme.onAccentMuted }]}>{subtitle}</AppText> : null}
           </View>

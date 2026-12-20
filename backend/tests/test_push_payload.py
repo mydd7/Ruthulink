@@ -67,3 +67,26 @@ async def test_other_roles_get_no_channel_they_never_created(ctx, sent):
     farmer_msg, driver_msg = sent[0][1]
     assert "channelId" not in farmer_msg and "sound" not in farmer_msg
     assert driver_msg["channelId"] == "trips" and driver_msg["data"]["kind"] == "trip_offer"
+
+
+@pytest.mark.asyncio
+async def test_push_token_moves_to_latest_account(ctx):
+    """A token identifies one app installation (#227): when a second account
+    registers it on the same phone, the first account must stop receiving
+    pushes there. Whitespace-only tokens are rejected, not stored."""
+    from tests.conftest import login
+    c = ctx["client"]
+    h1 = await login(c, "9876500010", "farmer")
+    h2 = await login(c, "9876500011", "farmer")
+    tok = "ExponentPushToken[shared-phone]"
+    r = await c.post("/api/v1/me/push-token", json={"token": f"  {tok}  "}, headers=h1)
+    assert r.status_code == 200, r.text
+    r = await c.post("/api/v1/me/push-token", json={"token": tok}, headers=h2)
+    assert r.status_code == 200, r.text
+    async with ctx["maker"]() as s:
+        users = (await s.execute(select(User).where(
+            User.phone.in_(["9876500010", "9876500011"])))).scalars().all()
+        by_phone = {u.phone: u.push_token for u in users}
+    assert by_phone == {"9876500010": None, "9876500011": tok}
+    r = await c.post("/api/v1/me/push-token", json={"token": "   "}, headers=h2)
+    assert r.status_code == 422, r.text

@@ -123,6 +123,8 @@ export const te: Record<TranslationKey, string> = {
   history: 'చరిత్ర', soundAlertNote: 'కొత్త ఆర్డర్లు శబ్ద హెచ్చరికతో వస్తాయి.',
   driverRegisterTitle: 'డెలివరీ భాగస్వామిగా నమోదు చేయండి', vehicleType: 'వాహన రకం',
   capacityKg: 'భారం సామర్థ్యం (కిలోలు)', licencePhoto: 'డ్రైవింగ్ లైసెన్స్ ఫోటో',
+  onlineHint: 'మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి.',
+  goOnlineHint: 'దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి.',
   online: 'ఆన్‌లైన్ — ప్రయాణాలకు సిద్ధం', offline: 'ఆఫ్‌లైన్',
   tripOffers: 'ప్రయాణ ఆఫర్లు', noTrips: 'ఇప్పుడు ప్రయాణాలు లేవు. ఆన్‌లైన్‌లో ఉండండి.',
   tripFee: 'మీకు ₹{fee} వస్తుంది', acceptTrip: 'ప్రయాణం అంగీకరించండి', navigate: 'దారి చూపించు (Google Maps)',

@@ -75,24 +75,26 @@ async def validation_error(request: Request, exc: RequestValidationError):
     msg = first.get("msg", "Invalid request")
     return JSONResponse({"detail": f"{loc}: {msg}" if loc else msg}, status_code=422)
 
-@app.exception_handler(Exception)
-async def unhandled_error(request: Request, exc: Exception):
-    log.exception("Unhandled error on %s %s", request.method, request.url.path)
-    return JSONResponse({"detail": "Internal server error"}, status_code=500)
-
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
+def with_security_headers(response: JSONResponse, path: str) -> JSONResponse:
     # API responses carry order codes, phone numbers and live price/stock:
     # never let a browser/intermediary cache store them, never let a
     # response be sniffed as another type or framed. setdefault keeps
     # explicit per-route headers (e.g. upload downloads) authoritative.
-    response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    if request.url.path.startswith("/api/"):
+    if path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
+
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    # This handler runs in ServerErrorMiddleware, outside all user
+    # middleware (#149), so it must add the headers itself.
+    log.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return with_security_headers(
+        JSONResponse({"detail": "Internal server error"}, status_code=500),
+        request.url.path)
 
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
@@ -107,6 +109,12 @@ async def rate_limit(request: Request, call_next):
         for k in [k for k, v in _hits.items() if not v or v[-1] < now - 60]:
             del _hits[k]
     return await call_next(request)
+
+# Registered last so it runs outermost (#149): the rate limiter's 429
+# response passes through here and gets the headers too.
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    return with_security_headers(await call_next(request), request.url.path)
 
 @app.get("/health")
 async def health(): return {"status": "ok"}

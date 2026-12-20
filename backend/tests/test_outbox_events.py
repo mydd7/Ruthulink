@@ -175,3 +175,19 @@ async def test_every_order_state_has_an_event_type():
         assert events.ORDER_EVENTS[state] == f"order.{state}.v1" or state in events.ORDER_EVENTS
     assert events.ORDER_EVENTS["returning"] == "order.returning.v1"
     assert events.ORDER_EVENTS["returned"] == "order.returned.v1"
+
+
+async def test_consumer_error_stored_redacted(ctx):
+    """#153: PII inside a consumer exception never reaches last_error."""
+    async with ctx["maker"]() as s:
+        await emit(s, "order.placed.v1", "order", "o-pii")
+        await s.commit()
+    async def boom(session, event, payload):
+        raise RuntimeError(
+            "sms to +91 90000 00011 failed for farmer@example.com " + "x" * 300)
+    await relay_once(ctx["maker"], consumers={"bad": boom})
+    ev = (await outbox(ctx))[0]
+    assert ev.last_error.startswith("RuntimeError: sms to [number]")
+    assert "[email]" in ev.last_error
+    assert "90000" not in ev.last_error and "farmer@example.com" not in ev.last_error
+    assert len(ev.last_error) <= 200

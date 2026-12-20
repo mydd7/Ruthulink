@@ -107,3 +107,22 @@ async def test_prune_only_old_done_events_and_dedupe_rows(ctx):
         assert dedupe == []
     # Nothing left to prune; recent done events survive.
     assert await prune_done_events(ctx["maker"], now=now, retention_days=30) == 0
+
+
+async def test_last_error_redacted_in_admin_view(ctx, admin):
+    """#153: rows written before redaction must not leak PII via the API."""
+    dead_id = await seed_events(ctx)
+    async with ctx["maker"]() as s:
+        dead = await s.get(OutboxEvent, dead_id)
+        dead.last_error = ("RuntimeError: push to 9000000011 / farmer@example.com "
+                           "failed via https://push.example/send?token=abc123\n"
+                           "second line with 9000000012")
+        await s.commit()
+    rows = (await ctx["client"].get(
+        f"{API}/admin/outbox?status=dead", headers=admin)).json()
+    err = rows[0]["last_error"]
+    assert err.startswith("RuntimeError: push to [number] / [email]")
+    assert "[url]" in err
+    for leaked in ("9000000011", "9000000012", "farmer@example.com",
+                   "token=abc123", "second line"):
+        assert leaked not in err

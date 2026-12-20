@@ -72,7 +72,12 @@ def shop_deadline(created, open_hour=8, close_hour=20):
     cur = created
     for _ in range(7):
         open_t = cur.replace(hour=open_hour, minute=0, second=0, microsecond=0)
-        close_t = cur.replace(hour=close_hour, minute=0, second=0, microsecond=0)
+        # close_hour=24 is midnight at the end of the same day; schemas
+        # allow it (le=24) but datetime.replace(hour=24) raises ValueError,
+        # which 500'd every order against a midnight-closing shop (#187).
+        close_t = (cur.replace(hour=0, minute=0, second=0, microsecond=0)
+                   + timedelta(days=1) if close_hour == 24 else
+                   cur.replace(hour=close_hour, minute=0, second=0, microsecond=0))
         if cur < open_t:
             cur = open_t
         if cur >= close_t:

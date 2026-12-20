@@ -59,6 +59,9 @@ describe('validateFeeRules', () => {
     expect(deliveryFeeWithRules(0, rules, 40)).toBe(40 * 100);
     expect(deliveryFeeWithRules(0, rules, 41)).toBe(100 * 100);
     expect(deliveryFeeWithRules(0, rules)).toBe(100 * 100);
+    // Only the base changes for light orders; per-km is unchanged.
+    expect(deliveryFeeWithRules(5, rules, 5)).toBe((40 + 20 * 5) * 100);
+    expect(deliveryFeeWithRules(5, rules, 41)).toBe((100 + 20 * 5) * 100);
     expect(validateFeeRules({ ...rules, lightBaseFeePaise: -1 })).toMatch(/Light-order/);
     expect(validateFeeRules({ ...rules, lightMaxKg: 0 })).toMatch(/weight limit/);
   });
@@ -143,5 +146,35 @@ describe('handoverDistanceKm (#42)', () => {
   it('is null when a point is missing', () => {
     expect(handoverDistanceKm({ handoverLat: 17.1, handoverLng: 78.4 })).toBeNull();
     expect(handoverDistanceKm({ dropLat: 17.1, dropLng: 78.4 })).toBeNull();
+  });
+});
+
+describe('outbox event age / stale replay warning (#163)', () => {
+  const now = new Date('2026-12-20T12:00:00Z');
+  it('formats minutes, hours and days', async () => {
+    const { formatOutboxEventAge } = await import('./lib');
+    expect(formatOutboxEventAge('2026-12-20T11:59:30Z', now)).toBe('just now');
+    expect(formatOutboxEventAge('2026-12-20T11:15:00Z', now)).toBe('45m');
+    expect(formatOutboxEventAge('2026-12-20T08:40:00Z', now)).toBe('3h 20m');
+    expect(formatOutboxEventAge('2026-12-20T09:00:00Z', now)).toBe('3h');
+    expect(formatOutboxEventAge('2026-12-18T08:00:00Z', now)).toBe('2d 4h');
+    expect(formatOutboxEventAge('2026-12-18T12:00:00Z', now)).toBe('2d');
+  });
+  it('flags only events older than 24h as stale', async () => {
+    const { isStaleOutboxEvent } = await import('./lib');
+    expect(isStaleOutboxEvent('2026-12-20T11:00:00Z', now)).toBe(false);
+    expect(isStaleOutboxEvent('2026-12-19T12:00:00Z', now)).toBe(false); // exactly 24h
+    expect(isStaleOutboxEvent('2026-12-19T11:59:00Z', now)).toBe(true);
+  });
+  it('treats unparseable created_at as unknown age but stale (warn first)', async () => {
+    const { formatOutboxEventAge, isStaleOutboxEvent, outboxEventAgeMs } = await import('./lib');
+    expect(outboxEventAgeMs('', now)).toBeNull();
+    expect(formatOutboxEventAge('not-a-date', now)).toBe('unknown');
+    expect(isStaleOutboxEvent('', now)).toBe(true);
+  });
+  it('clamps future timestamps (clock skew) to just now, not stale', async () => {
+    const { formatOutboxEventAge, isStaleOutboxEvent } = await import('./lib');
+    expect(formatOutboxEventAge('2026-12-20T12:05:00Z', now)).toBe('just now');
+    expect(isStaleOutboxEvent('2026-12-20T12:05:00Z', now)).toBe(false);
   });
 });

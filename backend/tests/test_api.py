@@ -40,7 +40,8 @@ async def test_pickup_happy_path(ctx, farmer, shop):
     assert r.status_code == 200, r.text
     r = await c.post(f"/api/v1/orders/{o['id']}/confirm-payment", headers=shop)
     assert r.json()["state"] == "paid"
-    r = await c.post(f"/api/v1/orders/{o['id']}/ready", headers=shop, json={"bill_photo_url": "x"})
+    r = await c.post(f"/api/v1/orders/{o['id']}/ready", headers=shop,
+                     json={"bill_photo_url": "/api/v1/files/0b7c6e2e-1111-4a2b-9c3d-123456789abc?token=abc123"})
     assert r.json()["state"] == "ready"
     bad = await c.post(f"/api/v1/orders/{o['id']}/collect", headers=shop, json={"code": "0000-wrong"})
     assert bad.status_code == 422
@@ -222,14 +223,42 @@ async def test_admin_and_audit_and_dispute(ctx, farmer, shop, admin):
     audit = (await c.get("/api/v1/admin/audit-log", headers=admin)).json()
     assert any(a["action"] == "order.disputed" for a in audit)
 
+async def test_blank_reason_and_resolution_rejected(ctx, farmer, shop, admin):
+    # #209: whitespace-only reasons passed min_length and left blank
+    # dispute/audit records; they must 422 before any state change.
+    from pydantic import ValidationError
+    from app.schemas import SupportCodeIn
+    with pytest.raises(ValidationError):
+        SupportCodeIn(reason="   ")
+    assert SupportCodeIn(reason="  phone off  ").reason == "phone off"
+    c = ctx["client"]
+    o = await make_order(c, farmer, "pickup")
+    await c.post(f"/api/v1/orders/{o['id']}/accept", headers=shop)
+    await c.post(f"/api/v1/orders/{o['id']}/pay", headers=farmer, json={"method": "upi"})
+    await c.post(f"/api/v1/orders/{o['id']}/confirm-payment", headers=shop)
+    r = await c.post(f"/api/v1/orders/{o['id']}/dispute", headers=farmer, json={"reason": "   "})
+    assert r.status_code == 422
+    assert (await c.get(f"/api/v1/orders/{o['id']}", headers=farmer)).json()["state"] == "paid"
+    r = await c.post(f"/api/v1/orders/{o['id']}/dispute", headers=farmer,
+                     json={"reason": "  bags damaged  "})
+    assert r.status_code == 200 and r.json()["state"] == "disputed"
+    disputes = (await c.get("/api/v1/admin/disputes", headers=admin)).json()
+    assert disputes[0]["reason"] == "bags damaged"  # stored stripped
+    for blank in ("", "  "):
+        r = await c.post(f"/api/v1/admin/disputes/{disputes[0]['id']}/resolve",
+                         headers=admin, json={"resolution": blank})
+        assert r.status_code == 422
+    r = await c.post(f"/api/v1/admin/disputes/{disputes[0]['id']}/resolve", headers=admin, json={})
+    assert r.status_code == 200 and r.json()["resolution"] == "resolved"  # default kept
+
 async def test_upload_private_signed(ctx, farmer):
     c = ctx["client"]
     r = await c.post("/api/v1/uploads", headers=farmer, json={"filename": "bill.jpg", "content_type": "image/jpeg"})
     assert r.status_code == 200, r.text
     up = r.json()
-    assert (await c.put(up["upload_url"], content=b"fake-jpeg")).status_code == 200
+    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
     got = await c.get(up["file_url"])
-    assert got.status_code == 200 and got.content == b"fake-jpeg"
+    assert got.status_code == 200 and got.content == b"\xff\xd8\xff\xe0jpeg-bytes"
     assert (await c.get(up["file_url"].split("?")[0] + "?token=bad")).status_code == 403
 
 async def test_account_deletion(ctx):

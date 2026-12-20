@@ -2,7 +2,7 @@ import hmac, secrets
 from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select, func, delete, update, or_
+from sqlalchemy import select, func, delete, update, or_, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
 from .db import get_session
@@ -12,9 +12,9 @@ from .security import require, current_user, optional_user, make_token, hash_cod
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
-from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
+from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
 from .sms import send_sms_otp, SmsError
-from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
+from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
 from .payments import adapter_status
 
@@ -115,6 +115,27 @@ def check_code(order_id, action, given, expected):
 async def require_village(session, village_id):
     if village_id and not await session.get(Village, village_id):
         raise HTTPException(422, "Unknown village_id")
+
+async def listing_origin(session, village_id, lat, lng):
+    """Resolve the (lat, lng) origin for public shop listings, or (None, None).
+
+    A half-point must never be completed from the village centre (that mixes
+    a GPS latitude with a village longitude), and an unknown village_id must
+    not silently degrade to distance 0 for every shop presented as
+    nearest-first. A complete pair wins over the village centre.
+    """
+    if (lat is None) != (lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
+    village = None
+    if village_id:
+        village = await session.get(Village, village_id)
+        if not village:
+            raise HTTPException(422, "Unknown village_id")
+    if lat is not None:
+        return lat, lng
+    if village:
+        return village.lat, village.lng
+    return None, None
 
 async def claim_state(session, o, from_states, to_state):
     """Atomic state transition: concurrent accept/driver-accept/cancel races
@@ -385,7 +406,14 @@ async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(g
 
 @router.post("/me/push-token")
 async def push_token(body: PushToken, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
-    user.push_token = body.token; await session.commit(); return {"saved": True}
+    token = body.token.strip()
+    if not token: raise HTTPException(422, "Push token is blank")
+    # A token identifies one app installation: registering it here means the
+    # phone changed account, so the previous account must stop receiving
+    # its order pushes on this phone (#227).
+    await session.execute(update(User).where(User.push_token == token, User.id != user.id)
+                          .values(push_token=None))
+    user.push_token = token; await session.commit(); return {"ok": True}
 
 @router.get("/app/version")
 async def app_version():
@@ -398,7 +426,9 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 @router.get("/villages")
 async def villages(session: AsyncSession = Depends(get_session),
                    limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    rows = (await session.execute(select(Village).limit(limit).offset(offset))).scalars().all()
+    rows = (await session.execute(select(Village)
+            .order_by(Village.mandal, Village.name, Village.id)
+            .limit(limit).offset(offset))).scalars().all()
     return [village_out(v) for v in rows]
 
 @router.get("/mandals")
@@ -424,9 +454,13 @@ async def products(session: AsyncSession = Depends(get_session),
                           | Product.brand.ilike(like, escape="\\")
                           | Product.manufacturer.ilike(like, escape="\\")
                           | Product.grade.ilike(like, escape="\\"))
-    rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     # Branded shelf products first (farmers ask by brand), then category/name.
-    rows.sort(key=lambda p: (0 if (p.brand or "") else 1, p.category, p.name))
+    # Ordering must be in SQL, before limit/offset: sorting the fetched page
+    # in Python silently drops branded rows once the catalogue outgrows the
+    # page size (#175).
+    stmt = stmt.order_by(case((Product.brand != "", 0), else_=1),
+                         Product.category, Product.name, Product.id)
+    rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     return [product_out(p) for p in rows]
 
 @router.get("/products/{product_id}/shops")
@@ -435,15 +469,13 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
                         lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180)):
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
-    village = await session.get(Village, village_id) if village_id else None
-    olat = lat if lat is not None else (village.lat if village else None)
-    olng = lng if lng is not None else (village.lng if village else None)
+    olat, olng = await listing_origin(session, village_id, lat, lng)
     rows = (await session.execute(select(ShopStock, Shop).join(Shop, Shop.id == ShopStock.shop_id)
             .where(ShopStock.product_id == product_id))).all()
     out = []
     for st, shop in rows:
         if not shop_visible(shop): continue
-        dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat else 0.0
+        dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat is not None else 0.0
         out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
                     "price_paise": st.price_paise, "qty": st.qty, "stock_updated_at": iso(st.updated_at)})
     _rank = {"exact": 0, "village": 1, "mandal": 2}
@@ -456,11 +488,9 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
 async def shops_nearby(session: AsyncSession = Depends(get_session),
                        lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180),
                        village_id: str = None, limit: int = Query(300, ge=1, le=500)):
-    village = await session.get(Village, village_id) if village_id else None
-    olat = lat if lat is not None else (village.lat if village else None)
-    olng = lng if lng is not None else (village.lng if village else None)
+    olat, olng = await listing_origin(session, village_id, lat, lng)
     shops = (await session.execute(select(Shop))).scalars().all()
-    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat else 0.0) for s in shops if shop_visible(s)]
+    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat is not None else 0.0) for s in shops if shop_visible(s)]
     _rank = {"exact": 0, "village": 1, "mandal": 2}
     out.sort(key=lambda x: (round(x["distance_km"] * 2) / 2,
                             _rank.get(x.get("location_precision"), 2),
@@ -474,17 +504,25 @@ async def shops_directory(session: AsyncSession = Depends(get_session),
                           limit: int = Query(300, ge=1, le=500), offset: int = Query(0, ge=0)):
     """All listings incl. unclaimed/pending (browsable, not orderable until
     claimed + licence-verified + approved). Suspended shops are hidden."""
+    olat, olng = await listing_origin(session, None, lat, lng)
     shops = (await session.execute(select(Shop).where(Shop.status != "suspended"))).scalars().all()
-    out = [shop_out_public(s, haversine_km(lat, lng, s.lat, s.lng) if lat else 0.0) for s in shops]
+    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat is not None else 0.0) for s in shops]
     out.sort(key=lambda x: x["distance_km"])
     return out[offset:offset + limit]
 
 
 @router.post("/delivery-fee/quote")
-async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)):
+async def fee_quote(body: FeeQuote, user: User = Depends(optional_user),
+                    session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, body.shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
-    village = await session.get(Village, body.village_id) if body.village_id else None
+    # Mirror create_order's village resolution exactly (#151): explicit
+    # village, else the farmer's profile village. Falling back to the
+    # shop's own coordinates for a logged-in farmer understated the fee
+    # shown at checkout versus the fee charged on the order.
+    await require_village(session, body.village_id)
+    village_id = body.village_id or (user.village_id if user else None)
+    village = await session.get(Village, village_id) if village_id else None
     olat = body.lat if body.lat is not None else (village.lat if village else shop.lat)
     olng = body.lng if body.lng is not None else (village.lng if village else shop.lng)
     dist = haversine_km(shop.lat, shop.lng, olat, olng)
@@ -980,7 +1018,8 @@ async def order_loaded(order_id: str, body: LoadedIn, user: User = Depends(DRIVE
     expected = sum(i.qty for i in o.items)
     if body.bags_counted != expected:
         raise HTTPException(422, f"Bag count {body.bags_counted} does not match the order ({expected})")
-    o.loaded_at = now(); o.loading_photo_url = body.photo_url
+    o.loaded_at = now()
+    if body.photo_url: o.loading_photo_url = body.photo_url  # re-check keeps proof
     await audit(session, user, "order.loaded", "order", o.id, f"bags={expected}")
     await session.commit(); return await enrich(session, o, viewer="driver")
 
@@ -1062,16 +1101,29 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
     if existing: raise HTTPException(409, "Shop already registered")
     await require_village(session, body.village_id)
     if body.close_hour <= body.open_hour: raise HTTPException(422, "close_hour must be after open_hour")
+    if (body.lat is None) != (body.lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
     phone = norm_phone(body.phone) if body.phone else (user.phone or "")
     if phone and not valid_phone(phone): raise HTTPException(422, "Invalid shop phone number")
     try:
         expiry = date.fromisoformat(body.authorisation_expiry) if body.authorisation_expiry else None
     except ValueError:
         raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
+    # Location honesty (#183): a real GPS pin is 'exact' (claim parity);
+    # no GPS falls back to the village centre labelled 'village' so the
+    # shop still reaches the farmer directory; (0,0) is not a point.
+    lat, lng, precision = 0.0, 0.0, "mandal"
+    if body.lat is not None and body.lng is not None and (body.lat or body.lng):
+        lat, lng, precision = body.lat, body.lng, "exact"
+    elif body.village_id:
+        village = await session.get(Village, body.village_id)
+        if village and (village.lat or village.lng):
+            lat, lng, precision = village.lat, village.lng, "village"
     shop = Shop(owner_id=user.id, name=body.name.strip(), village_id=body.village_id, authorisation_no=body.authorisation_no,
                 authorisation_expiry=expiry, upi_id=body.upi_id, phone=phone, claimed=True,
                 opening_hours=body.opening_hours, open_hour=body.open_hour, close_hour=body.close_hour,
-                document_url=body.document_url, lat=body.lat, lng=body.lng, status="pending",
+                document_url=body.document_url, lat=lat, lng=lng, location_precision=precision,
+                status="pending",
                 rating=0)  # no rating until a farmer gives one (#105)
     session.add(shop); await session.flush()
     await audit(session, user, "shop.register", "shop", shop.id)
@@ -1139,11 +1191,32 @@ async def shop_me(user: User = Depends(SHOP), session: AsyncSession = Depends(ge
 async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
     data = body.model_dump(exclude_none=True)
-    if data.get("phone"):
+    # Same required-field rules as claim/register (#195): a patch must not
+    # blank the shop name/hours/phone or invalidate the UPI payment
+    # destination of an already-approved shop.
+    for field in ("name", "opening_hours"):
+        if field in data:
+            data[field] = data[field].strip()
+            if not data[field]: raise HTTPException(422, f"{field} must not be empty")
+    if "upi_id" in data:
+        data["upi_id"] = data["upi_id"].strip()
+        local, _, handle = data["upi_id"].partition("@")
+        if not local or not handle or any(ch.isspace() for ch in data["upi_id"]):
+            raise HTTPException(422, "Enter a valid UPI ID")
+    if "phone" in data:
         data["phone"] = norm_phone(data["phone"])
         if not valid_phone(data["phone"]): raise HTTPException(422, "Invalid shop phone number")
     if (data.get("close_hour", shop.close_hour) or 0) <= (data.get("open_hour", shop.open_hour) or 0):
         raise HTTPException(422, "close_hour must be after open_hour")
+    if ("lat" in data) != ("lng" in data):
+        raise HTTPException(422, "lat and lng must be sent together")
+    if "lat" in data:
+        if data["lat"] or data["lng"]:
+            # A fresh owner GPS pin is exact, same as claim/register (#183).
+            shop.location_precision = "exact"
+        else:
+            # (0,0) is not a point; never wipe a stored pin with it.
+            data.pop("lat"); data.pop("lng")
     for k, v in data.items(): setattr(shop, k, v)
     await audit(session, user, "shop.patch", "shop", shop.id)
     await session.commit(); return shop_out(shop)
@@ -1178,6 +1251,9 @@ async def shop_detail(shop_id: str, user: User = Depends(optional_user), session
     # ordering still requires approved + unexpired authorisation.
     if user and (user.role == "admin" or shop.owner_id == user.id):
         return shop_out(shop)
+    # Suspended shops are hidden from the directory; direct-ID detail must
+    # not defeat the suspension (or an owner account deletion) either.
+    if shop.status == "suspended": raise HTTPException(404, "Shop not found")
     return shop_out_public(shop)
 
 # ---- Driver ----
@@ -1273,7 +1349,7 @@ async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depend
 @router.get("/admin/shops")
 async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                       status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    stmt = select(Shop).limit(limit).offset(offset)
+    stmt = select(Shop).order_by(Shop.name, Shop.id).limit(limit).offset(offset)
     if status: stmt = stmt.where(Shop.status == status)
     return [shop_out(s) for s in (await session.execute(stmt)).scalars().all()]
 
@@ -1305,7 +1381,7 @@ async def admin_shop_suspend(shop_id: str, user: User = Depends(ADMIN), session:
 @router.get("/admin/drivers")
 async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                         status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    stmt = select(Driver).limit(limit).offset(offset)
+    stmt = select(Driver).order_by(Driver.name, Driver.id).limit(limit).offset(offset)
     if status: stmt = stmt.where(Driver.status == status)
     return [driver_out(d) for d in (await session.execute(stmt)).scalars().all()]
 
@@ -1314,6 +1390,11 @@ async def _admin_driver_status(driver_id, status, user, session):
     if not drv: raise HTTPException(404, "Driver not found")
     if status == "approved" and (not drv.user_id or drv.capacity_kg <= 0):
         raise HTTPException(409, "Driver needs an account and vehicle capacity before approval")
+    if status == "approved" and (not (drv.licence_number or "").strip()
+                                  or not drv.licence_photo_url or not drv.licence_expiry):
+        # Registration requires all three; a legacy/manual row missing any
+        # must not be waved through to carry farmers' orders (#223).
+        raise HTTPException(409, "Driver licence number, photo and expiry are required before approval")
     if status == "approved" and drv.licence_expiry and drv.licence_expiry < date.today():
         raise HTTPException(409, "Driving licence has expired")
     drv.status = status
@@ -1341,7 +1422,11 @@ async def admin_product_create(body: ProductIn, user: User = Depends(ADMIN), ses
 async def admin_product_patch(product_id: str, body: ProductPatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     p = await session.get(Product, product_id)
     if not p: raise HTTPException(404, "Product not found")
-    for k, v in body.model_dump(exclude_unset=True).items(): setattr(p, k, v)
+    for k, v in body.model_dump(exclude_unset=True).items():
+        # mrp_paise may be explicitly cleared back to null (MRP TBC); every
+        # other column is NOT NULL, so an explicit null there is ignored
+        # (same guard as the village/fee-rule patches) instead of 500ing.
+        if v is not None or k == "mrp_paise": setattr(p, k, v)
     await audit(session, user, "admin.product_update", "product", p.id)
     await session.commit(); return product_out(p)
 
@@ -1359,7 +1444,10 @@ async def admin_product_delete(product_id: str, user: User = Depends(ADMIN), ses
 
 @router.get("/admin/products")
 async def admin_products(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
-    return [product_out(p) for p in (await session.execute(select(Product))).scalars().all()]
+    rows = (await session.execute(select(Product)
+            .order_by(case((Product.brand != "", 0), else_=1),
+                      Product.category, Product.name, Product.id))).scalars().all()
+    return [product_out(p) for p in rows]
 
 @router.post("/admin/villages", status_code=201)
 async def admin_village_create(body: VillageIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
@@ -1390,7 +1478,9 @@ async def admin_village_delete(village_id: str, user: User = Depends(ADMIN), ses
 
 @router.get("/admin/villages")
 async def admin_villages(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
-    return [village_out(v) for v in (await session.execute(select(Village))).scalars().all()]
+    rows = (await session.execute(select(Village)
+            .order_by(Village.mandal, Village.name, Village.id))).scalars().all()
+    return [village_out(v) for v in rows]
 
 def fee_rule_out(r):
     return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
@@ -1434,6 +1524,10 @@ async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), se
 async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
+    if r.active and body.active is False:
+        # No active rule = delivery_fee_paise silently falls back to
+        # hardcoded defaults; switch by activating another rule instead.
+        raise HTTPException(409, "Cannot deactivate the active fee rule; activate another rule first")
     for k, v in body.model_dump(exclude_unset=True).items():
         # light_base_paise may be explicitly cleared back to null (no discount).
         if v is not None or k == "light_base_paise": setattr(r, k, v)
@@ -1446,6 +1540,8 @@ async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = De
 async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
+    if r.active:
+        raise HTTPException(409, "Cannot delete the active fee rule; activate another rule first")
     await audit(session, user, "admin.fee_rule_delete", "fee_rule", r.id)
     await session.delete(r); await session.commit(); return {"deleted": True}
 
@@ -1548,7 +1644,7 @@ def _outbox_row(e):
     return {"id": e.id, "event_id": e.event_id, "event_type": e.event_type,
             "aggregate_type": e.aggregate_type, "aggregate_id": e.aggregate_id,
             "status": e.status, "attempts": e.attempts,
-            "last_error": e.last_error, "created_at": iso(e.created_at),
+            "last_error": safe_error_text(e.last_error), "created_at": iso(e.created_at),
             "next_attempt_at": iso(e.next_attempt_at),
             "processed_at": iso(e.processed_at)}
 
@@ -1651,7 +1747,13 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     d.status = "resolved"; d.resolution = body.resolution
     o = await session.get(Order, d.order_id)
     if o and o.state == "disputed" and o.previous_state:
-        o.state = o.previous_state
+        # Restore through transition() like every other state change (#239):
+        # direct assignment left the farmer/shop/driver unnotified, emitted
+        # no order event, kept a stale updated_at and previous_state.
+        target, o.previous_state = o.previous_state, None
+        await transition(session, o, target, user,
+                         f"dispute resolved: {body.resolution}",
+                         event_type="order.dispute_resolved.v1")
     await audit(session, user, "admin.dispute_resolve", "dispute", d.id, body.resolution)
     await session.commit()
     return {"id": d.id, "order_id": d.order_id, "status": d.status, "resolution": d.resolution}
@@ -1668,6 +1770,23 @@ ALLOWED_UPLOAD_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic", "
 # Spellings some pickers report for allowed types (#31); stored canonical.
 UPLOAD_TYPE_ALIASES = {"image/heif": "image/heic", "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+# The declared content_type is a client claim; the stored bytes must prove it
+# (#177), so a licence/bill "photo" cannot be arbitrary bytes labelled jpeg.
+_HEIF_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"mif2", b"msf1", b"heim", b"heis"}
+
+def upload_bytes_match(content_type: str, data: bytes) -> bool:
+    if content_type == "image/jpeg":
+        return data[:3] == b"\xff\xd8\xff"
+    if content_type == "image/png":
+        return data[:8] == b"\x89PNG\r\n\x1a\n"
+    if content_type == "image/webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if content_type == "image/heic":
+        # ISO-BMFF: <size>ftyp<brand>; brand at bytes 8-12.
+        return len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in _HEIF_BRANDS
+    if content_type == "application/pdf":
+        return data[:5] == b"%PDF-"
+    return False
 
 @router.post("/uploads")
 async def create_upload(body: UploadIn, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
@@ -1689,11 +1808,19 @@ async def upload_content(upload_id: str, request: Request, token: str = "", sess
     if not verify_file_token(upload_id, token, purpose="upload"): raise HTTPException(403, "Invalid upload token")
     up = await session.get(Upload, upload_id)
     if not up: raise HTTPException(404, "Upload not found")
+    if up.stored_path:
+        # Stored uploads are evidence (licence/bill/loading photos checked
+        # by others under this URL); the 30-day upload token must not let
+        # the owner swap the bytes afterwards (#233). The client always
+        # creates a fresh upload per file, so no legit flow re-PUTs.
+        raise HTTPException(409, "File already uploaded; create a new upload to replace it")
     if int(request.headers.get("content-length") or 0) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "File too large (max 10 MB)")
     data = await request.body()
     if len(data) > MAX_UPLOAD_BYTES: raise HTTPException(413, "File too large (max 10 MB)")
     if not data: raise HTTPException(422, "Empty file")
+    if not upload_bytes_match(up.content_type, data):
+        raise HTTPException(422, "File content does not match its declared type")
     try:
         up.stored_path = await save_upload(upload_id, up.filename, up.content_type, data)
     except StorageError as e:
@@ -1710,7 +1837,7 @@ async def download_file(upload_id: str, token: str = "", session: AsyncSession =
     if not up or not up.stored_path: raise HTTPException(404, "File not found")
     # Attachment + nosniff: user-supplied content must never render inline
     # as HTML on the API origin.
-    headers = {"Content-Disposition": f'attachment; filename="{up.filename}"',
+    headers = {"Content-Disposition": content_disposition(up.filename),
                "X-Content-Type-Options": "nosniff"}
     if is_s3_path(up.stored_path):
         try:
@@ -1720,5 +1847,4 @@ async def download_file(upload_id: str, token: str = "", session: AsyncSession =
             raise HTTPException(503, "Could not load the file right now. Please try again.")
         if data is None: raise HTTPException(404, "File not found")
         return Response(content=data, media_type=up.content_type, headers=headers)
-    return FileResponse(up.stored_path, media_type=up.content_type, filename=up.filename,
-                        headers=headers)
+    return FileResponse(up.stored_path, media_type=up.content_type, headers=headers)

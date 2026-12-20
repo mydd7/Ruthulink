@@ -38,8 +38,10 @@ import {
 import {
   DEFAULT_FEE_RULES,
   deliveryFeeWithRules,
+  formatOutboxEventAge,
   formatPaise,
   handoverDistanceKm,
+  isStaleOutboxEvent,
   isAuthorisationExpired,
   parseRupeesToPaise,
   productCreateBody,
@@ -1402,7 +1404,8 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
         </div>
         <p className="hint">
           Light orders (e.g. two-wheeler trips for a few kg of seed) use the light base fee
-          instead of the standard base when one is set; leave it blank for no discount.
+          instead of the standard base when one is set — only the base changes, the per-km
+          fee stays the same. Leave it blank for no discount.
         </p>
         {error && (
           <p className="error" role="alert">
@@ -1427,6 +1430,12 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
         {exampleFee !== null ? (
           <p className="quote" role="status">
             Example: {km} km delivery fee = {formatPaise(exampleFee)}
+            {draft && draft.lightBaseFeePaise !== null && (
+              <>
+                {' '}· light order (up to {draft.lightMaxKg} kg) ={' '}
+                {formatPaise(deliveryFeeWithRules(km, draft, draft.lightMaxKg))}
+              </>
+            )}
           </p>
         ) : (
           <p className="hint">Enter valid rules and a distance to see an example quote.</p>
@@ -1623,6 +1632,14 @@ function OutboxPanel({ live }: { live: boolean }) {
     );
   }
   const replay = (row: OutboxEventRow) => {
+    // Stale events (#163): replaying can send an out-of-date notification
+    // for an order that has since moved on — confirm before requeuing.
+    if (isStaleOutboxEvent(row.createdAt)
+      && !window.confirm(
+        `Event #${row.id} (${row.eventType}) is ${formatOutboxEventAge(row.createdAt)} old. `
+        + 'Replaying it may send an out-of-date notification. Replay anyway?')) {
+      return;
+    }
     setBusyId(row.id); setError(''); setNotice('');
     void replayOutboxEvent(row.id).then((res) => {
       setBusyId(null);
@@ -1665,13 +1682,17 @@ function OutboxPanel({ live }: { live: boolean }) {
       {dead.length === 0 ? <p className="empty">None — every event has been delivered or is still retrying.</p> : (
         <table>
           <thead>
-            <tr><th>#</th><th>Event</th><th>For</th><th>Attempts</th><th>Last error</th><th /></tr>
+            <tr><th>#</th><th>Event</th><th>For</th><th>Age</th><th>Attempts</th><th>Last error</th><th /></tr>
           </thead>
           <tbody>
             {dead.map((row) => (
               <tr key={row.id}>
                 <td>{row.id}</td><td>{row.eventType}</td>
                 <td>{row.aggregateType} {row.aggregateId}</td>
+                <td title={row.createdAt ? new Date(row.createdAt).toLocaleString() : undefined}>
+                  {formatOutboxEventAge(row.createdAt)}
+                  {isStaleOutboxEvent(row.createdAt) ? ' (stale)' : ''}
+                </td>
                 <td>{row.attempts}</td><td>{row.lastError ?? ''}</td>
                 <td>
                   <button type="button" disabled={busyId === row.id} onClick={() => replay(row)}>

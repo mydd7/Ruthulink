@@ -184,6 +184,23 @@ async def test_bag_check(ctx, farmer, shop, driver):
     assert r.status_code == 422 and "does not match" in r.text
     r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 3, "photo_url": PHOTO})
     assert r.status_code == 200 and r.json()["loaded_at"]
+    # The bag-check photo is proof for a bag-count dispute: every party to
+    # the order (and admin) must be able to see it, like the bill photo.
+    assert r.json()["loading_photo_url"] == PHOTO
+    assert r.json()["loadingPhotoUrl"] == PHOTO
+    for headers in (farmer, shop):
+        seen = (await c.get(f"{API}/orders/{o['id']}", headers=headers)).json()
+        assert seen["loading_photo_url"] == PHOTO
+    # A photo-less re-check must not wipe the stored proof.
+    r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 3})
+    assert r.status_code == 200 and r.json()["loading_photo_url"] == PHOTO
+    # Unassigned drivers browsing offers (and the default redacted view)
+    # never get the proof photo.
+    from app.serializers import order_out
+    bare = Order(id="x", loading_photo_url=PHOTO)
+    assert order_out(bare, viewer="driver_offer")["loading_photo_url"] is None
+    assert order_out(bare)["loading_photo_url"] is None
+    assert order_out(bare, viewer="admin")["loading_photo_url"] == PHOTO
 
 
 async def test_fee_received_after_delivery_syncs(ctx, farmer, shop, driver):
@@ -345,6 +362,9 @@ async def test_driver_location_only_from_assigned_driver_during_trip(ctx, farmer
     assert bad.status_code == 422
     r = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json=point)
     assert r.status_code == 200 and r.json()["ok"] is True
+    # (0,0) is the no-GPS-fix sentinel: rejected, last real point kept (#205).
+    zero = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json={"lat": 0, "lng": 0})
+    assert zero.status_code == 422
     seen = (await c.get(f"{API}/orders/{o['id']}", headers=farmer)).json()
     assert seen["driver_location"]["lat"] == 17.14 and seen["driverLocation"]["lng"] == 79.62
     assert seen["driver_location"]["at"]
@@ -681,3 +701,35 @@ async def test_admin_delivery_stats_from_real_records(ctx, farmer, shop, driver,
     assert stats["avg_km_per_trip"] is not None
     row = stats["drivers"][0]
     assert row["accepted"] == 2 and row["delivered"] == 1 and row["returned"] == 1
+
+
+async def test_driver_register_capacity_and_admin_approve_licence_bar(ctx, admin):
+    """#223: register must not accept capacity 0 that admin approve then
+    refuses, and admin approve must not wave through a driver whose licence
+    number/photo/expiry are missing (registration requires all three)."""
+    c = ctx["client"]
+    new = await login(c, "9000000045", "driver")
+    base = {"name": "Ravi", "vehicle_type": "Mini truck", "capacity_kg": 750, "village_id": "v1",
+            "vehicle_number": "TS 29 AB 1234", "licence_number": "TS2920200001234",
+            "licence_expiry": (date.today() + timedelta(days=400)).isoformat(),
+            "licence_photo_url": PHOTO}
+    r = await c.post(f"{API}/drivers/register", headers=new, json={**base, "capacity_kg": 0})
+    assert r.status_code == 422, r.text
+    r = await c.post(f"{API}/drivers/register", headers=new, json=base)
+    assert r.status_code == 201, r.text
+    driver_id = r.json()["id"]
+    # Legacy/manual row: licence details wiped after registration.
+    async with ctx["maker"]() as s:
+        d = await s.get(Driver, driver_id)
+        d.licence_number = ""; d.licence_photo_url = None; d.licence_expiry = None
+        await s.commit()
+    r = await c.post(f"{API}/admin/drivers/{driver_id}/approve", headers=admin)
+    assert r.status_code == 409, r.text
+    # Complete again -> approves.
+    async with ctx["maker"]() as s:
+        d = await s.get(Driver, driver_id)
+        d.licence_number = "TS2920200001234"; d.licence_photo_url = PHOTO
+        d.licence_expiry = date.today() + timedelta(days=400)
+        await s.commit()
+    r = await c.post(f"{API}/admin/drivers/{driver_id}/approve", headers=admin)
+    assert r.status_code == 200 and r.json()["status"] == "approved", r.text

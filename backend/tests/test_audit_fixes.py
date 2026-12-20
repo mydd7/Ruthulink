@@ -10,7 +10,7 @@ from tests.conftest import login
 from app import routes
 from app.config import Settings, settings
 from app.google_auth import GoogleAuthError
-from app.models import Order, Shop, ShopStock
+from app.models import Order, OutboxEvent, Shop, ShopStock
 from app.services import shop_deadline
 from app.worker import run_timeouts
 
@@ -219,6 +219,34 @@ async def test_pay_redeclare_and_cancel_after_declared(ctx, farmer, shop, admin)
     assert r.status_code == 409
 
 
+async def test_dispute_resolve_notifies_and_clears_previous_state(ctx, farmer, shop, admin):
+    # #239: resolution used to flip state silently — no event/notification,
+    # previous_state left set. It must go through the transition path.
+    import json as _json
+    c = ctx["client"]
+    o = await make_order(c, farmer, "pickup")
+    await c.post(f"/api/v1/orders/{o['id']}/accept", headers=shop)
+    await c.post(f"/api/v1/orders/{o['id']}/pay", headers=farmer, json={"method": "upi"})
+    r = await c.post(f"/api/v1/orders/{o['id']}/dispute", headers=farmer,
+                     json={"reason": "paid, shop silent"})
+    assert r.json()["state"] == "disputed"
+    disputes = (await c.get("/api/v1/admin/disputes", headers=admin)).json()
+    r = await c.post(f"/api/v1/admin/disputes/{disputes[0]['id']}/resolve",
+                     headers=admin, json={"resolution": "shop confirmed payment"})
+    assert r.status_code == 200, r.text
+    body = (await c.get(f"/api/v1/orders/{o['id']}", headers=farmer)).json()
+    assert body["state"] == "awaiting_payment"
+    async with ctx["maker"]() as s:
+        order = await s.get(Order, o["id"])
+        assert order.previous_state is None
+        ev = (await s.execute(select(OutboxEvent).where(
+            OutboxEvent.event_type == "order.dispute_resolved.v1",
+            OutboxEvent.aggregate_id == o["id"]))).scalars().first()
+        assert ev is not None, "resolve must emit order.dispute_resolved.v1"
+        notes = _json.loads(ev.payload).get("notifications", [])
+        assert any(n["user_id"] == order.farmer_id for n in notes)
+
+
 # ---- Code brute-force cap ----
 async def test_collect_code_attempt_limit(ctx, farmer, shop):
     c = ctx["client"]
@@ -291,6 +319,21 @@ async def test_shop_deadline_ist():
     # 08:00 IST -> 08:30 IST = 03:00 UTC (was 08:30 UTC before the fix).
     created = datetime(2026, 1, 1, 2, 0, tzinfo=timezone.utc)
     assert shop_deadline(created, 8, 20) == datetime(2026, 1, 1, 3, 0, tzinfo=timezone.utc)
+
+
+async def test_shop_deadline_close_at_midnight():
+    # close_hour=24 is allowed by the schemas (le=24) but replace(hour=24)
+    # raised ValueError, 500'ing every order against such a shop (#187).
+    # Mid-day: 10:00 UTC = 15:30 IST -> +30 min = 16:00 IST = 10:30 UTC.
+    assert shop_deadline(datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc), 8, 24) \
+        == datetime(2026, 1, 1, 10, 30, tzinfo=timezone.utc)
+    # Before opening: 02:00 UTC = 07:30 IST -> 08:30 IST = 03:00 UTC.
+    assert shop_deadline(datetime(2026, 1, 1, 2, 0, tzinfo=timezone.utc), 8, 24) \
+        == datetime(2026, 1, 1, 3, 0, tzinfo=timezone.utc)
+    # 23:50 IST (18:20 UTC): only 10 opening-minutes left today, remaining
+    # 20 roll to next opening 08:00 IST -> 08:20 IST = 02:50 UTC next day.
+    assert shop_deadline(datetime(2026, 1, 1, 18, 20, tzinfo=timezone.utc), 8, 24) \
+        == datetime(2026, 1, 2, 2, 50, tzinfo=timezone.utc)
 
 
 # ---- Auth hardening ----
@@ -394,10 +437,39 @@ async def test_upload_type_and_token_purpose(ctx, farmer):
     r = await c.put(up["upload_url"].split("?")[0] + f"?token={dl_token}", content=b"x")
     assert r.status_code == 403
     assert (await c.put(up["upload_url"], content=b"")).status_code == 422
-    assert (await c.put(up["upload_url"], content=b"jpeg-bytes")).status_code == 200
+    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
     got = await c.get(up["file_url"])
     assert got.status_code == 200
     assert "attachment" in got.headers.get("content-disposition", "")
+
+
+async def test_upload_download_filename_header_is_safe(ctx, farmer):
+    """#211: raw filename in Content-Disposition 500s on non-Latin names
+    (headers are latin-1) and lets quotes/newlines/paths into the header."""
+    from urllib.parse import quote
+    c = ctx["client"]
+    cases = [
+        ("లైసెన్స్.jpg", "filename*=UTF-8''" + quote("లైసెన్స్.jpg", safe="")),
+        ('a"b\nc.jpg', None),
+        ("../../etc/passwd.jpg", None),
+        ("bill.jpg", 'filename="bill.jpg"'),
+    ]
+    for filename, expect in cases:
+        r = await c.post("/api/v1/uploads", headers=farmer,
+                         json={"filename": filename, "content_type": "image/jpeg"})
+        assert r.status_code == 200, (filename, r.text)
+        up = r.json()
+        assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
+        got = await c.get(up["file_url"])
+        assert got.status_code == 200, (filename, got.status_code)
+        disp = got.headers.get("content-disposition", "")
+        assert disp.startswith("attachment;"), (filename, disp)
+        assert "\n" not in disp and ".." not in disp, (filename, disp)
+        # The quoted ASCII fallback must be a single well-formed token.
+        fallback = disp.split('filename="', 1)[1].split('"', 1)[0]
+        assert fallback and all(32 < ord(ch) < 127 for ch in fallback), (filename, disp)
+        if expect:
+            assert expect in disp, (filename, disp)
 
 
 # ---- Rating aggregate ----
@@ -417,17 +489,44 @@ async def test_rate_updates_shop_rating(ctx, farmer, shop):
 async def test_upload_type_aliases_are_normalised(ctx, farmer):
     # #31: pickers may report image/heif or image/jpg; store the canonical type.
     c = ctx["client"]
+    payloads = {"image/heic": b"\x00\x00\x00\x18ftypheicbytes",
+                "image/jpeg": b"\xff\xd8\xff\xe0bytes",
+                "image/png": b"\x89PNG\r\n\x1a\nbytes"}
     for reported, stored in (("image/heif", "image/heic"), ("image/jpg", "image/jpeg"), ("IMAGE/PNG", "image/png")):
         r = await c.post("/api/v1/uploads", headers=farmer,
                          json={"filename": "licence", "content_type": reported})
         assert r.status_code == 200, (reported, r.text)
         up = r.json()
-        assert (await c.put(up["upload_url"], content=b"bytes")).status_code == 200
+        assert (await c.put(up["upload_url"], content=payloads[stored])).status_code == 200
         got = await c.get(up["file_url"])
         assert got.headers["content-type"].startswith(stored)
     r = await c.post("/api/v1/uploads", headers=farmer,
                      json={"filename": "x.svg", "content_type": "image/svg+xml"})
     assert r.status_code == 422
+
+
+async def test_upload_bytes_must_match_declared_type(ctx, farmer):
+    # #177: declared type is a client claim; bytes must prove it.
+    c = ctx["client"]
+    good = {"image/jpeg": b"\xff\xd8\xff\xe0x", "image/png": b"\x89PNG\r\n\x1a\nx",
+            "image/webp": b"RIFF\x04\x00\x00\x00WEBPx",
+            "image/heic": b"\x00\x00\x00\x18ftypmif1x",
+            "application/pdf": b"%PDF-1.7 x"}
+    for ctype, payload in good.items():
+        r = await c.post("/api/v1/uploads", headers=farmer,
+                         json={"filename": "doc", "content_type": ctype})
+        up = r.json()
+        # HTML labelled as this type is rejected and nothing is stored.
+        bad = await c.put(up["upload_url"], content=b"<html><script>1</script>")
+        assert bad.status_code == 422, (ctype, bad.text)
+        assert (await c.get(up["file_url"])).status_code == 404
+        # A different allowed type's bytes are also a mismatch.
+        other = next(p for t, p in good.items() if t != ctype)
+        assert (await c.put(up["upload_url"], content=other)).status_code == 422
+        # Too-short content cannot prove the type.
+        assert (await c.put(up["upload_url"], content=payload[:2])).status_code == 422
+        assert (await c.put(up["upload_url"], content=payload)).status_code == 200
+        assert (await c.get(up["file_url"])).content == payload
 
 
 async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
@@ -462,3 +561,19 @@ async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
         s.expire_all()
         assert (await s.get(Shop, fresh_id)).rating == 0
         assert (await s.get(Shop, "s1")).rating == 3.0
+
+
+async def test_admin_product_patch_explicit_nulls(ctx, admin):
+    # Only mrp_paise is nullable (null = MRP TBC); explicit nulls for the
+    # NOT NULL fields must be ignored, not setattr -> IntegrityError 500.
+    c = ctx["client"]
+    before = (await c.get("/api/v1/products/p7")).json()
+    r = await c.patch("/api/v1/admin/products/p7", headers=admin, json={
+        "weight_kg": None, "subsidised": None, "category": None,
+        "availability_only": None, "mrp_paise": None})
+    assert r.status_code == 200, r.text
+    assert r.json()["mrp_paise"] is None  # clearing MRP to TBC still works
+    assert r.json()["weight_kg"] == before["weight_kg"]
+    assert r.json()["subsidised"] == before["subsidised"]
+    assert r.json()["category"] == before["category"]
+    assert r.json()["availability_only"] == before["availability_only"]
