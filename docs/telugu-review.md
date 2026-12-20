@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**646 strings** · **207 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**648 strings** · **209 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -119,6 +119,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promoTitle` | Home, search, shops & products | money |
 | `promoSub` | Home, search, shops & products | money |
 | `bestPrice` | Home, search, shops & products | money |
+| `deliveryFeeChecking` | Cart, checkout & payment | money |
+| `deliveryFeeEstimateNote` | Cart, checkout & payment | money |
 | `billDetails` | Cart, checkout & payment | money |
 | `deliveryFeeDriver` | Cart, checkout & payment | money |
 | `payShopDirect` | Cart, checkout & payment | money |
@@ -469,7 +471,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `searchResults` | Search results | వెతుకులాట ఫలితాలు |  |  |
 | `productsCount` | {count} products | {count} ఉత్పత్తులు |  |  |
 
-## Cart, checkout & payment (55)
+## Cart, checkout & payment (57)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -510,6 +512,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `billPhoto` | Bill photo | బిల్లు ఫోటో | money |  |
 | `viewBill` | View bill | బిల్లు చూడండి | money |  |
 | `viewCart` | View cart | కార్ట్ చూడండి |  |  |
+| `deliveryFeeChecking` | Checking the exact delivery fee… | ఖచ్చితమైన డెలివరీ రుసుము చూస్తున్నాము… | money |  |
+| `deliveryFeeEstimateNote` | Estimate only — the exact fee is confirmed when you order. Pay it directly to the driver. | ఇది అంచనా మాత్రమే — ఆర్డర్ చేసినప్పుడు ఖచ్చితమైన రుసుము నిర్ధారించబడుతుంది. డ్రైవర్‌కు నేరుగా చెల్లించండి. | money |  |
 | `billDetails` | Bill details | బిల్లు వివరాలు | money |  |
 | `deliveryFeeDriver` | Delivery fee (pay driver) | డెలివరీ రుసుము (డ్రైవర్‌కు) | money |  |
 | `payShopDirect` | You pay the shop directly. RythuLink never holds your money. | దుకాణానికి నేరుగా చెల్లిస్తారు. రైతులింక్ మీ డబ్బును ఉంచుకోదు. | money |  |
