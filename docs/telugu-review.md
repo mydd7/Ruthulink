@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**650 strings** · **211 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**661 strings** · **214 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -119,6 +119,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promoTitle` | Home, search, shops & products | money |
 | `promoSub` | Home, search, shops & products | money |
 | `bestPrice` | Home, search, shops & products | money |
+| `deliveryFeeChecking` | Cart, checkout & payment | money |
+| `deliveryFeeEstimateNote` | Cart, checkout & payment | money |
 | `billDetails` | Cart, checkout & payment | money |
 | `deliveryFeeDriver` | Cart, checkout & payment | money |
 | `payShopDirect` | Cart, checkout & payment | money |
@@ -192,6 +194,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `paymentConfirmed` | Shop app — orders, stock & sales | money |
 | `waitingForPayment` | Shop app — orders, stock & sales | money |
 | `waitingForPaymentHint` | Shop app — orders, stock & sales | money |
+| `farmerRejectReason` | Other (new strings — please still review) | error |
 | `rejectReasonNotInTime` | Shop app — orders, stock & sales | error |
 | `farmerPaidCash` | Shop app — orders, stock & sales | money |
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
@@ -473,7 +476,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `searchResults` | Search results | వెతుకులాట ఫలితాలు |  |  |
 | `productsCount` | {count} products | {count} ఉత్పత్తులు |  |  |
 
-## Cart, checkout & payment (55)
+## Cart, checkout & payment (57)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -514,6 +517,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `billPhoto` | Bill photo | బిల్లు ఫోటో | money |  |
 | `viewBill` | View bill | బిల్లు చూడండి | money |  |
 | `viewCart` | View cart | కార్ట్ చూడండి |  |  |
+| `deliveryFeeChecking` | Checking the exact delivery fee… | ఖచ్చితమైన డెలివరీ రుసుము చూస్తున్నాము… | money |  |
+| `deliveryFeeEstimateNote` | Estimate only — the exact fee is confirmed when you order. Pay it directly to the driver. | ఇది అంచనా మాత్రమే — ఆర్డర్ చేసినప్పుడు ఖచ్చితమైన రుసుము నిర్ధారించబడుతుంది. డ్రైవర్‌కు నేరుగా చెల్లించండి. | money |  |
 | `billDetails` | Bill details | బిల్లు వివరాలు | money |  |
 | `deliveryFeeDriver` | Delivery fee (pay driver) | డెలివరీ రుసుము (డ్రైవర్‌కు) | money |  |
 | `payShopDirect` | You pay the shop directly. RythuLink never holds your money. | దుకాణానికి నేరుగా చెల్లిస్తారు. రైతులింక్ మీ డబ్బును ఉంచుకోదు. | money |  |
@@ -790,7 +795,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicencePhoto` | Upload a photo of the driving licence. | డ్రైవింగ్ లైసెన్స్ ఫోటో అప్‌లోడ్ చేయండి. | error; legal/support |  |
 | `errLicenceExpired` | Your driving licence has expired. | మీ డ్రైవింగ్ లైసెన్స్ గడువు ముగిసింది. | error; legal/support |  |
 
-## Delivery app (44)
+## Delivery app (46)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -832,6 +837,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleMiniTruck` | Mini truck | మినీ ట్రక్కు |  |  |
 | `vehicleAuto` | Auto rickshaw | ఆటో రిక్షా |  |  |
 | `vehiclePickup` | Pickup van | పికప్ వ్యాన్ |  |  |
+| `vehicleTwoWheeler` | Two-wheeler (bike) | ద్విచక్ర వాహనం (బైక్) |  |  |
+| `vehicleTwoWheelerHint` | Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers. | ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు. |  |  |
 | `tripAlerts` | Sound alert for new trips | కొత్త ప్రయాణాలకు శబ్ద హెచ్చరిక |  |  |
 | `tripAlertsHint` | Turn on so you don't miss a trip | ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి |  |  |
 | `tripHandedBack` | Trip handed back. Another driver will be found. | ప్రయాణం వెనక్కి ఇచ్చారు. మరో డ్రైవర్‌ను వెతుకుతాము. |  |  |
@@ -839,10 +846,16 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (110)
+## Other (new strings — please still review) (117)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
+| `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
+| `slotMorning` | Morning | ఉదయం |  |  |
+| `slotEvening` | Evening | సాయంత్రం |  |  |
+| `deliverySlotNote` | Your preferred time. The shop and driver will try for this. | మీకు కావలసిన సమయం. దుకాణం, డ్రైవర్ దీనికోసం ప్రయత్నిస్తారు. |  |  |
+| `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
 | `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
 | `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
@@ -871,6 +884,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
+| `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
 | `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
 | `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |

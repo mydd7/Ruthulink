@@ -8,7 +8,7 @@ import {
   ProgressStepper, TicketCard, Banner, PulseDot, RouteArt, useTheme,
   SkeletonCard, ErrorState, DriverTrackingCard,
 } from '@rythulink/ui';
-import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
+import { useT, localiseTime, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, api, demoShops, driverMapsUrl, driverTracking, fetchOrder, isNetworkError, rupees,
   useSession, type Order, type OrderState,
@@ -142,6 +142,12 @@ export default function OrderPage() {
 
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
+
+      {order.state === 'rejected' && order.rejectReason ? (
+        <Notice tone="warn" icon="store-remove-outline">
+          {t('farmerRejectReason', { reason: rejectReasonText(lang, order.rejectReason) })}
+        </Notice>
+      ) : null}
 
       {order.state === 'awaiting_driver' ? (
         <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')}

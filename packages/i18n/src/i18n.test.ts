@@ -1,6 +1,6 @@
 import { en } from './en';
 import { te } from './te';
-import { translate } from './index';
+import { rejectReasonCode, rejectReasonText, translate } from './index';
 
 describe('i18n', () => {
   it('telugu covers every english key', () => {
@@ -19,5 +19,21 @@ describe('i18n placeholder parity', () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) {
       expect(params(te[key])).toEqual(params(en[key]));
     }
+  });
+});
+
+describe('reject reasons (#139)', () => {
+  it('shows preset codes in the reader\'s language', () => {
+    expect(rejectReasonText('en', 'out_of_stock')).toBe(en.rejectReasonOutOfStock);
+    expect(rejectReasonText('te', 'out_of_stock')).toBe(te.rejectReasonOutOfStock);
+  });
+  it('translates older orders that stored a preset label in either language', () => {
+    expect(rejectReasonText('en', te.rejectReasonClosed)).toBe(en.rejectReasonClosed);
+    expect(rejectReasonText('te', en.rejectReasonNotInTime)).toBe(te.rejectReasonNotInTime);
+  });
+  it('keeps free text as written', () => {
+    expect(rejectReasonText('te', 'Truck broke down')).toBe('Truck broke down');
+    expect(rejectReasonCode('Truck broke down')).toBeNull();
+    expect(rejectReasonText('en', undefined)).toBe('');
   });
 });

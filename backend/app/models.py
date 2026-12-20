@@ -30,10 +30,10 @@ class Village(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     name: Mapped[str] = mapped_column(String)
     name_te: Mapped[str] = mapped_column(String, default="")
-    # Brand as printed/asked for (e.g. Gromor, IFFCO); '' = generic grade.
-    brand: Mapped[str] = mapped_column(String, default="")
-    manufacturer: Mapped[str] = mapped_column(String, default="")
-    grade: Mapped[str] = mapped_column(String, default="")
+    # NOTE: no brand/manufacturer/grade here — those are Product fields.
+    # They were copy-pasted onto Village in df90cdc but never migrated into
+    # the production villages table, so the first seed inserting new
+    # villages (#116) crashed container boot (#146).
     mandal: Mapped[str] = mapped_column(String, default="")
     lat: Mapped[float] = mapped_column(Float, default=0)
     lng: Mapped[float] = mapped_column(Float, default=0)
@@ -128,6 +128,10 @@ class Order(Base):
     driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True, index=True)
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
     fulfilment: Mapped[str] = mapped_column(String)  # pickup|delivery
+    # Farmer's preferred delivery window (#50): asap|morning|evening.
+    # A preference shown to shop/driver, not a promised time; deadlines
+    # and the driver-before-pay flow are unchanged. Null = not chosen.
+    delivery_slot: Mapped[str|None] = mapped_column(String, nullable=True)
     state: Mapped[str] = mapped_column(String, default="requested", index=True)
     address: Mapped[str|None] = mapped_column(Text, nullable=True)
     item_total_paise: Mapped[int] = mapped_column(Integer, default=0)
@@ -239,6 +243,11 @@ class FeeRule(Base):
     base_paise: Mapped[int] = mapped_column(Integer, default=10000)       # ₹100
     per_km_paise: Mapped[int] = mapped_column(Integer, default=2000)      # ₹20/km
     round_to_paise: Mapped[int] = mapped_column(Integer, default=1000)    # round ₹10
+    # Light orders (#53, e.g. two-wheeler trips): when light_base_paise is
+    # set by admin, orders up to light_max_kg use it instead of base_paise.
+    # Null = no light discount (default; amount is Sathish's decision).
+    light_base_paise: Mapped[int|None] = mapped_column(Integer, nullable=True)
+    light_max_kg: Mapped[float] = mapped_column(Float, default=40.0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 class Upload(Base):

@@ -38,6 +38,33 @@ export function translate(lang: Lang, key: TranslationKey, params?: Record<strin
   if (params) for (const [k, v] of Object.entries(params)) s = s.split(`{${k}}`).join(String(v));
   return s;
 }
+/** #139: preset reasons a shop can give when rejecting, sent as stable
+ *  codes so the farmer reads them in their own language. */
+export const REJECT_REASON_KEYS = {
+  out_of_stock: 'rejectReasonOutOfStock',
+  shop_closed: 'rejectReasonClosed',
+  not_in_time: 'rejectReasonNotInTime',
+} as const satisfies Record<string, TranslationKey>;
+export type RejectReasonCode = keyof typeof REJECT_REASON_KEYS;
+
+/** The code for a preset label in either language, else null (free text). */
+export function rejectReasonCode(text: string): RejectReasonCode | null {
+  const t = text.trim();
+  for (const [code, key] of Object.entries(REJECT_REASON_KEYS)) {
+    if (t === code || t === en[key] || t === dicts.te[key]) return code as RejectReasonCode;
+  }
+  return null;
+}
+
+/** A stored reject reason as the reader should see it: preset codes (and
+ *  older orders that stored a preset label in either language) in `lang`,
+ *  free text as the shop wrote it. */
+export function rejectReasonText(lang: Lang, reason: string | null | undefined): string {
+  if (!reason) return '';
+  const code = rejectReasonCode(reason);
+  return code ? translate(lang, REJECT_REASON_KEYS[code]) : reason.trim();
+}
+
 /**
  * Localise time strings: live ISO timestamps ("2026-12-17T10:30:00Z") are
  * formatted for the language; demo strings ("today 8:30 AM") are translated

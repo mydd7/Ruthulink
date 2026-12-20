@@ -3,13 +3,18 @@
 
 Villages: JaaGa Suryapet land-records village list (279 villages, 23 mandals,
 https://www.jaaga.ai/telangana/villages/suryapet, fetched at generation time),
-merged with mandal towns and villages named in the shop data. Note LGD lists
-353 revenue villages; JaaGa's land-records list is smaller, so coverage is
-partial -- stated in the JSON. Shops: data/suryapet-fertiliser-shops.json.
+merged with mandal towns, villages named in the shop data, and the LGD
+revenue-village list (353 villages; per-mandal pages at
+https://www.voiceofvillage.com/india/telangana/suryapet/<mandal>, which
+publish LGD codes/counts). LGD names already present under a spelling
+variant are not re-added (see village_key), so the picker has no
+near-duplicates; existing display names win. Shops:
+data/suryapet-fertiliser-shops.json.
 Mandal centres: modal mandal-precision shop coordinate per mandal
 (Nereducherla: median of its exact/village pins).
 """
 import collections
+import difflib
 import html
 import json
 import re
@@ -19,6 +24,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 JAAGA = "https://www.jaaga.ai/telangana/villages/suryapet"
+LGD_BASE = "https://www.voiceofvillage.com/india/telangana/suryapet"
+LGD_SLUGS = {  # mandal -> voiceofvillage slug (LGD-coded mandal pages)
+    "Ananthagiri": "ananthagiri", "Atmakur (S)": "atmakur-s",
+    "Chilkur": "chilkur", "Chinthalapalem": "chinthalapalem",
+    "Chivemla": "chivemla", "Garidepally": "garidepally",
+    "Huzurnagar": "huzurnagar", "Jajireddygudem": "jajireddygudem",
+    "Kodad": "kodad", "Maddirala": "maddirala",
+    "Mattampally": "mattampally", "Mellachervu": "mellachervu",
+    "Mothey": "mothey", "Munagala": "munagala", "Nadigudem": "nadigudem",
+    "Nagaram": "nagaram", "Nereducherla": "nereducherla",
+    "Nuthanakal": "nuthanakal", "Palakeedu": "palakeedu",
+    "Penpahad": "penpahad", "Suryapet": "suryapet",
+    "Thirumalagiri": "thirumalagiri", "Thungaturthy": "thungaturthy",
+}
 
 MANDAL_NORM = {
     "Garide Pally": "Garidepally", "Garidepalli": "Garidepally",
@@ -73,6 +92,60 @@ def fetch_villages():
         else:
             i += 1
     return villages
+
+
+def village_key(name):
+    """Normalised identity for dedupe across sources' spelling variants."""
+    k = re.sub(r"\((municipality|part|ct)\)", "", name.lower())
+    k = re.sub(r"[^a-z0-9]", "", k)
+    # Hand-checked spelling variants the ratio misses (Claude review #116).
+    k = {"nereduavai": "neradvai"}.get(k, k)
+    for a, b in (("elly", "alli"), ("ally", "alli"), ("nemila", "nemali"),
+                 ("palle", "palli"), ("pally", "palli"),
+                 ("cheruvu", "chervu"), ("puram", "pur"), ("poor", "pur"),
+                 ("gudem", "guda"), ("thanda", "tanda"), ("oo", "u"),
+                 ("ee", "i"), ("th", "t"), ("dh", "d"), ("bh", "b"),
+                 ("kh", "k"), ("ph", "f"), ("v", "w")):
+        k = k.replace(a, b)
+    return re.sub(r"(.)\1+", r"\1", k)  # Chivvemla == Chivemla
+
+
+def lgd_display(name):
+    # Source typos (voiceofvillage, not LGD itself).
+    name = {"Naranayapuram": "Narayanapuram",
+            "Venugoplapuram": "Venugopalapuram"}.get(name.strip(), name)
+    name = re.sub(r"\s*\((Municipality|Part|CT)\)\s*$", "", name).strip()
+    name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)  # KothaGudem
+    name = name.replace("-", " ")
+    name = re.sub(r"(?i)\b((?:[a-z]\.)+)(?=[a-z])",
+                  lambda m: m.group(1).upper() + " ", name)  # L.b.nagar
+    words = []
+    for w in name.split(" "):
+        if re.fullmatch(r"([A-Za-z]\.)+", w):  # L.b. / K.t. initials
+            words.append(w.upper())
+        elif w.isupper() or w.islower():
+            words.append(w.title())
+        else:
+            words.append(w)
+    return " ".join(words)
+
+
+def fetch_lgd_villages():
+    """LGD revenue villages per mandal (353 total); asserts page counts."""
+    out = {}
+    for mandal, slug in LGD_SLUGS.items():
+        req = urllib.request.Request(f"{LGD_BASE}/{slug}",
+                                     headers={"User-Agent": "Mozilla/5.0"})
+        page = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "ignore")
+        names = [html.unescape(n.strip()) for n in re.findall(
+            r'class="v-num">\d+<!-- --> · LGD <!-- -->\d+</div><h3>([^<]+)</h3>',
+            page)]
+        m = re.search(r"All <em>(\d+)</em>", page)
+        assert m and int(m.group(1)) == len(names), (mandal, m, len(names))
+        out[mandal] = names
+    total = sum(len(v) for v in out.values())
+    assert total == 353, total
+    return out
 
 
 def clean_hours(hours):
@@ -143,6 +216,25 @@ def main():
         if (v and norm_mandal(v) not in OFFICIAL
                 and v.lower() not in [x.lower() for x in villages[mandal]]):
             villages[mandal].append(clean_village(v))
+    # Merge LGD revenue villages not already present under any spelling.
+    lgd = fetch_lgd_villages()
+    lgd_added = {}
+    for mandal in OFFICIAL:
+        existing_keys = [village_key(v) for v in villages[mandal]]
+        added = []
+        for name in lgd[mandal]:
+            disp = lgd_display(name)
+            k = village_key(disp)
+            # Skip spelling variants of a village already listed (JaaGa
+            # spellings differ from LGD: Nemmikal/Nammikal, -pur/-puram).
+            if any(difflib.SequenceMatcher(None, k, e).ratio() >= 0.85
+                   for e in existing_keys):
+                continue
+            villages[mandal].append(disp)
+            existing_keys.append(k)
+            added.append(disp)
+        if added:
+            lgd_added[mandal] = added
     for mandal in villages:
         villages[mandal] = sorted(set(villages[mandal]), key=str.lower)
 
@@ -165,10 +257,12 @@ def main():
         "state": "Telangana",
         "source": JAAGA,
         "sourceNote": ("JaaGa land-records village list (279 villages) merged with "
-                       "mandal towns and villages named in shop data. LGD lists 353 "
-                       "revenue villages, so coverage is partial, not official-complete. "
-                       "Village coordinates are not included; manual village pick uses "
-                       "the mandal centre until GPS/onboarding captures exact points."),
+                       "mandal towns, villages named in shop data, and the LGD "
+                       "revenue-village list (353 villages, via voiceofvillage.com "
+                       "LGD-coded mandal pages; spelling variants deduped, existing "
+                       "display names kept). Village coordinates are not included; "
+                       "manual village pick uses the mandal centre until "
+                       "GPS/onboarding captures exact points."),
         "mandals": [{"name": m, "centre": {"lat": centres[m][0], "lng": centres[m][1]},
                      "villages": villages[m]} for m in OFFICIAL],
     }
@@ -242,6 +336,8 @@ export function nearestMandal(lat: number, lng: number): MandalInfo {
     (ROOT / "packages/api/src/suryapet.ts").write_text("\n".join(ts))
     print(f"jaaga villages={jaaga_count} merged={sum(len(v) for v in villages.values())} "
           f"mandals={len(villages)} shops={len(real)}")
+    for mandal, added in sorted(lgd_added.items()):
+        print(f"LGD added {mandal} (+{len(added)}): {', '.join(added)}")
 
 
 if __name__ == "__main__":

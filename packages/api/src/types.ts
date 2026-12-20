@@ -16,6 +16,8 @@ export type OrderState =
   // Failed delivery: driver taking bags back, then shop confirms them back.
   | 'returning' | 'returned';
 export type Fulfilment = 'pickup' | 'delivery';
+/** Farmer's preferred delivery window (#50); a preference, not a promise. */
+export type DeliverySlot = 'asap' | 'morning' | 'evening';
 export type ApprovalStatus = 'pending' | 'approved' | 'suspended';
 
 export interface Village { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
@@ -45,6 +47,7 @@ export interface OrderItem { productId: string; productName: string; qty: number
 export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;
   villageId: string; villageName: string; fulfilment: Fulfilment; state: OrderState;
+  deliverySlot?: DeliverySlot;
   items: OrderItem[]; itemTotalPaise: number; deliveryFeePaise: number;
   paymentMethod?: 'upi' | 'cash'; paymentDeclared?: boolean;
   // Viewer-aware serializer: farmer sees both codes, driver never receives
