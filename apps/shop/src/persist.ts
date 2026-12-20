@@ -8,6 +8,7 @@ import { useShop } from './store';
 
 const LANG_KEY = 'rythulink.lang.v1';
 const ALERTS_KEY = 'rythulink.shop.alerts.v1';
+const ALERT_PROMPT_KEY = 'rythulink.shop.alertprompt.v1';
 
 function adapter(): KVAdapter {
   const web = () => (globalThis as { localStorage?: Storage }).localStorage;
@@ -41,5 +42,13 @@ export async function initAppPersistence(): Promise<void> {
     if (s.alertsOn === lastAlerts) return;
     lastAlerts = s.alertsOn;
     void kv.set(ALERTS_KEY, s.alertsOn ? '1' : '0').catch(() => undefined);
+  });
+  // The Home prompt to turn on alerts (#258) stays hidden once dismissed.
+  try { useShop.getState().setAlertPromptDismissed((await kv.get(ALERT_PROMPT_KEY)) === '1'); } catch { /* ignore */ }
+  let lastPrompt = useShop.getState().alertPromptDismissed;
+  useShop.subscribe((s) => {
+    if (s.alertPromptDismissed === lastPrompt) return;
+    lastPrompt = s.alertPromptDismissed;
+    void kv.set(ALERT_PROMPT_KEY, s.alertPromptDismissed ? '1' : '0').catch(() => undefined);
   });
 }

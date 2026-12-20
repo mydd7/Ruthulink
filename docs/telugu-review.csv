@@ -662,3 +662,7 @@ Other (new strings — please still review),handoverPhotoHint,A photo of the bag
 Other (new strings — please still review),driverRatingLine,Farmers rate you {stars} ★ ({count} ratings),రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు),,
 Other (new strings — please still review),driverNoRatings,No ratings from farmers yet,రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు,,
 Other (new strings — please still review),priorAddressFlag,A driver noted last time: {flag},గతసారి డ్రైవర్ రాశారు: {flag},,
+Other (new strings — please still review),alertPromptTitle,Turn on the new-order sound,కొత్త ఆర్డర్ శబ్దం ఆన్ చేయండి,,
+Other (new strings — please still review),alertPromptBody,New orders will ring so you don’t miss one while the phone is in your pocket.,ఫోన్ జేబులో ఉన్నా ఏ ఆర్డర్ మిస్ కాకుండా కొత్త ఆర్డర్లు శబ్దంతో వస్తాయి.,,
+Other (new strings — please still review),alertPromptOn,Turn on sound,శబ్దం ఆన్ చేయండి,,
+Other (new strings — please still review),alertPromptLater,Not now,ఇప్పుడు కాదు,,

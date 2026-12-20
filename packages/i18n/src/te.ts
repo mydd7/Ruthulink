@@ -470,4 +470,8 @@ export const te: Record<TranslationKey, string> = {
   addressFlagSaved: 'సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు.',
   priorAddressFlag: 'గతసారి డ్రైవర్ రాశారు: {flag}',
   payTimeUpFarmer: 'చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది.',
+  alertPromptTitle: 'కొత్త ఆర్డర్ శబ్దం ఆన్ చేయండి',
+  alertPromptBody: 'ఫోన్ జేబులో ఉన్నా ఏ ఆర్డర్ మిస్ కాకుండా కొత్త ఆర్డర్లు శబ్దంతో వస్తాయి.',
+  alertPromptOn: 'శబ్దం ఆన్ చేయండి',
+  alertPromptLater: 'ఇప్పుడు కాదు',
 };
