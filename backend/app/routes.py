@@ -116,6 +116,27 @@ async def require_village(session, village_id):
     if village_id and not await session.get(Village, village_id):
         raise HTTPException(422, "Unknown village_id")
 
+async def listing_origin(session, village_id, lat, lng):
+    """Resolve the (lat, lng) origin for public shop listings, or (None, None).
+
+    A half-point must never be completed from the village centre (that mixes
+    a GPS latitude with a village longitude), and an unknown village_id must
+    not silently degrade to distance 0 for every shop presented as
+    nearest-first. A complete pair wins over the village centre.
+    """
+    if (lat is None) != (lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
+    village = None
+    if village_id:
+        village = await session.get(Village, village_id)
+        if not village:
+            raise HTTPException(422, "Unknown village_id")
+    if lat is not None:
+        return lat, lng
+    if village:
+        return village.lat, village.lng
+    return None, None
+
 async def claim_state(session, o, from_states, to_state):
     """Atomic state transition: concurrent accept/driver-accept/cancel races
     resolve to exactly one winner (conditional UPDATE, rowcount checked)."""
@@ -435,15 +456,13 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
                         lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180)):
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
-    village = await session.get(Village, village_id) if village_id else None
-    olat = lat if lat is not None else (village.lat if village else None)
-    olng = lng if lng is not None else (village.lng if village else None)
+    olat, olng = await listing_origin(session, village_id, lat, lng)
     rows = (await session.execute(select(ShopStock, Shop).join(Shop, Shop.id == ShopStock.shop_id)
             .where(ShopStock.product_id == product_id))).all()
     out = []
     for st, shop in rows:
         if not shop_visible(shop): continue
-        dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat else 0.0
+        dist = haversine_km(olat, olng, shop.lat, shop.lng) if olat is not None else 0.0
         out.append({"shop": shop_out_public(shop, dist), "stock": stock_out(st), "distance_km": dist, "distanceKm": dist,
                     "price_paise": st.price_paise, "qty": st.qty, "stock_updated_at": iso(st.updated_at)})
     _rank = {"exact": 0, "village": 1, "mandal": 2}
@@ -456,11 +475,9 @@ async def product_shops(product_id: str, session: AsyncSession = Depends(get_ses
 async def shops_nearby(session: AsyncSession = Depends(get_session),
                        lat: float = Query(None, ge=-90, le=90), lng: float = Query(None, ge=-180, le=180),
                        village_id: str = None, limit: int = Query(300, ge=1, le=500)):
-    village = await session.get(Village, village_id) if village_id else None
-    olat = lat if lat is not None else (village.lat if village else None)
-    olng = lng if lng is not None else (village.lng if village else None)
+    olat, olng = await listing_origin(session, village_id, lat, lng)
     shops = (await session.execute(select(Shop))).scalars().all()
-    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat else 0.0) for s in shops if shop_visible(s)]
+    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat is not None else 0.0) for s in shops if shop_visible(s)]
     _rank = {"exact": 0, "village": 1, "mandal": 2}
     out.sort(key=lambda x: (round(x["distance_km"] * 2) / 2,
                             _rank.get(x.get("location_precision"), 2),
@@ -474,8 +491,9 @@ async def shops_directory(session: AsyncSession = Depends(get_session),
                           limit: int = Query(300, ge=1, le=500), offset: int = Query(0, ge=0)):
     """All listings incl. unclaimed/pending (browsable, not orderable until
     claimed + licence-verified + approved). Suspended shops are hidden."""
+    olat, olng = await listing_origin(session, None, lat, lng)
     shops = (await session.execute(select(Shop).where(Shop.status != "suspended"))).scalars().all()
-    out = [shop_out_public(s, haversine_km(lat, lng, s.lat, s.lng) if lat else 0.0) for s in shops]
+    out = [shop_out_public(s, haversine_km(olat, olng, s.lat, s.lng) if olat is not None else 0.0) for s in shops]
     out.sort(key=lambda x: x["distance_km"])
     return out[offset:offset + limit]
 
