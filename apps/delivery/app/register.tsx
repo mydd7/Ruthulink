@@ -10,7 +10,9 @@ import {
 } from '@rythulink/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, demoVillages, fetchVillages, useSession, vehicleFits } from '@rythulink/api';
+import {
+  DEMO_MODE, demoVillages, fetchVillages, isValidIndianPhone, normaliseIndianPhone, useSession, vehicleFits,
+} from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import {
   MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
@@ -64,6 +66,10 @@ export default function Register() {
     return list.slice(0, 8);
   }, [villages, villageSearch]);
   const village = villages.find((v) => v.id === villageId);
+  // A Google-only account has no mobile on file; farmers need one to call
+  // the driver, so ask for a contact number (not a login) (#267).
+  const needsContactPhone = !DEMO_MODE && !session.phone;
+  const [contactPhone, setContactPhone] = useState('');
   const [extraError, setExtraError] = useState('');
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -83,6 +89,7 @@ export default function Register() {
       setExtraError(t('vehicleTwoWheelerHint')); return;
     }
     if (!photo) { setExtraError(t('licencePhotoRequired')); return; }
+    if (needsContactPhone && !isValidIndianPhone(contactPhone)) { setExtraError(t('invalidPhone')); return; }
     setBusy(true);
     setSubmitError('');
     // Not queued: approval needs the details to reach the server now.
@@ -95,6 +102,7 @@ export default function Register() {
       vehicle_number: values.vehicleNumber.trim(),
       licence_number: values.licenceNumber.trim(),
       licence_expiry: values.licenceExpiry.trim(),
+      ...(needsContactPhone ? { phone: normaliseIndianPhone(contactPhone) } : {}),
     }, { queue: false });
     setBusy(false);
     if (outcome.result === 'error') {
@@ -119,6 +127,12 @@ export default function Register() {
           error={formState.errors.name ? t('requiredField') : undefined}
         />
       )} />
+      {needsContactPhone ? (
+        <TextField label={t('contactPhoneLabel')} icon="cellphone" value={contactPhone}
+          onChangeText={(v) => setContactPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
+          placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
+          testID="contact-phone" />
+      ) : null}
       <SectionTitle>{t('vehicleType')}</SectionTitle>
       <View style={{ gap: 10 }}>
         {VEHICLE_TYPES.map((vehicle) => (

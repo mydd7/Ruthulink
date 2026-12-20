@@ -3,10 +3,10 @@ import { Linking, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, Body, Card, LanguagePicker, Notice, PrimaryButton, Screen,
-  SecondaryButton, SectionTitle, Row, Caption, Icon, Title, useTheme, type IconName,
+  SecondaryButton, SectionTitle, Row, Caption, Icon, Title, useTheme, type IconName, GoogleAccountSection,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
-import { SUPPORT, useSession } from '@rythulink/api';
+import { SUPPORT, useGoogleLink, useSession } from '@rythulink/api';
 import { syncAction } from './lib';
 
 function useGoBack(fallback: string) {
@@ -24,6 +24,7 @@ export function ProfileScreen({ titleKey, displayName, children, onLogout }: { t
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
+  const google = useGoogleLink(session.loggedIn);
   const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
     { label: t('privacy'), icon: 'shield-lock-outline', go: () => router.push('/privacy') },
     { label: t('terms'), icon: 'file-document-outline', go: () => router.push('/terms') },
@@ -51,6 +52,9 @@ export function ProfileScreen({ titleKey, displayName, children, onLogout }: { t
       </Card>
       {children}
       <LanguagePicker />
+      <GoogleAccountSection linked={google.linked} canUnlink={google.canUnlink} busy={google.busy}
+        error={google.error ? t(google.error) : ''} notice={google.notice ? t(google.notice) : ''}
+        onIdToken={google.link} onUnlink={google.unlink} onError={google.fail} />
       <SectionTitle>{t('settings')}</SectionTitle>
       {menu.map((m) => (
         <SecondaryButton key={m.label} label={m.label} icon={m.icon} danger={m.danger} onPress={m.go} />

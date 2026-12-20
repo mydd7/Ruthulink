@@ -582,6 +582,7 @@ Other (new strings — please still review),tooManyTries,Too many tries. Please 
 Other (new strings — please still review),sessionExpired,Your session has expired. Please sign in again.,మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి.,error,
 Other (new strings — please still review),linkGoogle,Link Google account,Google ఖాతాను లింక్ చేయండి,,
 Other (new strings — please still review),unlinkGoogle,Unlink Google account,Google ఖాతా లింక్ తీసివేయండి,,
+Other (new strings — please still review),contactPhoneLabel,Mobile number farmers can call,రైతులు కాల్ చేయగల మొబైల్ నంబర్,,
 Other (new strings — please still review),savedCatalogue,"Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order.",ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం.,money,
 Other (new strings — please still review),upiNoApp,"No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid.","UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి.",money,
 Other (new strings — please still review),upiConfirmHint,"After paying in your UPI app, come back here and tap I have paid.","మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి.",money,

@@ -232,6 +232,7 @@ export const te: Record<TranslationKey, string> = {
   googleLinkTaken: 'ఈ Google ఖాతా ఇప్పటికే వేరే ఖాతాకు వాడబడుతోంది.',
   googleLinkDone: 'Google ఖాతా లింక్ అయింది.',
   googleUnlinkDone: 'Google ఖాతా లింక్ తీసివేయబడింది. మొబైల్ నంబర్, పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.',
+  contactPhoneLabel: 'రైతులు కాల్ చేయగల మొబైల్ నంబర్',
   stockLevel: 'నిల్వ స్థాయి', refreshHint: 'రిఫ్రెష్ కోసం కిందికి లాగండి',
   priceAtShop: 'దుకాణంలో ధర', mrpOnBag: 'బస్తాపై MRP',
   networkError: 'ఇంటర్నెట్ లేదు, లేదా సర్వర్ మేల్కొంటోంది. మళ్లీ ప్రయత్నించండి.',

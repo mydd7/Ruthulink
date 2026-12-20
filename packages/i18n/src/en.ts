@@ -231,6 +231,7 @@ export const en = {
   googleLinkTaken: 'This Google account is already used by another account.',
   googleLinkDone: 'Google account linked.',
   googleUnlinkDone: 'Google account unlinked. Sign in with mobile number and password.',
+  contactPhoneLabel: 'Mobile number farmers can call',
   stockLevel: 'Stock level', refreshHint: 'Pull down to refresh',
   // audit fixes: live-data / network states
   priceAtShop: 'Price at shop', mrpOnBag: 'MRP on bag',
