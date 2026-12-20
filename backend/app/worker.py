@@ -3,7 +3,7 @@ pickup/cancel flag, UPI pay 60min. Expiry releases reserved stock.
 Run: python -m app.worker  (Redis if REDIS_URL set, else in-process loop)."""
 import asyncio, logging, os
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import select
+from sqlalchemy import select, update
 from .config import settings
 from .db import SessionLocal, init_db
 from .models import Order
@@ -12,15 +12,35 @@ from .events import emit_order, note, relay_once
 
 log = logging.getLogger("rythulink.worker")
 
+async def _claim(session, o, *conditions, **values):
+    """Atomic conditional UPDATE, same pattern as routes.claim_state (#241):
+    the worker acts on a snapshot, so a concurrent accept / payment
+    declaration / driver-accept / cancel that committed in between must win.
+    Returns False when the row no longer matches; caller then skips stock
+    release, audit, event and notification for that order."""
+    table = Order.__table__
+    res = await session.execute(
+        update(table).where(table.c.id == o.id, *conditions)
+        .values(**values).execution_options(synchronize_session=False))
+    if res.rowcount != 1:
+        return False
+    for k, v in values.items():
+        setattr(o, k, v)
+    return True
+
 async def run_timeouts(session, now=None):
     """Testable: apply all timeouts as of `now`. Commits. Returns counts."""
     now = aware(now) or datetime.now(timezone.utc)
     counts = {"shop_expired": 0, "driver_timeout": 0, "payment_expired": 0}
     orders = (await session.execute(select(Order).where(
         Order.state.in_(["requested", "awaiting_driver", "awaiting_payment"])))).scalars().all()
+    t = Order.__table__
     for o in orders:
         if o.state == "requested" and o.shop_deadline and aware(o.shop_deadline) <= now:
-            await release_stock(session, o); o.state = "expired"
+            if not await _claim(session, o, t.c.state == "requested",
+                                state="expired", updated_at=now):
+                continue  # shop accepted/rejected or farmer cancelled first
+            await release_stock(session, o)
             await audit(session, None, "order.expired", "order", o.id, "shop accept timeout")
             await emit_order(session, o, "order.expired.v1", reason="shop_accept_timeout",
                              notifications=[note(o.farmer_id, "Order expired", "Shop did not accept in time", o.id)])
@@ -30,23 +50,37 @@ async def run_timeouts(session, now=None):
                 pass  # paid trip handed back: never expire paid goods; admin reassigns
             elif o.driver_timeout_offer and aware(o.driver_deadline) + timedelta(hours=24) <= now:
                 # Farmer ignored pickup/cancel offer for a day: release stock.
-                await release_stock(session, o); o.state = "expired"
+                if not await _claim(session, o, t.c.state == "awaiting_driver",
+                                    t.c.driver_timeout_offer == True,  # noqa: E712
+                                    t.c.payment_declared == False,  # noqa: E712
+                                    state="expired", updated_at=now):
+                    continue
+                await release_stock(session, o)
                 await audit(session, None, "order.expired", "order", o.id, "driver timeout, no farmer choice")
                 await emit_order(session, o, "order.expired.v1", reason="driver_timeout_no_choice",
-                             notifications=[note(o.farmer_id, "Order expired", "No driver found", o.id)])
+                                 notifications=[note(o.farmer_id, "Order expired", "No driver found", o.id)])
                 counts["driver_timeout"] += 1
             elif not o.driver_timeout_offer:
-                o.driver_timeout_offer = True  # offer pickup or cancel; stock stays reserved
+                if not await _claim(session, o, t.c.state == "awaiting_driver",
+                                    t.c.driver_timeout_offer == False,  # noqa: E712
+                                    driver_timeout_offer=True, updated_at=now):
+                    continue  # driver accepted / farmer switched or cancelled first
                 await audit(session, None, "order.driver_timeout", "order", o.id, "offer pickup/cancel")
                 await emit_order(session, o, "order.driver_timeout.v1",
-                             notifications=[note(o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)])
+                                 notifications=[note(o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)])
                 counts["driver_timeout"] += 1
         elif o.state == "awaiting_payment" and o.payment_deadline and aware(o.payment_deadline) <= now \
                 and not o.payment_declared:
             # Never expire a declared payment: farmer may already have paid
             # UPI while the shop is slow to confirm. Cash-undeclared expires
-            # too, else reserved stock is locked forever.
-            await release_stock(session, o); o.state = "expired"
+            # too, else reserved stock is locked forever. The claim re-checks
+            # payment_declared in the UPDATE itself, so a declaration that
+            # committed after this snapshot still wins (#241).
+            if not await _claim(session, o, t.c.state == "awaiting_payment",
+                                t.c.payment_declared == False,  # noqa: E712
+                                state="expired", updated_at=now):
+                continue
+            await release_stock(session, o)
             await audit(session, None, "order.expired", "order", o.id, "UPI payment timeout")
             await emit_order(session, o, "order.expired.v1", reason="payment_timeout",
                              notifications=[note(o.farmer_id, "Order expired", "Payment not completed in 60 minutes", o.id)])
