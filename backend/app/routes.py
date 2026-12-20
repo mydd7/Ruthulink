@@ -1172,10 +1172,20 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
         raise HTTPException(422, "lat and lng must be sent together")
     phone = norm_phone(body.phone) if body.phone else (user.phone or "")
     if phone and not valid_phone(phone): raise HTTPException(422, "Invalid shop phone number")
+    # Same licence/UPI bar as claiming a directory listing (and as the shop
+    # app's form): PATCH cannot fix authorisation fields and re-registering
+    # 409s, so accepting a missing/expired licence here would strand the
+    # owner in a permanently unapprovable pending shop.
+    if len(body.authorisation_no.strip()) < 3:
+        raise HTTPException(422, "Enter the authorisation number")
     try:
-        expiry = date.fromisoformat(body.authorisation_expiry) if body.authorisation_expiry else None
+        expiry = date.fromisoformat(body.authorisation_expiry or "")
     except ValueError:
         raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
+    if expiry < date.today():
+        raise HTTPException(422, "Authorisation has expired; renew it before registering")
+    if "@" not in body.upi_id.strip():
+        raise HTTPException(422, "Enter a valid UPI ID")
     # Location honesty (#183): a real GPS pin is 'exact' (claim parity);
     # no GPS falls back to the village centre labelled 'village' so the
     # shop still reaches the farmer directory; (0,0) is not a point.
@@ -1186,8 +1196,9 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
         village = await session.get(Village, body.village_id)
         if village and (village.lat or village.lng):
             lat, lng, precision = village.lat, village.lng, "village"
-    shop = Shop(owner_id=user.id, name=body.name.strip(), village_id=body.village_id, authorisation_no=body.authorisation_no,
-                authorisation_expiry=expiry, upi_id=body.upi_id, phone=phone, claimed=True,
+    shop = Shop(owner_id=user.id, name=body.name.strip(), village_id=body.village_id,
+                authorisation_no=body.authorisation_no.strip(),
+                authorisation_expiry=expiry, upi_id=body.upi_id.strip(), phone=phone, claimed=True,
                 opening_hours=body.opening_hours, open_hour=body.open_hour, close_hour=body.close_hour,
                 document_url=body.document_url, lat=lat, lng=lng, location_precision=precision,
                 status="pending",
@@ -1435,6 +1446,11 @@ async def _admin_shop_status(shop_id, status, user, session):
             raise HTTPException(409, "Shop is unclaimed; owner must claim/register first")
         if not shop.authorisation_expiry or shop.authorisation_expiry < date.today():
             raise HTTPException(409, "Shop authorisation missing or expired")
+        # Rows created before register/claim validation (or edited directly)
+        # must still not become orderable without a licence number and a
+        # UPI id for the farmer to pay the shop.
+        if not (shop.authorisation_no or "").strip() or "@" not in (shop.upi_id or ""):
+            raise HTTPException(409, "Shop authorisation number or UPI ID missing")
     shop.status = status
     await audit(session, user, f"admin.shop_{status}", "shop", shop.id)
     await emit(session, f"shop.{status}.v1", "shop", shop.id,

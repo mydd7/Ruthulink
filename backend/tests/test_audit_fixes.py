@@ -360,7 +360,7 @@ async def test_shop_patch_cannot_self_approve(ctx):
     c = ctx["client"]
     h = await login(c, "9000000031", "shop")
     r = await c.post("/api/v1/shops/register", headers=h, json={
-        "name": "New Shop", "authorisation_no": "X1",
+        "name": "New Shop", "authorisation_no": "X-1",
         "authorisation_expiry": "2027-03-31", "upi_id": "new@okbank"})
     assert r.status_code == 201 and r.json()["status"] == "pending"
     r = await c.patch("/api/v1/shops/me", headers=h, json={"status": "approved", "is_open": True})
@@ -383,7 +383,8 @@ async def test_shop_register_bad_expiry_and_google_phone_null(ctx, monkeypatch):
     r = await c.post("/api/v1/auth/google", json={"id_token": "t", "role": "shop"})
     gh = {"Authorization": f"Bearer {r.json()['access_token']}"}
     r = await c.post("/api/v1/shops/register", headers=gh, json={
-        "name": "Google Shop", "authorisation_expiry": "2027-03-31"})
+        "name": "Google Shop", "authorisation_no": "G-1",
+        "authorisation_expiry": "2027-03-31", "upi_id": "googleshop@okbank"})
     assert r.status_code == 201, r.text
     assert r.json()["phone"] == ""
 
@@ -537,7 +538,7 @@ async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
     c = ctx["client"]
     h = await login(c, "9000000035", "shop")
     r = await c.post("/api/v1/shops/register", headers=h, json={
-        "name": "Fresh Shop", "authorisation_no": "X9",
+        "name": "Fresh Shop", "authorisation_no": "X-9",
         "authorisation_expiry": "2027-03-31", "upi_id": "fresh@okbank"})
     assert r.status_code == 201 and r.json()["rating"] == 0
     assert (await c.get("/api/v1/shops/s1")).json()["rating"] == 0
