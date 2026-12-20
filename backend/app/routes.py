@@ -484,6 +484,13 @@ async def shops_directory(session: AsyncSession = Depends(get_session),
 async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, body.shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
+    # #207: a half point would mix the farmer's axis with the village/shop
+    # axis, and (0, 0) is the no-GPS sentinel (haversine reads it as
+    # distance 0) — both quote a fee for the wrong place. Reject instead.
+    if (body.lat is None) != (body.lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
+    if body.lat == 0 and body.lng == 0:
+        raise HTTPException(422, "lat/lng (0, 0) is not a real location")
     village = await session.get(Village, body.village_id) if body.village_id else None
     olat = body.lat if body.lat is not None else (village.lat if village else shop.lat)
     olng = body.lng if body.lng is not None else (village.lng if village else shop.lng)
