@@ -227,9 +227,9 @@ async def test_upload_private_signed(ctx, farmer):
     r = await c.post("/api/v1/uploads", headers=farmer, json={"filename": "bill.jpg", "content_type": "image/jpeg"})
     assert r.status_code == 200, r.text
     up = r.json()
-    assert (await c.put(up["upload_url"], content=b"fake-jpeg")).status_code == 200
+    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
     got = await c.get(up["file_url"])
-    assert got.status_code == 200 and got.content == b"fake-jpeg"
+    assert got.status_code == 200 and got.content == b"\xff\xd8\xff\xe0jpeg-bytes"
     assert (await c.get(up["file_url"].split("?")[0] + "?token=bad")).status_code == 403
 
 async def test_account_deletion(ctx):
