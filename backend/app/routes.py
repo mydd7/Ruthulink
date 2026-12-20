@@ -14,7 +14,7 @@ from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
-from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
+from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
 from .payments import adapter_status
 
@@ -1710,7 +1710,7 @@ async def download_file(upload_id: str, token: str = "", session: AsyncSession =
     if not up or not up.stored_path: raise HTTPException(404, "File not found")
     # Attachment + nosniff: user-supplied content must never render inline
     # as HTML on the API origin.
-    headers = {"Content-Disposition": f'attachment; filename="{up.filename}"',
+    headers = {"Content-Disposition": content_disposition(up.filename),
                "X-Content-Type-Options": "nosniff"}
     if is_s3_path(up.stored_path):
         try:
@@ -1720,5 +1720,4 @@ async def download_file(upload_id: str, token: str = "", session: AsyncSession =
             raise HTTPException(503, "Could not load the file right now. Please try again.")
         if data is None: raise HTTPException(404, "File not found")
         return Response(content=data, media_type=up.content_type, headers=headers)
-    return FileResponse(up.stored_path, media_type=up.content_type, filename=up.filename,
-                        headers=headers)
+    return FileResponse(up.stored_path, media_type=up.content_type, headers=headers)
