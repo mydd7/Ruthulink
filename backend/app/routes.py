@@ -1538,6 +1538,73 @@ async def admin_delivery_stats(user: User = Depends(ADMIN), session: AsyncSessio
     shops = {s.id: s for s in (await session.execute(select(Shop).where(Shop.id.in_(shop_ids)))).scalars().all()} if shop_ids else {}
     return {"days": days, **delivery_stats(orders, audits, drivers, shops)}
 
+# ---- Outbox / DLQ visibility (#81) ----
+# Audit stays synchronous in-transaction; this is the operations view of the
+# event outbox: real counts only, payload never returned (it carries
+# notification titles and user ids), dead events replayable by admin.
+OUTBOX_STATUSES = ("pending", "processing", "done", "dead")
+
+def _outbox_row(e):
+    return {"id": e.id, "event_id": e.event_id, "event_type": e.event_type,
+            "aggregate_type": e.aggregate_type, "aggregate_id": e.aggregate_id,
+            "status": e.status, "attempts": e.attempts,
+            "last_error": e.last_error, "created_at": iso(e.created_at),
+            "next_attempt_at": iso(e.next_attempt_at),
+            "processed_at": iso(e.processed_at)}
+
+@router.get("/admin/outbox/stats")
+async def admin_outbox_stats(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                             days: int = Query(7, ge=1, le=90)):
+    """Counts by status (all retained rows) plus the order-event funnel:
+    events per event_type created in the last `days`. Done events are pruned
+    after the retention window, so the funnel is a window, not all-time."""
+    from .events import RETENTION_DAYS
+    by_status = {s: 0 for s in OUTBOX_STATUSES}
+    for status, n in (await session.execute(
+            select(OutboxEvent.status, func.count()).group_by(OutboxEvent.status))).all():
+        if status in by_status: by_status[status] = n
+    since = now() - timedelta(days=days)
+    funnel = [{"event_type": t, "count": n} for t, n in (await session.execute(
+        select(OutboxEvent.event_type, func.count())
+        .where(OutboxEvent.created_at >= since)
+        .group_by(OutboxEvent.event_type)
+        .order_by(func.count().desc(), OutboxEvent.event_type))).all()]
+    oldest_pending = (await session.execute(
+        select(func.min(OutboxEvent.created_at))
+        .where(OutboxEvent.status.in_(("pending", "processing"))))).scalar()
+    return {"days": days, "retention_days": RETENTION_DAYS,
+            "by_status": by_status, "funnel": funnel,
+            "oldest_pending_at": iso(oldest_pending)}
+
+@router.get("/admin/outbox")
+async def admin_outbox_list(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                            status: str | None = Query(None),
+                            limit: int = Query(100, ge=1, le=500),
+                            offset: int = Query(0, ge=0)):
+    """Newest events first (metadata only). Filter by status, e.g. dead."""
+    if status is not None and status not in OUTBOX_STATUSES:
+        raise HTTPException(422, "Unknown outbox status")
+    stmt = select(OutboxEvent).order_by(OutboxEvent.id.desc()).limit(limit).offset(offset)
+    if status: stmt = stmt.where(OutboxEvent.status == status)
+    rows = (await session.execute(stmt)).scalars().all()
+    return [_outbox_row(e) for e in rows]
+
+@router.post("/admin/outbox/{event_pk}/replay")
+async def admin_outbox_replay(event_pk: int, user: User = Depends(ADMIN),
+                              session: AsyncSession = Depends(get_session)):
+    """Requeue a dead-lettered event. Consumers are idempotent
+    (processed_events dedupe), so a consumer that already succeeded before
+    the failure does not run twice."""
+    e = await session.get(OutboxEvent, event_pk)
+    if not e: raise HTTPException(404, "Outbox event not found")
+    if e.status != "dead":
+        raise HTTPException(409, f"Only dead events can be replayed (this one is {e.status})")
+    e.status = "pending"; e.attempts = 0; e.lease_until = None
+    e.last_error = None; e.next_attempt_at = now(); e.processed_at = None
+    await audit(session, user, "admin.outbox_replay", "outbox_event", e.id,
+                f"{e.event_type} {e.aggregate_type}:{e.aggregate_id}")
+    await session.commit()
+    return _outbox_row(e)
 @router.get("/admin/demand")
 async def admin_demand(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                        weeks: int = Query(12, ge=1, le=52)):

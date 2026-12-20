@@ -29,11 +29,11 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
-  type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
+  type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type OutboxEventRow, type OutboxStats, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -429,7 +429,13 @@ export default function App() {
           />
         )}
 
-        {tab === 'stats' && (<><DeliveryNumbers live={live} /><DemandPanel live={live} /></>)}
+        {tab === 'stats' && (
+          <>
+            <DeliveryNumbers live={live} />
+            <DemandPanel live={live} />
+            <OutboxPanel live={live} />
+          </>
+        )}
 
         {tab === 'trips' && (
           <LiveTrips
@@ -1586,6 +1592,96 @@ function DeliveryNumbers({ live }: { live: boolean }) {
             </table>
           )}
         </>
+      )}
+    </section>
+  );
+}
+
+/** Event outbox health (#81): real counts, dead letters, replay. */
+function OutboxPanel({ live }: { live: boolean }) {
+  const [stats, setStats] = useState<OutboxStats | null>(null);
+  const [dead, setDead] = useState<OutboxEventRow[]>([]);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const load = () => {
+    void fetchOutboxStats(7).then((res) => {
+      if (res.ok && res.data) setStats(res.data);
+      else setError(res.error ?? `Could not load event outbox (HTTP ${res.status})`);
+    });
+    void fetchDeadOutboxEvents().then((res) => {
+      if (res.ok && res.data) setDead(res.data);
+    });
+  };
+  useEffect(() => { if (live) { setError(''); load(); } }, [live]);
+  if (!live) {
+    return (
+      <section aria-labelledby="outbox-heading">
+        <h2 id="outbox-heading">Event outbox</h2>
+        <p className="empty">Log in with the admin phone and password to see the event outbox.</p>
+      </section>
+    );
+  }
+  const replay = (row: OutboxEventRow) => {
+    setBusyId(row.id); setError(''); setNotice('');
+    void replayOutboxEvent(row.id).then((res) => {
+      setBusyId(null);
+      if (res.ok) {
+        setNotice(`Event #${row.id} (${row.eventType}) requeued — the relay will retry it.`);
+        load();
+      } else {
+        setError(res.error ?? `Could not replay event #${row.id} (HTTP ${res.status})`);
+      }
+    });
+  };
+  return (
+    <section aria-labelledby="outbox-heading">
+      <h2 id="outbox-heading">Event outbox</h2>
+      {error && <p className="error">{error}</p>}
+      {notice && <p className="meta" role="status">{notice}</p>}
+      {stats && (
+        <>
+          <p className="meta">
+            {stats.byStatus.pending} pending · {stats.byStatus.processing} processing ·{' '}
+            {stats.byStatus.done} done · {stats.byStatus.dead} dead-lettered
+            {stats.oldestPendingAt ? ` · oldest waiting since ${new Date(stats.oldestPendingAt).toLocaleString()}` : ''}
+          </p>
+          <p className="hint">
+            Order events in the last {stats.days} days (done events are kept {stats.retentionDays} days, then pruned):
+          </p>
+          {stats.funnel.length === 0 ? <p className="empty">No events in this period yet.</p> : (
+            <table>
+              <thead><tr><th>Event</th><th>Count</th></tr></thead>
+              <tbody>
+                {stats.funnel.map((f) => (
+                  <tr key={f.eventType}><td>{f.eventType}</td><td>{f.count}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+      <h3>Dead-lettered events</h3>
+      {dead.length === 0 ? <p className="empty">None — every event has been delivered or is still retrying.</p> : (
+        <table>
+          <thead>
+            <tr><th>#</th><th>Event</th><th>For</th><th>Attempts</th><th>Last error</th><th /></tr>
+          </thead>
+          <tbody>
+            {dead.map((row) => (
+              <tr key={row.id}>
+                <td>{row.id}</td><td>{row.eventType}</td>
+                <td>{row.aggregateType} {row.aggregateId}</td>
+                <td>{row.attempts}</td><td>{row.lastError ?? ''}</td>
+                <td>
+                  <button type="button" disabled={busyId === row.id} onClick={() => replay(row)}>
+                    {busyId === row.id ? 'Requeuing…' : 'Replay'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

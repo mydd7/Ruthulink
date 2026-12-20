@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -251,6 +251,32 @@ describe('mapDeliveryStats (#56)', () => {
     });
     expect(s.failedRate).toBe(0.25);
     expect(s.drivers[0]).toEqual(expect.objectContaining({ name: 'Raju', delivered: 3, rating: 4.5 }));
+  });
+});
+
+describe('outbox visibility (#81)', () => {
+  it('maps status counts and funnel, defaulting missing counts to zero', () => {
+    const s = mapOutboxStats({
+      days: 7, retention_days: 30,
+      by_status: { pending: 2, done: 10, dead: 1 },
+      funnel: [{ event_type: 'order.placed.v1', count: 3 }, { event_type: '', count: 9 }],
+      oldest_pending_at: '2026-12-20T00:00:00Z',
+    });
+    expect(s.byStatus).toEqual({ pending: 2, processing: 0, done: 10, dead: 1 });
+    expect(s.funnel).toEqual([{ eventType: 'order.placed.v1', count: 3 }]);
+    expect(s.retentionDays).toBe(30);
+    expect(mapOutboxStats(null).byStatus.dead).toBe(0);
+    expect(mapOutboxStats(null).oldestPendingAt).toBeNull();
+  });
+  it('maps dead-event rows and drops malformed ones', () => {
+    const rows = mapOutboxEvents([
+      { id: 5, event_type: 'order.delivered.v1', aggregate_type: 'order', aggregate_id: 'o2',
+        status: 'dead', attempts: 5, last_error: 'RuntimeError: boom', created_at: '2026-12-20T00:00:00Z' },
+      { id: 0, event_type: 'junk' },
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toEqual(expect.objectContaining({ id: 5, attempts: 5, lastError: 'RuntimeError: boom' }));
+    expect(mapOutboxEvents(null)).toEqual([]);
   });
 });
 
