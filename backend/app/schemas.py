@@ -10,6 +10,19 @@ def own_file_url(v):
     if not OWN_FILE_URL.match(v): raise ValueError("photo must be an uploaded file URL")
     return v
 
+def required_name(v):
+    """A required display name: min_length=1 alone lets "   " through and
+    the create routes then store a blank listing name (#213)."""
+    # Explicit null also rejected; omitted patch fields keep their default
+    # (validators do not run on defaults), so partial PATCH still works.
+    if v is None: raise ValueError("name must not be blank")
+    v = v.strip()
+    if not v: raise ValueError("name must not be blank")
+    return v
+
+def optional_name(v):
+    return v.strip() if isinstance(v, str) else v
+
 # Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
 # huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
 # Only declared fields can reach setattr loops (mass-assignment safe).
@@ -106,6 +119,9 @@ class ShopRegister(BaseModel):
     document_url: Optional[str] = Field(default=None, max_length=1024)
     lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
     phone: Optional[str] = Field(default=None, max_length=20)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class ShopClaim(BaseModel):
     """Claim an existing unclaimed directory listing. Licence + UPI are
     required so admin approval has something to verify; GPS is optional
@@ -142,6 +158,9 @@ class DriverRegister(BaseModel):
     @field_validator("licence_photo_url")
     @classmethod
     def _own_photo(cls, v): return own_file_url(v)
+    @field_validator("name")
+    @classmethod
+    def _name_stripped(cls, v): return optional_name(v)
 class DriverPatch(BaseModel):
     is_online: Optional[bool] = None
     capacity_kg: Optional[float] = Field(default=None, ge=0, le=100_000)
@@ -156,6 +175,9 @@ class ProductIn(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
     subsidised: bool = False; availability_only: bool = False
     description: str = Field(default="", max_length=2000)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class ProductPatch(BaseModel):
     """Partial PATCH (admin app sends only {mrp_paise}); unset fields untouched.
     mrp_paise may be explicitly null to clear MRP back to TBC."""
@@ -170,12 +192,18 @@ class ProductPatch(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
     subsidised: Optional[bool] = None; availability_only: Optional[bool] = None
     description: Optional[str] = Field(default=None, max_length=2000)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class VillageIn(BaseModel):
     name: str = Field(min_length=1, max_length=200); name_te: str = Field(default="", max_length=200)
     brand: str = Field(default="", max_length=120); manufacturer: str = Field(default="", max_length=160)
     grade: str = Field(default="", max_length=60)
     mandal: str = Field(default="", max_length=120)
     lat: float = Field(default=0, ge=-90, le=90); lng: float = Field(default=0, ge=-180, le=180)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class VillagePatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     name_te: Optional[str] = Field(default=None, max_length=200)
@@ -185,6 +213,9 @@ class VillagePatch(BaseModel):
     mandal: Optional[str] = Field(default=None, max_length=120)
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class FeeRuleIn(BaseModel):
     # Admin app sends base_fee_paise/rounding_paise; canonical backend names
     # are base_paise/round_to_paise. Accept both.
