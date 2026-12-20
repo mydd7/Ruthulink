@@ -345,6 +345,9 @@ async def test_driver_location_only_from_assigned_driver_during_trip(ctx, farmer
     assert bad.status_code == 422
     r = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json=point)
     assert r.status_code == 200 and r.json()["ok"] is True
+    # (0,0) is the no-GPS-fix sentinel: rejected, last real point kept (#205).
+    zero = await c.post(f"{API}/orders/{o['id']}/driver-location", headers=driver, json={"lat": 0, "lng": 0})
+    assert zero.status_code == 422
     seen = (await c.get(f"{API}/orders/{o['id']}", headers=farmer)).json()
     assert seen["driver_location"]["lat"] == 17.14 and seen["driverLocation"]["lng"] == 79.62
     assert seen["driver_location"]["at"]
