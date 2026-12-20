@@ -75,6 +75,14 @@ class DeliverIn(BaseModel):
     def _own_photo(cls, v): return own_file_url(v)
 class DriverLocationIn(BaseModel):
     lat: float = Field(ge=-90, le=90); lng: float = Field(ge=-180, le=180)
+    @model_validator(mode="after")
+    def _not_no_fix_sentinel(self):
+        # (0,0) is the no-GPS-fix sentinel (sea off Africa), not a position:
+        # accepting it overwrites the last real point shown to farmer/shop
+        # and paged to admins on an emergency report (#205).
+        if self.lat == 0 and self.lng == 0:
+            raise ValueError("lat/lng (0,0) is not a real position")
+        return self
 class SupportCodeIn(BaseModel):
     reason: str = Field(min_length=3, max_length=300)
 class FeeReceivedIn(BaseModel):
