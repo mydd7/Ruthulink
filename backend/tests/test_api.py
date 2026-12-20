@@ -242,3 +242,30 @@ async def test_catalogue_seed_counts(ctx, farmer):
     c = ctx["client"]
     assert len((await c.get("/api/v1/products", headers=farmer)).json()) == 12
     assert len((await c.get("/api/v1/villages", headers=farmer)).json()) == 5
+
+async def test_delivery_slot_preference(ctx, farmer, shop, driver):
+    """#50: optional morning/evening window, shown to shop and driver offers;
+    invalid or pickup slots rejected; switching to pickup clears it."""
+    c = ctx["client"]
+    r = await c.post("/api/v1/orders", headers=farmer, json={
+        "shop_id": "s1", "fulfilment": "delivery", "village_id": "v1",
+        "delivery_slot": "evening", "items": [{"product_id": "p7", "qty": 1}]})
+    assert r.status_code == 201, r.text
+    o = r.json(); assert o["delivery_slot"] == "evening"
+    # Shop sees the preference on its order list.
+    shop_orders = (await c.get("/api/v1/orders", headers=shop)).json()
+    assert [x for x in shop_orders if x["id"] == o["id"]][0]["delivery_slot"] == "evening"
+    # Invalid slot and slot-on-pickup are rejected, nothing created.
+    for payload in ({"fulfilment": "delivery", "delivery_slot": "midnight"},
+                    {"fulfilment": "pickup", "delivery_slot": "morning"}):
+        bad = await c.post("/api/v1/orders", headers=farmer, json={
+            "shop_id": "s1", "village_id": "v1",
+            "items": [{"product_id": "p7", "qty": 1}], **payload})
+        assert bad.status_code == 422, bad.text
+    # Driver offers carry the window so drivers can decide.
+    await c.post(f"/api/v1/orders/{o['id']}/accept", headers=shop)
+    offers = (await c.get("/api/v1/driver/offers", headers=driver)).json()
+    assert [x for x in offers if x["id"] == o["id"]][0]["delivery_slot"] == "evening"
+    # No slot chosen stays null (preference is optional).
+    plain = await make_order(c, farmer, "delivery")
+    assert plain["delivery_slot"] is None

@@ -128,6 +128,10 @@ class Order(Base):
     driver_id: Mapped[str|None] = mapped_column(String, ForeignKey("drivers.id"), nullable=True, index=True)
     village_id: Mapped[str|None] = mapped_column(String, ForeignKey("villages.id"), nullable=True)
     fulfilment: Mapped[str] = mapped_column(String)  # pickup|delivery
+    # Farmer's preferred delivery window (#50): asap|morning|evening.
+    # A preference shown to shop/driver, not a promised time; deadlines
+    # and the driver-before-pay flow are unchanged. Null = not chosen.
+    delivery_slot: Mapped[str|None] = mapped_column(String, nullable=True)
     state: Mapped[str] = mapped_column(String, default="requested", index=True)
     address: Mapped[str|None] = mapped_column(Text, nullable=True)
     item_total_paise: Mapped[int] = mapped_column(Integer, default=0)

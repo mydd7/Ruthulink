@@ -10,7 +10,7 @@ import { useT } from '@rythulink/i18n';
 import {
   ApiError, apiOrQueue, deliveryFeePaise, demoProducts, demoShops, fetchDeliveryFeeQuote,
   normaliseOrder, rupees,
-  useSession, DEMO_MODE, type Order,
+  useSession, DEMO_MODE, type DeliverySlot, type Order,
 } from '@rythulink/api';
 import { nearbyRealShops, locationLabel } from '../src/location';
 import { useFarmer, cartTotalPaise, cartWeightKg } from '../src/store';
@@ -65,6 +65,7 @@ export default function Checkout() {
   const [queuedOrder, setQueuedOrder] = useState(false);
   const [sendError, setSendError] = useState('');
   const [landmark, setLandmark] = useState('');
+  const [slot, setSlot] = useState<DeliverySlot>('asap');
   const drop = useDropPoint();
   const fullAddress = orderAddress(address, landmark);
   const [sending, setSending] = useState(false);
@@ -90,6 +91,7 @@ export default function Checkout() {
       farmerPhone: session.phone || (DEMO_MODE ? '9000000020' : ''), shopId, shopName,
       villageId: session.villageId, villageName,
       fulfilment: effectiveFulfilment, state: 'requested',
+      ...(effectiveFulfilment === 'delivery' ? { deliverySlot: slot } : {}),
       items: cart.map((l) => ({ productId: l.productId, productName: l.productName, qty: l.qty, pricePaise: l.pricePaise, weightKg: l.weightKg })),
       itemTotalPaise: itemTotal, deliveryFeePaise: fee,
       // Codes come from the server; only demo mode makes up its own (#74).
@@ -111,6 +113,7 @@ export default function Checkout() {
           village_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId) ? session.villageId : undefined,
           address: fullAddress || undefined,
           ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
+          ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),
           items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
         });
         // Adopt the server order (real id, pickup code, shop UPI) when we got one.
@@ -168,6 +171,17 @@ export default function Checkout() {
       {effectiveFulfilment === 'delivery' ? (
         <>
           <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')} />
+          <SectionTitle>{t('deliverySlot')}</SectionTitle>
+          <SegmentedControl
+            value={slot}
+            onChange={(key) => setSlot(key as DeliverySlot)}
+            options={[
+              { key: 'asap', label: t('slotAsap'), icon: 'flash-outline' },
+              { key: 'morning', label: t('slotMorning'), icon: 'weather-sunny' },
+              { key: 'evening', label: t('slotEvening'), icon: 'weather-sunset' },
+            ]}
+          />
+          <Caption>{t('deliverySlotNote')}</Caption>
           <Card index={1}>
             <Row>
               <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: tokens.okBg, alignItems: 'center', justifyContent: 'center' }}>

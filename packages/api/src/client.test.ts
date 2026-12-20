@@ -130,6 +130,9 @@ describe('driver logistics fields', () => {
       reportKind: 'farmer_unavailable', feeReceived: true, feeMethod: 'upi',
     }));
     expect(order?.loadedAt).toBeUndefined();
+    expect(normaliseOrder({ id: 's', delivery_slot: 'evening' })?.deliverySlot).toBe('evening');
+    expect(normaliseOrder({ id: 's2', delivery_slot: 'midnight' })?.deliverySlot).toBeUndefined();
+    expect(normaliseOrder({ id: 's3' })?.deliverySlot).toBeUndefined();
     // Missing pins stay missing (0,0 is the sea off Africa, not a village).
     const bare = normaliseOrder({ id: 'b', shop_lat: 0, shop_lng: null });
     expect(bare?.shopLat).toBeUndefined();
