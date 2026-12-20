@@ -30,10 +30,10 @@ class Village(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     name: Mapped[str] = mapped_column(String)
     name_te: Mapped[str] = mapped_column(String, default="")
-    # Brand as printed/asked for (e.g. Gromor, IFFCO); '' = generic grade.
-    brand: Mapped[str] = mapped_column(String, default="")
-    manufacturer: Mapped[str] = mapped_column(String, default="")
-    grade: Mapped[str] = mapped_column(String, default="")
+    # NOTE: no brand/manufacturer/grade here — those are Product fields.
+    # They were copy-pasted onto Village in df90cdc but never migrated into
+    # the production villages table, so the first seed inserting new
+    # villages (#116) crashed container boot (#146).
     mandal: Mapped[str] = mapped_column(String, default="")
     lat: Mapped[float] = mapped_column(Float, default=0)
     lng: Mapped[float] = mapped_column(Float, default=0)
