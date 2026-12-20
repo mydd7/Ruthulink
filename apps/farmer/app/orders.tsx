@@ -40,7 +40,7 @@ export default function Orders() {
         query.refetch().finally(() => setRefreshing(false));
       } : undefined}
     >
-      <AppHeader title={t('orderHistory')} subtitle={t('farmerHomeSub')} />
+      <AppHeader title={t('orderHistory')} />
       {!loggedIn ? (
         <>
           <EmptyState title={t('loginToSeeOrders')} hint={t('ordersGuestHint')} kind="basket" />
