@@ -1183,7 +1183,19 @@ async def shop_me(user: User = Depends(SHOP), session: AsyncSession = Depends(ge
 async def shop_patch(body: ShopPatch, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user)
     data = body.model_dump(exclude_none=True)
-    if data.get("phone"):
+    # Same required-field rules as claim/register (#195): a patch must not
+    # blank the shop name/hours/phone or invalidate the UPI payment
+    # destination of an already-approved shop.
+    for field in ("name", "opening_hours"):
+        if field in data:
+            data[field] = data[field].strip()
+            if not data[field]: raise HTTPException(422, f"{field} must not be empty")
+    if "upi_id" in data:
+        data["upi_id"] = data["upi_id"].strip()
+        local, _, handle = data["upi_id"].partition("@")
+        if not local or not handle or any(ch.isspace() for ch in data["upi_id"]):
+            raise HTTPException(422, "Enter a valid UPI ID")
+    if "phone" in data:
         data["phone"] = norm_phone(data["phone"])
         if not valid_phone(data["phone"]): raise HTTPException(422, "Invalid shop phone number")
     if (data.get("close_hour", shop.close_hour) or 0) <= (data.get("open_hour", shop.open_hour) or 0):
