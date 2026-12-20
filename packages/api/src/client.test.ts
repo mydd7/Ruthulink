@@ -1,5 +1,5 @@
 import {
-  ApiError, api, flushQueue, getToken, isQueued, normaliseDriver, normaliseOrder, normaliseShop, onQueuedActionRejected,
+  ApiError, api, fetchDeliveryFeeQuote, flushQueue, getToken, isQueued, normaliseDriver, normaliseOrder, normaliseShop, onQueuedActionRejected,
   queueAction, queuedCount, registerOnUnauthorized, setToken,
 } from './client';
 import { API_PATHS } from './generated';
@@ -130,6 +130,9 @@ describe('driver logistics fields', () => {
       reportKind: 'farmer_unavailable', feeReceived: true, feeMethod: 'upi',
     }));
     expect(order?.loadedAt).toBeUndefined();
+    expect(normaliseOrder({ id: 's', delivery_slot: 'evening' })?.deliverySlot).toBe('evening');
+    expect(normaliseOrder({ id: 's2', delivery_slot: 'midnight' })?.deliverySlot).toBeUndefined();
+    expect(normaliseOrder({ id: 's3' })?.deliverySlot).toBeUndefined();
     // Missing pins stay missing (0,0 is the sea off Africa, not a village).
     const bare = normaliseOrder({ id: 'b', shop_lat: 0, shop_lng: null });
     expect(bare?.shopLat).toBeUndefined();
@@ -254,5 +257,29 @@ describe('onUnauthorized session-expiry hook (issue #25)', () => {
     await expect(api('/orders')).rejects.toEqual(expect.objectContaining({ status: 401 }));
     expect(hook).not.toHaveBeenCalled();
     expect(getToken()).toBe('fresh-token-5');
+  });
+});
+
+describe('fetchDeliveryFeeQuote (#118)', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = realFetch; });
+
+  it('posts shop/village/weight and maps the server fee', async () => {
+    let sentBody = '';
+    globalThis.fetch = jest.fn(async (_url: unknown, init?: RequestInit) => {
+      sentBody = String(init?.body ?? '');
+      return new Response(JSON.stringify({ fee_paise: 12300, feePaise: 12300, distance_km: 2.4 }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    await expect(fetchDeliveryFeeQuote('shop-1', 'village-1', 90))
+      .resolves.toEqual({ feePaise: 12300, distanceKm: 2.4 });
+    expect(JSON.parse(sentBody)).toEqual({ shop_id: 'shop-1', village_id: 'village-1', weight_kg: 90 });
+  });
+
+  it('rejects a response with no fee instead of showing ₹0', async () => {
+    globalThis.fetch = jest.fn(async () => new Response(
+      JSON.stringify({ distance_km: 1 }), { status: 200, headers: { 'Content-Type': 'application/json' } },
+    )) as unknown as typeof fetch;
+    await expect(fetchDeliveryFeeQuote('shop-1')).rejects.toThrow('Unexpected fee quote');
   });
 });

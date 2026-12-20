@@ -11,8 +11,8 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware
-from .events import emit, emit_order, note, ORDER_EVENTS
+from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
 from .config import log
@@ -142,57 +142,6 @@ async def my_driver(session, user):
     d = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
     if not d: raise HTTPException(404, "Driver profile not registered")
     return d
-
-# Trips a driver is carrying or about to carry: their load counts against
-# the vehicle's capacity, not one trip at a time.
-ACTIVE_TRIP_STATES = ("awaiting_payment", "paid", "ready", "out_for_delivery", "returning")
-
-def order_weight(o):
-    return sum((i.weight_kg or 0) * i.qty for i in o.items)
-
-async def driver_load_kg(session, drv, exclude_id=None):
-    stmt = select(Order).where(Order.driver_id == drv.id, Order.state.in_(ACTIVE_TRIP_STATES))
-    rows = (await session.execute(stmt)).scalars().all()
-    return sum(order_weight(o) for o in rows if o.id != exclude_id)
-
-def same_person(a, b):
-    """Farmer and driver are separate user rows; the same phone or Google
-    email on both means one person, who must not deliver their own order
-    (they already know its delivery OTP)."""
-    if not a or not b: return False
-    if a.phone and b.phone and norm_phone(a.phone) == norm_phone(b.phone): return True
-    return bool(a.email and b.email and a.email.lower() == b.email.lower())
-
-async def is_own_order(session, o, driver_user):
-    return same_person(await session.get(User, o.farmer_id), driver_user)
-
-async def driver_home(session, drv):
-    """Driver's home village pin, or None when unknown (no radius filter)."""
-    if not drv.village_id: return None
-    v = await session.get(Village, drv.village_id)
-    return (v.lat, v.lng) if v and v.lat and v.lng else None
-
-def within_radius(home, shop):
-    if not home or not shop or not (shop.lat and shop.lng): return True
-    return haversine_km(home[0], home[1], shop.lat, shop.lng) <= settings.driver_offer_radius_km
-
-async def alert_drivers(session, o, shop):
-    """Push a loud new-trip alert to approved, online drivers near the shop
-    whose vehicle has room for the load."""
-    drivers = (await session.execute(select(Driver).where(
-        Driver.status == "approved", Driver.is_online == True))).scalars().all()  # noqa: E712
-    weight = order_weight(o); bags = sum(i.qty for i in o.items)
-    sent = 0
-    for drv in drivers:
-        if not drv.user_id: continue
-        if await is_own_order(session, o, await session.get(User, drv.user_id)): continue
-        if not within_radius(await driver_home(session, drv), shop): continue
-        if drv.capacity_kg < weight + await driver_load_kg(session, drv): continue
-        await notify(session, drv.user_id, "New trip",
-                     f"{bags} bags from {shop.name if shop else 'a shop'}", o.id,
-                     sound=True, channel_id="trips", kind="trip_offer")
-        sent += 1
-    return sent
 
 async def transition(session, o, state, actor, detail="", event_type=None):
     """State change + audit + domain event, all in the caller's
@@ -540,13 +489,17 @@ async def fee_quote(body: FeeQuote, session: AsyncSession = Depends(get_session)
     olng = body.lng if body.lng is not None else (village.lng if village else shop.lng)
     dist = haversine_km(shop.lat, shop.lng, olat, olng)
     rule = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first()  # noqa
-    fee = delivery_fee_paise(dist, rule)
+    fee = delivery_fee_paise(dist, rule, weight_kg=body.weight_kg or None)
     return {"fee_paise": fee, "feePaise": fee, "distance_km": dist}
 
 # ---- Orders ----
 @router.post("/orders", status_code=201)
 async def create_order(body: OrderCreate, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     if body.fulfilment not in ("pickup", "delivery"): raise HTTPException(422, "fulfilment must be pickup or delivery")
+    if body.delivery_slot is not None and body.delivery_slot not in ("asap", "morning", "evening"):
+        raise HTTPException(422, "delivery_slot must be asap, morning or evening")
+    if body.delivery_slot is not None and body.fulfilment != "delivery":
+        raise HTTPException(422, "delivery_slot is for delivery orders only")
     if not body.items: raise HTTPException(422, "Order needs at least one item")
     rate_check(f"order-create:{user.id}", 60, 3600)
     shop = await session.get(Shop, body.shop_id)
@@ -588,7 +541,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
         village = await session.get(Village, village_id) if village_id else None
         dist = haversine_km(shop.lat, shop.lng, village.lat, village.lng) if village else 0
         rule = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().first()  # noqa
-        fee = delivery_fee_paise(dist, rule)
+        fee = delivery_fee_paise(dist, rule, weight_kg=sum(i.weight_kg * i.qty for i in items) or None)
     drop_lat = drop_lng = None
     if body.fulfilment == "delivery":
         if (body.drop_lat is None) != (body.drop_lng is None):
@@ -600,6 +553,7 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
             if v and v.lat and v.lng: drop_lat, drop_lng = v.lat, v.lng
     created = now()
     order = Order(farmer_id=user.id, shop_id=shop.id, village_id=village_id, fulfilment=body.fulfilment,
+                  delivery_slot=body.delivery_slot,
                   drop_lat=drop_lat, drop_lng=drop_lng,
                   state="requested", address=body.address, item_total_paise=total, delivery_fee_paise=fee,
                   pickup_code=f"{secrets.randbelow(9000)+1000}",
@@ -686,7 +640,10 @@ async def accept_order(order_id: str, user: User = Depends(SHOP), session: Async
     if o.fulfilment == "delivery":
         o.driver_deadline = now() + timedelta(minutes=30)
         await transition(session, o, "awaiting_driver", user)
-        await alert_drivers(session, o, shop)
+        # Driver fan-out is an event (#82): the relay's driver-offers
+        # consumer picks eligible drivers after commit, so shop-accept
+        # never waits on (or fails with) the alert path.
+        await emit_trip_offered(session, o)
     else:
         o.payment_deadline = now() + timedelta(minutes=60)
         await transition(session, o, "awaiting_payment", user)
@@ -729,6 +686,7 @@ async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: As
     # driver may already have been paid outside the app.
     waived = o.delivery_fee_paise
     o.fulfilment = "pickup"; o.delivery_fee_paise = 0; o.driver_timeout_offer = False
+    o.delivery_slot = None  # pickup has no delivery window
     o.previous_state = None
     if target == "awaiting_payment": o.payment_deadline = now() + timedelta(minutes=60)
     await transition(session, o, target, user,
@@ -998,7 +956,9 @@ async def release_trip(session, o, actor, reason):
     await transition(session, o, "awaiting_driver", actor, f"driver released: {reason or 'no reason'}")
     if old_driver and old_driver.user_id:
         await notify(session, old_driver.user_id, "Trip released", reason or "", o.id)
-    await alert_drivers(session, o, await session.get(Shop, o.shop_id))
+    # Re-offer as an event (#82), excluding the driver who handed it back.
+    await emit_trip_offered(session, o,
+                            exclude_driver_id=old_driver.id if old_driver else None)
 
 @router.post("/orders/{order_id}/driver-release")
 async def driver_release(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),
@@ -1237,6 +1197,8 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
     except ValueError:
         raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
     if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
+    cap_error = vehicle_capacity_error(body.vehicle_type, body.capacity_kg)
+    if cap_error: raise HTTPException(422, cap_error)
     drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
                  village_id=body.village_id, status="pending", vehicle_number=vehicle_number,
@@ -1253,6 +1215,9 @@ async def driver_me(user: User = Depends(DRIVER), session: AsyncSession = Depend
 @router.patch("/drivers/me")
 async def driver_patch(body: DriverPatch, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
+    cap_error = vehicle_capacity_error(body.vehicle_type or drv.vehicle_type,
+                                       body.capacity_kg if body.capacity_kg is not None else drv.capacity_kg)
+    if cap_error: raise HTTPException(422, cap_error)
     for k, v in body.model_dump(exclude_none=True).items(): setattr(drv, k, v)
     await audit(session, user, "driver.patch", "driver", drv.id)
     await session.commit(); return driver_out(drv)
@@ -1427,11 +1392,15 @@ async def admin_village_delete(village_id: str, user: User = Depends(ADMIN), ses
 async def admin_villages(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     return [village_out(v) for v in (await session.execute(select(Village))).scalars().all()]
 
+def fee_rule_out(r):
+    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
+            "round_to_paise": r.round_to_paise, "light_base_paise": r.light_base_paise,
+            "light_max_kg": r.light_max_kg, "active": r.active}
+
 @router.get("/admin/fee-rules")
 async def admin_fee_rules(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     rows = (await session.execute(select(FeeRule))).scalars().all()
-    return [{"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
-             "round_to_paise": r.round_to_paise, "active": r.active} for r in rows]
+    return [fee_rule_out(r) for r in rows]
 
 async def _deactivate_fee_rules(session, keep_id=None):
     rows = (await session.execute(select(FeeRule).where(FeeRule.active == True))).scalars().all()  # noqa
@@ -1447,10 +1416,11 @@ async def admin_fee_rule_put(body: FeeRuleIn, user: User = Depends(ADMIN), sessi
         r = FeeRule(); session.add(r)
     r.base_paise = body.base_paise; r.per_km_paise = body.per_km_paise
     r.round_to_paise = body.round_to_paise; r.active = True
+    r.light_base_paise = body.light_base_paise; r.light_max_kg = body.light_max_kg
     await session.flush(); await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_update", "fee_rule", r.id)
     await session.commit(); await session.refresh(r)
-    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+    return fee_rule_out(r)
 
 @router.post("/admin/fee-rules", status_code=201)
 async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
@@ -1458,18 +1428,19 @@ async def admin_fee_rule_create(body: FeeRuleIn, user: User = Depends(ADMIN), se
     if r.active: await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_create", "fee_rule", r.id)
     await session.commit(); await session.refresh(r)
-    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+    return fee_rule_out(r)
 
 @router.patch("/admin/fee-rules/{rule_id}")
 async def admin_fee_rule_patch(rule_id: str, body: FeeRulePatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     r = await session.get(FeeRule, rule_id)
     if not r: raise HTTPException(404, "Fee rule not found")
     for k, v in body.model_dump(exclude_unset=True).items():
-        if v is not None: setattr(r, k, v)
+        # light_base_paise may be explicitly cleared back to null (no discount).
+        if v is not None or k == "light_base_paise": setattr(r, k, v)
     if r.active: await _deactivate_fee_rules(session, keep_id=r.id)
     await audit(session, user, "admin.fee_rule_update", "fee_rule", r.id)
     await session.commit()
-    return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise, "round_to_paise": r.round_to_paise, "active": r.active}
+    return fee_rule_out(r)
 
 @router.delete("/admin/fee-rules/{rule_id}")
 async def admin_fee_rule_delete(rule_id: str, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
@@ -1566,6 +1537,95 @@ async def admin_delivery_stats(user: User = Depends(ADMIN), session: AsyncSessio
     shop_ids = {o.shop_id for o in orders}
     shops = {s.id: s for s in (await session.execute(select(Shop).where(Shop.id.in_(shop_ids)))).scalars().all()} if shop_ids else {}
     return {"days": days, **delivery_stats(orders, audits, drivers, shops)}
+
+# ---- Outbox / DLQ visibility (#81) ----
+# Audit stays synchronous in-transaction; this is the operations view of the
+# event outbox: real counts only, payload never returned (it carries
+# notification titles and user ids), dead events replayable by admin.
+OUTBOX_STATUSES = ("pending", "processing", "done", "dead")
+
+def _outbox_row(e):
+    return {"id": e.id, "event_id": e.event_id, "event_type": e.event_type,
+            "aggregate_type": e.aggregate_type, "aggregate_id": e.aggregate_id,
+            "status": e.status, "attempts": e.attempts,
+            "last_error": e.last_error, "created_at": iso(e.created_at),
+            "next_attempt_at": iso(e.next_attempt_at),
+            "processed_at": iso(e.processed_at)}
+
+@router.get("/admin/outbox/stats")
+async def admin_outbox_stats(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                             days: int = Query(7, ge=1, le=90)):
+    """Counts by status (all retained rows) plus the order-event funnel:
+    events per event_type created in the last `days`. Done events are pruned
+    after the retention window, so the funnel is a window, not all-time."""
+    from .events import RETENTION_DAYS
+    by_status = {s: 0 for s in OUTBOX_STATUSES}
+    for status, n in (await session.execute(
+            select(OutboxEvent.status, func.count()).group_by(OutboxEvent.status))).all():
+        if status in by_status: by_status[status] = n
+    since = now() - timedelta(days=days)
+    funnel = [{"event_type": t, "count": n} for t, n in (await session.execute(
+        select(OutboxEvent.event_type, func.count())
+        .where(OutboxEvent.created_at >= since)
+        .group_by(OutboxEvent.event_type)
+        .order_by(func.count().desc(), OutboxEvent.event_type))).all()]
+    oldest_pending = (await session.execute(
+        select(func.min(OutboxEvent.created_at))
+        .where(OutboxEvent.status.in_(("pending", "processing"))))).scalar()
+    return {"days": days, "retention_days": RETENTION_DAYS,
+            "by_status": by_status, "funnel": funnel,
+            "oldest_pending_at": iso(oldest_pending)}
+
+@router.get("/admin/outbox")
+async def admin_outbox_list(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                            status: str | None = Query(None),
+                            limit: int = Query(100, ge=1, le=500),
+                            offset: int = Query(0, ge=0)):
+    """Newest events first (metadata only). Filter by status, e.g. dead."""
+    if status is not None and status not in OUTBOX_STATUSES:
+        raise HTTPException(422, "Unknown outbox status")
+    stmt = select(OutboxEvent).order_by(OutboxEvent.id.desc()).limit(limit).offset(offset)
+    if status: stmt = stmt.where(OutboxEvent.status == status)
+    rows = (await session.execute(stmt)).scalars().all()
+    return [_outbox_row(e) for e in rows]
+
+@router.post("/admin/outbox/{event_pk}/replay")
+async def admin_outbox_replay(event_pk: int, user: User = Depends(ADMIN),
+                              session: AsyncSession = Depends(get_session)):
+    """Requeue a dead-lettered event. Consumers are idempotent
+    (processed_events dedupe), so a consumer that already succeeded before
+    the failure does not run twice."""
+    e = await session.get(OutboxEvent, event_pk)
+    if not e: raise HTTPException(404, "Outbox event not found")
+    if e.status != "dead":
+        raise HTTPException(409, f"Only dead events can be replayed (this one is {e.status})")
+    e.status = "pending"; e.attempts = 0; e.lease_until = None
+    e.last_error = None; e.next_attempt_at = now(); e.processed_at = None
+    await audit(session, user, "admin.outbox_replay", "outbox_event", e.id,
+                f"{e.event_type} {e.aggregate_type}:{e.aggregate_id}")
+    await session.commit()
+    return _outbox_row(e)
+@router.get("/admin/demand")
+async def admin_demand(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
+                       weeks: int = Query(12, ge=1, le=52)):
+    """Peak-season demand (#54): real orders by IST week, village and mandal,
+    plus the current driver supply. No forecast is computed."""
+    from .analytics import IST_OFFSET, demand_report
+    end_date = (now() + IST_OFFSET).date()
+    monday = end_date - timedelta(days=end_date.weekday())
+    since = datetime.combine(monday - timedelta(weeks=weeks - 1),
+                             datetime.min.time(), tzinfo=timezone.utc) - IST_OFFSET
+    orders = (await session.execute(select(Order).where(
+        Order.created_at >= since))).scalars().all()
+    village_ids = {o.village_id for o in orders if o.village_id}
+    villages = {v.id: v for v in (await session.execute(select(Village).where(
+        Village.id.in_(village_ids)))).scalars().all()} if village_ids else {}
+    approved = (await session.execute(select(func.count()).select_from(Driver).where(
+        Driver.status == "approved"))).scalar() or 0
+    online = (await session.execute(select(func.count()).select_from(Driver).where(
+        Driver.status == "approved", Driver.is_online == True))).scalar() or 0  # noqa: E712
+    return {"weeks_requested": weeks, "drivers_approved": approved,
+            "drivers_online": online, **demand_report(orders, villages, weeks, end_date)}
 
 @router.post("/admin/orders/{order_id}/release-driver")
 async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_factory=ReleaseIn),

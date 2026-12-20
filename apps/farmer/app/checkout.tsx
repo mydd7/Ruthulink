@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -8,11 +8,12 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  ApiError, apiOrQueue, deliveryFeePaise, demoProducts, demoShops, normaliseOrder, rupees,
-  useSession, DEMO_MODE, type Order,
+  ApiError, apiOrQueue, deliveryFeePaise, demoProducts, demoShops, fetchDeliveryFeeQuote,
+  normaliseOrder, rupees,
+  useSession, DEMO_MODE, type DeliverySlot, type Order,
 } from '@rythulink/api';
 import { nearbyRealShops, locationLabel } from '../src/location';
-import { useFarmer, cartTotalPaise } from '../src/store';
+import { useFarmer, cartTotalPaise, cartWeightKg } from '../src/store';
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 
 const Dashed = () => (
@@ -33,14 +34,38 @@ export default function Checkout() {
   const hasSubsidised = cart.some((l) => l.subsidised);
   // Subsidised items force pickup even if 'delivery' is still in state.
   const effectiveFulfilment = hasSubsidised ? 'pickup' : fulfilment;
-  const fee = effectiveFulfilment === 'delivery'
+  // Client estimate only (demo mode / quote not loaded yet). In live mode
+  // the server quote below is the fee shown as final (#118): the charged
+  // fee comes from the admin fee rule + shop->village distance, which the
+  // hard-coded client rule cannot know.
+  const estimatedFee = effectiveFulfilment === 'delivery'
     ? deliveryFeePaise(realShop ? realShop.distanceKm : demoShop?.distanceKm ?? 3) : 0;
+  const quoteVillageId = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId)
+    ? session.villageId : undefined;
+  const quoteWeightKg = cartWeightKg(cart);
+  const quoteKey = `${shopId}|${quoteVillageId ?? ''}|${quoteWeightKg}`;
+  const [serverFee, setServerFee] = useState<{ key: string; feePaise: number } | null>(null);
+  const [feeQuoteFailed, setFeeQuoteFailed] = useState(false);
+  useEffect(() => {
+    if (DEMO_MODE || effectiveFulfilment !== 'delivery' || !shopId) return;
+    let live = true;
+    setFeeQuoteFailed(false);
+    fetchDeliveryFeeQuote(shopId, quoteVillageId, quoteWeightKg)
+      .then((q) => { if (live) setServerFee({ key: quoteKey, feePaise: q.feePaise }); })
+      .catch(() => { if (live) setFeeQuoteFailed(true); });
+    return () => { live = false; };
+    // quoteKey covers shop/village/weight; fulfilment gates the fetch.
+  }, [quoteKey, effectiveFulfilment]);
+  const quotedFee = serverFee && serverFee.key === quoteKey ? serverFee.feePaise : null;
+  const fee = effectiveFulfilment !== 'delivery' ? 0 : quotedFee ?? estimatedFee;
+  const feeIsEstimate = !DEMO_MODE && effectiveFulfilment === 'delivery' && quotedFee === null;
   const villageName = session.villageName || session.mandal || 'Suryapet';
   const itemTotal = cartTotalPaise(cart);
   const [placedId, setPlacedId] = useState<string | null>(null);
   const [queuedOrder, setQueuedOrder] = useState(false);
   const [sendError, setSendError] = useState('');
   const [landmark, setLandmark] = useState('');
+  const [slot, setSlot] = useState<DeliverySlot>('asap');
   const drop = useDropPoint();
   const fullAddress = orderAddress(address, landmark);
   const [sending, setSending] = useState(false);
@@ -66,6 +91,7 @@ export default function Checkout() {
       farmerPhone: session.phone || (DEMO_MODE ? '9000000020' : ''), shopId, shopName,
       villageId: session.villageId, villageName,
       fulfilment: effectiveFulfilment, state: 'requested',
+      ...(effectiveFulfilment === 'delivery' ? { deliverySlot: slot } : {}),
       items: cart.map((l) => ({ productId: l.productId, productName: l.productName, qty: l.qty, pricePaise: l.pricePaise, weightKg: l.weightKg })),
       itemTotalPaise: itemTotal, deliveryFeePaise: fee,
       // Codes come from the server; only demo mode makes up its own (#74).
@@ -87,6 +113,7 @@ export default function Checkout() {
           village_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId) ? session.villageId : undefined,
           address: fullAddress || undefined,
           ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
+          ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),
           items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
         });
         // Adopt the server order (real id, pickup code, shop UPI) when we got one.
@@ -144,6 +171,17 @@ export default function Checkout() {
       {effectiveFulfilment === 'delivery' ? (
         <>
           <Banner index={1} icon="truck-check-outline" title={t('driverBeforePay')} />
+          <SectionTitle>{t('deliverySlot')}</SectionTitle>
+          <SegmentedControl
+            value={slot}
+            onChange={(key) => setSlot(key as DeliverySlot)}
+            options={[
+              { key: 'asap', label: t('slotAsap'), icon: 'flash-outline' },
+              { key: 'morning', label: t('slotMorning'), icon: 'weather-sunny' },
+              { key: 'evening', label: t('slotEvening'), icon: 'weather-sunset' },
+            ]}
+          />
+          <Caption>{t('deliverySlotNote')}</Caption>
           <Card index={1}>
             <Row>
               <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: tokens.okBg, alignItems: 'center', justifyContent: 'center' }}>
@@ -204,7 +242,9 @@ export default function Checkout() {
             <Row>
               <View style={{ flex: 1 }}>
                 <Body>{t('deliveryFeeDriver')}</Body>
-                <Caption>{t('deliveryFeeNote')}</Caption>
+                <Caption>{feeIsEstimate
+                  ? (feeQuoteFailed ? t('deliveryFeeEstimateNote') : t('deliveryFeeChecking'))
+                  : t('deliveryFeeNote')}</Caption>
               </View>
               <Body bold>₹{rupees(fee)}</Body>
             </Row>

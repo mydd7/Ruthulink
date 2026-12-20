@@ -27,6 +27,9 @@ const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
   { key: 'reasonOther', value: 'other' },
 ];
 
+const SLOT_LABELS: Record<string, TranslationKey> = {
+  asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
+};
 const isUrl = (v?: string) => !!v && (/^https?:\/\//.test(v) || v.startsWith('/'));
 
 export default function Trip() {
@@ -383,6 +386,9 @@ export default function Trip() {
         <Caption>{`${t('village')}: ${order.villageName}`}</Caption>
         {order.farmerName ? <Caption>{`${t('farmer')}: ${order.farmerName}`}</Caption> : null}
         {order.address ? <Caption>{`${t('address')}: ${order.address}`}</Caption> : null}
+        {order.deliverySlot && SLOT_LABELS[order.deliverySlot] ? (
+          <Caption>{t('deliverySlotChosen', { slot: t(SLOT_LABELS[order.deliverySlot]!) })}</Caption>
+        ) : null}
         <View>
           <AppText style={{ fontSize: 27, fontWeight: '800', color: theme.accent, lineHeight: 35 }}>
             {t('tripFee', { fee: rupees(order.deliveryFeePaise) })}

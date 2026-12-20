@@ -37,6 +37,9 @@ const REPORT_LABELS: Record<string, TranslationKey> = {
   fee_dispute: 'reportLabel_fee_dispute',
   emergency: 'reportLabel_emergency',
 };
+const SLOT_LABELS: Record<string, TranslationKey> = {
+  asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
+};
 const PICKUP_PATH: OrderState[] = ['requested', 'awaiting_payment', 'paid', 'ready', 'collected'];
 const DELIVERY_PATH: OrderState[] = [
   'requested', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered',
@@ -262,6 +265,9 @@ export default function OrderDetail() {
         </Row>
         <Caption>{`${t('village')}: ${order.villageName}`}</Caption>
         {order.address ? <Caption>{`${t('address')}: ${order.address}`}</Caption> : null}
+        {order.deliverySlot && SLOT_LABELS[order.deliverySlot] ? (
+          <Caption>{t('deliverySlotChosen', { slot: t(SLOT_LABELS[order.deliverySlot]!) })}</Caption>
+        ) : null}
         {order.paymentMethod ? (
           <Caption>{order.paymentMethod === 'upi' ? t('payUpi') : t('payCash')}</Caption>
         ) : null}

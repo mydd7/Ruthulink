@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDeliveryStats, mapDispute, mapFeeRule, mapLiveTrips, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -12,10 +12,12 @@ describe('admin API defaults', () => {
     expect(API_URL).toBe('https://ruthulink.17211a04a5.workers.dev/api/v1');
   });
   it('fee rule body uses backend field names', () => {
-    expect(feeRuleBody({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000 }))
-      .toEqual({ base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, active: true });
+    expect(feeRuleBody({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000, lightBaseFeePaise: null, lightMaxKg: 40 }))
+      .toEqual({ base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, light_base_paise: null, light_max_kg: 40, active: true });
     expect(mapFeeRule({ id: 'r1', base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, active: true }).rules)
-      .toEqual({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000 });
+      .toEqual({ baseFeePaise: 10000, perKmPaise: 2000, roundingPaise: 1000, lightBaseFeePaise: null, lightMaxKg: 40 });
+    expect(mapFeeRule({ id: 'r1', base_paise: 10000, per_km_paise: 2000, round_to_paise: 1000, light_base_paise: 5000, light_max_kg: 25, active: true }).rules)
+      .toMatchObject({ lightBaseFeePaise: 5000, lightMaxKg: 25 });
   });
   it('maps live dispute rows (no farmer/shop names)', () => {
     const d = mapDispute({ id: 'd1', order_id: 'o1', reason: 'torn bag', status: 'open', created_at: '2026-12-17T09:00:00Z' });
@@ -249,5 +251,48 @@ describe('mapDeliveryStats (#56)', () => {
     });
     expect(s.failedRate).toBe(0.25);
     expect(s.drivers[0]).toEqual(expect.objectContaining({ name: 'Raju', delivered: 3, rating: 4.5 }));
+  });
+});
+
+describe('outbox visibility (#81)', () => {
+  it('maps status counts and funnel, defaulting missing counts to zero', () => {
+    const s = mapOutboxStats({
+      days: 7, retention_days: 30,
+      by_status: { pending: 2, done: 10, dead: 1 },
+      funnel: [{ event_type: 'order.placed.v1', count: 3 }, { event_type: '', count: 9 }],
+      oldest_pending_at: '2026-12-20T00:00:00Z',
+    });
+    expect(s.byStatus).toEqual({ pending: 2, processing: 0, done: 10, dead: 1 });
+    expect(s.funnel).toEqual([{ eventType: 'order.placed.v1', count: 3 }]);
+    expect(s.retentionDays).toBe(30);
+    expect(mapOutboxStats(null).byStatus.dead).toBe(0);
+    expect(mapOutboxStats(null).oldestPendingAt).toBeNull();
+  });
+  it('maps dead-event rows and drops malformed ones', () => {
+    const rows = mapOutboxEvents([
+      { id: 5, event_type: 'order.delivered.v1', aggregate_type: 'order', aggregate_id: 'o2',
+        status: 'dead', attempts: 5, last_error: 'RuntimeError: boom', created_at: '2026-12-20T00:00:00Z' },
+      { id: 0, event_type: 'junk' },
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toEqual(expect.objectContaining({ id: 5, attempts: 5, lastError: 'RuntimeError: boom' }));
+    expect(mapOutboxEvents(null)).toEqual([]);
+  });
+});
+
+describe('mapDemandReport (#54)', () => {
+  it('maps weeks, villages and driver supply; empty payload stays zeroed', () => {
+    const r = mapDemandReport({
+      weeks_requested: 2, orders: 3, drivers_approved: 5, drivers_online: 2,
+      fulfilment: { pickup: 1, delivery: 2 },
+      weeks: [{ week_start: '2026-12-14', orders: 3, completed: 2, cancelled: 1,
+        returned: 0, in_progress: 0, completed_item_total_paise: 15000 }],
+      villages: [{ village: 'Balemla', mandal: 'Suryapet', orders: 3, completed: 2 }],
+      mandals: [{ mandal: 'Suryapet', orders: 3, completed: 2 }],
+    });
+    expect(r.weeks[0]?.completedItemTotalPaise).toBe(15000);
+    expect(r.villages[0]?.village).toBe('Balemla');
+    expect(r.driversOnline).toBe(2);
+    expect(mapDemandReport(null).weeks).toEqual([]);
   });
 });

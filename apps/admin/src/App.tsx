@@ -29,11 +29,11 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeliveryStats, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
-  type DeliveryStats, type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
+  type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type OutboxEventRow, type OutboxStats, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -429,7 +429,13 @@ export default function App() {
           />
         )}
 
-        {tab === 'stats' && <DeliveryNumbers live={live} />}
+        {tab === 'stats' && (
+          <>
+            <DeliveryNumbers live={live} />
+            <DemandPanel live={live} />
+            <OutboxPanel live={live} />
+          </>
+        )}
 
         {tab === 'trips' && (
           <LiveTrips
@@ -1327,6 +1333,9 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
   const [base, setBase] = useState(String(props.rules.baseFeePaise / 100));
   const [perKm, setPerKm] = useState(String(props.rules.perKmPaise / 100));
   const [rounding, setRounding] = useState(String(props.rules.roundingPaise / 100));
+  const [lightBase, setLightBase] = useState(
+    props.rules.lightBaseFeePaise === null ? '' : String(props.rules.lightBaseFeePaise / 100));
+  const [lightMaxKg, setLightMaxKg] = useState(String(props.rules.lightMaxKg));
   const [exampleKm, setExampleKm] = useState('5');
   const [error, setError] = useState('');
 
@@ -1334,9 +1343,13 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
     const b = parseRupeesToPaise(base);
     const p = parseRupeesToPaise(perKm);
     const r = parseRupeesToPaise(rounding);
+    const lb = lightBase.trim() === '' ? null : parseRupeesToPaise(lightBase);
+    const lkg = Number(lightMaxKg);
     if (b === null || p === null || r === null) return null;
-    return { baseFeePaise: b, perKmPaise: p, roundingPaise: r };
-  }, [base, perKm, rounding]);
+    if (lightBase.trim() !== '' && lb === null) return null;
+    if (!Number.isFinite(lkg) || lkg <= 0) return null;
+    return { baseFeePaise: b, perKmPaise: p, roundingPaise: r, lightBaseFeePaise: lb, lightMaxKg: lkg };
+  }, [base, perKm, rounding, lightBase, lightMaxKg]);
 
   const draftProblem = draft ? validateFeeRules(draft) : 'Enter all three amounts in rupees.';
   const km = Number(exampleKm);
@@ -1378,7 +1391,19 @@ function FeeRulesSection(props: { rules: FeeRules; onSave: (r: FeeRules) => void
             <label htmlFor="fee-rounding">Round fee to nearest (₹)</label>
             <input id="fee-rounding" type="text" inputMode="decimal" value={rounding} onChange={(e) => setRounding(e.target.value)} />
           </div>
+          <div className="field">
+            <label htmlFor="fee-light-base">Light-order base fee (₹, blank = none)</label>
+            <input id="fee-light-base" type="text" inputMode="decimal" value={lightBase} onChange={(e) => setLightBase(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="fee-light-max-kg">Light order up to (kg)</label>
+            <input id="fee-light-max-kg" type="text" inputMode="decimal" value={lightMaxKg} onChange={(e) => setLightMaxKg(e.target.value)} />
+          </div>
         </div>
+        <p className="hint">
+          Light orders (e.g. two-wheeler trips for a few kg of seed) use the light base fee
+          instead of the standard base when one is set; leave it blank for no discount.
+        </p>
         {error && (
           <p className="error" role="alert">
             {error}
@@ -1565,6 +1590,162 @@ function DeliveryNumbers({ live }: { live: boolean }) {
                 ))}
               </tbody>
             </table>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Event outbox health (#81): real counts, dead letters, replay. */
+function OutboxPanel({ live }: { live: boolean }) {
+  const [stats, setStats] = useState<OutboxStats | null>(null);
+  const [dead, setDead] = useState<OutboxEventRow[]>([]);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const load = () => {
+    void fetchOutboxStats(7).then((res) => {
+      if (res.ok && res.data) setStats(res.data);
+      else setError(res.error ?? `Could not load event outbox (HTTP ${res.status})`);
+    });
+    void fetchDeadOutboxEvents().then((res) => {
+      if (res.ok && res.data) setDead(res.data);
+    });
+  };
+  useEffect(() => { if (live) { setError(''); load(); } }, [live]);
+  if (!live) {
+    return (
+      <section aria-labelledby="outbox-heading">
+        <h2 id="outbox-heading">Event outbox</h2>
+        <p className="empty">Log in with the admin phone and password to see the event outbox.</p>
+      </section>
+    );
+  }
+  const replay = (row: OutboxEventRow) => {
+    setBusyId(row.id); setError(''); setNotice('');
+    void replayOutboxEvent(row.id).then((res) => {
+      setBusyId(null);
+      if (res.ok) {
+        setNotice(`Event #${row.id} (${row.eventType}) requeued — the relay will retry it.`);
+        load();
+      } else {
+        setError(res.error ?? `Could not replay event #${row.id} (HTTP ${res.status})`);
+      }
+    });
+  };
+  return (
+    <section aria-labelledby="outbox-heading">
+      <h2 id="outbox-heading">Event outbox</h2>
+      {error && <p className="error">{error}</p>}
+      {notice && <p className="meta" role="status">{notice}</p>}
+      {stats && (
+        <>
+          <p className="meta">
+            {stats.byStatus.pending} pending · {stats.byStatus.processing} processing ·{' '}
+            {stats.byStatus.done} done · {stats.byStatus.dead} dead-lettered
+            {stats.oldestPendingAt ? ` · oldest waiting since ${new Date(stats.oldestPendingAt).toLocaleString()}` : ''}
+          </p>
+          <p className="hint">
+            Order events in the last {stats.days} days (done events are kept {stats.retentionDays} days, then pruned):
+          </p>
+          {stats.funnel.length === 0 ? <p className="empty">No events in this period yet.</p> : (
+            <table>
+              <thead><tr><th>Event</th><th>Count</th></tr></thead>
+              <tbody>
+                {stats.funnel.map((f) => (
+                  <tr key={f.eventType}><td>{f.eventType}</td><td>{f.count}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+      <h3>Dead-lettered events</h3>
+      {dead.length === 0 ? <p className="empty">None — every event has been delivered or is still retrying.</p> : (
+        <table>
+          <thead>
+            <tr><th>#</th><th>Event</th><th>For</th><th>Attempts</th><th>Last error</th><th /></tr>
+          </thead>
+          <tbody>
+            {dead.map((row) => (
+              <tr key={row.id}>
+                <td>{row.id}</td><td>{row.eventType}</td>
+                <td>{row.aggregateType} {row.aggregateId}</td>
+                <td>{row.attempts}</td><td>{row.lastError ?? ''}</td>
+                <td>
+                  <button type="button" disabled={busyId === row.id} onClick={() => replay(row)}>
+                    {busyId === row.id ? 'Requeuing…' : 'Replay'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+/** Peak-season demand (#54): real orders by week/village/mandal, no forecast. */
+function DemandPanel({ live }: { live: boolean }) {
+  const [weeks, setWeeks] = useState(12);
+  const [data, setData] = useState<DemandReport | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!live) return;
+    setError('');
+    void fetchDemandReport(weeks).then((res) => {
+      if (res.ok && res.data) setData(res.data);
+      else setError(res.error ?? `Could not load demand report (HTTP ${res.status})`);
+    });
+  }, [live, weeks]);
+  if (!live) return null;
+  return (
+    <section aria-labelledby="demand-heading">
+      <h2 id="demand-heading">Demand by week and village</h2>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {[4, 12, 26].map((w) => (
+          <button key={w} type="button" className={w === weeks ? '' : 'secondary'} onClick={() => setWeeks(w)}>
+            Last {w} weeks
+          </button>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {data && (
+        <>
+          <p className="meta">
+            {data.orders} orders ({data.delivery} delivery · {data.pickup} pickup) · drivers: {data.driversOnline} online of {data.driversApproved} approved
+          </p>
+          <p className="hint">Real orders only, weeks start Monday (IST). No forecast — use the build-up to plan driver supply before kharif/rabi.</p>
+          {data.orders === 0 ? <p className="empty">No orders in this period yet.</p> : (
+            <>
+              <table>
+                <thead>
+                  <tr><th>Week of</th><th>Orders</th><th>Completed</th><th>Cancelled</th><th>Returned</th><th>In progress</th><th>Completed value</th></tr>
+                </thead>
+                <tbody>
+                  {data.weeks.map((w) => (
+                    <tr key={w.weekStart}>
+                      <td>{w.weekStart}</td><td>{w.orders}</td><td>{w.completed}</td>
+                      <td>{w.cancelled}</td><td>{w.returned}</td><td>{w.inProgress}</td>
+                      <td>{formatPaise(w.completedItemTotalPaise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <h3>Top villages</h3>
+              <table>
+                <thead><tr><th>Village</th><th>Mandal</th><th>Orders</th><th>Completed</th></tr></thead>
+                <tbody>
+                  {data.villages.map((v) => (
+                    <tr key={`${v.mandal}-${v.village}`}>
+                      <td>{v.village}</td><td>{v.mandal || '—'}</td><td>{v.orders}</td><td>{v.completed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </>
       )}
