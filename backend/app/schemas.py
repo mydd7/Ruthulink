@@ -175,7 +175,7 @@ class ProductIn(BaseModel):
     grade: str = Field(default="", max_length=60)
     category: str = Field(default="fertiliser", max_length=60); unit: str = Field(default="bag", max_length=30)
     weight_kg: float = Field(default=0, ge=0, le=10_000)
-    mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: bool = False; availability_only: bool = False
     description: str = Field(default="", max_length=2000)
 class ProductPatch(BaseModel):
@@ -189,7 +189,7 @@ class ProductPatch(BaseModel):
     category: Optional[str] = Field(default=None, max_length=60)
     unit: Optional[str] = Field(default=None, max_length=30)
     weight_kg: Optional[float] = Field(default=None, ge=0, le=10_000)
-    mrp_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: Optional[bool] = None; availability_only: Optional[bool] = None
     description: Optional[str] = Field(default=None, max_length=2000)
 class VillageIn(BaseModel):
