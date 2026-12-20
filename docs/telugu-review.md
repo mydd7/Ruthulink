@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**646 strings** · **207 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**647 strings** · **208 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
