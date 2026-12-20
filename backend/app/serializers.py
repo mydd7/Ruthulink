@@ -12,7 +12,11 @@ def return_after(o):
     return _aware(o.report_at) + _timedelta(minutes=_settings.return_wait_minutes)
 
 def user_out(u):
-    return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id}
+    # google_linked / has_password let apps offer Link / Unlink Google (#264);
+    # never the sub or the hash themselves.
+    linked, has_pw = bool(getattr(u, "google_sub", None)), bool(getattr(u, "password_hash", None))
+    return {"id": u.id, "phone": u.phone, "email": u.email, "role": u.role, "name": u.name, "village_id": u.village_id, "villageId": u.village_id,
+            "google_linked": linked, "googleLinked": linked, "has_password": has_pw, "hasPassword": has_pw}
 
 def village_out(v):
     return {"id": v.id, "name": v.name, "name_te": v.name_te, "nameTe": v.name_te, "mandal": v.mandal, "lat": v.lat, "lng": v.lng}
