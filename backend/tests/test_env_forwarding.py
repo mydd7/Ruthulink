@@ -36,9 +36,10 @@ NOT_FORWARDED = {
 }
 
 
-def backend_env_vars() -> set[str]:
+def backend_env_vars(root: Path = BACKEND_APP) -> set[str]:
     names: set[str] = set()
-    for path in BACKEND_APP.glob("*.py"):
+    # Recursive: a subpackage module must not escape the guard (#148).
+    for path in root.rglob("*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call) or not node.args:
@@ -82,3 +83,16 @@ def test_allowlist_has_no_stale_entries():
     assert not stale, f"allowlisted vars no longer read by backend: {sorted(stale)}"
     forwarded = set(NOT_FORWARDED) & forwarded_env_vars()
     assert not forwarded, f"allowlisted vars are now forwarded, remove: {sorted(forwarded)}"
+
+
+def test_scan_is_recursive(tmp_path):
+    """A getenv in a subpackage must be found (old glob missed it)."""
+    pkg = tmp_path / "subpkg"
+    pkg.mkdir()
+    (pkg / "nested.py").write_text(
+        'import os\nVALUE = os.getenv("NESTED_ONLY_VAR", "")\n'
+    )
+    (tmp_path / "top.py").write_text(
+        'import os\nVALUE = os.environ.get("TOP_LEVEL_VAR", "")\n'
+    )
+    assert backend_env_vars(tmp_path) == {"NESTED_ONLY_VAR", "TOP_LEVEL_VAR"}
