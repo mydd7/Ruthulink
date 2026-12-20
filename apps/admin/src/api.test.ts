@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  API_URL, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
+  API_URL, adminGet, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
   licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
@@ -295,5 +295,16 @@ describe('mapDemandReport (#54)', () => {
     expect(r.villages[0]?.village).toBe('Balemla');
     expect(r.driversOnline).toBe(2);
     expect(mapDemandReport(null).weeks).toEqual([]);
+  });
+});
+
+describe('adminFetch cache (#171)', () => {
+  it('passes cache: no-store so catalogue edits show immediately', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify([]), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await adminGet('/products?limit=200');
+    expect(res.ok).toBe(true);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.cache).toBe('no-store');
   });
 });
