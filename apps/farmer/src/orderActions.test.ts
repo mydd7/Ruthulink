@@ -1,0 +1,38 @@
+import type { Order } from '@rythulink/api';
+import { canCancel, canDispute, payMinutesLeft, TERMINAL_STATES } from './orderActions';
+
+const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
+
+describe('farmer order actions match the server', () => {
+  it('cancel until payment is declared (#134)', () => {
+    for (const s of ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment'] as const) {
+      expect(canCancel(o(s))).toBe(true);
+    }
+    expect(canCancel(o('awaiting_payment', true))).toBe(false);
+    for (const s of ['paid', 'ready', 'out_for_delivery', 'delivered', 'rejected'] as const) {
+      expect(canCancel(o(s))).toBe(false);
+    }
+  });
+
+  it('report a problem once paid, including when the shop never confirmed (#135)', () => {
+    expect(canDispute(o('awaiting_payment', true))).toBe(true);
+    expect(canDispute(o('awaiting_payment'))).toBe(false);
+    for (const s of ['paid', 'ready', 'collected', 'out_for_delivery', 'delivered', 'returning', 'returned'] as const) {
+      expect(canDispute(o(s))).toBe(true);
+    }
+    expect(canDispute(o('requested'))).toBe(false);
+    expect(canDispute(o('disputed'))).toBe(false);
+  });
+
+  it('pay time left comes from the server deadline (#136)', () => {
+    const now = Date.parse('2026-12-20T10:00:00Z');
+    expect(payMinutesLeft({ paymentDeadline: '2026-12-20T10:12:30Z' }, now)).toBe(13);
+    expect(payMinutesLeft({ paymentDeadline: '2026-12-20T09:59:00Z' }, now)).toBe(0);
+    expect(payMinutesLeft({}, now)).toBeNull();
+    expect(payMinutesLeft({ paymentDeadline: 'not a date' }, now)).toBeNull();
+  });
+
+  it('stops polling a returned order', () => {
+    expect(TERMINAL_STATES).toContain('returned');
+  });
+});
