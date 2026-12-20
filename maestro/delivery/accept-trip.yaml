@@ -1,10 +1,28 @@
-# Maestro flow — driver goes online and accepts a trip (demo mode).
+# Maestro flow — driver logs in and accepts a trip (demo mode).
+# Run: maestro test maestro/delivery/accept-trip.yaml
+# Needs a device/emulator + a demo build (EXPO_PUBLIC_DEMO_MODE=1).
+# Demo sign-in: phone 9000000011, any 6+ character password.
 appId: in.rythulink.delivery
 ---
-- launchApp
+- launchApp:
+    clearState: true
 - assertVisible: "Choose your language"
-- tapOn: "English (ఇంగ్లీష్)"
-- tapOn: "Demo mode with sample data: 9000000011"
+- tapOn:
+    text: "English"
+    index: 0
+- assertVisible: "Demo mode with sample data"
+- tapOn:
+    id: "phone"
+- inputText: "9000000011"
+- tapOn:
+    id: "password"
+- inputText: "demo1234"
+- hideKeyboard
+- tapOn: "Log in"
 - assertVisible: "Trip offers"
 - tapOn: "Accept trip"
-- assertVisible: "Navigate (Google Maps)"
+- assertVisible: "Your active trip"
+- tapOn:
+    text: "Demo Sri Sai Fertilisers"
+    index: 0
+- assertVisible: "Navigate to shop"
