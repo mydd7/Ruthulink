@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**645 strings** · **206 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**646 strings** · **207 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -188,6 +188,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `paymentConfirmed` | Shop app — orders, stock & sales | money |
 | `waitingForPayment` | Shop app — orders, stock & sales | money |
 | `waitingForPaymentHint` | Shop app — orders, stock & sales | money |
+| `farmerRejectReason` | Other (new strings — please still review) | error |
 | `rejectReasonNotInTime` | Shop app — orders, stock & sales | error |
 | `farmerPaidCash` | Shop app — orders, stock & sales | money |
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
@@ -833,7 +834,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (106)
+## Other (new strings — please still review) (107)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -861,6 +862,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
 | `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
+| `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
 | `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
 | `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |

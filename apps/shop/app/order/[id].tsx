@@ -7,7 +7,7 @@ import {
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
   Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper, DriverTrackingCard,
 } from '@rythulink/ui';
-import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
+import { useT, localiseTime, rejectReasonCode, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
   DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
 } from '@rythulink/api';
@@ -141,8 +141,11 @@ export default function OrderDetail() {
   const reject = () => {
     if (!rejectReason.trim()) { setRejectError(t('requiredField')); return; }
     setRejectError('');
-    move('rejected', `/orders/${order.id}/reject`, { reason: rejectReason.trim() },
-      { rejectReason: rejectReason.trim() }, undefined, 'orderRejected');
+    // Presets go as stable codes so the farmer reads them in their own
+    // language (#139); anything typed goes as written.
+    const reason = rejectReasonCode(rejectReason) ?? rejectReason.trim();
+    move('rejected', `/orders/${order.id}/reject`, { reason },
+      { rejectReason: reason }, undefined, 'orderRejected');
   };
   const confirmHandover = () => {
     // Viewer-aware serializer: shops never receive pickup_code, so in live
@@ -265,7 +268,7 @@ export default function OrderDetail() {
         {order.paymentMethod ? (
           <Caption>{order.paymentMethod === 'upi' ? t('payUpi') : t('payCash')}</Caption>
         ) : null}
-        {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${order.rejectReason}`}</Caption> : null}
+        {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${rejectReasonText(lang, order.rejectReason)}`}</Caption> : null}
         {order.disputeReason ? <Caption>{`${t('problemReported')}: ${order.disputeReason}`}</Caption> : null}
       </Card>
       {order.reportKind && REPORT_LABELS[order.reportKind] ? (

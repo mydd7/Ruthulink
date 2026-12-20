@@ -279,6 +279,7 @@ export const en = {
   callFarmer: 'Call farmer',
   driverLabel: 'Driver',
   callDriver: 'Call driver',
+  farmerRejectReason: 'The shop could not take this order: {reason}',
   rejectReasonOutOfStock: 'Out of stock',
   rejectReasonClosed: 'Shop closed',
   rejectReasonNotInTime: 'Can\'t pack in time',

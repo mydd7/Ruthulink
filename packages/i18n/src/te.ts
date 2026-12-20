@@ -279,6 +279,7 @@ export const te: Record<TranslationKey, string> = {
   callFarmer: 'రైతుకు ఫోన్ చేయండి',
   driverLabel: 'డ్రైవర్',
   callDriver: 'డ్రైవర్‌కు ఫోన్ చేయండి',
+  farmerRejectReason: 'దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason}',
   rejectReasonOutOfStock: 'నిల్వ లేదు',
   rejectReasonClosed: 'దుకాణం మూసి ఉంది',
   rejectReasonNotInTime: 'సమయానికి ప్యాక్ చేయలేను',
