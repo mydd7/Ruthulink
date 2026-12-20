@@ -571,6 +571,13 @@ async def fee_quote(body: FeeQuote, user: User = Depends(optional_user),
                     session: AsyncSession = Depends(get_session)):
     shop = await session.get(Shop, body.shop_id)
     if not shop: raise HTTPException(404, "Shop not found")
+    # #207: a half point would mix the farmer's axis with the village/shop
+    # axis, and (0, 0) is the no-GPS sentinel (haversine reads it as
+    # distance 0) — both quote a fee for the wrong place. Reject instead.
+    if (body.lat is None) != (body.lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
+    if body.lat == 0 and body.lng == 0:
+        raise HTTPException(422, "lat/lng (0, 0) is not a real location")
     # Mirror create_order's village resolution exactly (#151): explicit
     # village, else the farmer's profile village. Falling back to the
     # shop's own coordinates for a logged-in farmer understated the fee
