@@ -1406,7 +1406,11 @@ async def admin_product_create(body: ProductIn, user: User = Depends(ADMIN), ses
 async def admin_product_patch(product_id: str, body: ProductPatch, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
     p = await session.get(Product, product_id)
     if not p: raise HTTPException(404, "Product not found")
-    for k, v in body.model_dump(exclude_unset=True).items(): setattr(p, k, v)
+    for k, v in body.model_dump(exclude_unset=True).items():
+        # mrp_paise may be explicitly cleared back to null (MRP TBC); every
+        # other column is NOT NULL, so an explicit null there is ignored
+        # (same guard as the village/fee-rule patches) instead of 500ing.
+        if v is not None or k == "mrp_paise": setattr(p, k, v)
     await audit(session, user, "admin.product_update", "product", p.id)
     await session.commit(); return product_out(p)
 

@@ -533,3 +533,19 @@ async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
         s.expire_all()
         assert (await s.get(Shop, fresh_id)).rating == 0
         assert (await s.get(Shop, "s1")).rating == 3.0
+
+
+async def test_admin_product_patch_explicit_nulls(ctx, admin):
+    # Only mrp_paise is nullable (null = MRP TBC); explicit nulls for the
+    # NOT NULL fields must be ignored, not setattr -> IntegrityError 500.
+    c = ctx["client"]
+    before = (await c.get("/api/v1/products/p7")).json()
+    r = await c.patch("/api/v1/admin/products/p7", headers=admin, json={
+        "weight_kg": None, "subsidised": None, "category": None,
+        "availability_only": None, "mrp_paise": None})
+    assert r.status_code == 200, r.text
+    assert r.json()["mrp_paise"] is None  # clearing MRP to TBC still works
+    assert r.json()["weight_kg"] == before["weight_kg"]
+    assert r.json()["subsidised"] == before["subsidised"]
+    assert r.json()["category"] == before["category"]
+    assert r.json()["availability_only"] == before["availability_only"]
