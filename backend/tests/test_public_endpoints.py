@@ -68,3 +68,16 @@ async def test_suspended_shop_detail_hidden_from_public(ctx, admin, farmer, shop
     assert (await c.get("/api/v1/shops/s1", headers=admin)).status_code == 200
     # Non-suspended directory listings remain publicly browsable.
     assert (await c.get("/api/v1/shops/s2")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_huge_pagination_offset_is_422_not_500(ctx):
+    # Offset beyond Postgres bigint would overflow in OFFSET -> 500 (#181);
+    # every paginated endpoint must reject it as 422 instead.
+    c = ctx["client"]
+    for path in ("/api/v1/villages", "/api/v1/products",
+                 "/api/v1/shops/directory"):
+        r = await c.get(f"{path}?offset=99999999999999999999")
+        assert r.status_code == 422, (path, r.status_code, r.text)
+        r = await c.get(f"{path}?offset=1")
+        assert r.status_code == 200, (path, r.status_code, r.text)
