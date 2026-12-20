@@ -8,6 +8,10 @@ submission time. Declare per app; differences are noted.
 
 - `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` (expo-location).
 - `RECORD_AUDIO` is explicitly blocked in all three apps; no microphone use.
+- Camera/photos: farmer app requests neither (`CAMERA` blocked, image-picker
+  camera/photos permissions off — #129); shop (licence/bill photos) and
+  delivery (handover/report photos) request camera + photo access with
+  purpose strings.
 - Plugins: expo-router, expo-notifications, expo-location, expo-image-picker,
   expo-secure-store, expo-font (farmer also expo-web-browser for Google
   sign-in). No ads SDK, no analytics SDK, no crash-reporting SDK in the apps.
@@ -34,11 +38,11 @@ submission time. Declare per app; differences are noted.
 | Address | Yes | Yes | No | Farmer delivery address; shop address |
 | Precise location | Yes | Yes | Yes | See location notes below |
 | Approximate location | Yes | Yes | Yes | Coarse permission also declared |
-| Photos | Yes | Yes | Yes | Only user-chosen uploads (bill, licence, handover/report/loading photos) |
+| Photos | No | Yes | Yes | Farmer app has no photo upload (camera/photos off, #129); shop/delivery only user-chosen uploads (bill, licence, handover/report/loading photos). A farmer seeing the driver's handover photo is viewing another user's data, not collection from the farmer |
 | App activity (orders, ratings, disputes) | Yes | Yes | Yes | Order history, ratings, dispute/report notes |
 | Device or other IDs | Yes | Yes | Yes | Expo push token, if notifications allowed |
 | Other financial info | No | Yes | No | Shop UPI ID, shown so farmers pay the shop directly |
-| Other info | No | Yes | Yes | Shop authorisation no./expiry; driver vehicle no., licence no./expiry |
+| Other info | No | Yes | Yes | Shop authorisation no./expiry; driver vehicle no., licence no./expiry. Purpose: identity and eligibility checks by admin |
 
 ## Location notes (declare honestly per app)
 
