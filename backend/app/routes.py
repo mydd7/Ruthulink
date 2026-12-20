@@ -2,7 +2,7 @@ import hmac, secrets
 from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import select, func, delete, update, or_
+from sqlalchemy import select, func, delete, update, or_, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
 from .db import get_session
@@ -398,7 +398,9 @@ async def payment_status(user: User = Depends(ANY)): return adapter_status()
 @router.get("/villages")
 async def villages(session: AsyncSession = Depends(get_session),
                    limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    rows = (await session.execute(select(Village).limit(limit).offset(offset))).scalars().all()
+    rows = (await session.execute(select(Village)
+            .order_by(Village.mandal, Village.name, Village.id)
+            .limit(limit).offset(offset))).scalars().all()
     return [village_out(v) for v in rows]
 
 @router.get("/mandals")
@@ -424,9 +426,13 @@ async def products(session: AsyncSession = Depends(get_session),
                           | Product.brand.ilike(like, escape="\\")
                           | Product.manufacturer.ilike(like, escape="\\")
                           | Product.grade.ilike(like, escape="\\"))
-    rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     # Branded shelf products first (farmers ask by brand), then category/name.
-    rows.sort(key=lambda p: (0 if (p.brand or "") else 1, p.category, p.name))
+    # Ordering must be in SQL, before limit/offset: sorting the fetched page
+    # in Python silently drops branded rows once the catalogue outgrows the
+    # page size (#175).
+    stmt = stmt.order_by(case((Product.brand != "", 0), else_=1),
+                         Product.category, Product.name, Product.id)
+    rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     return [product_out(p) for p in rows]
 
 @router.get("/products/{product_id}/shops")
@@ -1280,7 +1286,7 @@ async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depend
 @router.get("/admin/shops")
 async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                       status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    stmt = select(Shop).limit(limit).offset(offset)
+    stmt = select(Shop).order_by(Shop.name, Shop.id).limit(limit).offset(offset)
     if status: stmt = stmt.where(Shop.status == status)
     return [shop_out(s) for s in (await session.execute(stmt)).scalars().all()]
 
@@ -1312,7 +1318,7 @@ async def admin_shop_suspend(shop_id: str, user: User = Depends(ADMIN), session:
 @router.get("/admin/drivers")
 async def admin_drivers(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                         status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0)):
-    stmt = select(Driver).limit(limit).offset(offset)
+    stmt = select(Driver).order_by(Driver.name, Driver.id).limit(limit).offset(offset)
     if status: stmt = stmt.where(Driver.status == status)
     return [driver_out(d) for d in (await session.execute(stmt)).scalars().all()]
 
@@ -1366,7 +1372,10 @@ async def admin_product_delete(product_id: str, user: User = Depends(ADMIN), ses
 
 @router.get("/admin/products")
 async def admin_products(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
-    return [product_out(p) for p in (await session.execute(select(Product))).scalars().all()]
+    rows = (await session.execute(select(Product)
+            .order_by(case((Product.brand != "", 0), else_=1),
+                      Product.category, Product.name, Product.id))).scalars().all()
+    return [product_out(p) for p in rows]
 
 @router.post("/admin/villages", status_code=201)
 async def admin_village_create(body: VillageIn, user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
@@ -1397,7 +1406,9 @@ async def admin_village_delete(village_id: str, user: User = Depends(ADMIN), ses
 
 @router.get("/admin/villages")
 async def admin_villages(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
-    return [village_out(v) for v in (await session.execute(select(Village))).scalars().all()]
+    rows = (await session.execute(select(Village)
+            .order_by(Village.mandal, Village.name, Village.id))).scalars().all()
+    return [village_out(v) for v in rows]
 
 def fee_rule_out(r):
     return {"id": r.id, "base_paise": r.base_paise, "per_km_paise": r.per_km_paise,
