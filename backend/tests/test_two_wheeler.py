@@ -69,3 +69,30 @@ async def test_admin_light_fee_rule_roundtrip_and_quote(ctx, admin):
     light = await c.post("/api/v1/delivery-fee/quote",
                          json={"shop_id": shop_id, "weight_kg": 5})
     assert light.json()["fee_paise"] == 10000
+
+
+@pytest.mark.asyncio
+async def test_driver_patch_cannot_zero_capacity_or_blank_name(ctx):
+    """#197: PATCH must not drop an approved driver below the approval bar
+    (admin approve refuses capacity_kg <= 0; register falls back to the
+    account name, so a blank PATCH name would show farmers nobody)."""
+    c = ctx["client"]
+    h = await login(c, "9000000092", "driver")
+    villages = (await c.get("/api/v1/villages")).json()
+    body = {"name": "Patch Driver", "vehicle_type": "Mini truck", "capacity_kg": 500,
+            "village_id": villages[0]["id"], "vehicle_number": "TS29AB5678",
+            "licence_number": "TS2920200005678", "licence_expiry": "2030-03-31",
+            "licence_photo_url": "/api/v1/files/0b7c6e2e-1111-4a2b-9c3d-123456789abc?token=x"}
+    r = await c.post("/api/v1/drivers/register", json=body, headers=h)
+    assert r.status_code in (200, 201), r.text
+    for bad in ({"capacity_kg": 0}, {"name": ""}, {"name": "   "}):
+        r = await c.patch("/api/v1/drivers/me", json=bad, headers=h)
+        assert r.status_code == 422, (bad, r.text)
+    me = (await c.get("/api/v1/drivers/me", headers=h)).json()
+    assert me["capacity_kg"] == 500 and me["name"] == "Patch Driver", me
+    # Valid patches still work, and the name is stored stripped.
+    r = await c.patch("/api/v1/drivers/me",
+                      json={"name": "  Renamed Driver  ", "capacity_kg": 600,
+                            "is_online": True}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "Renamed Driver" and r.json()["capacity_kg"] == 600
