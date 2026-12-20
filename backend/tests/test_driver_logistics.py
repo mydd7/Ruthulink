@@ -184,6 +184,23 @@ async def test_bag_check(ctx, farmer, shop, driver):
     assert r.status_code == 422 and "does not match" in r.text
     r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 3, "photo_url": PHOTO})
     assert r.status_code == 200 and r.json()["loaded_at"]
+    # The bag-check photo is proof for a bag-count dispute: every party to
+    # the order (and admin) must be able to see it, like the bill photo.
+    assert r.json()["loading_photo_url"] == PHOTO
+    assert r.json()["loadingPhotoUrl"] == PHOTO
+    for headers in (farmer, shop):
+        seen = (await c.get(f"{API}/orders/{o['id']}", headers=headers)).json()
+        assert seen["loading_photo_url"] == PHOTO
+    # A photo-less re-check must not wipe the stored proof.
+    r = await c.post(f"{API}/orders/{o['id']}/loaded", headers=driver, json={"bags_counted": 3})
+    assert r.status_code == 200 and r.json()["loading_photo_url"] == PHOTO
+    # Unassigned drivers browsing offers (and the default redacted view)
+    # never get the proof photo.
+    from app.serializers import order_out
+    bare = Order(id="x", loading_photo_url=PHOTO)
+    assert order_out(bare, viewer="driver_offer")["loading_photo_url"] is None
+    assert order_out(bare)["loading_photo_url"] is None
+    assert order_out(bare, viewer="admin")["loading_photo_url"] == PHOTO
 
 
 async def test_fee_received_after_delivery_syncs(ctx, farmer, shop, driver):
