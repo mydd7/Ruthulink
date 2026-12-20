@@ -81,7 +81,11 @@ class OrderCreate(BaseModel):
     # Contact mobile for the driver, needed on delivery when the farmer's
     # account has no phone (Google sign-in, #269). Ignored otherwise.
     contact_phone: Optional[str] = Field(default=None, max_length=20)
-class RejectIn(BaseModel): reason: str = Field(default="", max_length=500)
+class RejectIn(BaseModel):
+    reason: str = Field(default="", max_length=500)
+    @field_validator("reason")
+    @classmethod
+    def _strip_reason(cls, v): return v.strip()
 class PayIn(BaseModel): method: str = Field(max_length=16)
 class ReadyIn(BaseModel):
     bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
