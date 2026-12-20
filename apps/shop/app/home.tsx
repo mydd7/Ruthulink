@@ -13,6 +13,7 @@ import { MY_SHOP, syncAction } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
+import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
 import {
   SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, sortByUrgency,
 } from '../src/orders';
@@ -27,6 +28,8 @@ export default function Home() {
   const setOpen = useShop((s) => s.setOpen);
   const alertsOn = useShop((s) => s.alertsOn);
   const setAlertsOn = useShop((s) => s.setAlertsOn);
+  const alertPromptDismissed = useShop((s) => s.alertPromptDismissed);
+  const setAlertPromptDismissed = useShop((s) => s.setAlertPromptDismissed);
   const sessionName = useSession((s) => s.name);
   const ordersQuery = useLiveShopOrders(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,10 +63,12 @@ export default function Home() {
   const turnOnAlerts = () => {
     setAlertsDenied(false);
     void enableOrderAlerts().then((granted) => {
-      if (granted) setAlertsOn(true);
+      if (granted) { setAlertsOn(true); setAlertPromptDismissed(true); }
       else setAlertsDenied(true);
     });
   };
+
+  const showAlertPrompt = shouldShowAlertPrompt(alertsOn, alertPromptDismissed);
 
   // Orders waiting on the shop come first (#255): a new order has a
   // 30-minute accept window, so it must be on the first screen.
@@ -94,7 +99,7 @@ export default function Home() {
           value={alertsOn}
           onChange={(on) => { if (on) turnOnAlerts(); else { setAlertsOn(false); setAlertsDenied(false); } }}
         />
-        {alertsDenied ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
+        {alertsDenied && !showAlertPrompt ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
       </Card>
     </>
   );
@@ -140,6 +145,12 @@ export default function Home() {
         <Notice tone="warn" icon="shield-alert-outline">
           {licenceDays < 0 ? t('licenceExpiredRenew') : t('licenceExpiresSoon', { days: licenceDays })}
         </Notice>
+      ) : null}
+
+      {/* Until the owner turns alerts on or says not now (#258). */}
+      {showAlertPrompt ? (
+        <AlertPrompt index={1} denied={alertsDenied} onTurnOn={turnOnAlerts}
+          onDismiss={() => setAlertPromptDismissed(true)} />
       ) : null}
 
       {actionsFirst(todo)
