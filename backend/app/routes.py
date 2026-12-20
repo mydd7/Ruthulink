@@ -11,7 +11,7 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, ist_today, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
@@ -1182,7 +1182,7 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
         expiry = date.fromisoformat(body.authorisation_expiry or "")
     except ValueError:
         raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
-    if expiry < date.today():
+    if expiry < ist_today():
         raise HTTPException(422, "Authorisation has expired; renew it before registering")
     if "@" not in body.upi_id.strip():
         raise HTTPException(422, "Enter a valid UPI ID")
@@ -1225,7 +1225,7 @@ async def shop_claim(shop_id: str, body: ShopClaim, user: User = Depends(SHOP),
         expiry = date.fromisoformat(body.authorisation_expiry)
     except ValueError:
         raise HTTPException(422, "authorisation_expiry must be YYYY-MM-DD")
-    if expiry < date.today():
+    if expiry < ist_today():
         raise HTTPException(422, "Authorisation has expired; renew it before claiming")
     if "@" not in body.upi_id.strip():
         raise HTTPException(422, "Enter a valid UPI ID")
@@ -1350,7 +1350,7 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
         licence_expiry = date.fromisoformat(body.licence_expiry or "")
     except ValueError:
         raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
-    if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
+    if licence_expiry < ist_today(): raise HTTPException(422, "Driving licence has expired")
     cap_error = vehicle_capacity_error(body.vehicle_type, body.capacity_kg)
     # Contact number farmers call. A Google-only account has no phone, so it
     # must give one here (#264); it is a contact number, not a login.
@@ -1444,7 +1444,7 @@ async def _admin_shop_status(shop_id, status, user, session):
         # approval requires a currently-valid authorisation.
         if not shop.owner_id:
             raise HTTPException(409, "Shop is unclaimed; owner must claim/register first")
-        if not shop.authorisation_expiry or shop.authorisation_expiry < date.today():
+        if not shop.authorisation_expiry or shop.authorisation_expiry < ist_today():
             raise HTTPException(409, "Shop authorisation missing or expired")
         # Rows created before register/claim validation (or edited directly)
         # must still not become orderable without a licence number and a
@@ -1483,7 +1483,7 @@ async def _admin_driver_status(driver_id, status, user, session):
         # Registration requires all three; a legacy/manual row missing any
         # must not be waved through to carry farmers' orders (#223).
         raise HTTPException(409, "Driver licence number, photo and expiry are required before approval")
-    if status == "approved" and drv.licence_expiry and drv.licence_expiry < date.today():
+    if status == "approved" and drv.licence_expiry and drv.licence_expiry < ist_today():
         raise HTTPException(409, "Driving licence has expired")
     drv.status = status
     await audit(session, user, f"admin.driver_{status}", "driver", drv.id)
