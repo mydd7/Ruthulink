@@ -68,7 +68,7 @@ export default function LocationPicker() {
 
       <Caption>{t('district')}</Caption>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Chip label="Suryapet" icon="map-marker" selected onPress={() => undefined} />
+        <Chip label="Suryapet" icon="map-marker" selected />
         <Chip label={`Nalgonda · ${t('comingSoon')}`} icon="map-marker-outline" disabled />
         <Chip label={`Khammam · ${t('comingSoon')}`} icon="map-marker-outline" disabled />
       </View>

@@ -35,7 +35,7 @@ export function ProfileScreen({ titleKey, displayName, children, onLogout }: { t
     <Screen bottom={(
       <PrimaryButton label={t('logout')} icon="logout" onPress={() => { onLogout?.(); session.logout(); router.replace('/'); }} />
     )}>
-      <AppHeader eyebrow={t('profile')} title={`${t('greeting')} 🙏`} subtitle={t(titleKey)} />
+      <AppHeader eyebrow={t('profile')} title={t('greeting')} subtitle={t(titleKey)} />
       <Card index={1}>
         <Row>
           <View style={{

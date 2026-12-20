@@ -37,7 +37,7 @@ export default function Profile() {
   return (
     <Screen>
       <AppHeader eyebrow={t('profile')}
-        title={guest ? t('guestTitle') : `${t('greeting')}, ${name.split(' ').slice(-1)[0] ?? name} 🙏`}
+        title={guest ? t('guestTitle') : `${t('greeting')}, ${name.split(' ').slice(-1)[0] ?? name}`}
         subtitle={`${t('deliveringTo')} · ${locationLabel(t, session)}`} />
       <Card index={1}>
         <Row>
