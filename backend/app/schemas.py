@@ -19,6 +19,19 @@ def required_text(min_len):
         return v
     return check
 
+def required_name(v):
+    """A required display name: min_length=1 alone lets "   " through and
+    the create routes then store a blank listing name (#213)."""
+    # Explicit null also rejected; omitted patch fields keep their default
+    # (validators do not run on defaults), so partial PATCH still works.
+    if v is None: raise ValueError("name must not be blank")
+    v = v.strip()
+    if not v: raise ValueError("name must not be blank")
+    return v
+
+def optional_name(v):
+    return v.strip() if isinstance(v, str) else v
+
 # Bounds everywhere: unbounded ints/strings overflow Postgres columns (500s),
 # huge passwords make PBKDF2 a DoS, huge item lists fan out into N queries.
 # Only declared fields can reach setattr loops (mass-assignment safe).
@@ -145,6 +158,9 @@ class ShopRegister(BaseModel):
     @field_validator("document_url")
     @classmethod
     def _own_document(cls, v): return own_file_url(v)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class ShopClaim(BaseModel):
     """Claim an existing unclaimed directory listing. Licence + UPI are
     required so admin approval has something to verify; GPS is optional
@@ -188,6 +204,9 @@ class DriverRegister(BaseModel):
     @field_validator("licence_photo_url")
     @classmethod
     def _own_photo(cls, v): return own_file_url(v)
+    @field_validator("name")
+    @classmethod
+    def _name_stripped(cls, v): return optional_name(v)
 class DriverPatch(BaseModel):
     is_online: Optional[bool] = None
     # gt=0: admin approval refuses capacity_kg <= 0, so PATCH must not be
@@ -213,6 +232,9 @@ class ProductIn(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: bool = False; availability_only: bool = False
     description: str = Field(default="", max_length=2000)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class ProductPatch(BaseModel):
     """Partial PATCH (admin app sends only {mrp_paise}); unset fields untouched.
     mrp_paise may be explicitly null to clear MRP back to TBC."""
@@ -227,6 +249,9 @@ class ProductPatch(BaseModel):
     mrp_paise: Optional[int] = Field(default=None, gt=0, le=100_000_000)  # null = MRP TBC; 0 would be a fake ₹0 MRP
     subsidised: Optional[bool] = None; availability_only: Optional[bool] = None
     description: Optional[str] = Field(default=None, max_length=2000)
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 # NOTE: no brand/manufacturer/grade here — those are Product fields. They
 # were copy-pasted onto the village schemas and made POST /admin/villages
 # 500 on every call (Village(**model_dump()) TypeError), same root cause
@@ -241,6 +266,9 @@ class VillageIn(BaseModel):
         if not self.lat or not self.lng:
             raise ValueError("lat and lng must both be non-zero")
         return self
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class VillagePatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=200)
     name_te: Optional[str] = Field(default=None, max_length=200)
@@ -254,6 +282,9 @@ class VillagePatch(BaseModel):
         if self.lat is not None and (not self.lat or not self.lng):
             raise ValueError("lat and lng must both be non-zero")
         return self
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v): return required_name(v)
 class FeeRuleIn(BaseModel):
     # Admin app sends base_fee_paise/rounding_paise; canonical backend names
     # are base_paise/round_to_paise. Accept both.
