@@ -162,6 +162,8 @@ export const en = {
   promoSub: 'Prices never above MRP. You pay the shop directly.',
   shopByCategory: 'Shop by category', bestPrice: 'Best price nearby',
   add: 'ADD', viewCart: 'View cart', viewAll: 'View all',
+  deliveryFeeChecking: 'Checking the exact delivery fee…',
+  deliveryFeeEstimateNote: 'Estimate only — the exact fee is confirmed when you order. Pay it directly to the driver.',
   billDetails: 'Bill details', deliveryFeeDriver: 'Delivery fee (pay driver)',
   payShopDirect: 'You pay the shop directly. RythuLink never holds your money.',
   addMore: 'Add more items', cartFrom: 'From {shop}', totalWeight: 'Total weight',
@@ -456,5 +458,6 @@ export const en = {
   addressFlagSend: 'Save for the next driver',
   addressFlagSaved: 'Saved. The next driver for this farmer will see it.',
   priorAddressFlag: 'A driver noted last time: {flag}',
+  payTimeUpFarmer: 'The time to pay is up. This order will close soon if the shop doesn\u2019t get your payment.',
 } as const;
 export type TranslationKey = keyof typeof en;

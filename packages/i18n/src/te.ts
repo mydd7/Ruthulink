@@ -163,6 +163,8 @@ export const te: Record<TranslationKey, string> = {
   promoSub: 'ధర MRP కంటే ఎక్కువ కాదు. దుకాణానికే నేరుగా చెల్లిస్తారు.',
   shopByCategory: 'రకం ప్రకారం కొనండి', bestPrice: 'దగ్గరలో ఉత్తమ ధర',
   add: 'వేయండి', viewCart: 'కార్ట్ చూడండి', viewAll: 'అన్నీ చూడండి',
+  deliveryFeeChecking: 'ఖచ్చితమైన డెలివరీ రుసుము చూస్తున్నాము…',
+  deliveryFeeEstimateNote: 'ఇది అంచనా మాత్రమే — ఆర్డర్ చేసినప్పుడు ఖచ్చితమైన రుసుము నిర్ధారించబడుతుంది. డ్రైవర్‌కు నేరుగా చెల్లించండి.',
   billDetails: 'బిల్లు వివరాలు', deliveryFeeDriver: 'డెలివరీ రుసుము (డ్రైవర్‌కు)',
   payShopDirect: 'దుకాణానికి నేరుగా చెల్లిస్తారు. రైతులింక్ మీ డబ్బును ఉంచుకోదు.',
   addMore: 'మరిన్ని వస్తువులు వేయండి', cartFrom: '{shop} నుండి', totalWeight: 'మొత్తం బరువు',
@@ -456,4 +458,5 @@ export const te: Record<TranslationKey, string> = {
   addressFlagSend: 'తదుపరి డ్రైవర్ కోసం సేవ్ చేయండి',
   addressFlagSaved: 'సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు.',
   priorAddressFlag: 'గతసారి డ్రైవర్ రాశారు: {flag}',
+  payTimeUpFarmer: 'చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది.',
 };

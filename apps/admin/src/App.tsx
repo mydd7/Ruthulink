@@ -29,11 +29,11 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeliveryStats, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, issueDeliveryCode, fileLink, getAdminToken,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
-  type DeliveryStats, type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
+  type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -429,7 +429,7 @@ export default function App() {
           />
         )}
 
-        {tab === 'stats' && <DeliveryNumbers live={live} />}
+        {tab === 'stats' && (<><DeliveryNumbers live={live} /><DemandPanel live={live} /></>)}
 
         {tab === 'trips' && (
           <LiveTrips
@@ -1584,6 +1584,72 @@ function DeliveryNumbers({ live }: { live: boolean }) {
                 ))}
               </tbody>
             </table>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Peak-season demand (#54): real orders by week/village/mandal, no forecast. */
+function DemandPanel({ live }: { live: boolean }) {
+  const [weeks, setWeeks] = useState(12);
+  const [data, setData] = useState<DemandReport | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!live) return;
+    setError('');
+    void fetchDemandReport(weeks).then((res) => {
+      if (res.ok && res.data) setData(res.data);
+      else setError(res.error ?? `Could not load demand report (HTTP ${res.status})`);
+    });
+  }, [live, weeks]);
+  if (!live) return null;
+  return (
+    <section aria-labelledby="demand-heading">
+      <h2 id="demand-heading">Demand by week and village</h2>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {[4, 12, 26].map((w) => (
+          <button key={w} type="button" className={w === weeks ? '' : 'secondary'} onClick={() => setWeeks(w)}>
+            Last {w} weeks
+          </button>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {data && (
+        <>
+          <p className="meta">
+            {data.orders} orders ({data.delivery} delivery · {data.pickup} pickup) · drivers: {data.driversOnline} online of {data.driversApproved} approved
+          </p>
+          <p className="hint">Real orders only, weeks start Monday (IST). No forecast — use the build-up to plan driver supply before kharif/rabi.</p>
+          {data.orders === 0 ? <p className="empty">No orders in this period yet.</p> : (
+            <>
+              <table>
+                <thead>
+                  <tr><th>Week of</th><th>Orders</th><th>Completed</th><th>Cancelled</th><th>Returned</th><th>In progress</th><th>Completed value</th></tr>
+                </thead>
+                <tbody>
+                  {data.weeks.map((w) => (
+                    <tr key={w.weekStart}>
+                      <td>{w.weekStart}</td><td>{w.orders}</td><td>{w.completed}</td>
+                      <td>{w.cancelled}</td><td>{w.returned}</td><td>{w.inProgress}</td>
+                      <td>{formatPaise(w.completedItemTotalPaise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <h3>Top villages</h3>
+              <table>
+                <thead><tr><th>Village</th><th>Mandal</th><th>Orders</th><th>Completed</th></tr></thead>
+                <tbody>
+                  {data.villages.map((v) => (
+                    <tr key={`${v.mandal}-${v.village}`}>
+                      <td>{v.village}</td><td>{v.mandal || '—'}</td><td>{v.orders}</td><td>{v.completed}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </>
       )}

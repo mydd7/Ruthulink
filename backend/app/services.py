@@ -3,7 +3,9 @@ from datetime import datetime, timedelta, timezone, date
 import httpx
 from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
-from .models import AuditLog, Notification, ShopStock, User
+from .config import settings
+from .models import AuditLog, Driver, Notification, Order, ShopStock, User, Village
+from .security import norm_phone
 
 log = logging.getLogger("rythulink")
 
@@ -109,9 +111,10 @@ def expo_push_message(token, title, body="", order_id=None, *, sound=False, chan
 
 async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None):
     """Record a notification and queue its push. Order state-change
-    notifications go through the outbox consumer (#80); a few direct
-    call sites remain in phase 1 (new-trip alert, driver reports,
-    trip released, arriving) and still call this directly. sound/channel_id default per
+    notifications go through the outbox consumer (#80) and new-trip
+    alerts through the driver-offers consumer (#82); a few direct
+    call sites remain (driver reports, trip released, arriving) and
+    still call this directly. sound/channel_id default per
     role (shop alerts ring on "orders"). Pushes are sent only after the
     session commits (see _after_commit), in batches and off the request
     path: a slow Expo call can't hold the caller's transaction open, and a
@@ -197,3 +200,67 @@ async def release_stock(session, order):
             .values(qty=ShopStock.qty + qty)
             .execution_options(synchronize_session=False))
     order.stock_reserved = False
+
+
+# ---- driver offer eligibility (shared by routes + trip.offered consumer) --
+# Trips a driver is carrying or about to carry: their load counts against
+# the vehicle's capacity, not one trip at a time.
+ACTIVE_TRIP_STATES = ("awaiting_payment", "paid", "ready", "out_for_delivery", "returning")
+
+def order_weight(o):
+    return sum((i.weight_kg or 0) * i.qty for i in o.items)
+
+async def driver_load_kg(session, drv, exclude_id=None):
+    stmt = select(Order).where(Order.driver_id == drv.id, Order.state.in_(ACTIVE_TRIP_STATES))
+    rows = (await session.execute(stmt)).scalars().all()
+    return sum(order_weight(o) for o in rows if o.id != exclude_id)
+
+def same_person(a, b):
+    """Farmer and driver are separate user rows; the same phone or Google
+    email on both means one person, who must not deliver their own order
+    (they already know its delivery OTP)."""
+    if not a or not b: return False
+    if a.phone and b.phone and norm_phone(a.phone) == norm_phone(b.phone): return True
+    return bool(a.email and b.email and a.email.lower() == b.email.lower())
+
+async def is_own_order(session, o, driver_user):
+    return same_person(await session.get(User, o.farmer_id), driver_user)
+
+async def driver_home(session, drv):
+    """Driver's home village pin, or None when unknown (no radius filter)."""
+    if not drv.village_id: return None
+    v = await session.get(Village, drv.village_id)
+    return (v.lat, v.lng) if v and v.lat and v.lng else None
+
+def within_radius(home, shop):
+    if not home or not shop or not (shop.lat and shop.lng): return True
+    return haversine_km(home[0], home[1], shop.lat, shop.lng) <= settings.driver_offer_radius_km
+
+async def eligible_drivers(session, o, shop, exclude_driver_id=None):
+    """Approved, online drivers near the shop whose vehicle has room for
+    the load, excluding the farmer themselves and (on a hand-back) the
+    driver who just released the trip. Evaluated at offer-consume time
+    (#82), so a driver who came online after shop-accept still gets the
+    alert and one who went offline does not."""
+    drivers = (await session.execute(select(Driver).where(
+        Driver.status == "approved", Driver.is_online == True))).scalars().all()  # noqa: E712
+    weight = order_weight(o)
+    out = []
+    for drv in drivers:
+        if not drv.user_id or drv.id == exclude_driver_id: continue
+        if await is_own_order(session, o, await session.get(User, drv.user_id)): continue
+        if not within_radius(await driver_home(session, drv), shop): continue
+        if drv.capacity_kg < weight + await driver_load_kg(session, drv): continue
+        out.append(drv)
+    return out
+
+async def alert_drivers(session, o, shop, exclude_driver_id=None):
+    """Queue the loud new-trip alert for every eligible driver. Pushes
+    fire after the caller's transaction commits, batched by notify()."""
+    bags = sum(i.qty for i in o.items)
+    drivers = await eligible_drivers(session, o, shop, exclude_driver_id)
+    for drv in drivers:
+        await notify(session, drv.user_id, "New trip",
+                     f"{bags} bags from {shop.name if shop else 'a shop'}", o.id,
+                     sound=True, channel_id="trips", kind="trip_offer")
+    return len(drivers)
