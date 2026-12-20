@@ -96,3 +96,11 @@ describe('shop order helpers', () => {
     expect(salesWindowMayBeShort(reachesBack, 100, now)).toBe(false);
   });
 });
+
+describe('actionsFirst (#255)', () => {
+  it('puts the orders list first only when something waits on the shop', () => {
+    const { actionsFirst } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(actionsFirst([])).toBe(false);
+    expect(actionsFirst([{}])).toBe(true);
+  });
+});
