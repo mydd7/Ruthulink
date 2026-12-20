@@ -28,10 +28,26 @@ def haversine_km(lat1, lng1, lat2, lng2):
 # trolley capacity and take bag orders it cannot carry safely.
 VEHICLE_CAPACITY_CAPS_KG = {"Two-wheeler": 40.0}
 
+# Canonical vehicle types, mirroring VEHICLE_TYPES in the delivery app.
+# vehicle_type used to be free text, so "two-wheeler"/"Bike"/"" bypassed
+# the cap above while trip matching trusted the declared capacity (#193).
+VEHICLE_TYPES = ("Tractor trolley", "Mini truck", "Auto rickshaw",
+                 "Pickup van", "Two-wheeler")
+
+def normalize_vehicle_type(vehicle_type):
+    """Canonical spelling for a known type (case/space/hyphen-insensitive),
+    else None."""
+    key = " ".join((vehicle_type or "").replace("-", " ").split()).lower()
+    for known in VEHICLE_TYPES:
+        if " ".join(known.replace("-", " ").split()).lower() == key:
+            return known
+    return None
+
 def vehicle_capacity_error(vehicle_type, capacity_kg):
-    cap = VEHICLE_CAPACITY_CAPS_KG.get((vehicle_type or "").strip())
+    canonical = normalize_vehicle_type(vehicle_type)
+    cap = VEHICLE_CAPACITY_CAPS_KG.get(canonical) if canonical else None
     if cap is not None and capacity_kg is not None and capacity_kg > cap:
-        return f"{vehicle_type} capacity cannot exceed {cap:g}kg"
+        return f"{canonical} capacity cannot exceed {cap:g}kg"
     return None
 
 def delivery_fee_paise(distance_km, rule=None, weight_kg=None):

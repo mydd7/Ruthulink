@@ -11,7 +11,7 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, normalize_vehicle_type, VEHICLE_TYPES, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
@@ -1197,9 +1197,12 @@ async def driver_register(body: DriverRegister, user: User = Depends(DRIVER), se
     except ValueError:
         raise HTTPException(422, "licence_expiry must be YYYY-MM-DD")
     if licence_expiry < date.today(): raise HTTPException(422, "Driving licence has expired")
-    cap_error = vehicle_capacity_error(body.vehicle_type, body.capacity_kg)
+    vehicle_type = normalize_vehicle_type(body.vehicle_type)
+    if not vehicle_type:
+        raise HTTPException(422, "vehicle_type must be one of: " + ", ".join(VEHICLE_TYPES))
+    cap_error = vehicle_capacity_error(vehicle_type, body.capacity_kg)
     if cap_error: raise HTTPException(422, cap_error)
-    drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=body.vehicle_type,
+    drv = Driver(user_id=user.id, name=body.name or user.name, phone=user.phone or "", vehicle_type=vehicle_type,
                  capacity_kg=body.capacity_kg, licence_photo_url=body.licence_photo_url,
                  village_id=body.village_id, status="pending", vehicle_number=vehicle_number,
                  licence_number=licence_number, licence_expiry=licence_expiry)
@@ -1215,10 +1218,16 @@ async def driver_me(user: User = Depends(DRIVER), session: AsyncSession = Depend
 @router.patch("/drivers/me")
 async def driver_patch(body: DriverPatch, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
-    cap_error = vehicle_capacity_error(body.vehicle_type or drv.vehicle_type,
+    data = body.model_dump(exclude_none=True)
+    if "vehicle_type" in data:
+        vehicle_type = normalize_vehicle_type(data["vehicle_type"])
+        if not vehicle_type:
+            raise HTTPException(422, "vehicle_type must be one of: " + ", ".join(VEHICLE_TYPES))
+        data["vehicle_type"] = vehicle_type
+    cap_error = vehicle_capacity_error(data.get("vehicle_type") or drv.vehicle_type,
                                        body.capacity_kg if body.capacity_kg is not None else drv.capacity_kg)
     if cap_error: raise HTTPException(422, cap_error)
-    for k, v in body.model_dump(exclude_none=True).items(): setattr(drv, k, v)
+    for k, v in data.items(): setattr(drv, k, v)
     await audit(session, user, "driver.patch", "driver", drv.id)
     await session.commit(); return driver_out(drv)
 
