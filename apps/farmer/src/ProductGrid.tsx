@@ -58,9 +58,9 @@ export function ProductGrid({ products }: { products: Product[] }) {
               perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}`
                 : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
               badge={p.availabilityOnly
-                ? <Badge label={t('availabilityShort')} tone="amber" icon="information-outline" />
+                ? <Badge compact label={t('availabilityShort')} tone="amber" icon="information-outline" />
                 : p.subsidised
-                  ? <Badge label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
+                  ? <Badge compact label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
                   : undefined}
               qty={action.qty}
               addLabel={action.kind === 'view' ? t('viewShop') : t('add')}
