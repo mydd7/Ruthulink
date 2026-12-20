@@ -293,6 +293,21 @@ async def test_shop_deadline_ist():
     assert shop_deadline(created, 8, 20) == datetime(2026, 1, 1, 3, 0, tzinfo=timezone.utc)
 
 
+async def test_shop_deadline_close_at_midnight():
+    # close_hour=24 is allowed by the schemas (le=24) but replace(hour=24)
+    # raised ValueError, 500'ing every order against such a shop (#187).
+    # Mid-day: 10:00 UTC = 15:30 IST -> +30 min = 16:00 IST = 10:30 UTC.
+    assert shop_deadline(datetime(2026, 1, 1, 10, 0, tzinfo=timezone.utc), 8, 24) \
+        == datetime(2026, 1, 1, 10, 30, tzinfo=timezone.utc)
+    # Before opening: 02:00 UTC = 07:30 IST -> 08:30 IST = 03:00 UTC.
+    assert shop_deadline(datetime(2026, 1, 1, 2, 0, tzinfo=timezone.utc), 8, 24) \
+        == datetime(2026, 1, 1, 3, 0, tzinfo=timezone.utc)
+    # 23:50 IST (18:20 UTC): only 10 opening-minutes left today, remaining
+    # 20 roll to next opening 08:00 IST -> 08:20 IST = 02:50 UTC next day.
+    assert shop_deadline(datetime(2026, 1, 1, 18, 20, tzinfo=timezone.utc), 8, 24) \
+        == datetime(2026, 1, 2, 2, 50, tzinfo=timezone.utc)
+
+
 # ---- Auth hardening ----
 async def test_register_admin_escalation_blocked(ctx):
     c = ctx["client"]
