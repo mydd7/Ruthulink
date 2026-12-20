@@ -1668,6 +1668,23 @@ ALLOWED_UPLOAD_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic", "
 # Spellings some pickers report for allowed types (#31); stored canonical.
 UPLOAD_TYPE_ALIASES = {"image/heif": "image/heic", "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+# The declared content_type is a client claim; the stored bytes must prove it
+# (#177), so a licence/bill "photo" cannot be arbitrary bytes labelled jpeg.
+_HEIF_BRANDS = {b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"mif2", b"msf1", b"heim", b"heis"}
+
+def upload_bytes_match(content_type: str, data: bytes) -> bool:
+    if content_type == "image/jpeg":
+        return data[:3] == b"\xff\xd8\xff"
+    if content_type == "image/png":
+        return data[:8] == b"\x89PNG\r\n\x1a\n"
+    if content_type == "image/webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if content_type == "image/heic":
+        # ISO-BMFF: <size>ftyp<brand>; brand at bytes 8-12.
+        return len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in _HEIF_BRANDS
+    if content_type == "application/pdf":
+        return data[:5] == b"%PDF-"
+    return False
 
 @router.post("/uploads")
 async def create_upload(body: UploadIn, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
@@ -1694,6 +1711,8 @@ async def upload_content(upload_id: str, request: Request, token: str = "", sess
     data = await request.body()
     if len(data) > MAX_UPLOAD_BYTES: raise HTTPException(413, "File too large (max 10 MB)")
     if not data: raise HTTPException(422, "Empty file")
+    if not upload_bytes_match(up.content_type, data):
+        raise HTTPException(422, "File content does not match its declared type")
     try:
         up.stored_path = await save_upload(upload_id, up.filename, up.content_type, data)
     except StorageError as e:

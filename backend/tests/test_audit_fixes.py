@@ -394,7 +394,7 @@ async def test_upload_type_and_token_purpose(ctx, farmer):
     r = await c.put(up["upload_url"].split("?")[0] + f"?token={dl_token}", content=b"x")
     assert r.status_code == 403
     assert (await c.put(up["upload_url"], content=b"")).status_code == 422
-    assert (await c.put(up["upload_url"], content=b"jpeg-bytes")).status_code == 200
+    assert (await c.put(up["upload_url"], content=b"\xff\xd8\xff\xe0jpeg-bytes")).status_code == 200
     got = await c.get(up["file_url"])
     assert got.status_code == 200
     assert "attachment" in got.headers.get("content-disposition", "")
@@ -417,17 +417,44 @@ async def test_rate_updates_shop_rating(ctx, farmer, shop):
 async def test_upload_type_aliases_are_normalised(ctx, farmer):
     # #31: pickers may report image/heif or image/jpg; store the canonical type.
     c = ctx["client"]
+    payloads = {"image/heic": b"\x00\x00\x00\x18ftypheicbytes",
+                "image/jpeg": b"\xff\xd8\xff\xe0bytes",
+                "image/png": b"\x89PNG\r\n\x1a\nbytes"}
     for reported, stored in (("image/heif", "image/heic"), ("image/jpg", "image/jpeg"), ("IMAGE/PNG", "image/png")):
         r = await c.post("/api/v1/uploads", headers=farmer,
                          json={"filename": "licence", "content_type": reported})
         assert r.status_code == 200, (reported, r.text)
         up = r.json()
-        assert (await c.put(up["upload_url"], content=b"bytes")).status_code == 200
+        assert (await c.put(up["upload_url"], content=payloads[stored])).status_code == 200
         got = await c.get(up["file_url"])
         assert got.headers["content-type"].startswith(stored)
     r = await c.post("/api/v1/uploads", headers=farmer,
                      json={"filename": "x.svg", "content_type": "image/svg+xml"})
     assert r.status_code == 422
+
+
+async def test_upload_bytes_must_match_declared_type(ctx, farmer):
+    # #177: declared type is a client claim; bytes must prove it.
+    c = ctx["client"]
+    good = {"image/jpeg": b"\xff\xd8\xff\xe0x", "image/png": b"\x89PNG\r\n\x1a\nx",
+            "image/webp": b"RIFF\x04\x00\x00\x00WEBPx",
+            "image/heic": b"\x00\x00\x00\x18ftypmif1x",
+            "application/pdf": b"%PDF-1.7 x"}
+    for ctype, payload in good.items():
+        r = await c.post("/api/v1/uploads", headers=farmer,
+                         json={"filename": "doc", "content_type": ctype})
+        up = r.json()
+        # HTML labelled as this type is rejected and nothing is stored.
+        bad = await c.put(up["upload_url"], content=b"<html><script>1</script>")
+        assert bad.status_code == 422, (ctype, bad.text)
+        assert (await c.get(up["file_url"])).status_code == 404
+        # A different allowed type's bytes are also a mismatch.
+        other = next(p for t, p in good.items() if t != ctype)
+        assert (await c.put(up["upload_url"], content=other)).status_code == 422
+        # Too-short content cannot prove the type.
+        assert (await c.put(up["upload_url"], content=payload[:2])).status_code == 422
+        assert (await c.put(up["upload_url"], content=payload)).status_code == 200
+        assert (await c.get(up["file_url"])).content == payload
 
 
 async def test_unrated_shops_show_no_rating(ctx, farmer, shop):
