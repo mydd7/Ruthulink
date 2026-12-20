@@ -11,7 +11,7 @@ from .schemas import *
 from .security import require, current_user, optional_user, make_token, hash_code, hash_password, verify_password, valid_phone, norm_phone, verify_file_token
 from .google_auth import verify_google_id_token, GoogleAuthError, configured_client_ids
 from .serializers import *
-from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
+from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, driver_licence_expired, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError
@@ -586,6 +586,8 @@ async def list_orders(user: User = Depends(ANY), session: AsyncSession = Depends
 async def driver_offers(user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
     if drv.status != "approved": raise HTTPException(403, "Driver not approved")
+    if driver_licence_expired(drv):
+        raise HTTPException(403, "Driving licence has expired; renew it to receive trips")
     # Offline drivers get no offers: the online switch means "send me trips".
     if not drv.is_online: return []
     rows = (await session.execute(select(Order).where(Order.state == "awaiting_driver",
@@ -697,6 +699,8 @@ async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: As
 async def driver_accept(order_id: str, user: User = Depends(DRIVER), session: AsyncSession = Depends(get_session)):
     drv = await my_driver(session, user)
     if drv.status != "approved": raise HTTPException(403, "Driver not approved")
+    if driver_licence_expired(drv):
+        raise HTTPException(403, "Driving licence has expired; renew it to accept trips")
     o = await get_order(session, order_id)
     if o.state != "awaiting_driver" or o.driver_id: raise HTTPException(409, "Trip not available")
     weight = order_weight(o)
