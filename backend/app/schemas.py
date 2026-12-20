@@ -46,6 +46,8 @@ class PasswordResetIn(BaseModel):
 class GoogleAuthIn(BaseModel):
     id_token: str = Field(min_length=1, max_length=4096)
     role: str = Field(default="farmer", max_length=16)
+class GoogleLinkIn(BaseModel):
+    id_token: str = Field(min_length=1, max_length=4096)
 class FeeQuote(BaseModel):
     shop_id: str = Field(max_length=80); village_id: Optional[str] = Field(default=None, max_length=80)
     weight_kg: float = Field(default=0, ge=0, le=100_000)
@@ -175,6 +177,8 @@ class DriverRegister(BaseModel):
     capacity_kg: float = Field(gt=0, le=100_000)
     licence_photo_url: Optional[str] = Field(default=None, max_length=1024)
     village_id: Optional[str] = Field(default=None, max_length=80)
+    # Contact mobile; required when the account has none (Google-only, #264).
+    phone: Optional[str] = Field(default=None, max_length=20)
     vehicle_number: str = Field(default="", max_length=20)
     licence_number: str = Field(default="", max_length=30)
     licence_expiry: Optional[str] = Field(default=None, max_length=10)
