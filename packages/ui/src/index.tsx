@@ -86,16 +86,18 @@ export function FadeInView({ index = 0, children, style }: {
 }
 
 /** Pressable with spring scale feedback + light haptic. */
-export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97 }: {
+export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill }: {
   children: React.ReactNode; onPress?: () => void; disabled?: boolean;
   style?: StyleProp<ViewStyle>; accessibilityLabel?: string; testID?: string; scaleTo?: number;
+  /** Stretch to the parent row height (paired buttons of equal height). */
+  fill?: boolean;
 }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Animated.View style={[anim, style]}>
-      <Pressable
+    <Animated.View style={[anim, fill && { flex: 1 }, style]}>
+      <Pressable style={fill ? { flex: 1 } : undefined}
         testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled: !!disabled }} disabled={disabled}
         onPressIn={() => { if (!reduced) scale.value = withSpring(scaleTo, SPRING); }}
@@ -194,9 +196,9 @@ export function AppHeader({ title, subtitle, eyebrow, right, children, onEyebrow
 }
 export const HeroHeader = AppHeader;
 
-export function PrimaryButton({ label, onPress, disabled, testID, icon, tone }: {
+export function PrimaryButton({ label, onPress, disabled, testID, icon, tone, fill }: {
   label: string; onPress?: () => void; disabled?: boolean; testID?: string;
-  icon?: IconName; tone?: 'accent' | 'amber';
+  icon?: IconName; tone?: 'accent' | 'amber'; fill?: boolean;
 }) {
   const theme = useTheme();
   const inner = (
@@ -206,12 +208,12 @@ export function PrimaryButton({ label, onPress, disabled, testID, icon, tone }: 
     </View>
   );
   return (
-    <AnimatedPressable testID={testID} accessibilityLabel={label} disabled={disabled} onPress={onPress}>
+    <AnimatedPressable testID={testID} accessibilityLabel={label} disabled={disabled} onPress={onPress} fill={fill}>
       {tone === 'amber'
-        ? <View style={[s.primary, { backgroundColor: tokens.amber }, tokens.shadow]}>{inner}</View>
+        ? <View style={[s.primary, fill && { flex: 1 }, { backgroundColor: tokens.amber }, tokens.shadow]}>{inner}</View>
         : (
           <LinearGradient colors={[...theme.button]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-            style={[s.primary, tokens.shadow, { shadowColor: theme.accent }]}>
+            style={[s.primary, fill && { flex: 1 }, tokens.shadow, { shadowColor: theme.accent }]}>
             {inner}
           </LinearGradient>
         )}
@@ -219,14 +221,15 @@ export function PrimaryButton({ label, onPress, disabled, testID, icon, tone }: 
   );
 }
 
-export function SecondaryButton({ label, onPress, danger, icon, disabled }: {
+export function SecondaryButton({ label, onPress, danger, icon, disabled, fill }: {
   label: string; onPress?: () => void; danger?: boolean; icon?: IconName; disabled?: boolean;
+  fill?: boolean;
 }) {
   const theme = useTheme();
   const color = danger ? tokens.danger : theme.accent;
   return (
-    <AnimatedPressable accessibilityLabel={label} disabled={disabled} onPress={onPress}>
-      <View style={[s.secondary, disabled && { opacity: 0.45 }, { borderColor: danger ? '#F3C2BE' : tokens.borderStrong }, tokens.shadowSm]}>
+    <AnimatedPressable accessibilityLabel={label} disabled={disabled} onPress={onPress} fill={fill}>
+      <View style={[s.secondary, fill && { flex: 1 }, disabled && { opacity: 0.45 }, { borderColor: danger ? '#F3C2BE' : tokens.borderStrong }, tokens.shadowSm]}>
         {icon ? <Icon name={icon} size={21} color={color} /> : null}
         <AppText style={[s.secondaryText, { color }]}>{label}</AppText>
       </View>
