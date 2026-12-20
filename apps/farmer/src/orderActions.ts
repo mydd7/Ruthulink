@@ -2,6 +2,7 @@
 // (backend/app/routes.py cancel_order and dispute_order). Pure so it is
 // unit-tested; the order screen only reads these.
 import type { Order, OrderState } from '@rythulink/api';
+import type { TranslationKey } from '@rythulink/i18n';
 
 /** States the order screen stops polling in (nothing more will change). */
 export const TERMINAL_STATES: OrderState[] = [
@@ -31,4 +32,17 @@ export function payMinutesLeft(order: Pick<Order, 'paymentDeadline'>, now = Date
   const at = new Date(order.paymentDeadline).getTime();
   if (!Number.isFinite(at)) return null;
   return Math.max(0, Math.ceil((at - now) / 60_000));
+}
+
+const SLOT_LABELS: Record<string, TranslationKey> = {
+  asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
+};
+
+/** #155: label key for the delivery slot the farmer chose, so the order
+ *  screen can show it back (shop/driver already do). Undefined for pickup
+ *  orders — including a local switch-to-pickup that has not refetched yet,
+ *  where deliverySlot may still be set — and when no slot was chosen. */
+export function slotLabelKey(order: Pick<Order, 'fulfilment' | 'deliverySlot'>): TranslationKey | undefined {
+  if (order.fulfilment !== 'delivery' || !order.deliverySlot) return undefined;
+  return SLOT_LABELS[order.deliverySlot];
 }

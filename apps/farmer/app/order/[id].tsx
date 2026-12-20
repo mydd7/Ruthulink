@@ -15,7 +15,7 @@ import {
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 import { isUpiId, upiPayUrl } from '../../src/upi';
-import { canCancel, canDispute, payMinutesLeft, TERMINAL_STATES } from '../../src/orderActions';
+import { canCancel, canDispute, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 
@@ -187,6 +187,9 @@ export default function OrderPage() {
         </Row>
         {order.deliveryFeePaise ? (
           <Caption>{t('feePaidToDriver', { fee: rupees(order.deliveryFeePaise) })} · {t('deliveryFeeNote')}</Caption>
+        ) : null}
+        {slotLabelKey(order) ? (
+          <Caption>{t('deliverySlotChosen', { slot: t(slotLabelKey(order)!) })}</Caption>
         ) : null}
         {order.driverName ? <Caption>{`${t('driver')}: ${order.driverName}`}</Caption> : null}
       </Card>
