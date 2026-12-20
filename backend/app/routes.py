@@ -1741,7 +1741,13 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     d.status = "resolved"; d.resolution = body.resolution
     o = await session.get(Order, d.order_id)
     if o and o.state == "disputed" and o.previous_state:
-        o.state = o.previous_state
+        # Restore through transition() like every other state change (#239):
+        # direct assignment left the farmer/shop/driver unnotified, emitted
+        # no order event, kept a stale updated_at and previous_state.
+        target, o.previous_state = o.previous_state, None
+        await transition(session, o, target, user,
+                         f"dispute resolved: {body.resolution}",
+                         event_type="order.dispute_resolved.v1")
     await audit(session, user, "admin.dispute_resolve", "dispute", d.id, body.resolution)
     await session.commit()
     return {"id": d.id, "order_id": d.order_id, "status": d.status, "resolution": d.resolution}
