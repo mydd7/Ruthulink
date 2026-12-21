@@ -61,6 +61,15 @@ export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
   return orders.filter((o) => states.includes(o.state));
 }
 
+/** Count for an "All (n)" escape action, or null when none should show:
+ * only when a non-All filter is empty while other active orders exist
+ * (#380 — a deep-linked empty bucket must not be a dead end). */
+export function allOrdersFallbackCount(
+  filter: OrderFilter, activeCount: number, filteredCount: number,
+): number | null {
+  return filter !== 'all' && filteredCount === 0 && activeCount > 0 ? activeCount : null;
+}
+
 /** Whole minutes left until an ISO deadline; null when unknown, 0 when past. */
 export function minutesLeft(deadline: string | undefined, now = Date.now()): number | null {
   if (!deadline) return null;

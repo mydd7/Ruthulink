@@ -1,6 +1,6 @@
 import type { Order } from '@rythulink/api';
 import {
-  daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
+  allOrdersFallbackCount, daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
   openingHoursText, parseOpeningHours, salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
@@ -36,6 +36,14 @@ describe('shop order helpers', () => {
     const list = [order('a', 'requested'), order('b', 'paid'), order('c', 'ready')];
     expect(filterOrders(list, 'pack').map((o) => o.id)).toEqual(['b']);
     expect(filterOrders(list, 'all')).toHaveLength(3);
+  });
+
+  it('offers a way back to All only when a filter hides existing orders (#380)', () => {
+    expect(allOrdersFallbackCount('new', 3, 0)).toBe(3);
+    expect(allOrdersFallbackCount('pack', 1, 0)).toBe(1);
+    expect(allOrdersFallbackCount('all', 0, 0)).toBeNull();
+    expect(allOrdersFallbackCount('new', 0, 0)).toBeNull();
+    expect(allOrdersFallbackCount('new', 3, 2)).toBeNull();
   });
 
   it('counts minutes and days to deadlines', () => {
