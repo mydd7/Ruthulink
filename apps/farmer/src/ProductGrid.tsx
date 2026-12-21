@@ -41,6 +41,9 @@ export function ProductGrid({ products }: { products: Product[] }) {
         });
         const savings = price !== null && p.mrpPaise !== null && price < p.mrpPaise
           ? t('saveVsMrp', { amount: rupees(p.mrpPaise - price) }) : undefined;
+        // Caption is best-price only: "per bag · Best nearby" ellipsised at
+        // 360px; bag weight is in the name/visual, and product/shop screens
+        // still state per-bag beside the price (#284).
         return (
           <View key={p.id} style={{ width: '50%', padding: 4 }}>
             <ProductCard
@@ -55,7 +58,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
               {...(price !== null && p.mrpPaise !== null && price < p.mrpPaise
                 ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
               {...(savings ? { savingsLabel: savings } : {})}
-              perLabel={price !== null ? `${t('perBag')} · ${t('bestPrice')}`
+              perLabel={price !== null ? t('bestPrice')
                 : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
               badge={p.availabilityOnly
                 ? <Badge compact label={t('availabilityShort')} tone="amber" icon="information-outline" />

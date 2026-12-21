@@ -252,7 +252,9 @@ export const Title = ({ children }: { children: React.ReactNode }) => <AppText s
 export const Body = ({ children, muted, bold }: { children: React.ReactNode; muted?: boolean; bold?: boolean }) => (
   <AppText style={[s.body, muted && { color: tokens.muted }, bold && { fontWeight: '700' }]}>{children}</AppText>
 );
-export const Caption = ({ children }: { children: React.ReactNode }) => <AppText style={s.caption}>{children}</AppText>;
+export const Caption = ({ children, numberOfLines }: { children: React.ReactNode; numberOfLines?: number }) => (
+  <AppText style={s.caption} numberOfLines={numberOfLines}>{children}</AppText>
+);
 export const Eyebrow = ({ children }: { children: React.ReactNode }) => <AppText style={s.eyebrowInk}>{children}</AppText>;
 export const SectionTitle = ({ children }: { children: React.ReactNode }) => <AppText style={s.section}>{children}</AppText>;
 
@@ -441,10 +443,12 @@ export function OtpInput({ value, onChangeText, label, error, testID, length = 6
   );
 }
 
-export function Badge({ label, tone = 'ok', icon, compact }: {
+export function Badge({ label, tone = 'ok', icon, compact, singleLine }: {
   label: string; tone?: 'ok' | 'warn' | 'danger' | 'neutral' | 'amber'; icon?: IconName;
   /** Full-width strip variant (product card): one line, centred, auto-fit. */
   compact?: boolean;
+  /** Keep the pill one line tall (product-card savings); long labels ellipsise. */
+  singleLine?: boolean;
 }) {
   const theme = useTheme();
   const map = {
@@ -458,7 +462,7 @@ export function Badge({ label, tone = 'ok', icon, compact }: {
       {icon ? <Icon name={icon} size={compact ? 14 : 15} color={fg} /> : null}
       <AppText
         style={[s.badgeText, compact && s.badgeTextCompact, { color: fg }]}
-        numberOfLines={compact ? 1 : undefined}
+        numberOfLines={compact || singleLine ? 1 : undefined}
         adjustsFontSizeToFit={compact}
         minimumFontScale={0.85}
       >{label}</AppText>
@@ -600,7 +604,7 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, brand, gr
         <View style={s.productFoot}>
           <View style={{ flex: 1 }}>
             <PriceTag price={priceLabel} {...(mrpLabel ? { mrp: mrpLabel } : {})} />
-            {perLabel ? <Caption>{perLabel}</Caption> : null}
+            {perLabel ? <Caption numberOfLines={1}>{perLabel}</Caption> : null}
           </View>
           <AddButton qty={qty} addLabel={addLabel} onAdd={onAdd} onChange={onQtyChange} disabled={disabled} />
         </View>
@@ -937,9 +941,9 @@ export function OfflineBanner({ offline }: { offline?: boolean }) {
 export const Row = ({ children }: { children: React.ReactNode }) => <View style={s.row}>{children}</View>;
 export const Spacer = ({ h = 12 }: { h?: number }) => <View style={{ height: h }} />;
 
-/** "Save ₹30 vs MRP" pill — consumer-app savings cue, AA amber ink. */
+/** "Save ₹30" pill — consumer-app savings cue, AA amber ink, always one line. */
 export function SavingsBadge({ label }: { label: string }) {
-  return <Badge label={label} tone="amber" icon="tag-outline" />;
+  return <Badge label={label} tone="amber" icon="tag-outline" singleLine />;
 }
 
 /** Animated stock-level bar; turns amber/red as stock runs low. */
