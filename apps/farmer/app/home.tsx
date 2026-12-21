@@ -264,7 +264,9 @@ export default function Home() {
                   onPress={() => router.push(`/shop/${s.id}`)} />
               ))}
             </ScrollView>
-            <Caption>{`${directoryShops.length} ${t('shopsNearYou')}`}</Caption>
+            {/* #464: this is the district-wide directory total, not shops
+                near the farmer — state it plainly, never "near you". */}
+            <Caption>{t('shopsCount', { count: directoryShops.length })}</Caption>
           </FadeInView>
 
           <View style={{ gap: 4, paddingTop: 6 }}>
