@@ -46,3 +46,35 @@ export function slotLabelKey(order: Pick<Order, 'fulfilment' | 'deliverySlot'>):
   if (order.fulfilment !== 'delivery' || !order.deliverySlot) return undefined;
   return SLOT_LABELS[order.deliverySlot];
 }
+
+export type OrderBadgeTone = 'ok' | 'warn' | 'danger' | 'neutral';
+export type OrderBadgeIcon =
+  | 'clock-outline' | 'truck-outline' | 'cash' | 'storefront-outline'
+  | 'check-circle-outline' | 'truck-delivery-outline' | 'close-circle-outline'
+  | 'clock-alert-outline' | 'alert-circle-outline' | 'undo-variant';
+
+/**
+ * #337: badge tone + icon for an order state on the farmer Orders list and
+ * order detail. Mirrors shop/delivery stateTone(); before this every farmer
+ * order showed the same amber waiting badge, so Delivered and Rejected
+ * looked like still-pending. Icon names are MaterialCommunityIcons glyphs.
+ */
+export function orderStateBadge(state: OrderState): { tone: OrderBadgeTone; icon: OrderBadgeIcon } {
+  switch (state) {
+    case 'requested': return { tone: 'warn', icon: 'clock-outline' };
+    case 'awaiting_driver': return { tone: 'warn', icon: 'truck-outline' };
+    case 'awaiting_payment': return { tone: 'warn', icon: 'cash' };
+    case 'accepted': return { tone: 'neutral', icon: 'storefront-outline' };
+    case 'paid': return { tone: 'ok', icon: 'check-circle-outline' };
+    case 'ready': return { tone: 'ok', icon: 'storefront-outline' };
+    case 'collected': return { tone: 'ok', icon: 'check-circle-outline' };
+    case 'out_for_delivery': return { tone: 'neutral', icon: 'truck-delivery-outline' };
+    case 'delivered': return { tone: 'ok', icon: 'check-circle-outline' };
+    case 'rejected': return { tone: 'danger', icon: 'close-circle-outline' };
+    case 'cancelled': return { tone: 'danger', icon: 'close-circle-outline' };
+    case 'expired': return { tone: 'danger', icon: 'clock-alert-outline' };
+    case 'disputed': return { tone: 'danger', icon: 'alert-circle-outline' };
+    case 'returning': return { tone: 'danger', icon: 'undo-variant' };
+    case 'returned': return { tone: 'danger', icon: 'undo-variant' };
+  }
+}

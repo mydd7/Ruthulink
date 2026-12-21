@@ -9,6 +9,7 @@ import {
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import { DEMO_MODE, fetchOrders, rupees, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
+import { orderStateBadge } from '../src/orderActions';
 
 export default function Orders() {
   const { t, lang } = useT();
@@ -78,7 +79,7 @@ export default function Orders() {
             <Icon name="chevron-right" size={24} color={theme.accent} />
           </Row>
           <Row>
-            <Badge label={t(`state_${o.state}` as TranslationKey)} tone="warn" icon="clock-outline" />
+            <Badge label={t(`state_${o.state}` as TranslationKey)} {...orderStateBadge(o.state)} />
             <View style={{ flex: 1 }} />
             <Body bold>₹{rupees(o.itemTotalPaise)}</Body>
           </Row>
