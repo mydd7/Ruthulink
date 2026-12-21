@@ -1129,6 +1129,24 @@ export function TabBar({ tabs, active, onPress }: {
 
 export interface PromoSlide { title: string; subtitle?: string; icon: IconName }
 
+/** Page dot in a fixed 22dp slot: the pill scales on X (transform only,
+ *  #309) so neighbouring dots never shift as the page changes. */
+function CarouselDot({ active, accent }: { active: boolean; accent: string }) {
+  const reduced = useReducedMotion();
+  const scale = useSharedValue(active ? 1 : 0.36);
+  useEffect(() => {
+    scale.value = withTiming(active ? 1 : 0.36, { duration: reduced ? 0 : 220 });
+  }, [active, reduced, scale]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ scaleX: scale.value }] }));
+  return (
+    <View style={s.carouselDotSlot}>
+      <Animated.View
+        style={[s.carouselDot, pill, { backgroundColor: active ? accent : tokens.borderStrong }]}
+      />
+    </View>
+  );
+}
+
 /** Swipeable promo carousel with animated dots; auto-advances unless the
  *  user prefers reduced motion or has interacted recently. */
 export function PromoCarousel({ slides, index }: { slides: PromoSlide[]; index?: number }) {
@@ -1179,15 +1197,7 @@ export function PromoCarousel({ slides, index }: { slides: PromoSlide[]; index?:
       </ScrollView>
       <View style={s.carouselDots} accessibilityElementsHidden>
         {slides.map((slide, i) => (
-          <View
-            key={slide.title}
-            style={[
-              s.carouselDot,
-              i === page
-                ? { width: 22, backgroundColor: theme.accent }
-                : { width: 8, backgroundColor: tokens.borderStrong },
-            ]}
-          />
+          <CarouselDot key={slide.title} active={i === page} accent={theme.accent} />
         ))}
       </View>
     </View>
@@ -1584,8 +1594,9 @@ const s = StyleSheet.create({
     borderWidth: 2, borderColor: tokens.surface,
   },
   tabBadgeText: { color: '#fff', fontSize: 11.5, fontWeight: '800', lineHeight: 15 },
-  carouselDots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 9 },
-  carouselDot: { height: 8, borderRadius: 999 },
+  carouselDots: { flexDirection: 'row', justifyContent: 'center', gap: 2, marginTop: 9 },
+  carouselDotSlot: { width: 22, height: 8, alignItems: 'center', justifyContent: 'center' },
+  carouselDot: { width: 22, height: 8, borderRadius: 999 },
   toast: {
     position: 'absolute', left: 16, right: 16, bottom: 104, zIndex: 50,
     flexDirection: 'row', alignItems: 'center', gap: 11,
