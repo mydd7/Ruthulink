@@ -21,7 +21,6 @@ export function FieldMotif({ color = 'rgba(255,255,255,0.35)', height = 34 }: {
 }) {
   return (
     <Svg width="100%" height={height} viewBox="0 0 360 40" preserveAspectRatio="none" accessibilityElementsHidden>
-      <Circle cx="318" cy="10" r="9" fill="rgba(255,176,32,0.85)" />
       {[0, 1, 2, 3].map((i) => (
         <Path
           key={i}

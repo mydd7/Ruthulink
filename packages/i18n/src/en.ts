@@ -166,7 +166,7 @@ export const en = {
   ordersGuestHint: 'Your orders will appear here after you log in and place an order.',
   loginReasonCheckout: 'One quick login so the shop can confirm your order and call you.',
   browseAsGuest: 'Continue browsing',
-  deliveringTo: 'Your village', farmerHomeSub: 'Fresh stock from licensed shops near you',
+  deliveringTo: 'Your village', farmerHomeSub: 'Licensed shops near you, fresh stock',
   promoTitle: 'Licensed shops, honest prices',
   promoSub: 'Prices never above MRP. You pay the shop directly.',
   shopByCategory: 'Shop by category', bestPrice: 'Best nearby',
@@ -186,7 +186,7 @@ export const en = {
   openForOrders: 'Open for orders', closedForOrders: 'Closed for orders',
   activeTrip: 'Your active trip', newTripOffer: 'New trip offer',
   shopHomeSub: 'Orders, stock and sales in one place',
-  deliveryHomeSub: 'Trips near your village, fee paid to you directly',
+  deliveryHomeSub: 'Nearby trips, fee paid directly to you',
   pickupOnlyShort: 'Pickup only', availabilityShort: 'Availability only',
   reservedNote: 'Stock is reserved for you once the shop accepts.',
   // v3 polish
