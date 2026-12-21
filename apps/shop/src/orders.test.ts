@@ -1,6 +1,6 @@
 import type { Order } from '@rythulink/api';
 import {
-  daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
+  claimHours, daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
   openingHoursText, parseOpeningHours, salesByDay, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
@@ -62,6 +62,17 @@ describe('shop order helpers', () => {
     expect(parseOpeningHours(openingHoursText(6, 24))).toEqual([6, 24]);
     expect(parseOpeningHours('8:00 AM – 8:00 PM')).toEqual([8, 20]);
     expect(parseOpeningHours('')).toEqual([8, 20]);
+  });
+
+  it('claim hours payload carries numeric open/close, not just display text (#434)', () => {
+    // Before: claim sent only free-text hours, backend defaulted to 8-20
+    // for the accept deadline whatever the owner typed.
+    expect(claimHours(9, 21)).toEqual({
+      openingHours: '9:00 AM – 9:00 PM', openHour: 9, closeHour: 21,
+    });
+    expect(claimHours(6, 24)).toEqual({
+      openingHours: '6:00 AM – 12:00 AM', openHour: 6, closeHour: 24,
+    });
   });
 
   it('formats a typed expiry date', () => {

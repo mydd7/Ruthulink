@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import {
-  AppHeader, Badge, Body, Card, Notice, PrimaryButton, Screen,
-  SecondaryButton, SearchBar, TextField, Title,
+  AppHeader, Badge, Body, Caption, Card, Notice, PrimaryButton, Row, Screen,
+  SecondaryButton, SearchBar, Stepper, TextField, Title,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -12,6 +13,7 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
+import { claimHours, hourLabel } from '../src/orders';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -31,7 +33,10 @@ export default function Claim() {
   const [authorisationExpiry, setAuthorisationExpiry] = useState('');
   const [upiId, setUpiId] = useState('');
   const [phone, setPhone] = useState(session.phone ?? '');
-  const [openingHours, setOpeningHours] = useState('8:00 AM – 8:00 PM');
+  // Steppers, not free text (#434): the numeric hours drive the backend
+  // accept deadline, the text is only what farmers read. Same as Register.
+  const [openHour, setOpenHour] = useState(8);
+  const [closeHour, setCloseHour] = useState(20);
   // Real upload: the server needs a file URL, not just the file name.
   const [photo, setPhoto] = useState<{ name: string; url: string | null } | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -104,7 +109,7 @@ export default function Claim() {
     try {
       const shop = await claimShop(selected.id, {
         authorisationNo, authorisationExpiry, upiId,
-        openingHours: openingHours.trim() || undefined,
+        ...claimHours(openHour, closeHour),
         phone: phone.trim() || undefined,
         documentUrl: photo?.url ?? undefined,
         lat: pin?.lat, lng: pin?.lng,
@@ -186,8 +191,23 @@ export default function Claim() {
       <TextField label={t('shopPhone')} icon="cellphone" value={phone}
         onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
         placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13} />
-      <TextField label={t('openingHours')} icon="clock-outline" value={openingHours}
-        onChangeText={setOpeningHours} placeholder="8:00 AM – 8:00 PM" />
+      <Body bold>{t('openingHours')}</Body>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Body>{t('opensAt')}</Body>
+          <Caption>{hourLabel(openHour)}</Caption>
+        </View>
+        <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)}
+          onChange={setOpenHour} compact />
+      </Row>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Body>{t('closesAt')}</Body>
+          <Caption>{hourLabel(closeHour)}</Caption>
+        </View>
+        <Stepper value={closeHour} min={openHour + 1} max={24}
+          onChange={setCloseHour} compact />
+      </Row>
       <Notice tone="info" icon="map-marker-outline">{`${t('gpsPinTitle')}: ${t('gpsPinReason')} ${t('gpsOptional')}`}</Notice>
       {pin
         ? <Notice tone="ok" icon="map-marker-check-outline">{t('locationPinned')}</Notice>

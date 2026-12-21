@@ -162,6 +162,17 @@ export function hourLabel(hour: number): string {
 export const openingHoursText = (open: number, close: number) =>
   `${hourLabel(open)} – ${hourLabel(close)}`;
 
+/**
+ * Claim submit hours (#434): display text AND numeric open/close. Sending
+ * only the text left the backend on its 8-20 default, so the 30-minute
+ * accept deadline used hours the shop never declared.
+ */
+export const claimHours = (openHour: number, closeHour: number) => ({
+  openingHours: openingHoursText(openHour, closeHour),
+  openHour,
+  closeHour,
+});
+
 /** Auto-insert dashes while typing a YYYY-MM-DD date on a number pad. */
 export function formatDateInput(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);
