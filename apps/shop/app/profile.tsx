@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
-  Body, Caption, Card, Notice, PrimaryButton, Row, Stepper, TextField, Title, ToggleRow,
+  Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SkeletonCard, Stepper,
+  TextField, Title, ToggleRow,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useSession } from '@rythulink/api';
@@ -10,6 +11,7 @@ import { ProfileScreen } from '../src/common-screens';
 import { MY_SHOP } from '../src/lib';
 import { useShop } from '../src/store';
 import { useLiveShopProfile } from '../src/hooks';
+import { profileDetailsState } from '../src/profile-details';
 import {
   daysUntil, hourLabel, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
@@ -24,9 +26,18 @@ export default function Profile() {
   const setProfile = useShop((s) => s.setProfile);
   const sessionName = useSession((s) => s.name);
   const [error, setError] = useState('');
-  useLiveShopProfile();
+  const profileQuery = useLiveShopProfile();
 
   const shop = profile ?? (DEMO_MODE ? MY_SHOP : null);
+  // #406: never let the details card vanish silently in live mode — show
+  // loading/error (with retry) until a profile exists; a cached profile
+  // keeps the card through background refetch errors.
+  const detailsState = profileDetailsState({
+    demoMode: DEMO_MODE,
+    hasShop: !!shop,
+    isLoading: profileQuery.isLoading,
+    isError: profileQuery.isError,
+  });
   const [upi, setUpi] = useState(shop?.upiId ?? '');
   const [openHour, setOpenHour] = useState(() => parseOpeningHours(shop?.openingHours)[0]);
   const [closeHour, setCloseHour] = useState(() => parseOpeningHours(shop?.openingHours)[1]);
@@ -88,6 +99,14 @@ export default function Profile() {
         />
         {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       </Card>
+
+      {detailsState === 'loading' ? (
+        <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+        <SkeletonCard /></>
+      ) : null}
+      {detailsState === 'error' ? (
+        <ErrorState message={t('networkError')} onRetry={() => { void profileQuery.refetch(); }} />
+      ) : null}
 
       {shop ? (
         <Card index={3}>
