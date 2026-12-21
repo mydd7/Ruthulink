@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**693 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**694 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -871,10 +871,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (134)
+## Other (new strings — please still review) (135)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
 | `slotMorning` | Morning | ఉదయం |  |  |

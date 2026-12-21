@@ -40,6 +40,7 @@ export const te: Record<TranslationKey, string> = {
   licencePending: 'లైసెన్స్ ధృవీకరణ పెండింగ్‌లో ఉంది', phoneNotListed: 'ఫోన్ నంబర్ ఇంకా లేదు',
   locationSaved: 'స్థానం సేవ్ అయింది', selectMandalFirst: 'ముందు మీ మండలాన్ని ఎంచుకోండి',
   villagesCount: '{count} ఊర్లు', shopsCount: '{count} దుకాణాలు',
+  mandalsCount: '{count} మండలాలు',
   searchPlaceholder: 'ఎరువు వెతకండి, ఉదా: DAP', searchProducts: 'ఉత్పత్తులు వెతకండి',
   categories: 'రకాలు', nearbyShops: 'దగ్గరలోని దుకాణాలు', reorder: 'మళ్ళీ ఆర్డర్ చేయండి',
   allProducts: 'అన్ని ఉత్పత్తులు', catFertiliser: 'ఎరువులు', catPesticide: 'పురుగుమందులు',
