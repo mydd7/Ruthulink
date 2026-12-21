@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Animated, {
-  FadeIn, FadeInDown, LinearTransition, ZoomIn,
+  FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn,
   useAnimatedStyle, useReducedMotion, useSharedValue,
   withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
@@ -1205,7 +1205,11 @@ export function ToastHost() {
   return (
     <Animated.View
       key={toast.id}
+      // #297: purely informational — taps must reach the cart bar / tabs
+      // beneath it, never die on the toast.
+      pointerEvents="none"
       entering={reduced ? FadeIn.duration(150) : FadeInDown.springify().damping(19).stiffness(240)}
+      exiting={reduced ? FadeOut.duration(120) : FadeOut.duration(200)}
       style={[s.toast, tokens.shadowLg]}
       accessibilityLiveRegion="polite"
     >
