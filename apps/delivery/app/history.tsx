@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, ErrorState, Notice, Screen, SectionTitle, SkeletonCard,
-  StatCard, FadeInView, Body, BarChart, Card, SectionHeader, useTheme,
+  AppHeader, EmptyState, ErrorState, Notice, Screen, SecondaryButton, SectionTitle,
+  SkeletonCard, StatCard, FadeInView, Body, BarChart, Card, SectionHeader, useTheme,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, rupees } from '@rythulink/api';
+import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, type Order } from '@rythulink/api';
 import { TripCard } from '../src/components';
+import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
 import { useDelivery } from '../src/store';
 import { useDriverEarnings, useLiveTrips } from '../src/hooks';
 import { earningsDayLabel } from '../src/lib';
@@ -18,7 +19,31 @@ export default function History() {
   const orders = useDelivery((s) => s.orders);
   const query = useLiveTrips();
   const [refreshing, setRefreshing] = useState(false);
-  const past = orders.filter((o) => o.state === 'delivered' || o.state === 'cancelled' || o.state === 'disputed');
+  // Older pages loaded via Show more (#388). Kept locally so a
+  // pull-to-refresh refetch of the newest page (which replaces the store)
+  // never loses them; mergeOrderPages dedupes any overlap at render.
+  const [older, setOlder] = useState<Order[]>([]);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [lastPageSize, setLastPageSize] = useState<number | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
+  const allOrders = mergeOrderPages(orders, older);
+  const firstPageSize = query.data?.myOrdersCount ?? 0;
+  const showMore = !DEMO_MODE
+    && hasOlderOrders(lastPageSize ?? firstPageSize, ORDERS_PAGE_SIZE);
+  const loadOlder = async () => {
+    if (loadingOlder) return;
+    setLoadingOlder(true); setOlderError(false);
+    const offset = nextOffset ?? firstPageSize;
+    try {
+      const page = await fetchOrders(offset);
+      setOlder((prev) => mergeOrderPages(prev, page));
+      setNextOffset(offset + page.length);
+      setLastPageSize(page.length);
+    } catch { setOlderError(true); }
+    finally { setLoadingOlder(false); }
+  };
+  const past = allOrders.filter((o) => o.state === 'delivered' || o.state === 'cancelled' || o.state === 'disputed');
   const delivered = past.filter((o) => o.state === 'delivered');
   const theme = useTheme();
   const earningsPaise = delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
@@ -105,6 +130,11 @@ export default function History() {
         <TripCard key={order.id} index={i + 2} order={order}
           onPress={() => router.push(`/trip/${order.id}`)} />
       ))}
+      {olderError ? <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice> : null}
+      {showMore ? (
+        <SecondaryButton label={t('showMore')} icon="history"
+          disabled={loadingOlder} onPress={() => { void loadOlder(); }} />
+      ) : null}
     </Screen>
   );
 }
