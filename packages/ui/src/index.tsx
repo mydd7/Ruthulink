@@ -1482,7 +1482,9 @@ const s = StyleSheet.create({
   error: { color: tokens.danger, fontSize: 15, lineHeight: 21, marginTop: 5, fontWeight: '600' },
   otpRow: { flexDirection: 'row', gap: 8, position: 'relative' },
   otpBox: {
-    flex: 1, height: 62, borderRadius: 16, borderWidth: 1.5, borderColor: tokens.border,
+    // minWidth 0: web inputs otherwise refuse to shrink below their
+    // default size and the row overflows the card (seen in #486 shots).
+    flex: 1, minWidth: 0, height: 62, borderRadius: 16, borderWidth: 1.5, borderColor: tokens.border,
     backgroundColor: tokens.surface, alignItems: 'center', justifyContent: 'center',
   },
   otpDigit: { fontSize: 26, fontWeight: '800', color: tokens.ink, textAlign: 'center', padding: 0 },

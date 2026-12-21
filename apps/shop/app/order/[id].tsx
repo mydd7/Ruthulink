@@ -15,6 +15,7 @@ import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
 import { minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -155,7 +156,14 @@ export default function OrderDetail() {
     // mode the server /collect response is the only code check. Demo
     // orders carry the code locally.
     const entered = code.trim();
-    if (!entered || (DEMO_MODE && entered !== order.pickupCode)) {
+    // A partial code can never be right, and every wrong code sent counts
+    // toward the server's 5-in-15-minutes lockout (#486): stop it here
+    // with a clear message instead of burning an attempt.
+    if (!isCompletePickupCode(entered)) {
+      setCodeError(t('codeIncomplete'));
+      return;
+    }
+    if (DEMO_MODE && entered !== order.pickupCode) {
       setCodeError(t('wrongOtp'));
       return;
     }
@@ -204,7 +212,7 @@ export default function OrderDetail() {
           />
         );
       case 'ready':
-        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={confirmHandover} />;
+        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy || !isCompletePickupCode(code)} onPress={confirmHandover} />;
       case 'returning':
         // Failed delivery: the driver is bringing the bags back.
         return (
@@ -378,7 +386,7 @@ export default function OrderDetail() {
           <Body muted>{isDelivery ? t('driverCodeHint') : t('farmerCodeHint')}</Body>
           <OtpInput
             label={isDelivery ? t('enterDriverCode') : t('enterFarmerCode')}
-            value={code} length={4}
+            value={code} length={PICKUP_CODE_LENGTH}
             onChangeText={(v) => { setCode(v); setCodeError(''); }}
             error={codeError || undefined}
           />
