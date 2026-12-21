@@ -15,7 +15,7 @@ import { useLiveShopOrders, useShopSales } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
 import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
 import {
-  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
+  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -63,7 +63,10 @@ export default function Home() {
     setOpen(true);
     void syncAction('/shops/me', 'PATCH', { is_open: true }).then((result) => {
       setOpening(false);
-      if (result === 'error') { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      const outcome = openSyncOutcome(result);
+      if (outcome.revert) { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      // Queued offline (#474): not open on the server yet — say so.
+      else if (outcome.messageKey) showToast(t(outcome.messageKey), 'cloud-upload-outline');
       else showToast(t('shopOpen'), 'storefront-outline');
     });
   };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
   Body, Caption, Card, Notice, PrimaryButton, Row, Stepper, TextField, Title, ToggleRow,
@@ -11,7 +11,7 @@ import { MY_SHOP } from '../src/lib';
 import { useShop } from '../src/store';
 import { useLiveShopProfile } from '../src/hooks';
 import {
-  daysUntil, hourLabel, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
+  daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
 
 export default function Profile() {
@@ -23,7 +23,8 @@ export default function Profile() {
   const profile = useShop((s) => s.profile);
   const setProfile = useShop((s) => s.setProfile);
   const sessionName = useSession((s) => s.name);
-  const [error, setError] = useState('');
+  const [openNotice, setOpenNotice] = useState<{ text: string; tone: 'warn' | 'info' } | null>(null);
+  const openSyncingRef = useRef(false);
   useLiveShopProfile();
 
   const shop = profile ?? (DEMO_MODE ? MY_SHOP : null);
@@ -76,17 +77,31 @@ export default function Profile() {
           sub={isOpen ? t('shopOpen') : t('shopClosed')}
           value={isOpen}
           onChange={(open) => {
+            // One sync at a time (#474): parallel PATCHes can land out of
+            // order and leave the server opposite to the switch.
+            if (openSyncingRef.current) return;
+            openSyncingRef.current = true;
             setOpen(open);
-            setError('');
+            setOpenNotice(null);
             void syncAction('/shops/me', 'PATCH', { is_open: open }).then((result) => {
-              if (result === 'error') {
-                setOpen(!open); // server rejected: revert the toggle
-                setError(t('errorGeneric'));
+              openSyncingRef.current = false;
+              const outcome = openSyncOutcome(result);
+              if (outcome.revert) setOpen(!open); // server rejected: revert the toggle
+              if (outcome.messageKey) {
+                setOpenNotice({
+                  text: t(outcome.messageKey),
+                  tone: outcome.revert ? 'warn' : 'info',
+                });
               }
             });
           }}
         />
-        {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+        {openNotice ? (
+          <Notice tone={openNotice.tone}
+            icon={openNotice.tone === 'warn' ? 'alert-circle-outline' : 'cloud-upload-outline'}>
+            {openNotice.text}
+          </Notice>
+        ) : null}
       </Card>
 
       {shop ? (

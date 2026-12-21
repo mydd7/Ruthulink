@@ -117,3 +117,12 @@ describe('actionsFirst (#255)', () => {
     expect(actionsFirst([{}])).toBe(true);
   });
 });
+
+describe('openSyncOutcome (#474)', () => {
+  it('queued offline change is announced, not silently treated as applied', () => {
+    const { openSyncOutcome } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(openSyncOutcome('queued')).toEqual({ revert: false, messageKey: 'queuedAction' });
+    expect(openSyncOutcome('error')).toEqual({ revert: true, messageKey: 'errorGeneric' });
+    expect(openSyncOutcome('ok')).toEqual({ revert: false, messageKey: null });
+  });
+});
