@@ -331,3 +331,16 @@ export function offerBatches(offers: Order[], fallbackFreeKg: number | null = nu
   }
   return out;
 }
+
+/** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */
+export function isFutureDate(v: string, now = new Date()): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const d = new Date(`${v}T23:59:59`);
+  // JS rolls impossible dates forward (2027-02-31 -> 3 Mar) instead of
+  // rejecting them, so the parsed parts must match what was typed (#466).
+  if (!Number.isFinite(d.getTime())) return false;
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() + 1 !== Number(m[2])
+    || d.getDate() !== Number(m[3])) return false;
+  return d >= now;
+}
