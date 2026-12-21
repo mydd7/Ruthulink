@@ -582,6 +582,7 @@ Other (new strings — please still review),earnedOnTripsBelow,Earned on the tri
 Other (new strings — please still review),statOrders7Days,Orders \· last 7 days,ఆర్డర్లు \· గత 7 రోజులు,,
 Other (new strings — please still review),salesOnOrdersBelow,Sales on the orders below,కింది ఆర్డర్లపై అమ్మకాలు,money,
 Other (new strings — please still review),salesChartRecentOnly,"Shows your latest 100 orders only, so older days may be missing.","మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు.",,
+Other (new strings — please still review),queuedOrderRejected,Your saved order could not be sent to the shop. Please order again.,మీరు సేవ్ చేసిన ఆర్డర్ దుకాణానికి పంపలేకపోయాం. దయచేసి మళ్ళీ ఆర్డర్ చేయండి.,error,
 Other (new strings — please still review),showPassword,Show password,పాస్‌వర్డ్ చూపించండి,code/OTP,
 Other (new strings — please still review),hidePassword,Hide password,పాస్‌వర్డ్ దాచండి,code/OTP,
 Other (new strings — please still review),forgotPassword,Forgot password?,పాస్‌వర్డ్ మర్చిపోయారా?,code/OTP,

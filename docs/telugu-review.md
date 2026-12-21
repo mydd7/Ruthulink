@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**695 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**696 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -147,6 +147,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promo3Title` | Home, search, shops & products | money |
 | `promo3Sub` | Home, search, shops & products | money |
 | `orderQueuedSub` | Orders, tracking, codes & ratings | error |
+| `queuedOrderRejected` | Other (new strings — please still review) | error |
 | `orderPlacedSub` | Orders, tracking, codes & ratings | money |
 | `googleNotConfigured` | Login, account & guest browsing | code/OTP |
 | `passwordLabel` | Login, account & guest browsing | code/OTP |
@@ -871,7 +872,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (136)
+## Other (new strings — please still review) (137)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -899,6 +900,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statOrders7Days` | Orders \· last 7 days | ఆర్డర్లు \· గత 7 రోజులు |  |  |
 | `salesOnOrdersBelow` | Sales on the orders below | కింది ఆర్డర్లపై అమ్మకాలు | money |  |
 | `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
+| `queuedOrderRejected` | Your saved order could not be sent to the shop. Please order again. | మీరు సేవ్ చేసిన ఆర్డర్ దుకాణానికి పంపలేకపోయాం. దయచేసి మళ్ళీ ఆర్డర్ చేయండి. | error |  |
 | `showPassword` | Show password | పాస్‌వర్డ్ చూపించండి | code/OTP |  |
 | `hidePassword` | Hide password | పాస్‌వర్డ్ దాచండి | code/OTP |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |

@@ -7,13 +7,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
-  ThemeProvider, Screen, AppHeader, Body, OfflineBanner, PrimaryButton, SecondaryButton, TabBar, ToastHost, showToast,
+  ThemeProvider, Screen, AppHeader, Body, Notice, OfflineBanner, PrimaryButton, SecondaryButton, TabBar, ToastHost, showToast,
   useAppFonts, tokens,
 } from '@rythulink/ui';
 import { translate, useT } from '@rythulink/i18n';
-import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { initAppPersistence } from '../src/persist';
+import { appendRejectionNotice, queuedRejectionMessage } from '../src/queuedOrder';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -53,6 +54,30 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [blocked, setBlocked] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [rejected, setRejected] = useState<string[]>([]);
+  // #456: an order saved offline must actually send when internet returns
+  // while the app stays open (checkout promises exactly that), and a server
+  // refusal on replay must be shown — the cart is already cleared, so a
+  // silent drop leaves the farmer waiting for an order nobody has. Mirrors
+  // the delivery app: 20s retry timer + rejection notices. Keyed on lang
+  // (not t, which is a new closure every render) so the timer is stable.
+  useEffect(() => {
+    if (DEMO_MODE) return undefined;
+    const off = onQueuedActionRejected((r) => {
+      setRejected((list) => appendRejectionNotice(
+        list, queuedRejectionMessage(r, (key, params) => translate(lang, key, params))));
+    });
+    const timer = setInterval(() => {
+      void flushQueue()
+        .then((synced) => {
+          // A queued order that just reached the shop should appear in
+          // Orders without waiting for a manual refresh.
+          if (synced > 0) void queryClient.invalidateQueries({ queryKey: ['farmer-orders'] });
+        })
+        .catch(() => undefined);
+    }, 20_000);
+    return () => { off(); clearInterval(timer); };
+  }, [lang]);
   // Expired/invalid session (401 on a token-bearing request, issue #25):
   // log out cleanly, tell the user, and route to the login screen
   // (guest browsing and the cart are kept)
@@ -89,10 +114,13 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       };
       const update = () => setOffline(g.navigator?.onLine === false);
       update();
+      const flush = () => { void flushQueue().catch(() => undefined); };
       g.addEventListener?.('online', update);
+      g.addEventListener?.('online', flush);
       g.addEventListener?.('offline', update);
       return () => {
         g.removeEventListener?.('online', update);
+        g.removeEventListener?.('online', flush);
         g.removeEventListener?.('offline', update);
       };
     } catch { return undefined; }
@@ -118,8 +146,14 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   }
   return (
     <>
-      <View style={{ paddingHorizontal: 14, paddingTop: offline ? 10 : 0, backgroundColor: tokens.bg }}>
+      <View style={{ paddingHorizontal: 14, paddingTop: offline || rejected.length ? 10 : 0, backgroundColor: tokens.bg }}>
         <OfflineBanner offline={offline} />
+        {rejected.map((msg, i) => (
+          <Notice key={`${i}-${msg}`} tone="warn" icon="alert-circle-outline">{msg}</Notice>
+        ))}
+        {rejected.length > 0 ? (
+          <PrimaryButton label={t('continue')} icon="check" onPress={() => setRejected([])} />
+        ) : null}
       </View>
       {children}
     </>
