@@ -296,10 +296,29 @@ export function Chip({ label, selected, onPress, icon, disabled }: {
   label: string; selected?: boolean; onPress?: () => void; icon?: IconName; disabled?: boolean;
 }) {
   const theme = useTheme();
+  // A chip that does nothing (coming-soon district, current selection) must
+  // not look or announce itself as a button: plain view, no shadow/press.
+  if (!onPress || disabled) {
+    return (
+      <View
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: true, selected: !!selected }}
+        style={[
+          s.chip,
+          selected
+            ? { backgroundColor: theme.accent, borderColor: theme.accent }
+            : { backgroundColor: 'transparent', borderColor: tokens.muted, borderStyle: 'dashed' },
+        ]}
+      >
+        {icon ? <Icon name={icon} size={19} color={selected ? '#fff' : tokens.muted} /> : null}
+        <AppText style={[s.chipText, selected ? { color: '#fff' } : { color: tokens.muted }]}>{label}</AppText>
+      </View>
+    );
+  }
   return (
-    <AnimatedPressable accessibilityLabel={label} onPress={onPress} disabled={disabled} scaleTo={0.95}>
+    <AnimatedPressable accessibilityLabel={label} onPress={onPress} scaleTo={0.95}>
       <View style={[
-        s.chip, tokens.shadowSm, disabled && { opacity: 0.5 },
+        s.chip, tokens.shadowSm,
         selected
           ? { backgroundColor: theme.accent, borderColor: theme.accent }
           : { backgroundColor: tokens.surface, borderColor: tokens.border },
