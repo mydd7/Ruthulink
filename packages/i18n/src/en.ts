@@ -210,6 +210,7 @@ export const en = {
   googleNotConfigured: 'Google sign-in is being set up. Use mobile number and password for now.',
   orUseMobile: 'or use mobile number',
   passwordLabel: 'Password', passwordPlaceholder: 'At least 6 characters',
+  showPassword: 'Show password', hidePassword: 'Hide password',
   passwordTooShort: 'Password must be at least 6 characters',
   nameRequired: 'Please enter your name',
   createAccount: 'Create account', alreadyHaveAccount: 'Already have an account? Log in',

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**678 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**680 strings** · **218 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -144,6 +144,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderPlacedSub` | Orders, tracking, codes & ratings | money |
 | `googleNotConfigured` | Login, account & guest browsing | code/OTP |
 | `passwordLabel` | Login, account & guest browsing | code/OTP |
+| `showPassword` | Other (new strings — please still review) | code/OTP |
+| `hidePassword` | Other (new strings — please still review) | code/OTP |
 | `passwordTooShort` | Login, account & guest browsing | code/OTP |
 | `nameRequired` | Login, account & guest browsing | error |
 | `forgotPassword` | Other (new strings — please still review) | code/OTP |
@@ -854,7 +856,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (128)
+## Other (new strings — please still review) (130)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -878,6 +880,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
 | `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |
 | `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
+| `showPassword` | Show password | పాస్‌వర్డ్ చూపించండి | code/OTP |  |
+| `hidePassword` | Hide password | పాస్‌వర్డ్ దాచండి | code/OTP |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |
 | `resetHelp` | Call support from your registered mobile number. After checking it is you, they give you an 8-digit reset code. | మీ నమోదైన మొబైల్ నంబర్ నుండి సపోర్ట్‌కు కాల్ చేయండి. మీరేనని నిర్ధారించిన తర్వాత వారు 8 అంకెల రీసెట్ కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
