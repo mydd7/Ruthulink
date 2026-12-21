@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { canCancel, canDispute, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from './orderActions';
+import { canCancel, canDispute, nextCancelStep, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from './orderActions';
 
 const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
 
@@ -69,5 +69,19 @@ describe('farmer order state badge (#337)', () => {
     expect(orderStateBadge('out_for_delivery').icon).toBe('truck-delivery-outline');
     expect(orderStateBadge('ready').icon).toBe('storefront-outline');
     expect(orderStateBadge('requested').icon).toBe('clock-outline');
+  });
+
+  it('cancel needs two taps: first tap only asks, never cancels (#424)', () => {
+    // First tap on Cancel order: confirm step opens, order untouched.
+    expect(nextCancelStep('idle', 'tap-cancel')).toEqual({ step: 'confirming', cancel: false });
+    // Tapping Cancel again while confirming still does not cancel.
+    expect(nextCancelStep('confirming', 'tap-cancel')).toEqual({ step: 'confirming', cancel: false });
+    // Keep my order: back to idle, order untouched.
+    expect(nextCancelStep('confirming', 'keep')).toEqual({ step: 'idle', cancel: false });
+    // Only the explicit Yes inside the confirm step cancels.
+    expect(nextCancelStep('confirming', 'confirm')).toEqual({ step: 'idle', cancel: true });
+    // A stale confirm/keep without the confirm step open cannot cancel.
+    expect(nextCancelStep('idle', 'confirm')).toEqual({ step: 'idle', cancel: false });
+    expect(nextCancelStep('idle', 'keep')).toEqual({ step: 'idle', cancel: false });
   });
 });

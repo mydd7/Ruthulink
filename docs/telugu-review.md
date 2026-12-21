@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**693 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**697 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -871,7 +871,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (134)
+## Other (new strings — please still review) (138)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -881,6 +881,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `slotEvening` | Evening | సాయంత్రం |  |  |
 | `deliverySlotNote` | Your preferred time. The shop and driver will try for this. | మీకు కావలసిన సమయం. దుకాణం, డ్రైవర్ దీనికోసం ప్రయత్నిస్తారు. |  |  |
 | `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
+| `cancelConfirmTitle` | Cancel this order? | ఈ ఆర్డర్ రద్దు చేయాలా? |  |  |
+| `cancelConfirmHint` | The shop will stop preparing it and you will have to order again. | దుకాణం దీన్ని సిద్ధం చేయడం ఆపేస్తుంది, మీరు మళ్ళీ ఆర్డర్ చేయాలి. |  |  |
+| `yesCancelOrder` | Yes, cancel order | అవును, ఆర్డర్ రద్దు చేయండి |  |  |
+| `keepOrder` | Keep my order | నా ఆర్డర్ ఉంచండి |  |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |

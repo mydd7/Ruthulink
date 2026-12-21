@@ -34,6 +34,21 @@ export function payMinutesLeft(order: Pick<Order, 'paymentDeadline'>, now = Date
   return Math.max(0, Math.ceil((at - now) / 60_000));
 }
 
+export type CancelStep = 'idle' | 'confirming';
+
+/** #424: cancelling is irreversible and the button sits next to other
+ *  actions, so it takes two taps. The first tap only opens the confirm
+ *  step; only the explicit Yes inside it cancels. A stale confirm event
+ *  with no confirm step open (double-tap race, poll re-render) is a no-op. */
+export function nextCancelStep(
+  step: CancelStep,
+  event: 'tap-cancel' | 'keep' | 'confirm',
+): { step: CancelStep; cancel: boolean } {
+  if (event === 'tap-cancel') return { step: 'confirming', cancel: false };
+  if (step !== 'confirming') return { step: 'idle', cancel: false };
+  return { step: 'idle', cancel: event === 'confirm' };
+}
+
 const SLOT_LABELS: Record<string, TranslationKey> = {
   asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
 };
