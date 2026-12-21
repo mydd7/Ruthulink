@@ -258,7 +258,7 @@ export const te: Record<TranslationKey, string> = {
   vehicleTractor: 'ట్రాక్టర్ ట్రాలీ', vehicleMiniTruck: 'మినీ ట్రక్కు',
   vehicleAuto: 'ఆటో రిక్షా', vehiclePickup: 'పికప్ వ్యాన్', vehicleTwoWheeler: 'ద్విచక్ర వాహనం (బైక్)',
   vehicleTwoWheelerHint: 'ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు.',
-  showMore: 'మరిన్ని చూపించండి', productNotFound: 'ఉత్పత్తి దొరకలేదు.',
+  showMore: 'మరిన్ని చూపించండి', olderOrders: 'పాత ఆర్డర్లు', productNotFound: 'ఉత్పత్తి దొరకలేదు.',
   shopNotFound: 'దుకాణం దొరకలేదు.', orderNotFound: 'ఆర్డర్ దొరకలేదు.',
   noStockYet: 'ఇంకా లైవ్ నిల్వ, ధరలు లేవు. దుకాణానికి ఫోన్ చేసి అడగండి.',
   decreaseQty: 'పరిమాణం తగ్గించండి', increaseQty: 'పరిమాణం పెంచండి',
