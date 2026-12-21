@@ -3,11 +3,13 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Title, Body, Caption, Row, Icon, Notice,
-  PrimaryButton, SearchBar, SectionHeader, Chip, Badge, tokens, showToast,
+  PrimaryButton, SecondaryButton, SearchBar, SectionHeader, Chip, Badge, tokens, showToast,
+  EmptyState,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { SURYAPET_MANDALS, useSession, type MandalInfo } from '@rythulink/api';
 import { useGps } from '../src/useGps';
+import { filterPlaces } from '../src/locationSearch';
 
 export default function LocationPicker() {
   const { t } = useT();
@@ -35,10 +37,10 @@ export default function LocationPicker() {
     done();
   };
 
-  const mandals = useMemo(() => SURYAPET_MANDALS.filter((m) =>
-    m.name.toLowerCase().includes(mandalQuery.toLowerCase())), [mandalQuery]);
-  const villages = useMemo(() => (mandal?.villages ?? []).filter((v) =>
-    v.toLowerCase().includes(villageQuery.toLowerCase())), [mandal, villageQuery]);
+  const mandals = useMemo(() => filterPlaces(SURYAPET_MANDALS, mandalQuery, (m) => m.name),
+    [mandalQuery]);
+  const villages = useMemo(() => filterPlaces(mandal?.villages ?? [], villageQuery, (v) => v),
+    [mandal, villageQuery]);
 
   return (
     <Screen>
@@ -76,6 +78,13 @@ export default function LocationPicker() {
       <Caption>{t('mandal')}</Caption>
       <SearchBar label={t('searchMandal')} value={mandalQuery}
         onChangeText={setMandalQuery} placeholder={t('searchMandal')} />
+      {mandals.length === 0 ? (
+        <>
+          <EmptyState title={t('noMandalMatch')} hint={t('locationSearchHint')} kind="search" />
+          <SecondaryButton label={t('clearSearch')} icon="close-circle-outline"
+            onPress={() => setMandalQuery('')} />
+        </>
+      ) : null}
       {mandals.map((m) => (
         <Card key={m.name} onPress={() => { setMandal(m); setVillageQuery(''); }}
           style={mandal?.name === m.name
@@ -97,6 +106,13 @@ export default function LocationPicker() {
         <>
           <SearchBar label={t('searchVillage')} value={villageQuery}
             onChangeText={setVillageQuery} placeholder={t('searchVillage')} />
+          {villages.length === 0 ? (
+            <>
+              <EmptyState title={t('noVillageMatch')} hint={t('locationSearchHint')} kind="search" />
+              <SecondaryButton label={t('clearSearch')} icon="close-circle-outline"
+                onPress={() => setVillageQuery('')} />
+            </>
+          ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {villages.map((v) => (
               <Chip key={v} label={v} icon="home-map-marker"
