@@ -19,6 +19,7 @@ import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
+import { productMatchesQuery } from '../src/productSearch';
 import {
   buyAgainItems, mostBoughtProducts, popularProducts, topShops,
   type BuyAgainItem,
@@ -104,11 +105,7 @@ export default function Home() {
   const searching = query.trim().length > 0;
   const searchResults = useMemo(() => {
     if (!searching || !products) return [];
-    const q = query.trim().toLowerCase();
-    return products.filter((p) =>
-      (p.brand ?? '').toLowerCase().includes(q)
-      || (p.grade ?? '').toLowerCase().includes(q)
-      || p.name.toLowerCase().includes(q) || p.nameTe.includes(query.trim()))
+    return products.filter((p) => productMatchesQuery(p, query))
       .sort((a, b) => Number(Boolean(b.brand)) - Number(Boolean(a.brand))
         || a.name.localeCompare(b.name))
       .slice(0, 10);

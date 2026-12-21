@@ -10,6 +10,7 @@ import { useT } from '@rythulink/i18n';
 import { demoProducts, loadProducts, useCatalogue, rupees, DEMO_MODE } from '@rythulink/api';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { ProductGrid } from '../src/ProductGrid';
+import { productMatchesQuery } from '../src/productSearch';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 
@@ -37,12 +38,8 @@ export default function Products() {
   });
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const list = (products ?? []).filter((p) =>
-      (cat === 'all' || p.category === cat) &&
-      (!q || (p.brand ?? '').toLowerCase().includes(q)
-        || (p.grade ?? '').toLowerCase().includes(q)
-        || p.name.toLowerCase().includes(q) || p.nameTe.includes(query.trim())));
+      (cat === 'all' || p.category === cat) && productMatchesQuery(p, query));
     // Branded shelf products first — farmers ask by brand.
     return [...list].sort((a, b) =>
       Number(Boolean(b.brand)) - Number(Boolean(a.brand)) || a.name.localeCompare(b.name));
