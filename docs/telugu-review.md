@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**678 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**681 strings** · **218 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -136,6 +136,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statEarned7Days` | Delivery app | money |
 | `earningsSplit` | Other (new strings — please still review) | money |
 | `earningsMethods` | Other (new strings — please still review) | money |
+| `statSales7Days` | Shop app — orders, stock & sales | money |
+| `salesOnOrdersBelow` | Other (new strings — please still review) | money |
 | `promo2Title` | Home, search, shops & products | money |
 | `promo2Sub` | Home, search, shops & products | money |
 | `promo3Title` | Home, search, shops & products | money |
@@ -680,7 +682,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (118)
+## Shop app — orders, stock & sales (119)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -714,6 +716,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `closedForOrders` | Closed for orders | ఆర్డర్లకు మూసి ఉంది |  |  |
 | `shopHomeSub` | Orders, stock and sales in one place | ఆర్డర్లు, నిల్వ, అమ్మకాలు ఒకే చోట | money |  |
 | `last7DaysSales` | Sales · last 7 days | అమ్మకాలు · గత 7 రోజులు | money |  |
+| `statSales7Days` | Sales \· last 7 days | అమ్మకాలు \· గత 7 రోజులు | money |  |
 | `filterAll` | All | అన్నీ |  |  |
 | `filterNew` | New | కొత్తవి |  |  |
 | `filterPayment` | Payment | చెల్లింపు | money |  |
@@ -854,7 +857,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (128)
+## Other (new strings — please still review) (130)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -877,6 +880,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
 | `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
 | `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |
+| `statOrders7Days` | Orders \· last 7 days | ఆర్డర్లు \· గత 7 రోజులు |  |  |
+| `salesOnOrdersBelow` | Sales on the orders below | కింది ఆర్డర్లపై అమ్మకాలు | money |  |
 | `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |

@@ -8,7 +8,7 @@
 // timeout (default 75s) instead of hanging forever on a spinner; callers
 // show skeletons meanwhile and an error+retry when this fires.
 import type {
-  Driver, DriverEarnings, EarningsBucket, Order, OrderState, Product, ProductShopOffer, Shop, ShopStock,
+  Driver, DriverEarnings, EarningsBucket, Order, OrderState, Product, ProductShopOffer, SalesBucket, Shop, ShopSales, ShopStock,
 } from './types';
 
 declare const process: { env?: Record<string, string | undefined> } | undefined;
@@ -689,6 +689,27 @@ export function normaliseEarnings(raw: unknown): DriverEarnings {
 
 export async function fetchDriverEarnings(days = 7): Promise<DriverEarnings> {
   return normaliseEarnings(await api<unknown>(`/drivers/me/earnings?days=${days}`));
+}
+
+function normaliseSalesBucket(raw: unknown): SalesBucket {
+  const r = asRow(raw);
+  const n = (a: unknown, b: unknown) => Math.max(0, num(a ?? b));
+  return { orders: n(r.orders, 0), salesPaise: n(r.salesPaise, r.sales_paise) };
+}
+
+/** GET /shops/me/sales: per-day item sales from the server's records (#351). */
+export function normaliseShopSales(raw: unknown): ShopSales {
+  const r = asRow(raw);
+  const days = Array.isArray(r.days) ? r.days : [];
+  return {
+    from: str(r.from), to: str(r.to),
+    days: days.map((d) => ({ ...normaliseSalesBucket(d), date: str(asRow(d).date) })).filter((d) => d.date),
+    totals: normaliseSalesBucket(r.totals),
+  };
+}
+
+export async function fetchShopSales(days = 7): Promise<ShopSales> {
+  return normaliseShopSales(await api<unknown>(`/shops/me/sales?days=${days}`));
 }
 
 /** Send the assigned driver's current point for an active trip (#39). Never queued: a stale point is worse than none. */
