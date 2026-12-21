@@ -15,6 +15,7 @@ import {
 } from '@rythulink/api';
 import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
 import { formatDateInput, hourLabel, openingHoursText } from '../src/orders';
+import { MANDAL_PAGE_SIZE, filterMandals, mandalPage } from '../src/mandal-picker';
 
 const schema = z.object({
   shopName: z.string().trim().min(2),
@@ -77,6 +78,7 @@ export default function Register() {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [mandalQuery, setMandalQuery] = useState('');
+  const [mandalLimit, setMandalLimit] = useState(MANDAL_PAGE_SIZE);
   const { control, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     // Live registration starts blank — demo licence/UPI must never be
@@ -91,10 +93,11 @@ export default function Register() {
     },
   });
   const err = (name: keyof Values) => (formState.errors[name] ? t(ERROR_KEY[name]) : undefined);
-  const mandals = useMemo(() => {
-    const q = mandalQuery.trim().toLowerCase();
-    return SURYAPET_MANDALS.filter((m) => !q || m.name.toLowerCase().includes(q)).slice(0, 12);
-  }, [mandalQuery]);
+  const mandalMatches = useMemo(
+    () => filterMandals(SURYAPET_MANDALS, mandalQuery),
+    [mandalQuery],
+  );
+  const { visible: mandals, remaining: mandalsRemaining } = mandalPage(mandalMatches, mandalLimit);
 
   // Without a real location a new shop was saved at 0,0 and sorted last
   // ("thousands of km away") for every farmer. Ask for it here.
@@ -220,15 +223,22 @@ export default function Register() {
           disabled={locating} onPress={() => { void useGps(); }} />
         {locationError ? <Notice tone="warn" icon="map-marker-alert-outline">{locationError}</Notice> : null}
         <Caption>{t('orPickMandal')}</Caption>
-        <SearchBar value={mandalQuery} onChangeText={setMandalQuery}
+        <SearchBar value={mandalQuery}
+          onChangeText={(v) => { setMandalQuery(v); setMandalLimit(MANDAL_PAGE_SIZE); }}
           placeholder={t('searchMandal')} label={t('searchMandal')} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {mandals.map((m) => (
-            <Chip key={m.name} label={m.name}
-              selected={location?.source === 'mandal' && location.label === m.name}
-              onPress={() => { setLocationError(''); setLocation({ lat: m.lat, lng: m.lng, label: m.name, source: 'mandal' }); }} />
-          ))}
-        </View>
+        {mandals.length === 0 ? <Body muted>{t('noMandalMatch')}</Body> : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {mandals.map((m) => (
+              <Chip key={m.name} label={m.name}
+                selected={location?.source === 'mandal' && location.label === m.name}
+                onPress={() => { setLocationError(''); setLocation({ lat: m.lat, lng: m.lng, label: m.name, source: 'mandal' }); }} />
+            ))}
+          </View>
+        )}
+        {mandalsRemaining > 0 ? (
+          <SecondaryButton label={`${t('showMore')} · ${mandalsRemaining}`}
+            onPress={() => setMandalLimit((n) => n + MANDAL_PAGE_SIZE)} />
+        ) : null}
       </Card>
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
       <SecondaryButton label={t('claimTitle')} icon="magnify"
