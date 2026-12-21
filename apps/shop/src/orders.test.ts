@@ -1,6 +1,6 @@
 import type { Order } from '@rythulink/api';
 import {
-  daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
+  canAccept, daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
   openingHoursText, parseOpeningHours, salesByDay, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
@@ -45,6 +45,16 @@ describe('shop order helpers', () => {
     expect(minutesLeft(undefined, now)).toBeNull();
     expect(daysUntil('not a date')).toBeNull();
     expect(daysUntil('2026-12-20', new Date('2026-12-18T12:00:00'))).toBe(2);
+  });
+
+  it('stops offering Accept/Reject once the accept deadline passes (#442)', () => {
+    const now = Date.parse('2026-12-18T10:00:00Z');
+    expect(canAccept(order('a', 'requested', { shopDeadline: '2026-12-18T10:30:00Z' }), now)).toBe(true);
+    expect(canAccept(order('a', 'requested', { shopDeadline: '2026-12-18T09:59:00Z' }), now)).toBe(false);
+    expect(canAccept(order('a', 'requested', { shopDeadline: '2026-12-18T10:00:00Z' }), now)).toBe(false);
+    expect(canAccept(order('a', 'requested'), now)).toBe(true);
+    expect(canAccept(order('a', 'requested', { shopDeadline: 'not a date' }), now)).toBe(true);
+    expect(canAccept(order('a', 'paid', { shopDeadline: '2026-12-18T10:30:00Z' }), now)).toBe(false);
   });
 
   it('maps server rejections to clear messages', () => {

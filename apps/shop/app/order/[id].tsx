@@ -14,7 +14,7 @@ import {
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
-import { minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { canAccept, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -80,6 +80,13 @@ export default function OrderDetail() {
   const [busy, setBusy] = useState(false);
   const [showReject, setShowReject] = useState(false);
   const busyRef = useRef(false);
+  // Re-render every 30s so Accept/Reject disappear when the accept deadline
+  // passes on screen, not only on the next refetch (#442).
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!order) {
     if (isServerOrder && query.isLoading) {
@@ -103,6 +110,7 @@ export default function OrderDetail() {
   const isDelivery = order.fulfilment === 'delivery';
   const shopTracking = isDelivery ? driverTracking(order) : null;
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
+  const acceptOpen = canAccept(order);
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
   const path = isDelivery ? DELIVERY_PATH : PICKUP_PATH;
@@ -182,7 +190,11 @@ export default function OrderDetail() {
     switch (order.state) {
       case 'requested':
       case 'accepted':
-        return <PrimaryButton label={busy ? t('loading') : t('acceptOrder')} icon="check-circle-outline" disabled={busy} onPress={accept} />;
+        return acceptOpen ? (
+          <PrimaryButton label={busy ? t('loading') : t('acceptOrder')} icon="check-circle-outline" disabled={busy} onPress={accept} />
+        ) : (
+          <PrimaryButton label={t('timeUp')} icon="timer-sand" disabled />
+        );
       case 'awaiting_payment':
         // The server refuses confirmation until the farmer declares payment;
         // say so up front instead of failing after the tap.
@@ -237,7 +249,10 @@ export default function OrderDetail() {
           {message.text}
         </Notice>
       ) : null}
-      {step ? (
+      {order.state === 'requested' && !acceptOpen ? (
+        <Notice tone="warn" icon="timer-sand">{t('errAcceptExpired')}</Notice>
+      ) : null}
+      {step && !(order.state === 'requested' && !acceptOpen) ? (
         <Notice tone="info" icon="arrow-right-circle">
           {acceptMins !== null
             ? `${t(step)} · ${acceptMins > 0 ? t('minutesLeft', { minutes: acceptMins }) : t('timeUp')}`
@@ -308,13 +323,13 @@ export default function OrderDetail() {
           onOpenMap={() => { Linking.openURL(driverMapsUrl(shopTracking)).catch(() => undefined); }} />
       ) : null}
 
-      {order.state === 'requested' && !showReject ? (
+      {order.state === 'requested' && acceptOpen && !showReject ? (
         <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy}
           onPress={() => setShowReject(true)} />
       ) : null}
       {/* Reject is a deliberate second step so it can't be tapped by
           mistake next to Accept. */}
-      {order.state === 'requested' && showReject ? (
+      {order.state === 'requested' && acceptOpen && showReject ? (
         <Card index={2}>
           <Body bold>{t('rejectReason')}</Body>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
