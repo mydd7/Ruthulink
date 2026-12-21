@@ -9,11 +9,14 @@ import { BatchCard, TripCard } from '../src/components';
 import { MY_DRIVER, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useLiveTrips } from '../src/hooks';
+import { useOnlineToggle } from '../src/online';
 
 export default function Trips() {
   const { t } = useT();
   const router = useRouter();
-  const isOnline = useDelivery((s) => s.isOnline);
+  // Shared with Home/Profile (#253): same server save, alert opt-in and
+  // rollback if the server refuses, so going online here behaves the same.
+  const { isOnline, change, error: onlineError } = useOnlineToggle();
   const orders = useDelivery((s) => s.orders);
   const progress = useDelivery((s) => s.progress);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,6 +49,7 @@ export default function Trips() {
     >
       <AppHeader title={t('trips')} subtitle={t('deliveryHomeSub')} />
       {acceptError ? <Notice tone="warn" icon="alert-circle-outline">{acceptError}</Notice> : null}
+      {onlineError ? <Notice tone="warn" icon="alert-circle-outline">{onlineError}</Notice> : null}
       {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
       ) : null}
@@ -65,7 +69,11 @@ export default function Trips() {
       {!isOnline ? (
         <>
           <Notice icon="wifi-off">{t('offline')}</Notice>
-          <EmptyState title={t('noTrips')} kind="truck" />
+          {/* #378: offline here was a dead end — explain and let the driver
+              go online in one tap instead of hunting for the Home switch. */}
+          <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck"
+            actionLabel={t('goOnline')} actionIcon="wifi"
+            onAction={() => change(true)} />
         </>
       ) : offers.length === 0 ? (
         <EmptyState title={t('noTrips')} kind="truck" />
