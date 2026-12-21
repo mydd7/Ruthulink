@@ -11,6 +11,7 @@ import {
   useSession, type Shop,
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
+import { ClaimSteps } from '../src/claim-steps';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -124,6 +125,7 @@ export default function Claim() {
       <Screen bottom={<PrimaryButton label={t('shopRegisterTitle')} icon="storefront-outline" onPress={() => router.replace('/register')} />}>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
         <Notice tone="ok" icon="flask-outline">{t('demoMode')}</Notice>
+        <ClaimSteps />
       </Screen>
     );
   }

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**678 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**681 strings** · **218 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -86,6 +86,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `cameraReason` | Shop app — registration & claim | money; legal/support |
 | `upiId` | Shop app — registration & claim | money |
 | `submitForApproval` | Shop app — registration & claim | legal/support |
+| `claimStep2` | Shop app — registration & claim | money; legal/support |
+| `claimStep3` | Shop app — registration & claim | legal/support |
 | `licenceExpired` | Shop app — registration & claim | error; legal/support |
 | `waitingApproval` | Shop app — registration & claim | legal/support |
 | `waitingApprovalHint` | Shop app — registration & claim | legal/support |
@@ -630,7 +632,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `updateNow` | Update now | ఇప్పుడు నవీకరించండి |  |  |
 | `supportCodeHint` | Farmer’s phone off? Call support. After they check with the farmer, they can give you a one-time code to enter here instead. | రైతు ఫోన్ ఆఫ్‌లో ఉందా? సపోర్ట్‌కు కాల్ చేయండి. వారు రైతుతో నిర్ధారించుకున్నాక, ఇక్కడ ఎంటర్ చేయడానికి ఒక్కసారి పనిచేసే కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
 
-## Shop app — registration & claim (45)
+## Shop app — registration & claim (48)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -647,6 +649,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `claimTitle` | Find your shop | మీ దుకాణాన్ని కనుగొనండి |  |  |
 | `claimSub` | Your shop may already be listed. Search and claim it — no need to register again. | మీ దుకాణం ఇప్పటికే జాబితాలో ఉండవచ్చు. వెతికి క్లెయిమ్ చేయండి — మళ్ళీ నమోదు అవసరం లేదు. |  |  |
 | `claimSearchPlaceholder` | Search shop name or mandal | దుకాణం పేరు లేదా మండలం వెతకండి |  |  |
+| `claimStep1` | Search your shop name or mandal in the listed shops. | జాబితాలో ఉన్న దుకాణాల్లో మీ దుకాణం పేరు లేదా మండలం వెతకండి. |  |  |
+| `claimStep2` | Tap "This is my shop" and add your licence, UPI ID and shop location. | "ఇది నా దుకాణం" నొక్కి, మీ లైసెన్స్, UPI ID, దుకాణం స్థానం ఇవ్వండి. | money; legal/support |  |
+| `claimStep3` | We check your licence and approve. Then farmers can order from you. | మీ లైసెన్స్ చూసి ఆమోదిస్తాము. తర్వాత రైతులు మీ దగ్గర ఆర్డర్ చేయవచ్చు. | legal/support |  |
 | `thisIsMyShop` | This is my shop | ఇది నా దుకాణం |  |  |
 | `shopNotListed` | My shop is not listed — register new | నా దుకాణం జాబితాలో లేదు — కొత్తగా నమోదు చేయండి |  |  |
 | `alreadyClaimed` | Already claimed | ఇప్పటికే క్లెయిమ్ చేశారు |  |  |
