@@ -581,8 +581,22 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
   const { t } = useT();
   const theme = useTheme();
   const reduced = useReducedMotion();
+  // Morph spring when qty crosses zero after mount (ADD <-> stepper), so
+  // the swap reads as the same control changing state. Mount/scroll in a
+  // product grid never animates; reduced motion keeps the instant swap.
+  const prevQty = useRef<number | null>(null);
+  const crossedZero = prevQty.current !== null && (prevQty.current <= 0) !== (qty <= 0);
+  const morph = useSharedValue(1);
+  useEffect(() => {
+    if (crossedZero && !reduced) {
+      morph.value = 0.92;
+      morph.value = withSpring(1, SPRING);
+    }
+    prevQty.current = qty;
+  }, [qty, crossedZero, reduced, morph]);
+  const morphStyle = useAnimatedStyle(() => ({ transform: [{ scale: morph.value }] }));
   return (
-    <View style={s.addWrap}>
+    <Animated.View style={[s.addWrap, morphStyle]}>
       {qty <= 0 ? (
         <AnimatedPressable accessibilityLabel={addLabel} disabled={disabled} onPress={onAdd} scaleTo={0.92}>
           <View style={[s.addBtn, tokens.shadowSm, disabled && { opacity: 0.45 }]}>
@@ -603,7 +617,7 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
           </AnimatedPressable>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
