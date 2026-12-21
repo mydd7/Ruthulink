@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { canCancel, canDispute, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from './orderActions';
+import { canCancel, canDispute, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from './orderActions';
 
 const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
 
@@ -44,5 +44,30 @@ describe('farmer order actions match the server', () => {
     // Pickup never shows a slot, even before a switch-to-pickup refetch.
     expect(slotLabelKey({ fulfilment: 'pickup', deliverySlot: 'evening' })).toBeUndefined();
     expect(slotLabelKey({ fulfilment: 'pickup' })).toBeUndefined();
+  });
+});
+
+describe('farmer order state badge (#337)', () => {
+  it('tone follows state, not always warn/amber', () => {
+    for (const s of ['requested', 'awaiting_driver', 'awaiting_payment'] as const) {
+      expect(orderStateBadge(s).tone).toBe('warn');
+    }
+    for (const s of ['paid', 'ready', 'collected', 'delivered'] as const) {
+      expect(orderStateBadge(s).tone).toBe('ok');
+    }
+    for (const s of ['rejected', 'cancelled', 'expired', 'disputed', 'returning', 'returned'] as const) {
+      expect(orderStateBadge(s).tone).toBe('danger');
+    }
+    for (const s of ['accepted', 'out_for_delivery'] as const) {
+      expect(orderStateBadge(s).tone).toBe('neutral');
+    }
+  });
+
+  it('icon follows state: clock only while waiting, truck only on the road', () => {
+    expect(orderStateBadge('delivered').icon).toBe('check-circle-outline');
+    expect(orderStateBadge('rejected').icon).toBe('close-circle-outline');
+    expect(orderStateBadge('out_for_delivery').icon).toBe('truck-delivery-outline');
+    expect(orderStateBadge('ready').icon).toBe('storefront-outline');
+    expect(orderStateBadge('requested').icon).toBe('clock-outline');
   });
 });

@@ -15,7 +15,7 @@ import {
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 import { isUpiId, upiPayUrl } from '../../src/upi';
-import { canCancel, canDispute, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
+import { canCancel, canDispute, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 
@@ -136,7 +136,7 @@ export default function OrderPage() {
         title={t('orderTracking')} subtitle={stateLabel}>
         <Row>
           {live ? <PulseDot /> : null}
-          <Badge label={stateLabel} tone="amber" icon="truck-delivery-outline" />
+          <Badge label={stateLabel} {...orderStateBadge(order.state)} />
         </Row>
       </AppHeader>
 
