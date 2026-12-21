@@ -14,3 +14,14 @@ describe('delivery screen copy (audit defect 12)', () => {
     expect(trips).toContain("<SectionHeader title={t('activeTrip')} />");
   });
 });
+
+// #378: Trips tab offline was a dead end — "Stay online" copy with no way
+// to go online from that screen (switch only on Home/Profile).
+describe('delivery Trips offline empty state (#378)', () => {
+  it('explains going online and offers a one-tap Go online action', () => {
+    expect(trips).toContain("hint={t('goOnlineHint')}");
+    expect(trips).toContain("actionLabel={t('goOnline')}");
+    expect(trips).toContain('useOnlineToggle');
+    expect(trips).toContain('onAction={() => change(true)}');
+  });
+});
