@@ -263,10 +263,30 @@ export const feeRuleBody = (rules: FeeRules) => ({
   active: true,
 });
 
+/** Server-side stat-card counts (#359). The list loads below are capped
+ * (orders/disputes 100, shops/drivers 500), so the overview cards must
+ * not count the loaded arrays — they undercount past the cap. */
+export interface AdminOverview {
+  shopsPending: number; shopsApproved: number; driversApproved: number;
+  orders: number; disputesOpen: number;
+}
+
+export function mapAdminOverview(data: unknown): AdminOverview {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  const n = (v: unknown): number =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.trunc(v) : 0;
+  return {
+    shopsPending: n(b.shops_pending), shopsApproved: n(b.shops_approved),
+    driversApproved: n(b.drivers_approved), orders: n(b.orders),
+    disputesOpen: n(b.disputes_open),
+  };
+}
+
 export interface LiveData {
   shops?: Shop[]; products?: Product[]; villages?: Village[];
   drivers?: Driver[]; orders?: Order[]; disputes?: AdminDispute[];
   audit?: AdminAuditEntry[]; feeRule?: { id: string; rules: FeeRules };
+  overview?: AdminOverview;
   /** Human-readable per-endpoint failures, for the banner. */
   failures: string[];
 }
@@ -299,9 +319,11 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
     })).filter((v) => v.id);
   });
   if (withAdmin) {
+    load<unknown>('overview counts', '/admin/overview',
+      (d) => { out.overview = mapAdminOverview(d); });
     load<Row[]>('drivers', '/admin/drivers',
       (d) => { out.drivers = rows(d).map(normaliseDriver).filter((x): x is Driver => x !== null); });
-    load<Row[]>('orders', '/admin/orders?limit=100',
+    load<Row[]>('orders', adminOrdersPath(0),
       (d) => { out.orders = rows(d).map(normaliseOrder).filter((x): x is Order => x !== null); });
     load<Row[]>('disputes', '/admin/disputes', (d) => { out.disputes = rows(d).map(mapDispute); });
     load<Row[]>('audit log', '/admin/audit-log?limit=100', (d) => { out.audit = rows(d).map(mapAuditEntry); });
@@ -318,6 +340,26 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
 // --- Driver verification -----------------------------------------------------
 
 /** Absolute link for a server-relative signed file path ("/api/v1/files/..."). */
+export const ADMIN_ORDERS_PAGE = 100;
+
+/** Older-orders page path (#374); offset is the count already loaded. */
+export function adminOrdersPath(offset: number): string {
+  if (!Number.isInteger(offset) || offset < 0) throw new Error('offset must be a non-negative integer');
+  return `/admin/orders?limit=${ADMIN_ORDERS_PAGE}&offset=${offset}`;
+}
+
+export function mergeAdminOrders(existing: Order[], page: Order[]): Order[] {
+  const seen = new Set(existing.map((o) => o.id));
+  return [...existing, ...page.filter((o) => !seen.has(o.id))];
+}
+
+export async function fetchOlderAdminOrders(offset: number): Promise<AdminResult<Order[]>> {
+  const res = await adminGet<Row[]>(adminOrdersPath(offset));
+  if (!res.ok || res.data === undefined) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status,
+    data: rows(res.data).map(normaliseOrder).filter((x): x is Order => x !== null) };
+}
+
 export function fileLink(path: string | undefined, apiUrl: string = API_URL): string | null {
   if (!path) return null;
   if (/^https?:\/\//.test(path)) return path;
