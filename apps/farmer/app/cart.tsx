@@ -7,7 +7,7 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoProducts, rupees, useCatalogue } from '@rythulink/api';
-import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '../src/store';
+import { useFarmer, cartLineDisplayName, cartLineMaxQty, cartTotalPaise, cartWeightKg } from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
 
 export default function Cart() {
@@ -57,8 +57,11 @@ export default function Cart() {
                 {l.subsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
                 <Row>
                   <Body muted>{t('quantity')}</Body>
-                  <Stepper compact value={l.qty} onChange={(q) => setQty(l.productId, q)} min={0} max={50} />
+                  <Stepper compact value={l.qty} onChange={(q) => setQty(l.productId, q)} min={0} max={cartLineMaxQty(l)} />
                 </Row>
+                {l.stockQty !== undefined && l.qty >= cartLineMaxQty(l) && cartLineMaxQty(l) < 50 ? (
+                  <Caption>{t('lowStock', { count: cartLineMaxQty(l) })}</Caption>
+                ) : null}
               </Card>
             );
           })}

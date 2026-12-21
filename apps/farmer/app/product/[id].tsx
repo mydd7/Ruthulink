@@ -112,7 +112,7 @@ export default function ProductPage() {
             productId: product.id, productName: product.name, productNameTe: product.nameTe,
             qty: Math.min(qty, maxQty),
             pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg,
-            subsidised: product.subsidised,
+            subsidised: product.subsidised, stockQty: chosen.stock.qty,
           });
           showToast(t('addedToCart', { name }), 'cart-check');
           router.push('/cart');
