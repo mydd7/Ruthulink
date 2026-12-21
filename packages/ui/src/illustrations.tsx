@@ -135,7 +135,16 @@ export function ProductBag({ brand, grade, weightKg, size = 104 }: {
   let hash = 0;
   for (let i = 0; i < label.length; i += 1) hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
   const band = BRAND_BANDS[hash % BRAND_BANDS.length]!;
-  const w = size * 0.78;
+  // Thumbnail sizes (shop stock 48, buy-again 64): brand + grade + weight
+  // text in a ~37-50dp bag is illegible and duplicates the row title beside
+  // it. Compact keeps the brand colour band and one legible grade label,
+  // and uses more of the fixed tile width so the grade fits whole.
+  const compact = size <= 64;
+  const w = size * (compact ? 0.92 : 0.78);
+  // adjustsFontSizeToFit is native-only; size the grade from its length so
+  // it fits one line on web too (~0.6em per bold digit/colon).
+  const gradeText = grade || '';
+  const compactGradeSize = Math.max(8, Math.min(size * 0.24, (w - 4) / Math.max(1, gradeText.length * 0.6)));
   return (
     <View
       accessibilityElementsHidden
@@ -144,19 +153,25 @@ export function ProductBag({ brand, grade, weightKg, size = 104 }: {
         backgroundColor: '#FFFDF4', borderWidth: 1.5, borderColor: '#E4D9BE',
       }}
     >
-      <View style={{ backgroundColor: band, paddingHorizontal: 6, paddingVertical: size * 0.055 }}>
-        <Text numberOfLines={2} style={{
-          color: '#fff', fontWeight: '800', textAlign: 'center',
-          fontSize: Math.max(10, size * 0.115), lineHeight: Math.max(12, size * 0.13),
-        }}>{label}</Text>
+      <View style={{
+        backgroundColor: band, paddingHorizontal: 6,
+        paddingVertical: compact ? size * 0.09 : size * 0.055,
+      }}>
+        {compact ? null : (
+          <Text numberOfLines={2} style={{
+            color: '#fff', fontWeight: '800', textAlign: 'center',
+            fontSize: Math.max(10, size * 0.115), lineHeight: Math.max(12, size * 0.13),
+          }}>{label}</Text>
+        )}
       </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, gap: 2 }}>
-        <Text numberOfLines={2} style={{
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: compact ? 2 : 4, gap: 2 }}>
+        <Text numberOfLines={compact ? 1 : 2} adjustsFontSizeToFit={compact} style={{
           color: '#1A2E1F', fontWeight: '800', textAlign: 'center',
-          fontSize: Math.max(11, size * 0.14), lineHeight: Math.max(13, size * 0.16),
-        }}>{grade || ''}</Text>
+          fontSize: compact ? compactGradeSize : Math.max(11, size * 0.14),
+          lineHeight: compact ? compactGradeSize * 1.2 : Math.max(13, size * 0.16),
+        }}>{gradeText}</Text>
         <View style={{ width: '70%', height: 3, borderRadius: 2, backgroundColor: band, opacity: 0.35 }} />
-        {weightKg ? (
+        {!compact && weightKg ? (
           <Text style={{ color: '#5B6B5E', fontWeight: '700', fontSize: Math.max(10, size * 0.105) }}>
             {weightKg} kg
           </Text>
