@@ -18,3 +18,13 @@ describe('farmer screen copy (audit defect 12)', () => {
     expect(orders).toContain("title={t('orderHistory')}");
   });
 });
+
+const productPage = readFileSync(join(__dirname, '..', 'app', 'product', '[id].tsx'), 'utf8');
+
+describe('urea product page (#382)', () => {
+  it('compare-prices section is hidden for availability-only products', () => {
+    // Offers query is disabled for urea, so an unconditional section always
+    // renders the no-shops empty state and contradicts availability-only.
+    expect(productPage).toContain("{!product.availabilityOnly ? (\n        <>\n          <SectionHeader title={t('comparePrices')} />");
+  });
+});
