@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**697 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**703 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -171,6 +171,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `googleUnlinkDone` | Login, account & guest browsing | code/OTP |
 | `priceAtShop` | Home, search, shops & products | money |
 | `mrpOnBag` | Home, search, shops & products | money |
+| `mrpOnPack` | Other (new strings — please still review) | money |
 | `networkError` | App, language & common actions | error |
 | `savedCatalogue` | Other (new strings — please still review) | money |
 | `orderFailed` | Cart, checkout & payment | error |
@@ -871,11 +872,15 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (138)
+## Other (new strings — please still review) (144)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
 | `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
+| `perPack` | per pack | ప్యాకెట్టుకు |  |  |
+| `inStockPack` | {count} packs in stock | {count} ప్యాకెట్లు నిల్వ ఉన్నాయి |  |  |
+| `lowStockPack` | Only {count} packs left | కేవలం {count} ప్యాకెట్లే మిగిలాయి |  |  |
+| `packs` | {count} packs | {count} ప్యాకెట్లు |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
 | `slotMorning` | Morning | ఉదయం |  |  |
@@ -884,6 +889,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
+| `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
 | `landmarkPlaceholder` | Near the temple, school, water tank… | గుడి, బడి, నీళ్ల ట్యాంక్ దగ్గర… |  |  |
 | `dropPointUseLocation` | Use my location as the drop point | నా లొకేషన్‌ను డ్రాప్ పాయింట్‌గా వాడండి |  |  |
@@ -916,6 +922,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `linkGoogle` | Link Google account | Google ఖాతాను లింక్ చేయండి |  |  |
 | `unlinkGoogle` | Unlink Google account | Google ఖాతా లింక్ తీసివేయండి |  |  |
 | `driverContactPhoneLabel` | Mobile number farmers can call | రైతులు కాల్ చేయగల మొబైల్ నంబర్ |  |  |
+| `mrpOnPack` | MRP on pack | ప్యాకెట్టుపై MRP | money |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
 | `upiNoApp` | No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid. | UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |

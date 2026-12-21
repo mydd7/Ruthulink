@@ -21,6 +21,7 @@ import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
 import { productMatchesQuery } from '../src/productSearch';
+import { unitLabelKeys } from '../src/unitLabel';
 import {
   buyAgainItems, mostBoughtProducts, popularProducts, topShops,
   type BuyAgainItem,
@@ -223,7 +224,7 @@ export default function Home() {
                         <View style={{ flex: 1, gap: 2 }}>
                           <Body bold>{lang === 'te' ? item.product.nameTe : item.product.name}</Body>
                           <Caption>{t('boughtFromShop', { shop: item.shopName })}</Caption>
-                          <Caption>{`₹${rupees(item.lastPricePaise)} · ${t('bags', { count: item.lastQty })}`}</Caption>
+                          <Caption>{`₹${rupees(item.lastPricePaise)} · ${t(unitLabelKeys(item.product.unit).count, { count: item.lastQty })}`}</Caption>
                         </View>
                       </View>
                     </AnimatedPressable>

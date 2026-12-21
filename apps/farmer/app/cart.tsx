@@ -9,6 +9,7 @@ import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoProducts, rupees, useCatalogue } from '@rythulink/api';
 import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg, type CartLine } from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
+import { unitLabelKeys } from '../src/unitLabel';
 
 export default function Cart() {
   const { t, lang } = useT();
@@ -67,7 +68,7 @@ export default function Cart() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Title>{cartLineDisplayName(l, lang, product?.nameTe)}</Title>
-                    <Caption>₹{rupees(l.pricePaise)} {t('perBag')} · {t('weightKg', { kg: l.qty * l.weightKg })}</Caption>
+                    <Caption>₹{rupees(l.pricePaise)} {t(unitLabelKeys(product?.unit).per)} · {t('weightKg', { kg: l.qty * l.weightKg })}</Caption>
                   </View>
                   <Title>₹{rupees(l.pricePaise * l.qty)}</Title>
                 </Row>

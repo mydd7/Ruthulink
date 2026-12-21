@@ -9,6 +9,7 @@ import {
 import { useFarmer } from './store';
 import { productCardAction } from './productGridAction';
 import { pastelFor, seedFor } from './visuals';
+import { unitLabelKeys } from './unitLabel';
 
 /** Two-column product grid shared by home sections and the products screen. */
 export function ProductGrid({ products }: { products: Product[] }) {
@@ -59,7 +60,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                 ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
               {...(savings ? { savingsLabel: savings } : {})}
               perLabel={price !== null ? t('bestPrice')
-                : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
+                : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t(unitLabelKeys(p.unit).per)}
               badge={p.availabilityOnly
                 ? <Badge compact label={t('availabilityShort')} tone="amber" icon="information-outline" />
                 : p.subsidised
