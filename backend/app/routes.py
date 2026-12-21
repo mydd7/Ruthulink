@@ -457,16 +457,30 @@ async def unlink_google(user: User = Depends(ANY), session: AsyncSession = Depen
 @router.get("/me")
 async def me(user: User = Depends(ANY)): return user_out(user)
 
+# Non-terminal order states: someone is still owed an action on the order.
+LIVE_ORDER_STATES = ("requested", "awaiting_driver", "awaiting_payment", "paid",
+                     "ready", "out_for_delivery", "returning", "disputed")
+
 @router.delete("/me")
 async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+    # Deleting mid-order wipes the identity and suspends the shop/driver,
+    # stranding the other party (e.g. a farmer who already paid the shop
+    # directly). Refuse until every live order is finished or cancelled.
+    shop = (await session.execute(select(Shop).where(Shop.owner_id == user.id))).scalars().first()
+    drv = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
+    parties = [Order.farmer_id == user.id]
+    if shop: parties.append(Order.shop_id == shop.id)
+    if drv: parties.append(Order.driver_id == drv.id)
+    live = (await session.execute(select(func.count()).select_from(Order).where(
+        or_(*parties), Order.state.in_(LIVE_ORDER_STATES)))).scalar()
+    if live:
+        raise HTTPException(409, "Finish or cancel your live orders before deleting your account")
     await audit(session, user, "account.delete", "user", user.id)
     # Clear every login identity, else Google/OTP login resurrects the account.
     user.is_active = False; user.name = ""; user.push_token = None
     user.phone = f"deleted-{user.id[:8]}"; user.email = None; user.contact_phone = None
     user.google_sub = None; user.password_hash = None
-    shop = (await session.execute(select(Shop).where(Shop.owner_id == user.id))).scalars().first()
     if shop: shop.is_open = False; shop.status = "suspended"
-    drv = (await session.execute(select(Driver).where(Driver.user_id == user.id))).scalars().first()
     if drv: drv.is_online = False; drv.status = "suspended"
     await session.commit()
     return {"deleted": True}
