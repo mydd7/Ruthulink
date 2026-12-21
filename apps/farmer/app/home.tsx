@@ -14,6 +14,7 @@ import {
   fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, locationLabel, farmerPoint } from '../src/location';
+import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
@@ -75,13 +76,8 @@ export default function Home() {
     queryFn: refreshDirectory,
     staleTime: 5 * 60 * 1000,
   });
-  const shopStatus = useMemo(() => {
-    const map = new Map<string, { claimed: boolean; approved: boolean }>();
-    for (const s of directoryQuery.data ?? []) {
-      map.set(s.id, { claimed: Boolean(s.claimed), approved: s.approved });
-    }
-    return map;
-  }, [directoryQuery.data]);
+  const shopStatus = useMemo(
+    () => shopStatusMap(directoryQuery.data), [directoryQuery.data]);
 
   const history = loggedIn ? orders : [];
   const buyAgain = useMemo(
@@ -150,15 +146,9 @@ export default function Home() {
   };
 
   const statusBadge = (shopId: string) => {
-    const status = shopStatus.get(shopId);
-    if (!status) return null;
-    if (status.approved) {
-      return <Badge label={t('orderHere')} tone="ok" icon="cart-outline" />;
-    }
-    if (status.claimed) {
-      return <Badge label={t('joiningSoon')} tone="amber" icon="clock-outline" />;
-    }
-    return <Badge label={t('notYetOnRythuLink')} tone="neutral" icon="phone-outline" />;
+    const badge = shopStatusBadge(shopStatus.get(shopId));
+    return badge
+      ? <Badge label={t(badge.labelKey)} tone={badge.tone} icon={badge.icon} /> : null;
   };
 
   return (
