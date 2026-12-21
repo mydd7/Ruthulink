@@ -9,7 +9,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { SURYAPET_MANDALS, useSession, type MandalInfo } from '@rythulink/api';
 import { useGps } from '../src/useGps';
-import { filterPlaces } from '../src/locationSearch';
+import { filterPlaces, visibleMandals } from '../src/locationSearch';
 
 export default function LocationPicker() {
   const { t } = useT();
@@ -20,6 +20,9 @@ export default function LocationPicker() {
   const [mandal, setMandal] = useState<MandalInfo | null>(
     SURYAPET_MANDALS.find((m) => m.name === session.mandal) ?? null,
   );
+  // Collapsed to the selected mandal by default (#392) so the village
+  // picker is not buried below all 23 mandal cards; tap it to expand.
+  const [mandalsExpanded, setMandalsExpanded] = useState(false);
 
   const done = () => {
     showToast(t('locationSaved'), 'map-marker-check-outline');
@@ -39,6 +42,8 @@ export default function LocationPicker() {
 
   const mandals = useMemo(() => filterPlaces(SURYAPET_MANDALS, mandalQuery, (m) => m.name),
     [mandalQuery]);
+  const shownMandals = visibleMandals(mandals, mandal?.name ?? null, mandalQuery, mandalsExpanded);
+  const collapsed = shownMandals.length < mandals.length;
   const villages = useMemo(() => filterPlaces(mandal?.villages ?? [], villageQuery, (v) => v),
     [mandal, villageQuery]);
 
@@ -85,8 +90,14 @@ export default function LocationPicker() {
             onPress={() => setMandalQuery('')} />
         </>
       ) : null}
-      {mandals.map((m) => (
-        <Card key={m.name} onPress={() => { setMandal(m); setVillageQuery(''); }}
+      {shownMandals.map((m) => (
+        <Card key={m.name} onPress={() => {
+          // Tapping the selected card toggles the full list (#392);
+          // picking a different mandal collapses again.
+          if (mandal?.name === m.name && mandalQuery) { setMandalQuery(''); setMandalsExpanded(false); }
+          else if (mandal?.name === m.name) setMandalsExpanded((v) => !v);
+          else { setMandal(m); setVillageQuery(''); setMandalsExpanded(false); }
+        }}
           style={mandal?.name === m.name
             ? { borderWidth: 2, borderColor: tokens.okInk } : undefined}>
           <Row>
@@ -95,7 +106,7 @@ export default function LocationPicker() {
               <Caption>{t('villagesCount', { count: m.villages.length })}</Caption>
             </View>
             {mandal?.name === m.name
-              ? <Badge label={t('mandal')} tone="ok" icon="check" />
+              ? <Badge label={collapsed ? t('changeVillage') : t('mandal')} tone="ok" icon="check" />
               : <Icon name="chevron-right" size={22} color={tokens.muted} />}
           </Row>
         </Card>
