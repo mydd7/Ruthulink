@@ -10,7 +10,7 @@ import { OrderCard } from '../src/components';
 import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders } from '../src/hooks';
 import {
-  FILTER_LABEL, filterOrders, sortByUrgency, type OrderFilter,
+  FILTER_LABEL, allOrdersFallbackCount, filterOrders, sortByUrgency, type OrderFilter,
 } from '../src/orders';
 
 const FILTERS: OrderFilter[] = ['all', 'new', 'payment', 'pack', 'handover'];
@@ -30,6 +30,7 @@ export default function Orders() {
     if (FILTERS.includes(params.filter as OrderFilter)) setFilter(params.filter as OrderFilter);
   }, [params.filter]);
   const orders = filterOrders(active, filter);
+  const fallback = allOrdersFallbackCount(filter, active.length, orders.length);
   return (
     <Screen
       refreshing={refreshing || query.isRefetching}
@@ -54,7 +55,12 @@ export default function Orders() {
       ) : !DEMO_MODE && query.isError && active.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : orders.length === 0 ? (
-        <EmptyState title={filter === 'all' ? t('noOrders') : t('noOrdersInFilter')} kind="basket" />
+        <EmptyState title={filter === 'all' ? t('noOrders') : t('noOrdersInFilter')} kind="basket"
+          {...(fallback !== null ? {
+            actionLabel: `${t('filterAll')} (${fallback})`,
+            actionIcon: 'format-list-bulleted' as const,
+            onAction: () => setFilter('all'),
+          } : {})} />
       ) : orders.map((order, i) => (
         <OrderCard key={order.id} index={i + 1} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />

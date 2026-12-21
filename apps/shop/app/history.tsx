@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, ErrorState, Notice, Screen, SectionTitle, SkeletonCard,
-  StatCard, FadeInView,
+  AppHeader, EmptyState, ErrorState, Notice, Screen, SecondaryButton, SectionTitle,
+  SkeletonCard, StatCard, FadeInView,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, rupees } from '@rythulink/api';
+import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, type Order } from '@rythulink/api';
 import { OrderCard } from '../src/components';
+import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
 import { PAST_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
 
@@ -17,7 +18,31 @@ export default function History() {
   const orders = useShop((s) => s.orders);
   const query = useLiveShopOrders();
   const [refreshing, setRefreshing] = useState(false);
-  const past = orders.filter((o) => (PAST_STATES as readonly string[]).includes(o.state));
+  // Older pages loaded via Show more (#376). Kept locally so a polling /
+  // pull-to-refresh refetch of the newest page (which replaces the store)
+  // never loses them; mergeOrderPages dedupes any overlap at render.
+  const [older, setOlder] = useState<Order[]>([]);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [lastPageSize, setLastPageSize] = useState<number | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
+  const allOrders = mergeOrderPages(orders, older);
+  const firstPageSize = query.data?.length ?? orders.length;
+  const showMore = !DEMO_MODE
+    && hasOlderOrders(lastPageSize ?? firstPageSize, ORDERS_PAGE_SIZE);
+  const loadOlder = async () => {
+    if (loadingOlder) return;
+    setLoadingOlder(true); setOlderError(false);
+    const offset = nextOffset ?? firstPageSize;
+    try {
+      const page = await fetchOrders(offset);
+      setOlder((prev) => mergeOrderPages(prev, page));
+      setNextOffset(offset + page.length);
+      setLastPageSize(page.length);
+    } catch { setOlderError(true); }
+    finally { setLoadingOlder(false); }
+  };
+  const past = allOrders.filter((o) => (PAST_STATES as readonly string[]).includes(o.state));
   const completed = past.filter((o) => o.state === 'collected' || o.state === 'delivered');
   const amountPaise = completed.reduce((sum, o) => sum + o.itemTotalPaise, 0);
   // Live: 7-day totals from the server's records (#351), like driver
@@ -69,6 +94,11 @@ export default function History() {
         <OrderCard key={order.id} index={i + 2} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />
       ))}
+      {olderError ? <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice> : null}
+      {showMore ? (
+        <SecondaryButton label={t('showMore')} icon="history"
+          disabled={loadingOlder} onPress={() => { void loadOlder(); }} />
+      ) : null}
     </Screen>
   );
 }

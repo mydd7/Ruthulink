@@ -6,7 +6,7 @@ import { Controller, useForm, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  AppHeader, Body, Caption, Card, Chip, Notice, PrimaryButton, Row, Screen, SearchBar,
+  AppHeader, Body, Caption, Card, Chip, EmptyState, Notice, PrimaryButton, Row, Screen, SearchBar,
   SecondaryButton, Stepper, TextField, Title, Banner, type IconName,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
@@ -15,7 +15,7 @@ import {
 } from '@rythulink/api';
 import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
 import { formatDateInput, hourLabel, openingHoursText } from '../src/orders';
-import { MANDAL_PAGE_SIZE, filterMandals, mandalPage } from '../src/mandal-picker';
+import { MANDAL_PAGE_SIZE, mandalMatches, mandalPage } from '../src/mandalSearch';
 
 const schema = z.object({
   shopName: z.string().trim().min(2),
@@ -78,7 +78,6 @@ export default function Register() {
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
   const [mandalQuery, setMandalQuery] = useState('');
-  const [mandalLimit, setMandalLimit] = useState(MANDAL_PAGE_SIZE);
   const { control, handleSubmit, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     // Live registration starts blank — demo licence/UPI must never be
@@ -93,11 +92,13 @@ export default function Register() {
     },
   });
   const err = (name: keyof Values) => (formState.errors[name] ? t(ERROR_KEY[name]) : undefined);
-  const mandalMatches = useMemo(
-    () => filterMandals(SURYAPET_MANDALS, mandalQuery),
+  const [mandalLimit, setMandalLimit] = useState(MANDAL_PAGE_SIZE);
+  const allMandalMatches = useMemo(
+    () => mandalMatches(SURYAPET_MANDALS, mandalQuery),
     [mandalQuery],
   );
-  const { visible: mandals, remaining: mandalsRemaining } = mandalPage(mandalMatches, mandalLimit);
+  const { visible: mandals, remaining: mandalsRemaining } =
+    mandalPage(allMandalMatches, mandalLimit);
 
   // Without a real location a new shop was saved at 0,0 and sorted last
   // ("thousands of km away") for every farmer. Ask for it here.
@@ -226,17 +227,26 @@ export default function Register() {
         <SearchBar value={mandalQuery}
           onChangeText={(v) => { setMandalQuery(v); setMandalLimit(MANDAL_PAGE_SIZE); }}
           placeholder={t('searchMandal')} label={t('searchMandal')} />
-        {mandals.length === 0 ? <Body muted>{t('noMandalMatch')}</Body> : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {mandals.map((m) => (
-              <Chip key={m.name} label={m.name}
-                selected={location?.source === 'mandal' && location.label === m.name}
-                onPress={() => { setLocationError(''); setLocation({ lat: m.lat, lng: m.lng, label: m.name, source: 'mandal' }); }} />
-            ))}
-          </View>
+        {allMandalMatches.length === 0 ? (
+          <>
+            <EmptyState title={t('noMandalMatch')} hint={t('locationSearchHint')} kind="search" />
+            <SecondaryButton label={t('clearSearch')} icon="close-circle-outline"
+              onPress={() => { setMandalQuery(''); setMandalLimit(MANDAL_PAGE_SIZE); }} />
+          </>
+        ) : (
+          <Caption>{t('mandalsCount', { count: allMandalMatches.length })}</Caption>
         )}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {mandals.map((m) => (
+            <Chip key={m.name} label={m.name}
+              selected={location?.source === 'mandal' && location.label === m.name}
+              onPress={() => { setLocationError(''); setLocation({ lat: m.lat, lng: m.lng, label: m.name, source: 'mandal' }); }} />
+          ))}
+        </View>
         {mandalsRemaining > 0 ? (
-          <SecondaryButton label={`${t('showMore')} · ${mandalsRemaining}`}
+          <SecondaryButton
+            label={`${t('showMore')} · ${t('mandalsCount', { count: mandalsRemaining })}`}
+            icon="chevron-down"
             onPress={() => setMandalLimit((n) => n + MANDAL_PAGE_SIZE)} />
         ) : null}
       </Card>
