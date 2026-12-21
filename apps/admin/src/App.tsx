@@ -31,11 +31,11 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  ADMIN_AUDIT_PAGE, API_URL, adminPatch, adminPost, feeRuleBody, fetchOlderAdminAudit, mergeAdminAudit, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
+  ADMIN_AUDIT_PAGE, ADMIN_ORDERS_PAGE, API_URL, adminPatch, adminPost, feeRuleBody, fetchOlderAdminAudit, mergeAdminAudit, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOlderAdminOrders, mergeAdminOrders, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, loginAdminWithGoogle, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
-  type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type OutboxEventRow, type OutboxStats, type StuckReason,
+  type AdminOverview, type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type OutboxEventRow, type OutboxStats, type StuckReason,
 } from './api';
 import {
   DEFAULT_FEE_RULES,
@@ -54,6 +54,7 @@ import {
   type FeeRules,
   type NewProductInput,
 } from './lib';
+import { VILLAGE_PAGE, filterVillages, pageVillages } from './villages';
 
 type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'stats' | 'orders' | 'disputes' | 'passwords' | 'audit';
 
@@ -164,7 +165,9 @@ export default function App() {
   const [auditExhausted, setAuditExhausted] = useState(false);
   const [loadingOlderAudit, setLoadingOlderAudit] = useState(false);
   const [olderAuditError, setOlderAuditError] = useState('');
-
+  // Server-side stat counts (#359); null in demo/offline, where the cards
+  // count the loaded rows and stay labelled demo.
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
   const live = authMode === 'live';
 
   /** Load live collections; anything that fails stays demo and is labelled. */
@@ -192,6 +195,7 @@ export default function App() {
       setAuditExhausted(data.audit.length < ADMIN_AUDIT_PAGE);
       setOlderAuditError('');
     }
+    if (data.overview) { setOverview(data.overview); next.overview = 'live'; }
     if (data.feeRule) { setFeeRules(data.feeRule.rules); setFeeRuleId(data.feeRule.id); next.fees = 'live'; }
     setSources(next);
     setLoadFailures(data.failures);
@@ -310,23 +314,23 @@ export default function App() {
       <main className="shell">
         <section className="overview" aria-label="Overview">
           <div className="stat-card">
-            <div className="stat-value">{shops.filter((x) => shopStatus[x.id] === 'pending').length}</div>
+            <div className="stat-value">{overview?.shopsPending ?? shops.filter((x) => shopStatus[x.id] === 'pending').length}</div>
             <div className="stat-label">Shops pending approval{sources.shops === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{shops.filter((x) => shopStatus[x.id] === 'approved').length}</div>
+            <div className="stat-value">{overview?.shopsApproved ?? shops.filter((x) => shopStatus[x.id] === 'approved').length}</div>
             <div className="stat-label">Approved shops</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{drivers.filter((x) => driverStatus[x.id] === 'approved').length}</div>
+            <div className="stat-value">{overview?.driversApproved ?? drivers.filter((x) => driverStatus[x.id] === 'approved').length}</div>
             <div className="stat-label">Approved drivers{sources.drivers === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{orders.length}</div>
+            <div className="stat-value">{overview?.orders ?? orders.length}</div>
             <div className="stat-label">Orders{sources.orders === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
           <div className="stat-card">
-            <div className="stat-value">{disputes.filter((x) => x.status === 'open').length}</div>
+            <div className="stat-value">{overview?.disputesOpen ?? disputes.filter((x) => x.status === 'open').length}</div>
             <div className="stat-label">Open disputes{sources.disputes === 'live' ? ' (live)' : ' (demo)'}</div>
           </div>
         </section>
@@ -342,8 +346,8 @@ export default function App() {
               onClick={() => setTab(t.id)}
             >
               {t.label}
-              {t.id === 'disputes' && disputes.some((d) => d.status === 'open')
-                ? ` (${disputes.filter((d) => d.status === 'open').length} open)`
+              {t.id === 'disputes' && (overview?.disputesOpen ?? disputes.filter((d) => d.status === 'open').length) > 0
+                ? ` (${overview?.disputesOpen ?? disputes.filter((d) => d.status === 'open').length} open)`
                 : ''}
             </button>
           ))}
@@ -367,7 +371,15 @@ export default function App() {
                 `${next === 'approved' ? 'Approved' : 'Suspended'} shop ${shop.name}`,
                 sources.shops,
                 () => adminPost(`/admin/shops/${shop.id}/${next === 'approved' ? 'approve' : 'suspend'}`),
-                () => setShopStatus((prev) => ({ ...prev, [shop.id]: next })),
+                () => {
+                  const was = shopStatus[shop.id];
+                  setShopStatus((prev) => ({ ...prev, [shop.id]: next }));
+                  setOverview((prev) => prev && was !== next ? {
+                    ...prev,
+                    shopsPending: prev.shopsPending + (next === 'pending' ? 1 : 0) - (was === 'pending' ? 1 : 0),
+                    shopsApproved: prev.shopsApproved + (next === 'approved' ? 1 : 0) - (was === 'approved' ? 1 : 0),
+                  } : prev);
+                },
               );
             }}
             onDriver={(driver, next) => {
@@ -375,7 +387,14 @@ export default function App() {
                 `${next === 'approved' ? 'Approved' : 'Suspended'} driver ${driver.name}`,
                 sources.drivers,
                 () => adminPost(`/admin/drivers/${driver.id}/${next === 'approved' ? 'approve' : 'suspend'}`),
-                () => setDriverStatus((prev) => ({ ...prev, [driver.id]: next })),
+                () => {
+                  const was = driverStatus[driver.id];
+                  setDriverStatus((prev) => ({ ...prev, [driver.id]: next }));
+                  setOverview((prev) => prev && was !== next ? {
+                    ...prev,
+                    driversApproved: prev.driversApproved + (next === 'approved' ? 1 : 0) - (was === 'approved' ? 1 : 0),
+                  } : prev);
+                },
               );
             }}
           />
@@ -483,7 +502,8 @@ export default function App() {
         {tab === 'orders' && (
           <Orders
             orders={orders}
-            live={live}
+            live={live && sources.orders === 'live'}
+            onOrdersLoaded={(page) => setOrders((prev) => mergeAdminOrders(prev, page))}
             onReleaseDriver={(order) => {
               void act(
                 `Took order ${order.id} off its driver`,
@@ -504,8 +524,14 @@ export default function App() {
                 `Resolved dispute on order ${dispute.orderId}`,
                 sources.disputes,
                 () => adminPost(`/admin/disputes/${dispute.id}/resolve`, { resolution: 'resolved' }),
-                () => setDisputes((prev) =>
-                  prev.map((d) => (d.id === dispute.id ? { ...d, status: 'resolved' } : d))),
+                () => {
+                  setDisputes((prev) =>
+                    prev.map((d) => (d.id === dispute.id ? { ...d, status: 'resolved' } : d)));
+                  if (dispute.status === 'open') {
+                    setOverview((prev) => prev
+                      ? { ...prev, disputesOpen: Math.max(0, prev.disputesOpen - 1) } : prev);
+                  }
+                },
               );
             }}
           />
@@ -1294,6 +1320,7 @@ function ProductCard(props: { product: Product; onSaveMrp: (p: Product, mrpPaise
 
 function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
   const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(VILLAGE_PAGE);
   const [name, setName] = useState('');
   const [nameTe, setNameTe] = useState('');
   const [mandal, setMandal] = useState('');
@@ -1322,6 +1349,8 @@ function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
     setName(''); setNameTe(''); setMandal(''); setLat(''); setLng('');
   };
 
+  const page = pageVillages(filterVillages(props.villages, query), shown);
+
   return (
     <section aria-labelledby="villages-heading">
       <h2 id="villages-heading">Villages ({props.villages.length})</h2>
@@ -1329,24 +1358,36 @@ function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
         <div className="field">
           <label htmlFor="village-search">Search villages (name or mandal)</label>
           <input id="village-search" type="search" value={query}
-            onChange={(e) => setQuery(e.target.value)} placeholder="e.g. Penpahad" />
+            onChange={(e) => { setQuery(e.target.value); setShown(VILLAGE_PAGE); }}
+            placeholder="e.g. Penpahad" />
         </div>
       </div>
-      <div className="grid">
-        {props.villages
-          .filter((v) => !query.trim() ||
-            `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(query.trim().toLowerCase()))
-          .slice(0, 60)
-          .map((village) => (
-          <article key={village.id} className="card">
-            <h3>{village.name}</h3>
-            <p className="meta">{village.nameTe}</p>
-            <p className="meta">
-              {village.mandal} · {village.lat.toFixed(4)}, {village.lng.toFixed(4)}
-            </p>
-          </article>
-        ))}
-      </div>
+      {page.total === 0 ? (
+        <p className="empty">No villages match this search.</p>
+      ) : (
+        <>
+          <p className="meta">Showing {page.shownCount} of {page.total} matching villages.</p>
+          <div className="grid">
+            {page.visible.map((village) => (
+              <article key={village.id} className="card">
+                <h3>{village.name}</h3>
+                <p className="meta">{village.nameTe}</p>
+                <p className="meta">
+                  {village.mandal} · {village.lat.toFixed(4)}, {village.lng.toFixed(4)}
+                </p>
+              </article>
+            ))}
+          </div>
+          {page.hasMore && (
+            <div className="row">
+              <button type="button" className="secondary"
+                onClick={() => setShown((n) => n + VILLAGE_PAGE)}>
+                Show more villages ({page.remaining} remaining)
+              </button>
+            </div>
+          )}
+        </>
+      )}
 
       <div className="card" style={{ marginTop: 20 }}>
         <h3>Add a village</h3>
@@ -1905,10 +1946,28 @@ function LiveTrips({ live, onReleaseDriver }: {
   );
 }
 
-function Orders({ orders, onReleaseDriver, live }: {
+function Orders({ orders, onReleaseDriver, live, onOrdersLoaded }: {
   orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
+  onOrdersLoaded: (page: Order[]) => void;
 }) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
+  const [exhausted, setExhausted] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState('');
+  // A full first page suggests older orders may exist; after that, only a
+  // short page proves the end (dedupe can make the loaded count non-round).
+  const mayHaveOlder = live && !exhausted && orders.length >= ADMIN_ORDERS_PAGE;
+  const loadOlder = async () => {
+    setLoadingOlder(true); setOlderError('');
+    const res = await fetchOlderAdminOrders(orders.length);
+    setLoadingOlder(false);
+    if (!res.ok || !res.data) {
+      setOlderError(res.error ?? 'Could not load older orders. The list above is unchanged.');
+      return;
+    }
+    if (res.data.length < ADMIN_ORDERS_PAGE) setExhausted(true);
+    onOrdersLoaded(res.data);
+  };
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 
   return (
@@ -1992,6 +2051,12 @@ function Orders({ orders, onReleaseDriver, live }: {
             </article>
           ))}
         </div>
+      )}
+      {olderError && <p className="empty" role="alert">{olderError}</p>}
+      {mayHaveOlder && (
+        <button type="button" className="secondary" disabled={loadingOlder} onClick={() => void loadOlder()}>
+          {loadingOlder ? 'Loading older orders…' : 'Show older orders'}
+        </button>
       )}
     </section>
   );

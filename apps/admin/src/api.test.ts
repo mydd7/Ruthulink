@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  ADMIN_AUDIT_PAGE, API_URL, adminAuditPath, adminGet, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, mergeAdminAudit, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  ADMIN_AUDIT_PAGE, API_URL, adminAuditPath, adminGet, feeRuleBody, adminOrdersPath, fetchLiveData, fetchOlderAdminOrders, fileLink, mergeAdminOrders, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
+  licenceState, mapAdminOverview, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, mergeAdminAudit, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -324,4 +324,40 @@ describe('admin audit paging (#394)', () => {
     expect(mergeAdminAudit([local, first], [first, older])).toEqual([local, first, older]);
     expect(mergeAdminAudit([first], [])).toEqual([first]);
   });
+});
+
+describe('mapAdminOverview (#359)', () => {
+  it('maps server counts past the list page caps', () => {
+    expect(mapAdminOverview({
+      shops_pending: 272, shops_approved: 3, drivers_approved: 4,
+      orders: 105, disputes_open: 101,
+    })).toEqual({
+      shopsPending: 272, shopsApproved: 3, driversApproved: 4,
+      orders: 105, disputesOpen: 101,
+    });
+  });
+  it('defaults missing or invalid counts to zero, never negative', () => {
+    expect(mapAdminOverview(null)).toEqual({
+      shopsPending: 0, shopsApproved: 0, driversApproved: 0, orders: 0, disputesOpen: 0,
+    });
+    expect(mapAdminOverview({ orders: -2, disputes_open: 'x' }).orders).toBe(0);
+  });
+});
+
+describe('admin orders paging (#374)', () => {
+  it('builds offset path and rejects bad offsets', () => {
+    expect(adminOrdersPath(100)).toBe('/admin/orders?limit=100&offset=100');
+    expect(() => adminOrdersPath(-1)).toThrow();
+    expect(() => adminOrdersPath(1.5)).toThrow();
+  });
+  it('merges pages deduped by id, keeping order', () => {
+    const a=[{id:'o2'},{id:'o1'}] as never[]; const b=[{id:'o1'},{id:'o0'}] as never[];
+    expect(mergeAdminOrders(a,b).map(o=>o.id)).toEqual(['o2','o1','o0']);
+  });
+  it('fetches the older page at the given offset', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify([{id:'o0',state:'delivered'}]), {status:200}));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await fetchOlderAdminOrders(100);
+    expect(res.ok).toBe(true);
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe(`${API_URL}/admin/orders?limit=100&offset=100`);  });
 });
