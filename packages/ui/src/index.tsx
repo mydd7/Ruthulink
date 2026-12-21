@@ -699,8 +699,16 @@ export function SegmentedControl({ options, value, onChange }: {
   const idx = Math.max(0, options.findIndex((o) => o.key === value));
   const segW = width > 0 ? (width - 8) / options.length : 0;
   const x = useSharedValue(0);
+  const prevPlacement = useRef<{ idx: number; segW: number } | null>(null);
   useEffect(() => {
-    x.value = reduced ? idx * segW : withSpring(idx * segW, SPRING_SOFT);
+    if (segW <= 0) return;
+    const target = idx * segW;
+    const prev = prevPlacement.current;
+    // Snap on first layout / same-selection width change / reduced motion;
+    // spring only on a real selection switch (#313).
+    if (!prev || prev.idx === idx || reduced) x.value = target;
+    else x.value = withSpring(target, SPRING_SOFT);
+    prevPlacement.current = { idx, segW };
   }, [idx, segW, reduced, x]);
   const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
