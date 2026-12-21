@@ -14,7 +14,7 @@ import {
   fetchProductShops, rupees, shopVisible, useSession, type ProductShopOffer,
 } from '@rythulink/api';
 import { useFarmer, MAX_QTY } from '../../src/store';
-import { farmerPoint } from '../../src/location';
+import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 
 export default function ProductPage() {
@@ -193,7 +193,10 @@ export default function ProductPage() {
               <View style={{ flex: 1 }}>
                 <Title>{shop.name}</Title>
                 <Caption>
-                  {[shop.villageName, distanceKm > 0 ? t('kmAway', { km: distanceKm.toFixed(1) }) : '']
+                  {[shop.villageName, distanceKm > 0
+                    ? t(farmerPointIsApproximate(session) ? 'approxKm' : 'kmAway',
+                      { km: distanceKm.toFixed(1) })
+                    : '']
                     .filter(Boolean).join(' · ')}
                 </Caption>
               </View>
