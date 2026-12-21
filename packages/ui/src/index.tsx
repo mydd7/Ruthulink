@@ -930,16 +930,27 @@ export function SavingsBadge({ label }: { label: string }) {
   return <Badge label={label} tone="amber" icon="tag-outline" />;
 }
 
-/** Animated stock-level bar; turns amber/red as stock runs low. */
+/** Stock-level bar; turns amber/red as stock runs low. Transform-only:
+ *  full-width fill scaled from the left. Snaps to the real level on mount
+ *  (virtualised list rows remount on scroll — no refill replay) and under
+ *  reduced motion; springs only when qty actually changes. qty 0 reads
+ *  truly empty; small positive qty keeps a visible minimum. */
 export function StockBar({ qty, max = 50, label }: { qty: number; max?: number; label: string }) {
   const theme = useTheme();
   const reduced = useReducedMotion();
   const pct = Math.min(1, Math.max(0, qty / Math.max(1, max)));
-  const w = useSharedValue(reduced ? pct : 0);
+  const target = qty > 0 ? Math.max(0.03, pct) : 0;
+  const scale = useSharedValue(target);
+  const prevPct = useRef(target);
   useEffect(() => {
-    w.value = reduced ? pct : withSpring(pct, SPRING_SOFT);
-  }, [pct, reduced, w]);
-  const fill = useAnimatedStyle(() => ({ width: `${Math.max(3, w.value * 100)}%` }));
+    if (prevPct.current === target) return;
+    prevPct.current = target;
+    scale.value = reduced ? target : withSpring(target, SPRING_SOFT);
+  }, [target, reduced, scale]);
+  const fill = useAnimatedStyle(() => ({
+    transform: [{ scaleX: scale.value }],
+    transformOrigin: 'left',
+  }));
   const color = qty <= 0 ? tokens.danger : qty <= 5 ? tokens.coral : qty <= 12 ? '#D98E00' : theme.accent;
   return (
     <View accessibilityLabel={`${label}: ${qty}`} style={{ gap: 5 }}>
@@ -1397,7 +1408,7 @@ const s = StyleSheet.create({
   offlineText: { flex: 1, color: tokens.warnInk, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   heroMotif: { marginHorizontal: -18, marginBottom: -10, opacity: 0.9 },
   stockTrack: { height: 8, borderRadius: 999, backgroundColor: tokens.bgWarm, overflow: 'hidden' },
-  stockFill: { height: 8, borderRadius: 999 },
+  stockFill: { height: 8, width: '100%', borderRadius: 999 },
   tabBarWrap: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12, backgroundColor: tokens.bg },
   tabBar: {
     flexDirection: 'row', backgroundColor: '#123524', borderRadius: 28,
