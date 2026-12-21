@@ -15,6 +15,7 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
+import { matchesStockFilter, type StockFilter } from '../src/stock-filter';
 
 interface DraftRow {
   product: Product;
@@ -27,10 +28,10 @@ interface DraftRow {
   initial: { qty: number; priceText: string; outOfStock: boolean };
 }
 
-type StockFilter = 'all' | 'inStock' | 'outOfStock' | 'notListed';
-const FILTERS: { key: StockFilter; label: 'filterAll' | 'filterInStock' | 'filterOutOfStock' | 'filterNotListed' }[] = [
+const FILTERS: { key: StockFilter; label: 'filterAll' | 'filterInStock' | 'filterLowStock' | 'filterOutOfStock' | 'filterNotListed' }[] = [
   { key: 'all', label: 'filterAll' },
   { key: 'inStock', label: 'filterInStock' },
+  { key: 'lowStock', label: 'filterLowStock' },
   { key: 'outOfStock', label: 'filterOutOfStock' },
   { key: 'notListed', label: 'filterNotListed' },
 ];
@@ -111,12 +112,6 @@ export default function Stock() {
   // block saving (previously every demo row was PUT with a price).
   const firstInvalid = changed.find((row) => !priceWithinMrp(pricePaise(row), row.product));
 
-  const matchesFilter = (r: DraftRow, f: StockFilter) => {
-    if (f === 'inStock') return r.qty > 0 && !r.outOfStock;
-    if (f === 'outOfStock') return r.listed && (r.qty === 0 || r.outOfStock);
-    if (f === 'notListed') return !r.listed;
-    return true;
-  };
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((r) => {
@@ -124,7 +119,7 @@ export default function Stock() {
         && !(r.product.brand ?? '').toLowerCase().includes(q)
         && !(r.product.grade ?? '').toLowerCase().includes(q)
         && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
-      return matchesFilter(r, filter);
+      return matchesStockFilter(r, filter);
     });
   }, [rows, search, filter]);
 
@@ -214,7 +209,7 @@ export default function Stock() {
             contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
             {FILTERS.map((f) => (
               <Chip key={f.key} selected={filter === f.key} onPress={() => setFilter(f.key)}
-                label={`${t(f.label)} (${rows.filter((r) => matchesFilter(r, f.key)).length})`} />
+                label={`${t(f.label)} (${rows.filter((r) => matchesStockFilter(r, f.key)).length})`} />
             ))}
           </ScrollView>
         </>

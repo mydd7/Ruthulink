@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**678 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**679 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -680,7 +680,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (118)
+## Shop app — orders, stock & sales (119)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -775,6 +775,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `enterDriverCode` | Driver's pickup code | డ్రైవర్ పికప్ కోడ్ | code/OTP |  |
 | `enterFarmerCode` | Farmer's pickup code | రైతు పికప్ కోడ్ | code/OTP |  |
 | `filterInStock` | In stock | నిల్వ ఉంది |  |  |
+| `filterLowStock` | Low stock | నిల్వ తక్కువ |  |  |
 | `filterOutOfStock` | Out of stock | నిల్వ లేదు |  |  |
 | `filterNotListed` | Not listed | జాబితాలో లేదు |  |  |
 | `fixPriceFor` | Check the price for {name} | {name} ధర సరిచూడండి | money |  |

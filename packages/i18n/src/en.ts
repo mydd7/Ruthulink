@@ -317,6 +317,7 @@ export const en = {
   enterDriverCode: 'Driver\'s pickup code',
   enterFarmerCode: 'Farmer\'s pickup code',
   filterInStock: 'In stock',
+  filterLowStock: 'Low stock',
   filterOutOfStock: 'Out of stock',
   filterNotListed: 'Not listed',
   fixPriceFor: 'Check the price for {name}',
