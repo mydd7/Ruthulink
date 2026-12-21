@@ -18,6 +18,7 @@ import {
   MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
   VEHICLE_TYPES, type VehicleType,
 } from '../src/lib';
+import { filterVillages, villagePage } from '../src/village-picker';
 
 const VEHICLE_LABEL_KEYS: Record<VehicleType, TranslationKey> = {
   'Tractor trolley': 'vehicleTractor',
@@ -58,13 +59,15 @@ export default function Register() {
     staleTime: 60 * 60_000,
   });
   const villages = DEMO_MODE ? demoVillages : (villagesQuery.data ?? []);
-  const matches = useMemo(() => {
-    const q = villageSearch.trim().toLowerCase();
-    const list = q
-      ? villages.filter((v) => `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(q))
-      : villages;
-    return list.slice(0, 8);
-  }, [villages, villageSearch]);
+  const [villagePages, setVillagePages] = useState(1);
+  const allMatches = useMemo(
+    () => filterVillages(villages, villageSearch),
+    [villages, villageSearch],
+  );
+  // Page through matches instead of silently capping at the first 8 (#398):
+  // searching a mandal name matches many villages and could hide the
+  // driver's own village with no way to reveal it.
+  const { shown: matches, remaining: moreVillages } = villagePage(allMatches, villagePages);
   const village = villages.find((v) => v.id === villageId);
   // A Google-only account has no mobile on file; farmers need one to call
   // the driver, so ask for a contact number (not a login) (#267).
@@ -182,12 +185,20 @@ export default function Register() {
       )} />
       <SectionTitle>{t('homeVillage')}</SectionTitle>
       {village ? <Body bold>{`${village.name} · ${village.mandal}`}</Body> : null}
-      <TextField label={t('searchVillage')} icon="magnify" value={villageSearch} onChangeText={setVillageSearch} />
+      <TextField label={t('searchVillage')} icon="magnify" value={villageSearch}
+        onChangeText={(v) => { setVillageSearch(v); setVillagePages(1); }} />
       <View style={{ gap: 10 }}>
         {matches.map((v) => (
           <Chip key={v.id} label={`${v.name} · ${v.mandal}`} icon="home-map-marker"
             selected={v.id === villageId} onPress={() => setVillageId(v.id)} />
         ))}
+        {allMatches.length === 0 && villageSearch.trim() ? (
+          <Body muted>{t('noVillageMatch')}</Body>
+        ) : null}
+        {moreVillages > 0 ? (
+          <SecondaryButton label={`${t('showMore')} · ${moreVillages}`} icon="chevron-down"
+            onPress={() => setVillagePages((p) => p + 1)} />
+        ) : null}
       </View>
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
