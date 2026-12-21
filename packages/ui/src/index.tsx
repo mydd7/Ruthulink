@@ -90,11 +90,13 @@ export function FadeInView({ index = 0, children, style }: {
 }
 
 /** Pressable with spring scale feedback + light haptic. */
-export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill }: {
+export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill, selected }: {
   children: React.ReactNode; onPress?: () => void; disabled?: boolean;
   style?: StyleProp<ViewStyle>; accessibilityLabel?: string; testID?: string; scaleTo?: number;
   /** Stretch to the parent row height (paired buttons of equal height). */
   fill?: boolean;
+  /** For toggle-like choices (e.g. language cards): exposed to screen readers. */
+  selected?: boolean;
 }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
@@ -103,7 +105,7 @@ export function AnimatedPressable({ children, onPress, disabled, style, accessib
     <Animated.View style={[anim, fill && { flex: 1 }, style]}>
       <Pressable style={fill ? { flex: 1 } : undefined}
         testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ disabled: !!disabled }} disabled={disabled}
+        accessibilityState={{ disabled: !!disabled, selected }} disabled={disabled}
         onPressIn={() => { if (!reduced) scale.value = withSpring(scaleTo, SPRING); }}
         onPressOut={() => { scale.value = withSpring(1, SPRING); }}
         onPress={() => { haptic(); onPress?.(); }}
@@ -1007,23 +1009,28 @@ export function LanguagePicker() {
   const theme = useTheme();
   const lang = useLangStore((s) => s.lang);
   const setLang = useLangStore((s) => s.setLang);
+  const reduced = useReducedMotion();
   const card = (key: 'en' | 'te', big: string, label: string) => {
     const selected = lang === key;
     return (
       <View style={{ flex: 1 }}>
-        <AnimatedPressable accessibilityLabel={label} onPress={() => setLang(key)} scaleTo={0.96}>
+        <AnimatedPressable accessibilityLabel={label} selected={selected} onPress={() => setLang(key)} scaleTo={0.96}>
           <View style={[
             s.langCard, tokens.shadowSm,
             selected
-              ? { backgroundColor: theme.tint, borderColor: theme.accent, borderWidth: 2.5 }
+              ? { backgroundColor: theme.tint, borderColor: theme.accent }
               : { backgroundColor: tokens.surface, borderColor: tokens.border },
           ]}>
             <AppText style={[s.langBig, selected && { color: theme.accent }]}>{big}</AppText>
             <AppText style={s.caption}>{label}</AppText>
             {selected ? (
-              <View style={[s.langCheck, { backgroundColor: theme.accent }]}>
+              <Animated.View
+                entering={reduced ? undefined : ZoomIn.springify().damping(13).stiffness(320)}
+                style={[s.langCheck, { backgroundColor: theme.accent }]}
+                pointerEvents="none"
+              >
                 <Icon name="check" size={15} color="#fff" />
-              </View>
+              </Animated.View>
             ) : null}
           </View>
         </AnimatedPressable>
@@ -1585,7 +1592,9 @@ const s = StyleSheet.create({
   skelAddPill: { width: 72, height: 38, borderRadius: 999, marginBottom: 0 },
   skelLine: { height: 17, borderRadius: 8, backgroundColor: '#F1E4CC', width: '90%', marginBottom: 10 },
   langCard: {
-    minHeight: 104, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
+    // Border width reserved in both states so switching language recolours
+    // the card without shifting its centred text (#327).
+    minHeight: 104, borderRadius: 24, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center',
     gap: 4, padding: 14, position: 'relative',
   },
   langBig: { fontSize: 25, fontWeight: '800', color: tokens.ink, lineHeight: 34 },
