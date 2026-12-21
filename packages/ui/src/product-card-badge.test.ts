@@ -21,7 +21,7 @@ describe('product card badge (packages/ui)', () => {
   });
 
   it('compact badge label is single-line with font auto-fit', () => {
-    expect(src).toContain('numberOfLines={compact ? 1 : undefined}');
+    expect(src).toContain('numberOfLines={compact || singleLine ? 1 : undefined}');
     expect(src).toContain('adjustsFontSizeToFit={compact}');
   });
 });
