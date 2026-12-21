@@ -7,15 +7,19 @@ import {
   Row, Caption, Icon, useTheme, SkeletonCard, ErrorState, Notice,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { DEMO_MODE, fetchOrders, rupees, useSession } from '@rythulink/api';
+import {
+  DEMO_MODE, demoProducts, fetchOrders, rupees, useCatalogue, useSession,
+} from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { orderStateBadge } from '../src/orderActions';
+import { orderItemDisplayName } from '../src/orderItemName';
 
 export default function Orders() {
   const { t, lang } = useT();
   const theme = useTheme();
   const router = useRouter();
   const orders = useFarmer((s) => s.orders);
+  const catalogue = useCatalogue((s) => s.products);
   const setOrders = useFarmer((s) => s.setOrders);
   const loggedIn = useSession((s) => s.loggedIn);
   const [refreshing, setRefreshing] = useState(false);
@@ -72,7 +76,7 @@ export default function Orders() {
               <Title>{o.shopName || t('shop')}</Title>
               <Caption>
                 {[localiseTime(lang, o.createdAt),
-                  o.items.map((it) => `${it.productName} × ${it.qty}`).join(', ')]
+                  o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ')]
                   .filter(Boolean).join(' · ')}
               </Caption>
             </View>
