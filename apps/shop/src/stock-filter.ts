@@ -10,9 +10,14 @@ export interface StockFilterRow {
   qty: number;
   listed: boolean;
   outOfStock: boolean;
+  /** Urea: availability-only, never stocked or sold here (#430). */
+  availabilityOnly?: boolean;
 }
 
 export const matchesStockFilter = (r: StockFilterRow, f: StockFilter): boolean => {
+  // Availability-only rows are not stock: All only, never counted as
+  // in/low/out/not-listed.
+  if (r.availabilityOnly) return f === 'all';
   if (f === 'inStock') return r.qty > 0 && !r.outOfStock;
   // Running low but still sellable; qty 0 belongs to Out of stock only.
   if (f === 'lowStock') return r.listed && !r.outOfStock && r.qty > 0 && r.qty <= LOW_STOCK_MAX;

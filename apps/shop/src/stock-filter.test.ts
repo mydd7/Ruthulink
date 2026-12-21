@@ -35,3 +35,14 @@ describe('matchesStockFilter lowStock (#335)', () => {
     expect(matchesStockFilter(row(3), 'notListed')).toBe(false);
   });
 });
+
+describe('availability-only urea rows (#430)', () => {
+  const urea = { qty: 50, listed: true, outOfStock: false, availabilityOnly: true };
+  it('only appear under All, never as in/low/out/not-listed stock', () => {
+    expect(matchesStockFilter(urea, 'all')).toBe(true);
+    expect(matchesStockFilter(urea, 'inStock')).toBe(false);
+    expect(matchesStockFilter(urea, 'lowStock')).toBe(false);
+    expect(matchesStockFilter(urea, 'outOfStock')).toBe(false);
+    expect(matchesStockFilter({ ...urea, listed: false }, 'notListed')).toBe(false);
+  });
+});

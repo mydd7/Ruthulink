@@ -24,6 +24,8 @@ interface DraftRow {
   outOfStock: boolean;
   /** Whether the shop already lists this product (has a stock row). */
   listed: boolean;
+  /** Urea: availability-only, no qty/price editors, never saved (#430). */
+  availabilityOnly: boolean;
   /** Snapshot at load, so Save only PUTs rows the shop actually changed. */
   initial: { qty: number; priceText: string; outOfStock: boolean };
 }
@@ -36,9 +38,9 @@ const FILTERS: { key: StockFilter; label: 'filterAll' | 'filterInStock' | 'filte
   { key: 'notListed', label: 'filterNotListed' },
 ];
 
-const isDirty = (r: DraftRow) => r.qty !== r.initial.qty
+const isDirty = (r: DraftRow) => !r.availabilityOnly && (r.qty !== r.initial.qty
   || r.priceText !== r.initial.priceText
-  || r.outOfStock !== r.initial.outOfStock;
+  || r.outOfStock !== r.initial.outOfStock);
 
 const buildRows = (products: Product[], stock: ShopStock[]): DraftRow[] =>
   products.map((product) => {
@@ -50,6 +52,7 @@ const buildRows = (products: Product[], stock: ShopStock[]): DraftRow[] =>
       priceText,
       outOfStock: entry?.outOfStock ?? false,
       listed: Boolean(entry),
+      availabilityOnly: product.availabilityOnly,
     };
     return { ...row, initial: { qty: row.qty, priceText, outOfStock: row.outOfStock } };
   })
@@ -218,12 +221,14 @@ export default function Stock() {
         <EmptyState title={t('noProductsMatch')} kind="basket" />
       ) : null}
       {visible.map((row, index) => {
-        const aboveMrp = row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);
+        const aboveMrp = !row.availabilityOnly && row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);
         const missingPrice = row.priceText === '' && isDirty(row);
         const pastel = tokens.pastels[index % tokens.pastels.length]!;
         const open = expanded.has(row.product.id) || aboveMrp || missingPrice;
         const inStock = row.qty > 0 && !row.outOfStock;
-        const summary = !row.listed && !isDirty(row)
+        const summary = row.availabilityOnly
+          ? t('availabilityShort')
+          : !row.listed && !isDirty(row)
           ? t('filterNotListed')
           : [inStock ? t('inStock', { count: row.qty }) : t('outOfStock'),
             row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
@@ -259,10 +264,12 @@ export default function Stock() {
                 ) : (
                   <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
                 )}
-                <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
-                {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
+                {row.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
                 {row.product.subsidised && !row.product.availabilityOnly
                   ? <Body muted>{t('subsidisedPickupOnly')}</Body> : null}
+                {!row.availabilityOnly ? (
+                  <>
+                <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
                 <Row>
                   {/* Typing 150 is much faster than tapping + 150 times. */}
                   <View style={{ flex: 1, minWidth: 120 }}>
@@ -295,6 +302,8 @@ export default function Stock() {
                   value={row.outOfStock}
                   onChange={(outOfStock) => patch(row.product.id, { outOfStock })}
                 />
+                  </>
+                ) : null}
               </>
             ) : null}
           </Card>
