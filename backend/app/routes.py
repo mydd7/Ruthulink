@@ -1479,6 +1479,48 @@ async def driver_earnings(days: int = Query(7, ge=1, le=31), user: User = Depend
     return {"timezone": EARNINGS_TZ, "from": first.isoformat(), "to": today.isoformat(),
             "days": [by_day[d] for d in sorted(by_day)], "totals": totals}
 
+@router.get("/shops/me/sales")
+async def shop_sales(days: int = Query(7, ge=1, le=31), user: User = Depends(SHOP),
+                     session: AsyncSession = Depends(get_session)):
+    """Item sales per local (IST) day for the last `days` days, from the
+    server's own records (#351): an order counts on the day it completed
+    (collected or delivered, including support-code delivery). Item total
+    only — the delivery fee is the driver's and the platform holds no
+    money. Mirrors driver earnings (#44); the app must not sum the loaded
+    order page and call it a total."""
+    from zoneinfo import ZoneInfo
+    shop = await my_shop(session, user)
+    tz = ZoneInfo(EARNINGS_TZ)
+    today = now().astimezone(tz).date()
+    first = today - timedelta(days=days - 1)
+    start = datetime(first.year, first.month, first.day, tzinfo=tz).astimezone(timezone.utc)
+    rows = (await session.execute(
+        select(Order, AuditLog.created_at)
+        .join(AuditLog, (AuditLog.entity == "order") & (AuditLog.entity_id == Order.id)
+              & AuditLog.action.in_(("order.collected", "order.delivered",
+                                     "order.delivered_with_support_code")))
+        .where(Order.shop_id == shop.id,
+               Order.state.in_(("collected", "delivered")),
+               AuditLog.created_at >= start)
+    )).all()
+    completed = {}
+    for o, at in rows:
+        if o.id not in completed or aware(at) > completed[o.id][1]:
+            completed[o.id] = (o, aware(at))
+    def empty(day=None):
+        d = {"orders": 0, "sales_paise": 0}
+        if day is not None: d["date"] = day.isoformat()
+        return d
+    by_day = {first + timedelta(days=i): empty(first + timedelta(days=i)) for i in range(days)}
+    totals = empty()
+    for o, at in completed.values():
+        day = at.astimezone(tz).date()
+        if day not in by_day: continue
+        for bucket in (by_day[day], totals):
+            bucket["orders"] += 1; bucket["sales_paise"] += o.item_total_paise or 0
+    return {"timezone": EARNINGS_TZ, "from": first.isoformat(), "to": today.isoformat(),
+            "days": [by_day[d] for d in sorted(by_day)], "totals": totals}
+
 # ---- Admin ----
 @router.get("/admin/shops")
 async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),

@@ -201,6 +201,8 @@ export const te: Record<TranslationKey, string> = {
   earningsSplit: 'అందినది \u20B9{received} \u00B7 రావలసినది \u20B9{pending}',
   earningsMethods: 'నగదు \u20B9{cash} \u00B7 UPI \u20B9{upi}',
   earnedOnTripsBelow: 'కింది ప్రయాణాలపై సంపాదన', statTripsDelivered: 'పూర్తైన ప్రయాణాలు',
+  statSales7Days: 'అమ్మకాలు \\u00B7 గత 7 రోజులు', statOrders7Days: 'ఆర్డర్లు \\u00B7 గత 7 రోజులు',
+  salesOnOrdersBelow: 'కింది ఆర్డర్లపై అమ్మకాలు',
   dayMon: 'సోమ', dayTue: 'మంగళ', dayWed: 'బుధ', dayThu: 'గురు', dayFri: 'శుక్ర',
   daySat: 'శని', daySun: 'ఆది', todayShort: 'ఈరోజు',
   salesChartRecentOnly: 'మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు.',

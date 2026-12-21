@@ -3,7 +3,7 @@
 // the returned query; pull-to-refresh calls refetch.
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DEMO_MODE, fetchMyShop, fetchOrders, useSession } from '@rythulink/api';
+import { DEMO_MODE, fetchMyShop, fetchOrders, fetchShopSales, useSession } from '@rythulink/api';
 import { useShop } from './store';
 import { countNewRequests, ringNewOrder } from './alerts';
 
@@ -43,4 +43,15 @@ export function useLiveShopProfile() {
     if (query.data) setProfile(query.data);
   }, [query.data, setProfile]);
   return query;
+}
+
+/** Server 7-day sales for History (#351); demo/offline falls back to the
+ *  orders listed on screen, labelled as such. */
+export function useShopSales() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  return useQuery({
+    queryKey: ['shop-sales'],
+    enabled: loggedIn && !DEMO_MODE,
+    queryFn: () => fetchShopSales(7),
+  });
 }

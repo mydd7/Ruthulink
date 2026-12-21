@@ -200,6 +200,8 @@ export const en = {
   earningsSplit: 'Received \u20B9{received} \u00B7 Pending \u20B9{pending}',
   earningsMethods: 'Cash \u20B9{cash} \u00B7 UPI \u20B9{upi}',
   earnedOnTripsBelow: 'Earned on the trips below', statTripsDelivered: 'Trips delivered',
+  statSales7Days: 'Sales \\u00B7 last 7 days', statOrders7Days: 'Orders \\u00B7 last 7 days',
+  salesOnOrdersBelow: 'Sales on the orders below',
   dayMon: 'Mon', dayTue: 'Tue', dayWed: 'Wed', dayThu: 'Thu', dayFri: 'Fri',
   daySat: 'Sat', daySun: 'Sun', todayShort: 'Today',
   salesChartRecentOnly: 'Shows your latest 100 orders only, so older days may be missing.',

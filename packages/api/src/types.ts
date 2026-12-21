@@ -106,6 +106,10 @@ export interface EarningsBucket {
 }
 export interface DayEarnings extends EarningsBucket { date: string }
 export interface DriverEarnings { from: string; to: string; days: DayEarnings[]; totals: EarningsBucket }
+/** Item sales for one local day (or a period total) from the server (#351). */
+export interface SalesBucket { orders: number; salesPaise: number }
+export interface DaySales extends SalesBucket { date: string }
+export interface ShopSales { from: string; to: string; days: DaySales[]; totals: SalesBucket }
 /** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
  *  callers that must distinguish "unknown" check for null before calling. */
 export const rupees = (paise: number | null | undefined) =>
