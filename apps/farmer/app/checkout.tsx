@@ -16,6 +16,7 @@ import { nearbyRealShops, locationLabel } from '../src/location';
 import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '../src/store';
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
+import { checkoutActionDisabled } from '../src/checkoutAction';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -154,9 +155,10 @@ export default function Checkout() {
       <BottomActionBar totalLabel={t('totalToShop')} totalValue={`₹${rupees(itemTotal)}`}
         actionLabel={sending ? t('loading') : session.loggedIn ? t('sendOrder') : t('loginToOrder')}
         icon="send-outline"
-        disabled={sending || !cart.length || !shopId
-          || (effectiveFulfilment === 'delivery' && !address.trim())
-          || (askContact && !contactToSend)}
+        disabled={checkoutActionDisabled({
+          sending, cartLength: cart.length, shopId, loggedIn: session.loggedIn,
+          fulfilment: effectiveFulfilment, address, askContact, contactToSend,
+        })}
         onAction={send} />
     )}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}

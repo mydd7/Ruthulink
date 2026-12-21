@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**693 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**696 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -337,7 +337,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `login` | Log in | లాగిన్ |  |  |
 | `guestTitle` | You are browsing as a guest | మీరు అతిథిగా చూస్తున్నారు |  |  |
 | `guestBenefits` | Log in to place orders, track deliveries and save your village and address. | ఆర్డర్ చేయడానికి, డెలివరీ ట్రాక్ చేయడానికి, మీ గ్రామం మరియు చిరునామా సేవ్ చేయడానికి లాగిన్ చేయండి. |  |  |
-| `loginToOrder` | Log in to order | ఆర్డర్ చేయడానికి లాగిన్ |  |  |
+| `loginToOrder` | Login & order | లాగిన్ చేసి ఆర్డర్ |  |  |
 | `loginToSeeOrders` | Log in to see your orders | మీ ఆర్డర్లు చూడటానికి లాగిన్ |  |  |
 | `ordersGuestHint` | Your orders will appear here after you log in and place an order. | లాగిన్ చేసి ఆర్డర్ చేసిన తర్వాత మీ ఆర్డర్లు ఇక్కడ కనిపిస్తాయి. |  |  |
 | `loginReasonCheckout` | One quick login so the shop can confirm your order and call you. | దుకాణం మీ ఆర్డర్ నిర్ధారించి మీకు కాల్ చేయడానికి ఒక చిన్న లాగిన్. |  |  |
@@ -514,7 +514,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `summary` | Order summary | ఆర్డర్ సారాంశం |  |  |
 | `itemTotal` | Items total | వస్తువుల మొత్తం | money |  |
 | `totalToShop` | Pay to shop | దుకాణానికి చెల్లించండి | money |  |
-| `sendOrder` | Send order request | ఆర్డర్ అభ్యర్థన పంపండి |  |  |
+| `sendOrder` | Send order | ఆర్డర్ పంపండి |  |  |
 | `payNow` | Pay the shop now | ఇప్పుడు దుకాణానికి చెల్లించండి | money |  |
 | `payUpi` | Pay by UPI to the shop | దుకాణానికి UPI ద్వారా చెల్లించండి | money |  |
 | `payCash` | Pay cash at the shop | దుకాణంలో నగదు చెల్లించండి | money |  |
@@ -871,10 +871,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (134)
+## Other (new strings — please still review) (137)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
 | `slotMorning` | Morning | ఉదయం |  |  |
@@ -891,6 +892,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `dropPointClear` | Remove drop point | డ్రాప్ పాయింట్ తీసేయండి |  |  |
 | `dropPointDenied` | Location permission was not given. The driver will use your village and address. | లొకేషన్ అనుమతి ఇవ్వలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
 | `dropPointFailed` | Could not get your location. The driver will use your village and address. | మీ లొకేషన్ దొరకలేదు. డ్రైవర్ మీ గ్రామం, చిరునామాను వాడతారు. | error |  |
+| `removedFromCart` | {name} removed from cart | {name} కార్ట్ నుంచి తీసేశారు |  |  |
+| `undo` | Undo — put it back | మళ్ళీ వేయండి |  |  |
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
 | `earningsMethods` | Cash ₹{cash} · UPI ₹{upi} | నగదు ₹{cash} · UPI ₹{upi} | money |  |
 | `earnedOnTripsBelow` | Earned on the trips below | కింది ప్రయాణాలపై సంపాదన |  |  |

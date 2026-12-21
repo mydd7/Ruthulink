@@ -263,10 +263,30 @@ export const feeRuleBody = (rules: FeeRules) => ({
   active: true,
 });
 
+/** Server-side stat-card counts (#359). The list loads below are capped
+ * (orders/disputes 100, shops/drivers 500), so the overview cards must
+ * not count the loaded arrays — they undercount past the cap. */
+export interface AdminOverview {
+  shopsPending: number; shopsApproved: number; driversApproved: number;
+  orders: number; disputesOpen: number;
+}
+
+export function mapAdminOverview(data: unknown): AdminOverview {
+  const b = (data && typeof data === 'object' ? data : {}) as Row;
+  const n = (v: unknown): number =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.trunc(v) : 0;
+  return {
+    shopsPending: n(b.shops_pending), shopsApproved: n(b.shops_approved),
+    driversApproved: n(b.drivers_approved), orders: n(b.orders),
+    disputesOpen: n(b.disputes_open),
+  };
+}
+
 export interface LiveData {
   shops?: Shop[]; products?: Product[]; villages?: Village[];
   drivers?: Driver[]; orders?: Order[]; disputes?: AdminDispute[];
   audit?: AdminAuditEntry[]; feeRule?: { id: string; rules: FeeRules };
+  overview?: AdminOverview;
   /** Human-readable per-endpoint failures, for the banner. */
   failures: string[];
 }
@@ -299,6 +319,8 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
     })).filter((v) => v.id);
   });
   if (withAdmin) {
+    load<unknown>('overview counts', '/admin/overview',
+      (d) => { out.overview = mapAdminOverview(d); });
     load<Row[]>('drivers', '/admin/drivers',
       (d) => { out.drivers = rows(d).map(normaliseDriver).filter((x): x is Driver => x !== null); });
     load<Row[]>('orders', '/admin/orders?limit=100',
