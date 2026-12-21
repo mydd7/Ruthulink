@@ -48,3 +48,35 @@ def test_production_config_ok_without_sms_yet():
                  cors_origins="https://satishkodidela.github.io")
     assert not s.sms_configured
     s.validate()  # no raise
+
+
+@pytest.mark.asyncio
+async def test_real_seed_mandal_names_are_official_and_heal(ctx):
+    # Issue #349: source variants ("Suryape", "Garide Pally", ...) must be
+    # stored under the 23 official mandal names, and re-seeding must heal
+    # rows already stored under a variant spelling.
+    from app.seed import MANDAL_NORM
+    official = {
+        "Ananthagiri", "Atmakur (S)", "Chilkur", "Chinthalapalem",
+        "Chivemla", "Garidepally", "Huzurnagar", "Jajireddygudem",
+        "Kodad", "Maddirala", "Mattampally", "Mellachervu", "Mothey",
+        "Munagala", "Nadigudem", "Nagaram", "Nereducherla",
+        "Nuthanakal", "Palakeedu", "Penpahad", "Suryapet",
+        "Thirumalagiri", "Thungaturthy",
+    }
+    async with ctx["maker"]() as s:
+        await seed_real(s)
+        mandals = set((await s.execute(
+            select(Shop.mandal).where(Shop.id.like("rl-%")))).scalars())
+        assert mandals <= official, mandals - official
+        rl196 = await s.get(Shop, "rl-196")
+        assert rl196.mandal == "Suryapet"
+        # Simulate a pre-fix live row, then re-seed: spelling heals,
+        # nothing else about the shop changes.
+        rl196.mandal = "Suryape"
+        name_before = rl196.name
+        await s.commit()
+        await seed_real(s)
+        healed = await s.get(Shop, "rl-196")
+        assert healed.mandal == "Suryapet" and healed.name == name_before
+    assert all(v in official for v in MANDAL_NORM.values())

@@ -7,7 +7,7 @@ import asyncio, json, os, re
 from datetime import date
 from pathlib import Path
 from .config import settings
-from sqlalchemy import select
+from sqlalchemy import select, update
 from .db import SessionLocal, init_db
 from .models import User, Village, Product, Shop, ShopStock, Driver, FeeRule
 
@@ -125,6 +125,29 @@ def _data_dir() -> Path:
 def _slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "x"
 
+# Source-directory mandal spelling variants -> official mandal name.
+# Keep in sync with MANDAL_NORM in scripts/generate-suryapet-data.py, which
+# normalizes the bundled app data; the backend seed must match or mandal
+# filtering/grouping misses shops (e.g. rl-196 "Suryape", issue #349).
+MANDAL_NORM = {
+    "Garide Pally": "Garidepally", "Garidepalli": "Garidepally",
+    "Mella Chervu": "Mellachervu", "Mattam Pally": "Mattampally",
+    "Mattampalli": "Mattampally",
+    "Jaji Reddi Gudem Arvapally": "Jajireddygudem",
+    "Jajireddigudem": "Jajireddygudem",
+    "Chinthalapalem Mallareddygudem": "Chinthalapalem",
+    "Chinthala palem": "Chinthalapalem",
+    "Atmakur S": "Atmakur (S)", "Atmakur_S": "Atmakur (S)",
+    "Munagal": "Munagala", "Suryape": "Suryapet",
+    "Chivvemla": "Chivemla", "Nuthankal": "Nuthanakal",
+    "Noothankal": "Nuthanakal", "Thungathurthi": "Thungaturthy",
+    "Thungathurthy": "Thungaturthy", "Tirumalagiri": "Thirumalagiri",
+    "Huzur nagar": "Huzurnagar",
+}
+
+def norm_mandal(name):
+    return MANDAL_NORM.get((name or "").strip(), (name or "").strip())
+
 async def seed_real(session):
     data = _data_dir()
     villages_doc = json.loads((data / "suryapet-villages.json").read_text())
@@ -164,20 +187,28 @@ async def seed_real(session):
         prod.availability_only = row["availability_only"]
         prod.description = row["description"]
     await session.flush()
+    # Heal existing seed shops stored under a variant mandal spelling
+    # (spelling only, same mandal; no other field touched). One bulk
+    # UPDATE per variant present, so steady-state re-seeds stay cheap.
+    for variant, official in MANDAL_NORM.items():
+        await session.execute(
+            update(Shop).where(Shop.id.like("rl-%"), Shop.mandal == variant)
+            .values(mandal=official))
     n_shops = 0
     for i, row in enumerate(shops_doc, 1):
         sid = f"rl-{i:03d}"
         if sid in existing_shops:
             continue
         village = (row.get("village_or_town") or "").strip()
-        vid = village_ids.get((row["mandal"].lower(), village.lower())) if village else None
+        mandal = norm_mandal(row["mandal"])
+        vid = village_ids.get((mandal.lower(), village.lower())) if village else None
         try:
             lat, lng = float(row.get("latitude") or 0), float(row.get("longitude") or 0)
         except ValueError:
             lat, lng = 0.0, 0.0
         session.add(Shop(
             id=sid, owner_id=None, name=row["name"].title(), village_id=vid,
-            mandal=row["mandal"], address=row.get("address", ""),
+            mandal=mandal, address=row.get("address", ""),
             authorisation_no=row.get("licence", "") or "", authorisation_expiry=None,
             upi_id="", phone=row.get("phone", "") or "",
             opening_hours=row.get("hours", "") or "", is_open=False,
