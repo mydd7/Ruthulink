@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**678 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**681 strings** · **216 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -354,7 +354,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `googleLinkDone` | Google account linked. | Google ఖాతా లింక్ అయింది. |  |  |
 | `googleUnlinkDone` | Google account unlinked. Sign in with mobile number and password. | Google ఖాతా లింక్ తీసివేయబడింది. మొబైల్ నంబర్, పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. | code/OTP |  |
 
-## Location & map (38)
+## Location & map (39)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -396,6 +396,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `changeVillage` | Change | మార్చండి |  |  |
 | `village` | Village | ఊరు |  |  |
 | `deliveringTo` | Your village | మీ ఊరు |  |  |
+| `locationSearchHint` | Check the spelling, or clear the search to see the full list. | అక్షరాలు సరిచూడండి, లేదా మొత్తం జాబితా చూడటానికి వెతుకులాట తుడిచేయండి. |  |  |
 
 ## Home, search, shops & products (82)
 
@@ -854,7 +855,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (128)
+## Other (new strings — please still review) (130)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -898,6 +899,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
+| `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
 | `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
 | `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |

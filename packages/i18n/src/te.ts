@@ -324,6 +324,8 @@ export const te: Record<TranslationKey, string> = {
   saveChanges: '{count} మార్పు(లు) సేవ్ చేయండి',
   noChanges: 'మార్పులు లేవు',
   noProductsMatch: 'సరిపోయే ఉత్పత్తులు లేవు',
+  noMandalMatch: 'సరిపోయే మండలం లేదు', noVillageMatch: 'సరిపోయే ఊరు లేదు',
+  locationSearchHint: 'అక్షరాలు సరిచూడండి, లేదా మొత్తం జాబితా చూడటానికి వెతుకులాట తుడిచేయండి.',
   unsaved: 'సేవ్ కాలేదు',
   enterPrice: 'ధర నమోదు చేయండి',
   expiryInvalid: 'తేదీని YYYY-MM-DD లాగా నమోదు చేయండి',

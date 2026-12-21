@@ -324,6 +324,8 @@ export const en = {
   saveChanges: 'Save {count} change(s)',
   noChanges: 'No changes',
   noProductsMatch: 'No products match',
+  noMandalMatch: 'No mandal matches', noVillageMatch: 'No village matches',
+  locationSearchHint: 'Check the spelling, or clear the search to see the full list.',
   unsaved: 'Not saved',
   enterPrice: 'Enter a price',
   expiryInvalid: 'Enter the date as YYYY-MM-DD',
