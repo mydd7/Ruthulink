@@ -219,6 +219,7 @@ export const te: Record<TranslationKey, string> = {
   googleNotConfigured: 'Google లాగిన్ ఏర్పాటు జరుగుతోంది. ప్రస్తుతం మొబైల్ నంబర్, పాస్‌వర్డ్ వాడండి.',
   orUseMobile: 'లేదా మొబైల్ నంబర్ వాడండి',
   passwordLabel: 'పాస్‌వర్డ్', passwordPlaceholder: 'కనీసం 6 అక్షరాలు',
+  showPassword: 'పాస్‌వర్డ్ చూపించండి', hidePassword: 'పాస్‌వర్డ్ దాచండి',
   passwordTooShort: 'పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి',
   nameRequired: 'దయచేసి మీ పేరు రాయండి',
   createAccount: 'ఖాతా సృష్టించండి', alreadyHaveAccount: 'ఖాతా ఉందా? లాగిన్ అవ్వండి',

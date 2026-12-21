@@ -385,8 +385,12 @@ export function TextField(props: {
   icon?: IconName;
 }) {
   const theme = useTheme();
+  const { t } = useT();
   const fontFamily = useFontFamily('semibold');
   const [focused, setFocused] = useState(false);
+  // Password fields get a show/hide eye (#355): a typo must be checkable
+  // instead of delete-and-retype-blind. Starts hidden, value untouched.
+  const [passwordVisible, setPasswordVisible] = useState(false);
   return (
     <View style={{ marginBottom: 4 }}>
       <AppText style={s.fieldLabel}>{props.label}</AppText>
@@ -401,10 +405,22 @@ export function TextField(props: {
           onChangeText={props.onChangeText} placeholder={props.placeholder}
           placeholderTextColor={tokens.muted}
           keyboardType={props.keyboardType ?? 'default'} maxLength={props.maxLength}
-          secureTextEntry={props.secureTextEntry} autoCapitalize={props.autoCapitalize}
+          secureTextEntry={!!props.secureTextEntry && !passwordVisible}
+          autoCapitalize={props.autoCapitalize}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={[s.input, { fontFamily }]}
         />
+        {props.secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? t('hidePassword') : t('showPassword')}
+            accessibilityState={{ selected: passwordVisible }}
+            onPress={() => { haptic(); setPasswordVisible((v) => !v); }}
+            style={s.passwordToggle}
+          >
+            <Icon name={passwordVisible ? 'eye-off-outline' : 'eye-outline'} size={24} color={theme.accent} />
+          </Pressable>
+        ) : null}
       </View>
       {props.error ? <AppText style={s.error}>{props.error}</AppText> : null}
     </View>
@@ -1457,7 +1473,10 @@ const s = StyleSheet.create({
     borderWidth: 1.5, borderColor: tokens.border, borderRadius: 18,
     backgroundColor: tokens.surface, paddingHorizontal: 15,
   },
-  input: { flex: 1, fontSize: 17.5, color: tokens.ink, minHeight: 54, paddingVertical: 8 },
+  // minWidth 0: a long Telugu placeholder must not push the eye toggle
+  // (or anything after the input) off a 360px screen (#355).
+  input: { flex: 1, minWidth: 0, fontSize: 17.5, color: tokens.ink, minHeight: 54, paddingVertical: 8 },
+  passwordToggle: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -10 },
   error: { color: tokens.danger, fontSize: 15, lineHeight: 21, marginTop: 5, fontWeight: '600' },
   otpRow: { flexDirection: 'row', gap: 8, position: 'relative' },
   otpBox: {
