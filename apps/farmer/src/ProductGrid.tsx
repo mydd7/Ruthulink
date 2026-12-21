@@ -74,7 +74,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                   return;
                 }
                 addToCart(offer.shop.id, offer.shop.name, {
-                  productId: p.id, productName: p.name, qty: 1,
+                  productId: p.id, productName: p.name, productNameTe: p.nameTe, qty: 1,
                   pricePaise: offer.stock.pricePaise, weightKg: p.weightKg,
                   subsidised: p.subsidised,
                 });

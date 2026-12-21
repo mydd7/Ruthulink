@@ -6,14 +6,15 @@ import { AppText,
   Stepper, EmptyState, Notice, Row, Caption, BottomActionBar, ProductArt, SavingsBadge, tokens,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { demoProducts, rupees } from '@rythulink/api';
-import { useFarmer, cartTotalPaise, cartWeightKg } from '../src/store';
+import { DEMO_MODE, demoProducts, rupees, useCatalogue } from '@rythulink/api';
+import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
 
 export default function Cart() {
   const { t, lang } = useT();
   const router = useRouter();
   const { cart, cartShopName, setQty } = useFarmer();
+  const catalogue = useCatalogue((s) => s.products);
   return (
     <Screen bottom={cart.length
       ? (
@@ -30,7 +31,10 @@ export default function Cart() {
       ) : (
         <>
           {cart.map((l, i) => {
-            const product = demoProducts.find((p) => p.id === l.productId);
+            // Live catalogue first (#325): demo ids never match live lines,
+            // so a demo-only lookup hid Telugu names, artwork and MRP savings.
+            const product = catalogue?.find((p) => p.id === l.productId)
+              ?? (DEMO_MODE ? demoProducts.find((p) => p.id === l.productId) : undefined);
             const pastel = tokens.pastels[pastelFor(l.productId)]!;
             return (
               <Card key={l.productId} index={i + 1}>
@@ -42,7 +46,7 @@ export default function Cart() {
                     <ProductArt category={product?.category ?? 'fertiliser'} seed={product ? seedFor(product) : 0} size={56} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Title>{lang === 'te' && product ? product.nameTe : l.productName}</Title>
+                    <Title>{cartLineDisplayName(l, lang, product?.nameTe)}</Title>
                     <Caption>₹{rupees(l.pricePaise)} {t('perBag')} · {t('weightKg', { kg: l.qty * l.weightKg })}</Caption>
                   </View>
                   <Title>₹{rupees(l.pricePaise * l.qty)}</Title>
