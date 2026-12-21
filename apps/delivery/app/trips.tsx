@@ -44,7 +44,7 @@ export default function Trips() {
         query.refetch().finally(() => setRefreshing(false));
       }}
     >
-      <AppHeader title={t('tripOffers')} subtitle={t('deliveryHomeSub')} />
+      <AppHeader title={t('trips')} subtitle={t('deliveryHomeSub')} />
       {acceptError ? <Notice tone="warn" icon="alert-circle-outline">{acceptError}</Notice> : null}
       {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>

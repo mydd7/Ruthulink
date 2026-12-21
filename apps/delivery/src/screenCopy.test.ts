@@ -1,0 +1,16 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+// Audit defect 12 (2026-12-20): delivery Trips repeated "Trip offers" in the
+// AppHeader and the section header below it, though the screen also lists
+// the active trip. Header uses the tab label; the section keeps tripOffers.
+const trips = readFileSync(join(__dirname, '..', 'app', 'trips.tsx'), 'utf8');
+
+describe('delivery screen copy (audit defect 12)', () => {
+  it('Trips header is the tab label, section header keeps tripOffers once', () => {
+    expect(trips).toContain("<AppHeader title={t('trips')}");
+    expect(trips.match(/t\('tripOffers'\)/g)).toHaveLength(1);
+    expect(trips).toContain("<SectionHeader title={t('tripOffers')} />");
+    expect(trips).toContain("<SectionHeader title={t('activeTrip')} />");
+  });
+});
