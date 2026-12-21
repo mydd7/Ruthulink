@@ -63,7 +63,7 @@ export default function Home() {
   const ordersQuery = useQuery({
     queryKey: ['farmer-orders'],
     enabled: loggedIn && !DEMO_MODE,
-    queryFn: fetchOrders,
+    queryFn: () => fetchOrders(),
   });
   useEffect(() => {
     if (ordersQuery.data) setOrders(ordersQuery.data);
