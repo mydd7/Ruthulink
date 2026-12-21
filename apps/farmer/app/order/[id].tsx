@@ -15,7 +15,7 @@ import {
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 import { isUpiId, upiPayUrl } from '../../src/upi';
-import { canCancel, canDispute, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
+import { canCancel, canDispute, canPay, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 
@@ -39,6 +39,13 @@ export default function OrderPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  // #436: re-render on a tick so payment actions vanish the moment the
+  // payment deadline passes, even between polls / on a local order.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => clearInterval(t);
+  }, []);
 
   const isServerOrder = !DEMO_MODE && loggedIn
     && /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(id ?? ''));
@@ -126,6 +133,7 @@ export default function OrderPage() {
   // The awaiting-driver card has its own cancel next to "switch to pickup".
   const showCancel = canCancel(order) && order.state !== 'awaiting_driver';
   const payLeft = order.state === 'awaiting_payment' ? payMinutesLeft(order) : null;
+  const payOpen = canPay(order);
   // Farmers don't need the driver's position on the way back to the shop.
   const tracking = order.fulfilment === 'delivery' && order.state !== 'returning' ? driverTracking(order) : null;
 
@@ -212,10 +220,10 @@ export default function OrderPage() {
           ) : (
             <Notice tone="warn" icon="clock-alert-outline">{t('payTimeUpFarmer')}</Notice>
           )}
-          {upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
+          {payOpen && upiId ? <Body>{t('shopUpiId', { upi: upiId })}</Body> : null}
           {order.paymentDeclared ? (
             <Notice tone="ok" icon="check-circle-outline">{t('paymentDeclaredNote')}</Notice>
-          ) : (
+          ) : !payOpen ? null : (
             <>
               {upiUrl && !upiOpened ? (
                 <PrimaryButton

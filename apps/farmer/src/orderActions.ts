@@ -34,6 +34,19 @@ export function payMinutesLeft(order: Pick<Order, 'paymentDeadline'>, now = Date
   return Math.max(0, Math.ceil((at - now) / 60_000));
 }
 
+
+/** #436: payment actions only while the server window is open. Past the
+ *  deadline /pay rejects with 409 and the worker expires the order, so
+ *  offering the UPI deep link then can take real money for a closing order.
+ *  No deadline from the server = window treated as open (payLeft null). */
+export function canPay(
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'paymentDeadline'>,
+  now = Date.now(),
+): boolean {
+  if (order.state !== 'awaiting_payment' || order.paymentDeclared) return false;
+  return payMinutesLeft(order, now) !== 0;
+}
+
 const SLOT_LABELS: Record<string, TranslationKey> = {
   asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
 };
