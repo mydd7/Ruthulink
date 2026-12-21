@@ -31,7 +31,7 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
+  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, ADMIN_ORDERS_PAGE, fetchLiveData, fetchLiveTrips, fetchOlderAdminOrders, mergeAdminOrders, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, loginAdminWithGoogle, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
@@ -459,7 +459,8 @@ export default function App() {
         {tab === 'orders' && (
           <Orders
             orders={orders}
-            live={live}
+            live={live && sources.orders === 'live'}
+            onOrdersLoaded={(page) => setOrders((prev) => mergeAdminOrders(prev, page))}
             onReleaseDriver={(order) => {
               void act(
                 `Took order ${order.id} off its driver`,
@@ -1875,10 +1876,28 @@ function LiveTrips({ live, onReleaseDriver }: {
   );
 }
 
-function Orders({ orders, onReleaseDriver, live }: {
+function Orders({ orders, onReleaseDriver, live, onOrdersLoaded }: {
   orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
+  onOrdersLoaded: (page: Order[]) => void;
 }) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
+  const [exhausted, setExhausted] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState('');
+  // A full first page suggests older orders may exist; after that, only a
+  // short page proves the end (dedupe can make the loaded count non-round).
+  const mayHaveOlder = live && !exhausted && orders.length >= ADMIN_ORDERS_PAGE;
+  const loadOlder = async () => {
+    setLoadingOlder(true); setOlderError('');
+    const res = await fetchOlderAdminOrders(orders.length);
+    setLoadingOlder(false);
+    if (!res.ok || !res.data) {
+      setOlderError(res.error ?? 'Could not load older orders. The list above is unchanged.');
+      return;
+    }
+    if (res.data.length < ADMIN_ORDERS_PAGE) setExhausted(true);
+    onOrdersLoaded(res.data);
+  };
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 
   return (
@@ -1962,6 +1981,12 @@ function Orders({ orders, onReleaseDriver, live }: {
             </article>
           ))}
         </div>
+      )}
+      {olderError && <p className="empty" role="alert">{olderError}</p>}
+      {mayHaveOlder && (
+        <button type="button" className="secondary" disabled={loadingOlder} onClick={() => void loadOlder()}>
+          {loadingOlder ? 'Loading older orders…' : 'Show older orders'}
+        </button>
       )}
     </section>
   );
