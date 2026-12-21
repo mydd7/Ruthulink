@@ -195,6 +195,7 @@ export const te: Record<TranslationKey, string> = {
   reservedNote: 'దుకాణం అంగీకరించిన తర్వాత నిల్వ మీ కోసం కేటాయిస్తారు.',
 
   saveVsMrp: '\u20B9{amount} ఆదా', addedToCart: '{name} కార్ట్‌లో వేశారు',
+  removedFromCart: '{name} కార్ట్ నుంచి తీసేశారు', undo: 'మళ్ళీ వేయండి',
   trips: 'ప్రయాణాలు', last7DaysSales: 'అమ్మకాలు \u00B7 గత 7 రోజులు',
   last7DaysEarnings: 'సంపాదన \u00B7 గత 7 రోజులు',
   statEarned7Days: 'సంపాదన \u00B7 గత 7 రోజులు', statTrips7Days: 'ప్రయాణాలు \u00B7 గత 7 రోజులు',

@@ -194,6 +194,7 @@ export const en = {
   reservedNote: 'Stock is reserved for you once the shop accepts.',
   // v3 polish
   saveVsMrp: 'Save \u20B9{amount}', addedToCart: '{name} added to cart',
+  removedFromCart: '{name} removed from cart', undo: 'Undo — put it back',
   trips: 'Trips', last7DaysSales: 'Sales \u00B7 last 7 days',
   last7DaysEarnings: 'Earnings \u00B7 last 7 days',
   statEarned7Days: 'Earned \u00B7 last 7 days', statTrips7Days: 'Trips \u00B7 last 7 days',
