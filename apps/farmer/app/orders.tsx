@@ -54,7 +54,10 @@ export default function Orders() {
         </>
       ) : showError ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
-      ) : orders.length === 0 ? <EmptyState title={t('noOrders')} kind="basket" /> : orders.map((o, i) => (
+      ) : orders.length === 0 ? (
+        <EmptyState title={t('noOrders')} kind="basket" actionLabel={t('allProducts')}
+          actionIcon="apps" onAction={() => router.push('/products')} />
+      ) : orders.map((o, i) => (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
           <Row>
             <View style={{

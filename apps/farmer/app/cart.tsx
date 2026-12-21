@@ -24,10 +24,9 @@ export default function Cart() {
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('cart')} subtitle={t('oneShopOnly')} />
       {cart.length === 0 ? (
-        <>
-          <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket" />
-          <SecondaryButton label={t('allProducts')} icon="apps" onPress={() => router.push('/home')} />
-        </>
+        <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket"
+          actionLabel={t('allProducts')} actionIcon="apps"
+          onAction={() => router.push('/products')} />
       ) : (
         <>
           {cart.map((l, i) => {
