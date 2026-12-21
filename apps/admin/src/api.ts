@@ -68,6 +68,9 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
   try {
     const res = await fetch(`${API_URL}${path}`, {
       ...init,
+      // Admin always wants live data: catalogue GETs are publicly cacheable
+      // for farmers (#171), but an MRP/village edit must show on reload.
+      cache: 'no-store',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',

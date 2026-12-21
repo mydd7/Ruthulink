@@ -1,8 +1,12 @@
-"""Security/cache headers on every API response (#132).
+"""Security/cache headers on every API response (#132, #171).
 
 Order codes, phone numbers and live price/stock must never be stored by a
-browser/intermediary cache, sniffed as another type, or framed.
+browser/intermediary cache, sniffed as another type, or framed. The only
+exception is the public catalogue (products/villages/mandals): identical
+for everyone, no PII or live stock, briefly cacheable (#171).
 """
+
+CATALOGUE_CACHE = "public, max-age=60, stale-while-revalidate=300"
 
 async def test_public_api_response_headers(ctx):
     r = await ctx["client"].get("/api/v1/products")
@@ -10,7 +14,32 @@ async def test_public_api_response_headers(ctx):
     assert r.headers["x-content-type-options"] == "nosniff"
     assert r.headers["referrer-policy"] == "no-referrer"
     assert r.headers["x-frame-options"] == "DENY"
-    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["cache-control"] == CATALOGUE_CACHE
+
+async def test_catalogue_reads_publicly_cacheable(ctx):
+    c = ctx["client"]
+    product = (await c.get("/api/v1/products")).json()[0]
+    for path in ("/api/v1/products", f"/api/v1/products/{product['id']}",
+                 "/api/v1/villages", "/api/v1/mandals"):
+        r = await c.get(path)
+        assert r.status_code == 200, path
+        assert r.headers["cache-control"] == CATALOGUE_CACHE, path
+        assert r.headers["x-content-type-options"] == "nosniff", path
+
+async def test_live_and_private_reads_stay_no_store(ctx, farmer):
+    c = ctx["client"]
+    product = (await c.get("/api/v1/products")).json()[0]
+    # Live price/stock/orderable status, shop phone, forced-update gate,
+    # authenticated data and errors must never be cached.
+    for path, headers in (
+            ("/api/v1/shops/directory", None),
+            ("/api/v1/shops/nearby", None),
+            (f"/api/v1/products/{product['id']}/shops", None),
+            ("/api/v1/app/version", None),
+            ("/api/v1/products/no-such-product", None),
+            ("/api/v1/me", farmer)):
+        r = await c.get(path, headers=headers)
+        assert r.headers["cache-control"] == "no-store", (path, r.status_code)
 
 async def test_authenticated_response_no_store(ctx, farmer):
     r = await ctx["client"].get("/api/v1/me", headers=farmer)
