@@ -202,24 +202,26 @@ export function AppHeader({ title, subtitle, eyebrow, right, children, onEyebrow
 }
 export const HeroHeader = AppHeader;
 
-export function PrimaryButton({ label, onPress, disabled, testID, icon, tone, fill }: {
+export function PrimaryButton({ label, onPress, disabled, testID, icon, tone, fill, compact }: {
   label: string; onPress?: () => void; disabled?: boolean; testID?: string;
   icon?: IconName; tone?: 'accent' | 'amber'; fill?: boolean;
+  /** Tighter side padding + one-line label for the BottomActionBar slot (#299). */
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const inner = (
     <View style={[s.primaryInner, disabled && { opacity: 0.45 }]}>
       {icon ? <Icon name={icon} size={22} color={tone === 'amber' ? tokens.ink : '#fff'} /> : null}
-      <AppText style={[s.primaryText, tone === 'amber' && { color: tokens.ink }]}>{label}</AppText>
+      <AppText style={[s.primaryText, compact && { fontSize: 16.5 }, tone === 'amber' && { color: tokens.ink }]} numberOfLines={compact ? 1 : undefined} adjustsFontSizeToFit={compact} minimumFontScale={0.85}>{label}</AppText>
     </View>
   );
   return (
     <AnimatedPressable testID={testID} accessibilityLabel={label} disabled={disabled} onPress={onPress} fill={fill}>
       {tone === 'amber'
-        ? <View style={[s.primary, fill && { flex: 1 }, { backgroundColor: tokens.amber }, tokens.shadow]}>{inner}</View>
+        ? <View style={[s.primary, fill && { flex: 1 }, compact && { paddingHorizontal: 12 }, { backgroundColor: tokens.amber }, tokens.shadow]}>{inner}</View>
         : (
           <LinearGradient colors={[...theme.button]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-            style={[s.primary, fill && { flex: 1 }, tokens.shadow, { shadowColor: theme.accent }]}>
+            style={[s.primary, fill && { flex: 1 }, compact && { paddingHorizontal: 12 }, tokens.shadow, { shadowColor: theme.accent }]}>
             {inner}
           </LinearGradient>
         )}
@@ -915,13 +917,13 @@ export function BottomActionBar({ totalLabel, totalValue, actionLabel, onAction,
   return (
     <View style={[s.bottomAction, tokens.shadowLg]}>
       {totalValue ? (
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 0.85 }}>
           {totalLabel ? <AppText style={s.bottomTotalLabel} numberOfLines={2}>{totalLabel}</AppText> : null}
           <AppText style={s.bottomTotal} numberOfLines={1}>{totalValue}</AppText>
         </View>
       ) : null}
-      <View style={{ flex: totalValue ? 1.2 : 1 }}>
-        <PrimaryButton label={actionLabel} onPress={onAction} disabled={disabled} {...(icon ? { icon } : {})} />
+      <View style={{ flex: totalValue ? 1.45 : 1 }}>
+        <PrimaryButton compact label={actionLabel} onPress={onAction} disabled={disabled} {...(icon ? { icon } : {})} />
       </View>
     </View>
   );
