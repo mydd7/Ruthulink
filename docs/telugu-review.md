@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**696 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**697 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -871,7 +871,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (137)
+## Other (new strings — please still review) (138)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -921,6 +921,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
+| `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |

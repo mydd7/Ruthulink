@@ -260,7 +260,7 @@ export const en = {
   vehicleTractor: 'Tractor trolley', vehicleMiniTruck: 'Mini truck',
   vehicleAuto: 'Auto rickshaw', vehiclePickup: 'Pickup van', vehicleTwoWheeler: 'Two-wheeler (bike)',
   vehicleTwoWheelerHint: 'Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers.',
-  showMore: 'Show more', productNotFound: 'Product not found.',
+  showMore: 'Show more', olderOrders: 'older orders', productNotFound: 'Product not found.',
   shopNotFound: 'Shop not found.', orderNotFound: 'Order not found.',
   noStockYet: 'No live stock or prices yet. Call the shop to ask.',
   decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity',
