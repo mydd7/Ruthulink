@@ -77,8 +77,13 @@ export default function Products() {
       ) : null}
       <SavedCatalogueNotice />
       {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
-      {!isLoading && !isError && filtered.length === 0
-        ? <EmptyState title={t('noProductsMatch')} kind="search" /> : null}
+      {!isLoading && !isError && filtered.length === 0 ? (
+        <EmptyState title={t('noProductsMatch')} kind="search"
+          {...(query !== '' || cat !== 'all' ? {
+            actionLabel: t('clearSearch'), actionIcon: 'close-circle-outline' as const,
+            onAction: () => { setQuery(''); setCat('all'); },
+          } : {})} />
+      ) : null}
       <View>
         <ProductGrid products={filtered} />
       </View>
