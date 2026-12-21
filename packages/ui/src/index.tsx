@@ -436,8 +436,10 @@ export function OtpInput({ value, onChangeText, label, error, testID, length = 6
   );
 }
 
-export function Badge({ label, tone = 'ok', icon }: {
+export function Badge({ label, tone = 'ok', icon, compact }: {
   label: string; tone?: 'ok' | 'warn' | 'danger' | 'neutral' | 'amber'; icon?: IconName;
+  /** Full-width strip variant (product card): one line, centred, auto-fit. */
+  compact?: boolean;
 }) {
   const theme = useTheme();
   const map = {
@@ -447,9 +449,14 @@ export function Badge({ label, tone = 'ok', icon }: {
   } as const;
   const [bg, fg] = map[tone];
   return (
-    <View style={[s.badge, { backgroundColor: bg }]}>
-      {icon ? <Icon name={icon} size={15} color={fg} /> : null}
-      <AppText style={[s.badgeText, { color: fg }]}>{label}</AppText>
+    <View style={[s.badge, compact && s.badgeCompact, { backgroundColor: bg }]}>
+      {icon ? <Icon name={icon} size={compact ? 14 : 15} color={fg} /> : null}
+      <AppText
+        style={[s.badgeText, compact && s.badgeTextCompact, { color: fg }]}
+        numberOfLines={compact ? 1 : undefined}
+        adjustsFontSizeToFit={compact}
+        minimumFontScale={0.85}
+      >{label}</AppText>
     </View>
   );
 }
@@ -574,11 +581,11 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, brand, gr
   return (
       <View style={[s.productCard, tokens.shadowSm]}>
         <AnimatedPressable accessibilityLabel={name} onPress={onPress} scaleTo={0.98}>
-          <View style={[s.productVisual, { backgroundColor: p.bg }]}>
+          <View style={[s.productVisual, badge ? s.productVisualBadged : null, { backgroundColor: p.bg }]}>
             {brand || grade
-              ? <ProductBag brand={brand} grade={grade} weightKg={weightKg} size={104} />
+              ? <ProductBag brand={brand} grade={grade} weightKg={weightKg} size={badge ? 80 : 104} />
               : category
-                ? <ProductArt category={category} seed={seed ?? pastel} size={104} />
+                ? <ProductArt category={category} seed={seed ?? pastel} size={badge ? 80 : 104} />
                 : <AppText style={s.productEmoji}>{emoji}</AppText>}
             {badge ? <View style={s.productBadge}>{badge}</View> : null}
           </View>
@@ -1265,6 +1272,11 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 5,
   },
   badgeText: { fontSize: 13.5, fontWeight: '800', lineHeight: 19, flexShrink: 1 },
+  badgeCompact: {
+    alignSelf: 'stretch', justifyContent: 'center', borderRadius: 0,
+    paddingHorizontal: 8, paddingVertical: 4,
+  },
+  badgeTextCompact: { fontSize: 12.5, lineHeight: 17 },
   notice: {
     borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12,
   },
@@ -1310,7 +1322,9 @@ const s = StyleSheet.create({
     height: 118, borderRadius: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   productEmoji: { fontSize: 54 },
-  productBadge: { position: 'absolute', left: 8, top: 8 },
+  // Badge strip below the (shrunken) bag — never over brand/grade/weight.
+  productVisualBadged: { justifyContent: 'flex-start', paddingTop: 6 },
+  productBadge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   productName: { fontSize: 16.5, fontWeight: '800', color: tokens.ink, lineHeight: 23, minHeight: 46 },
   productFoot: { flexDirection: 'column', alignItems: 'stretch', gap: 8, marginTop: 'auto' },
   shopCard: {
