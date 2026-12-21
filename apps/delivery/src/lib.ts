@@ -83,6 +83,17 @@ export function mapsUrl(order: Order): string {
     ? farmerMapsUrl(order) : shopMapsUrl(order);
 }
 
+/**
+ * What the waiting screen should say (#472): a driver admin suspended is
+ * paused, not awaiting a licence check — both arrive as approved=false,
+ * so the profile status decides. Approved wins over any stale status.
+ */
+export type DriverWaitingState = 'approved' | 'suspended' | 'pending';
+export function driverWaitingState(profile: { approved: boolean; status?: string }): DriverWaitingState {
+  if (profile.approved) return 'approved';
+  return profile.status === 'suspended' ? 'suspended' : 'pending';
+}
+
 /** Driver-facing message for a queued action the server refused on replay. */
 export function queuedRejectionMessage(
   r: RejectedAction,
