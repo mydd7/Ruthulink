@@ -582,8 +582,16 @@ export async function fetchDeliveryFeeQuote(
   return { feePaise: Math.round(feePaise), distanceKm: Math.max(0, num(row.distanceKm ?? row.distance_km)) };
 }
 
-export async function fetchOrders(): Promise<Order[]> {
-  const rows = await api<unknown>('/orders?limit=100');
+export const ORDERS_PAGE_SIZE = 100;
+
+/** Newest-first orders page path; backend caps limit at 200, offset pages older. */
+export function ordersPagePath(offset = 0): string {
+  const safe = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
+  return `/orders?limit=${ORDERS_PAGE_SIZE}&offset=${safe}`;
+}
+
+export async function fetchOrders(offset = 0): Promise<Order[]> {
+  const rows = await api<unknown>(ordersPagePath(offset));
   if (!Array.isArray(rows)) throw new Error('Unexpected orders response');
   return rows.map(normaliseOrder).filter((o): o is Order => o !== null);
 }
