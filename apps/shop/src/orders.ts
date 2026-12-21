@@ -162,6 +162,28 @@ export function hourLabel(hour: number): string {
 export const openingHoursText = (open: number, close: number) =>
   `${hourLabel(open)} – ${hourLabel(close)}`;
 
+/**
+ * Licence-expiry validation for Register (#438): the error key to show, or
+ * null when the date is usable. JS Date rolls impossible dates over
+ * (2027-02-30 -> Mar 2), so round-trip the parts instead of trusting it —
+ * otherwise the form accepts the typo and the backend 422s generically.
+ * A real past date is 'licenceExpired', not a format error; expires-today
+ * is still valid.
+ */
+export function expiryDateError(
+  value: string, now = new Date(),
+): 'expiryInvalid' | 'licenceExpired' | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return 'expiryInvalid';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(y, mo - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) {
+    return 'expiryInvalid';
+  }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return date < today ? 'licenceExpired' : null;
+}
+
 /** Auto-insert dashes while typing a YYYY-MM-DD date on a number pad. */
 export function formatDateInput(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);

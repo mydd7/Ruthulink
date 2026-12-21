@@ -14,13 +14,18 @@ import {
   DEMO_MODE, SURYAPET_MANDALS, nearestMandal, useSession,
 } from '@rythulink/api';
 import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
-import { formatDateInput, hourLabel, openingHoursText } from '../src/orders';
+import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 
 const schema = z.object({
   shopName: z.string().trim().min(2),
   authorisationNo: z.string().trim().min(3),
-  authorisationExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-    .refine((d) => new Date(`${d}T23:59:59`) >= new Date()),
+  // expiryDateError rejects impossible dates JS Date would roll over
+  // (2027-02-30); its return value rides as the zod message so the field
+  // can show format-vs-expired correctly (#438).
+  authorisationExpiry: z.string().superRefine((d, ctx) => {
+    const error = expiryDateError(d);
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  }),
   upiId: z.string().trim().regex(/^[\w.\-]{2,}@[a-zA-Z]{2,}$/),
 });
 type Values = z.infer<typeof schema>;
@@ -90,7 +95,12 @@ export default function Register() {
       shopName: '', authorisationNo: '', authorisationExpiry: '', upiId: '',
     },
   });
-  const err = (name: keyof Values) => (formState.errors[name] ? t(ERROR_KEY[name]) : undefined);
+  const err = (name: keyof Values) => {
+    const issue = formState.errors[name];
+    if (!issue) return undefined;
+    // Expiry carries its specific key as the message (format vs expired).
+    return t(issue.message === 'licenceExpired' ? 'licenceExpired' : ERROR_KEY[name]);
+  };
   const mandals = useMemo(() => {
     const q = mandalQuery.trim().toLowerCase();
     return SURYAPET_MANDALS.filter((m) => !q || m.name.toLowerCase().includes(q)).slice(0, 12);
