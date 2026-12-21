@@ -255,6 +255,8 @@ export const en = {
   paymentDeclaredNote: 'Payment sent. Waiting for the shop to confirm.',
   checkApproval: 'Check approval status',
   notApprovedYet: 'Not approved yet. We will notify you.',
+  shopSuspended: 'Your shop is paused',
+  shopSuspendedHint: 'Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart.',
   vehicleTractor: 'Tractor trolley', vehicleMiniTruck: 'Mini truck',
   vehicleAuto: 'Auto rickshaw', vehiclePickup: 'Pickup van', vehicleTwoWheeler: 'Two-wheeler (bike)',
   vehicleTwoWheelerHint: 'Two-wheeler trips are for small orders only — capacity up to 40 kg. Never carry pesticides with food, animal feed or passengers.',

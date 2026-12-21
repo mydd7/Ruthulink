@@ -192,3 +192,16 @@ export const UPI_PATTERN = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
 export function actionsFirst(todo: readonly unknown[]): boolean {
   return todo.length > 0;
 }
+
+export type ShopWaitingState = 'approved' | 'pending' | 'suspended';
+
+/**
+ * Why a shop is on the waiting screen (#422). `approved` alone cannot tell
+ * a pending licence check from an admin suspension — both are false — so
+ * the profile `status` the API already returns decides. Suspension wins
+ * over a stale approved flag.
+ */
+export function shopWaitingState(profile: { approved: boolean; status?: string }): ShopWaitingState {
+  if (profile.status === 'suspended') return 'suspended';
+  return profile.approved || profile.status === 'approved' ? 'approved' : 'pending';
+}

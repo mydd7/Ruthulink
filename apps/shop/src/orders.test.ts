@@ -104,3 +104,15 @@ describe('actionsFirst (#255)', () => {
     expect(actionsFirst([{}])).toBe(true);
   });
 });
+
+describe('shopWaitingState (#422)', () => {
+  it('tells a suspended shop it is paused, not waiting for approval', () => {
+    const { shopWaitingState } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(shopWaitingState({ approved: false, status: 'suspended' })).toBe('suspended');
+    expect(shopWaitingState({ approved: false, status: 'pending' })).toBe('pending');
+    expect(shopWaitingState({ approved: false })).toBe('pending');
+    expect(shopWaitingState({ approved: true, status: 'approved' })).toBe('approved');
+    // A stale approved flag must not hide a suspension.
+    expect(shopWaitingState({ approved: true, status: 'suspended' })).toBe('suspended');
+  });
+});
