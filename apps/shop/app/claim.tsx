@@ -12,6 +12,7 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
+import { claimResultsPage, filterClaimShops } from '../src/claim-search';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -58,15 +59,13 @@ export default function Claim() {
   };
   useEffect(() => { if (!DEMO_MODE) load(); }, []);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = shops ?? [];
-    const filtered = q
-      ? all.filter((s) => [s.name, s.mandal ?? '', s.address ?? '']
-          .some((v) => v.toLowerCase().includes(q)))
-      : all.filter((s) => !s.claimed);
-    return filtered.slice(0, 30);
-  }, [shops, query]);
+  const [pages, setPages] = useState(1);
+  const filtered = useMemo(
+    () => filterClaimShops(shops ?? [], query), [shops, query]);
+  // Page in steps of 30 with the remaining count shown — a mandal search
+  // matches far more than 30 of the 272 shops, and a silent cap hid the
+  // owner's own shop (#396).
+  const { visible: results, remaining } = claimResultsPage(filtered, pages);
 
   const useGps = async () => {
     if (locating) return;
@@ -134,7 +133,8 @@ export default function Claim() {
     return (
       <Screen>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
-        <SearchBar value={query} onChangeText={setQuery}
+        <SearchBar value={query}
+          onChangeText={(v) => { setQuery(v); setPages(1); }}
           placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
         {shops === null && !loadError ? <Body muted>{t('loadingShops')}</Body> : null}
         {loadError ? (
@@ -155,6 +155,11 @@ export default function Claim() {
               : <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />}
           </Card>
         ))}
+        {remaining > 0 ? (
+          <SecondaryButton
+            label={`${t('showMore')} · ${t('shopsCount', { count: remaining })}`}
+            icon="chevron-down" onPress={() => setPages((n) => n + 1)} />
+        ) : null}
         <SecondaryButton label={t('shopNotListed')} icon="plus-circle-outline"
           onPress={() => router.replace('/register')} />
       </Screen>
