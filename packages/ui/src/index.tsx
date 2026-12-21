@@ -626,7 +626,7 @@ export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width 
         </View>
         <View style={{ flex: 1 }}>
           <AppText style={s.shopName} numberOfLines={2}>{name}</AppText>
-          <AppText style={s.caption} numberOfLines={2}>{meta}</AppText>
+          <AppText style={[s.caption, s.shopMeta]} numberOfLines={2}>{meta}</AppText>
         </View>
         <Icon name="chevron-right" size={22} color={tokens.muted} />
       </View>
@@ -1345,8 +1345,11 @@ const s = StyleSheet.create({
   },
   shopHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   shopWell: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  shopName: { fontSize: 17.5, fontWeight: '800', color: tokens.ink, lineHeight: 24 },
-  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  // Reserved slots (#286): rail cards stay equal height and do not jump
+  // when status pills load — 2-line name, 2-line meta, one badge row.
+  shopName: { fontSize: 17.5, fontWeight: '800', color: tokens.ink, lineHeight: 24, minHeight: 48 },
+  shopMeta: { minHeight: 40 },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, minHeight: 29 },
   statCard: {
     backgroundColor: tokens.surface, borderRadius: 24, borderWidth: 1, borderColor: tokens.border,
     padding: 14, gap: 5, flex: 1,

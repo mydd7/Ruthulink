@@ -265,9 +265,11 @@ export default function Home() {
                   meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s)}`}
                   pills={(
                     <>
+                      {/* Status first (#286): orderable honesty must be in
+                          the first pill row even if pills wrap. */}
+                      {statusBadge(s.id)}
                       {boughtHere
                         ? <Badge label={t('youBoughtHere')} tone="ok" icon="repeat" /> : null}
-                      {statusBadge(s.id)}
                       {s.phone && shopStatus.get(s.id)?.approved
                         ? <Badge label={t('callShop')} tone="neutral" icon="phone-outline" /> : null}
                     </>
