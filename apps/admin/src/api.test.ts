@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
-  API_URL, adminGet, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  ADMIN_AUDIT_PAGE, API_URL, adminAuditPath, adminGet, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
+  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, mergeAdminAudit, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -306,5 +306,22 @@ describe('adminFetch cache (#171)', () => {
     expect(res.ok).toBe(true);
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(init.cache).toBe('no-store');
+  });
+});
+
+describe('admin audit paging (#394)', () => {
+  it('builds offset paths and rejects bad offsets', () => {
+    expect(ADMIN_AUDIT_PAGE).toBe(100);
+    expect(adminAuditPath(0)).toBe('/admin/audit-log?limit=100&offset=0');
+    expect(adminAuditPath(200)).toBe('/admin/audit-log?limit=100&offset=200');
+    expect(() => adminAuditPath(-1)).toThrow();
+    expect(() => adminAuditPath(1.5)).toThrow();
+  });
+  it('merges older pages deduped by id, keeping local entries on top', () => {
+    const local = { id: 'a-local', time: 'now', actor: 'admin', action: 'did a thing' };
+    const first = { id: '1', time: 't1', actor: 'admin', action: 'one' };
+    const older = { id: '2', time: 't2', actor: 'admin', action: 'two' };
+    expect(mergeAdminAudit([local, first], [first, older])).toEqual([local, first, older]);
+    expect(mergeAdminAudit([first], [])).toEqual([first]);
   });
 });

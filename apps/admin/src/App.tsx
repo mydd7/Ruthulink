@@ -31,7 +31,7 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
+  ADMIN_AUDIT_PAGE, API_URL, adminPatch, adminPost, feeRuleBody, fetchOlderAdminAudit, mergeAdminAudit, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, loginAdminWithGoogle, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
@@ -158,6 +158,12 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>(demoOrders);
   const [disputes, setDisputes] = useState<Dispute[]>(seedDisputes);
   const [audit, setAudit] = useState<AuditEntry[]>(seedAudit);
+  // Server-loaded audit count drives paging offset (#394); locally prepended
+  // entries from this session's actions must not skew it.
+  const [auditServerCount, setAuditServerCount] = useState(0);
+  const [auditExhausted, setAuditExhausted] = useState(false);
+  const [loadingOlderAudit, setLoadingOlderAudit] = useState(false);
+  const [olderAuditError, setOlderAuditError] = useState('');
 
   const live = authMode === 'live';
 
@@ -180,7 +186,12 @@ export default function App() {
     }
     if (data.orders) { setOrders(data.orders); next.orders = 'live'; }
     if (data.disputes) { setDisputes(data.disputes); next.disputes = 'live'; }
-    if (data.audit) { setAudit(data.audit); next.audit = 'live'; }
+    if (data.audit) {
+      setAudit(data.audit); next.audit = 'live';
+      setAuditServerCount(data.audit.length);
+      setAuditExhausted(data.audit.length < ADMIN_AUDIT_PAGE);
+      setOlderAuditError('');
+    }
     if (data.feeRule) { setFeeRules(data.feeRule.rules); setFeeRuleId(data.feeRule.id); next.fees = 'live'; }
     setSources(next);
     setLoadFailures(data.failures);
@@ -201,6 +212,19 @@ export default function App() {
       { id: `a-${Date.now()}`, time: nowLabel(), actor: live ? adminLabel || 'admin' : 'admin (demo)', action: actionLabel },
       ...prev,
     ]);
+
+  const loadOlderAudit = async () => {
+    setLoadingOlderAudit(true); setOlderAuditError('');
+    const res = await fetchOlderAdminAudit(auditServerCount);
+    setLoadingOlderAudit(false);
+    if (!res.ok || !res.data) {
+      setOlderAuditError(res.error ?? 'Could not load older entries. The list above is unchanged.');
+      return;
+    }
+    setAuditServerCount((n) => n + (res.data?.length ?? 0));
+    if (res.data.length < ADMIN_AUDIT_PAGE) setAuditExhausted(true);
+    setAudit((prev) => mergeAdminAudit(prev, res.data ?? []));
+  };
 
   /**
    * Run an admin action honestly:
@@ -510,6 +534,12 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            {olderAuditError && <p className="empty" role="alert">{olderAuditError}</p>}
+            {live && sources.audit === 'live' && !auditExhausted && auditServerCount >= ADMIN_AUDIT_PAGE && (
+              <button type="button" className="secondary" disabled={loadingOlderAudit} onClick={() => void loadOlderAudit()}>
+                {loadingOlderAudit ? 'Loading older entries…' : 'Show older entries'}
+              </button>
+            )}
           </section>
         )}
       </main>
