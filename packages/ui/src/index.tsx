@@ -317,7 +317,9 @@ export function CategoryTile({ label, icon, pastel = 0, selected, onPress }: {
         <View style={[s.catWell, { backgroundColor: p.bg }]}>
           <Icon name={icon} size={28} color={p.ink} />
         </View>
-        <AppText style={[s.catLabel, selected && { color: '#FFFFFF' }]} numberOfLines={2}>{label}</AppText>
+        <View style={s.catLabelBox}>
+          <AppText style={[s.catLabel, selected && { color: '#FFFFFF' }]} numberOfLines={2}>{label}</AppText>
+        </View>
       </View>
     </AnimatedPressable>
   );
@@ -1244,7 +1246,10 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4,
   },
   catWell: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  catLabel: { fontSize: 13.5, fontWeight: '700', color: tokens.ink, lineHeight: 18, textAlign: 'center', minHeight: 36 },
+  // Fixed-height centred box: one-line and two-line labels share the same
+  // visual centre across the tile row (issue #282).
+  catLabelBox: { height: 36, justifyContent: 'center' },
+  catLabel: { fontSize: 13.5, fontWeight: '700', color: tokens.ink, lineHeight: 18, textAlign: 'center' },
 
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: tokens.surface,
