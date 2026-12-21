@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   API_URL, adminGet, feeRuleBody, fetchLiveData, fileLink, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  licenceState, mapAdminOverview, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -306,5 +306,23 @@ describe('adminFetch cache (#171)', () => {
     expect(res.ok).toBe(true);
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(init.cache).toBe('no-store');
+  });
+});
+
+describe('mapAdminOverview (#359)', () => {
+  it('maps server counts past the list page caps', () => {
+    expect(mapAdminOverview({
+      shops_pending: 272, shops_approved: 3, drivers_approved: 4,
+      orders: 105, disputes_open: 101,
+    })).toEqual({
+      shopsPending: 272, shopsApproved: 3, driversApproved: 4,
+      orders: 105, disputesOpen: 101,
+    });
+  });
+  it('defaults missing or invalid counts to zero, never negative', () => {
+    expect(mapAdminOverview(null)).toEqual({
+      shopsPending: 0, shopsApproved: 0, driversApproved: 0, orders: 0, disputesOpen: 0,
+    });
+    expect(mapAdminOverview({ orders: -2, disputes_open: 'x' }).orders).toBe(0);
   });
 });

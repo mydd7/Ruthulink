@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppText,
@@ -7,14 +7,24 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoProducts, rupees, useCatalogue } from '@rythulink/api';
-import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '../src/store';
+import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg, type CartLine } from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
 
 export default function Cart() {
   const { t, lang } = useT();
   const router = useRouter();
-  const { cart, cartShopName, setQty } = useFarmer();
   const catalogue = useCatalogue((s) => s.products);
+  const { cart, cartShopId, cartShopName, setQty, restoreCartLine } = useFarmer();
+  // Last line removed via the stepper, kept so one accidental − tap at qty 1
+  // is reversible (#347) instead of silently losing the item (and the shop).
+  const [removed, setRemoved] = useState<
+    { shopId: string; shopName: string; line: CartLine; index: number } | null>(null);
+  const changeQty = (line: CartLine, index: number, qty: number) => {
+    if (qty <= 0 && cartShopId) {
+      setRemoved({ shopId: cartShopId, shopName: cartShopName, line, index });
+    }
+    setQty(line.productId, qty);
+  };
   return (
     <Screen bottom={cart.length
       ? (
@@ -24,6 +34,16 @@ export default function Cart() {
       : <PrimaryButton label={t('home')} icon="home-outline" onPress={() => router.replace('/home')} />}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('cart')} subtitle={t('oneShopOnly')} />
+      {removed ? (
+        <Card>
+          <Body>{t('removedFromCart', { name: cartLineDisplayName(removed.line, lang, catalogue?.find((p) => p.id === removed.line.productId)?.nameTe) })}</Body>
+          <SecondaryButton label={t('undo')} icon="undo-variant"
+            onPress={() => {
+              restoreCartLine(removed.shopId, removed.shopName, removed.line, removed.index);
+              setRemoved(null);
+            }} />
+        </Card>
+      ) : null}
       {cart.length === 0 ? (
         <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket"
           actionLabel={t('allProducts')} actionIcon="apps"
@@ -57,7 +77,7 @@ export default function Cart() {
                 {l.subsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
                 <Row>
                   <Body muted>{t('quantity')}</Body>
-                  <Stepper compact value={l.qty} onChange={(q) => setQty(l.productId, q)} min={0} max={50} />
+                  <Stepper compact value={l.qty} onChange={(q) => changeQty(l, i, q)} min={0} max={50} />
                 </Row>
               </Card>
             );
