@@ -15,6 +15,7 @@ import {
 } from '@rythulink/api';
 import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
 import { formatDateInput, hourLabel, openingHoursText } from '../src/orders';
+import { registerLocationPayload, type ShopLocation } from '../src/register-location';
 
 const schema = z.object({
   shopName: z.string().trim().min(2),
@@ -58,8 +59,6 @@ function Field({ control, name, labelKey, placeholder, error, icon, keyboardType
     )} />
   );
 }
-
-type ShopLocation = { lat: number; lng: number; label: string; source: 'gps' | 'mandal' };
 
 export default function Register() {
   const { t } = useT();
@@ -143,8 +142,8 @@ export default function Register() {
       opening_hours: openingHoursText(openHour, closeHour),
       open_hour: openHour,
       close_hour: closeHour,
-      lat: location.lat,
-      lng: location.lng,
+      // Mandal pick = mandal centre, labelled as such (#446); GPS = exact.
+      ...registerLocationPayload(location),
       phone: session.phone || undefined,
       document_url: photo?.url ?? undefined,
     });
