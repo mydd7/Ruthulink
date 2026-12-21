@@ -6,6 +6,7 @@ import { join } from 'path';
 // dependencies, so assert the copy wiring directly like packages/ui does.
 const profile = readFileSync(join(__dirname, '..', 'app', 'profile.tsx'), 'utf8');
 const orders = readFileSync(join(__dirname, '..', 'app', 'orders.tsx'), 'utf8');
+const checkout = readFileSync(join(__dirname, '..', 'app', 'checkout.tsx'), 'utf8');
 
 describe('farmer screen copy (audit defect 12)', () => {
   it('guest Profile says guestTitle once (card), not again in the header', () => {
@@ -16,5 +17,18 @@ describe('farmer screen copy (audit defect 12)', () => {
   it('Orders header does not carry home subtitle copy', () => {
     expect(orders).not.toContain("t('farmerHomeSub')");
     expect(orders).toContain("title={t('orderHistory')}");
+  });
+
+  // #384: empty-cart checkout must not render the order form under the
+  // empty state (fulfilment/address/₹0 bill for an order that does not exist).
+  it('Checkout hides the order form and bottom bar when the cart is empty', () => {
+    expect(checkout).toContain('const showEmptyCart = cart.length === 0');
+    expect(checkout).toContain('bottom={cart.length === 0 ? undefined : (');
+    expect(checkout).toContain('{showEmptyCart ? (');
+    expect(checkout).toContain(') : cart.length === 0 ? null : (');
+    // Success overlays stay outside the guard so placed/queued still show.
+    expect(checkout.indexOf('<SuccessOverlay')).toBeGreaterThan(
+      checkout.indexOf("t('reservedNote')"),
+    );
   });
 });
