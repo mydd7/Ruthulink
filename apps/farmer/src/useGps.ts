@@ -39,6 +39,9 @@ export function useGps(onDone?: () => void) {
       } catch { /* label is optional; exact coords are what matter */ }
       session.set({
         district: 'Suryapet', mandal: near.name, villageName,
+        // Exact coords, unknown village: clear any earlier pick's ID so
+        // checkout never charges/assigns the old village (#420).
+        villageId: '',
         latitude, longitude, locationSource: 'gps',
       });
       onDone?.();
