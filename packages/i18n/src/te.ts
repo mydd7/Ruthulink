@@ -323,6 +323,7 @@ export const te: Record<TranslationKey, string> = {
   enterDriverCode: 'డ్రైవర్ పికప్ కోడ్',
   enterFarmerCode: 'రైతు పికప్ కోడ్',
   filterInStock: 'నిల్వ ఉంది',
+  filterLowStock: 'నిల్వ తక్కువ',
   filterOutOfStock: 'నిల్వ లేదు',
   filterNotListed: 'జాబితాలో లేదు',
   fixPriceFor: '{name} ధర సరిచూడండి',

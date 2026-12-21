@@ -479,6 +479,7 @@ Shop app — registration & claim,saveShopDetails,Save shop details,దుకా
 "Shop app — orders, stock & sales",enterDriverCode,Driver's pickup code,డ్రైవర్ పికప్ కోడ్,code/OTP,
 "Shop app — orders, stock & sales",enterFarmerCode,Farmer's pickup code,రైతు పికప్ కోడ్,code/OTP,
 "Shop app — orders, stock & sales",filterInStock,In stock,నిల్వ ఉంది,,
+"Shop app — orders, stock & sales",filterLowStock,Low stock,నిల్వ తక్కువ,,
 "Shop app — orders, stock & sales",filterOutOfStock,Out of stock,నిల్వ లేదు,,
 "Shop app — orders, stock & sales",filterNotListed,Not listed,జాబితాలో లేదు,,
 "Shop app — orders, stock & sales",fixPriceFor,Check the price for {name},{name} ధర సరిచూడండి,money,
