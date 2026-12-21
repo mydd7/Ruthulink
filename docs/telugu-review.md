@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**681 strings** · **218 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**693 strings** · **224 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -73,6 +73,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `support` | Help, legal & support | legal/support |
 | `deleteAccount` | Help, legal & support | legal/support |
 | `deleteConfirm` | Help, legal & support | legal/support |
+| `deleteBlockedLiveOrders` | Help, legal & support | legal/support |
+| `deleteFailed` | Help, legal & support | error |
 | `supportBody` | Help, legal & support | legal/support |
 | `privacyBody` | Help, legal & support | legal/support |
 | `termsBody` | Help, legal & support | money; legal/support |
@@ -148,6 +150,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `orderPlacedSub` | Orders, tracking, codes & ratings | money |
 | `googleNotConfigured` | Login, account & guest browsing | code/OTP |
 | `passwordLabel` | Login, account & guest browsing | code/OTP |
+| `showPassword` | Other (new strings — please still review) | code/OTP |
+| `hidePassword` | Other (new strings — please still review) | code/OTP |
 | `passwordTooShort` | Login, account & guest browsing | code/OTP |
 | `nameRequired` | Login, account & guest browsing | error |
 | `forgotPassword` | Other (new strings — please still review) | code/OTP |
@@ -358,7 +362,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `googleLinkDone` | Google account linked. | Google ఖాతా లింక్ అయింది. |  |  |
 | `googleUnlinkDone` | Google account unlinked. Sign in with mobile number and password. | Google ఖాతా లింక్ తీసివేయబడింది. మొబైల్ నంబర్, పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి. | code/OTP |  |
 
-## Location & map (38)
+## Location & map (39)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -400,6 +404,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `changeVillage` | Change | మార్చండి |  |  |
 | `village` | Village | ఊరు |  |  |
 | `deliveringTo` | Your village | మీ ఊరు |  |  |
+| `locationSearchHint` | Check the spelling, or clear the search to see the full list. | అక్షరాలు సరిచూడండి, లేదా మొత్తం జాబితా చూడటానికి వెతుకులాట తుడిచేయండి. |  |  |
 
 ## Home, search, shops & products (82)
 
@@ -615,7 +620,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `rateDriverTitle` | How was the driver, {name}? | డ్రైవర్ {name} ఎలా చేశారు? |  |  |
 | `rateDriverSubmit` | Rate the driver | డ్రైవర్‌కు రేటింగ్ ఇవ్వండి |  |  |
 
-## Help, legal & support (14)
+## Help, legal & support (17)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -627,6 +632,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `deleteAccountHint` | This permanently deletes your account and personal data. Orders already placed stay with the shop for their records. | ఇది మీ ఖాతాను, వ్యక్తిగత సమాచారాన్ని శాశ్వతంగా తొలగిస్తుంది. ఇప్పటికే పెట్టిన ఆర్డర్లు దుకాణం రికార్డుల కోసం ఉంటాయి. |  |  |
 | `deleteConfirm` | Yes, delete my account | అవును, నా ఖాతాను తొలగించండి | legal/support |  |
 | `deleted` | Your account has been deleted. | మీ ఖాతా తొలగించబడింది. |  |  |
+| `deleteBlockedLiveOrders` | You have a live order. Finish or cancel it first, then delete your account. | మీకు ఒక కొనసాగుతున్న ఆర్డర్ ఉంది. ముందు దాన్ని పూర్తి చేయండి లేదా రద్దు చేయండి, తర్వాత ఖాతాను తొలగించండి. | legal/support |  |
+| `deleteOffline` | No connection. Your account was not deleted. Try again when you are online. | కనెక్షన్ లేదు. మీ ఖాతా తొలగించబడలేదు. ఆన్‌లైన్‌లో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి. |  |  |
+| `deleteFailed` | Your account was not deleted. Please try again. | మీ ఖాతా తొలగించబడలేదు. దయచేసి మళ్లీ ప్రయత్నించండి. | error |  |
 | `supportBody` | Call or WhatsApp us on {phone} (9am–6pm, Mon–Sat). Grievance officer: {officer}, {email}. We reply within 48 hours. | {phone} కు కాల్ లేదా WhatsApp చేయండి (ఉదయం 9–సాయంత్రం 6, సోమ–శని). ఫిర్యాదు అధికారి: {officer}, {email}. 48 గంటల్లో జవాబిస్తాము. | legal/support |  |
 | `privacyBody` | We collect your name, phone number, village and order details only to run orders. We never collect Aadhaar numbers or biometrics. Document photos are stored privately and seen only for approval. You can delete your account any time in the app. | ఆర్డర్లు నడపడానికి మాత్రమే మీ పేరు, ఫోన్ నంబర్, ఊరు, ఆర్డర్ వివరాలు తీసుకుంటాము. ఆధార్ నంబర్లు లేదా బయోమెట్రిక్స్ ఎప్పుడూ తీసుకోము. పత్రాల ఫోటోలు ప్రైవేట్‌గా ఉంచి ఆమోదం కోసమే చూస్తాము. యాప్‌లో ఎప్పుడైనా ఖాతాను తొలగించవచ్చు. | legal/support |  |
 | `termsBody` | The shop is the seller and issues the bill. RythuLink never owns stock and never holds your money: you pay the shop directly, and the delivery fee directly to the driver. Refunds are made by the shop. Prices must not exceed MRP. Urea is availability-only here. | దుకాణమే అమ్మకందారు, బిల్లు దుకాణమే ఇస్తుంది. రైతులింక్ నిల్వను స్వంతం చేసుకోదు, మీ డబ్బును ఉంచుకోదు: దుకాణానికి నేరుగా, డెలివరీ రుసుము డ్రైవర్‌కు నేరుగా చెల్లిస్తారు. వాపసు దుకాణమే ఇస్తుంది. ధర MRP కంటే ఎక్కువ కాకూడదు. యూరియా ఇక్కడ నిల్వ సమాచారం మాత్రమే. | money; legal/support |  |
@@ -687,7 +695,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (119)
+## Shop app — orders, stock & sales (120)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -783,6 +791,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `enterDriverCode` | Driver's pickup code | డ్రైవర్ పికప్ కోడ్ | code/OTP |  |
 | `enterFarmerCode` | Farmer's pickup code | రైతు పికప్ కోడ్ | code/OTP |  |
 | `filterInStock` | In stock | నిల్వ ఉంది |  |  |
+| `filterLowStock` | Low stock | నిల్వ తక్కువ |  |  |
 | `filterOutOfStock` | Out of stock | నిల్వ లేదు |  |  |
 | `filterNotListed` | Not listed | జాబితాలో లేదు |  |  |
 | `fixPriceFor` | Check the price for {name} | {name} ధర సరిచూడండి | money |  |
@@ -862,7 +871,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (130)
+## Other (new strings — please still review) (134)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -888,6 +897,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statOrders7Days` | Orders \· last 7 days | ఆర్డర్లు \· గత 7 రోజులు |  |  |
 | `salesOnOrdersBelow` | Sales on the orders below | కింది ఆర్డర్లపై అమ్మకాలు | money |  |
 | `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
+| `showPassword` | Show password | పాస్‌వర్డ్ చూపించండి | code/OTP |  |
+| `hidePassword` | Hide password | పాస్‌వర్డ్ దాచండి | code/OTP |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |
 | `resetHelp` | Call support from your registered mobile number. After checking it is you, they give you an 8-digit reset code. | మీ నమోదైన మొబైల్ నంబర్ నుండి సపోర్ట్‌కు కాల్ చేయండి. మీరేనని నిర్ధారించిన తర్వాత వారు 8 అంకెల రీసెట్ కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
@@ -908,6 +919,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
+| `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
 | `navigateToFarmer` | Navigate to farmer | రైతు వద్దకు దారి చూపించు |  |  |
 | `dropPointVillage` | The drop point is the village centre. Call the farmer for the exact spot. | దించే స్థలం గ్రామ కేంద్రం. ఖచ్చితమైన స్థలం కోసం రైతుకు ఫోన్ చేయండి. |  |  |
