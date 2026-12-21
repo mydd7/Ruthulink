@@ -54,6 +54,7 @@ import {
   type FeeRules,
   type NewProductInput,
 } from './lib';
+import { VILLAGE_PAGE, filterVillages, pageVillages } from './villages';
 
 type Tab = 'approvals' | 'products' | 'villages' | 'fees' | 'trips' | 'stats' | 'orders' | 'disputes' | 'passwords' | 'audit';
 
@@ -1264,6 +1265,7 @@ function ProductCard(props: { product: Product; onSaveMrp: (p: Product, mrpPaise
 
 function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
   const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(VILLAGE_PAGE);
   const [name, setName] = useState('');
   const [nameTe, setNameTe] = useState('');
   const [mandal, setMandal] = useState('');
@@ -1292,6 +1294,8 @@ function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
     setName(''); setNameTe(''); setMandal(''); setLat(''); setLng('');
   };
 
+  const page = pageVillages(filterVillages(props.villages, query), shown);
+
   return (
     <section aria-labelledby="villages-heading">
       <h2 id="villages-heading">Villages ({props.villages.length})</h2>
@@ -1299,24 +1303,36 @@ function Villages(props: { villages: Village[]; onAdd: (v: Village) => void }) {
         <div className="field">
           <label htmlFor="village-search">Search villages (name or mandal)</label>
           <input id="village-search" type="search" value={query}
-            onChange={(e) => setQuery(e.target.value)} placeholder="e.g. Penpahad" />
+            onChange={(e) => { setQuery(e.target.value); setShown(VILLAGE_PAGE); }}
+            placeholder="e.g. Penpahad" />
         </div>
       </div>
-      <div className="grid">
-        {props.villages
-          .filter((v) => !query.trim() ||
-            `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(query.trim().toLowerCase()))
-          .slice(0, 60)
-          .map((village) => (
-          <article key={village.id} className="card">
-            <h3>{village.name}</h3>
-            <p className="meta">{village.nameTe}</p>
-            <p className="meta">
-              {village.mandal} · {village.lat.toFixed(4)}, {village.lng.toFixed(4)}
-            </p>
-          </article>
-        ))}
-      </div>
+      {page.total === 0 ? (
+        <p className="empty">No villages match this search.</p>
+      ) : (
+        <>
+          <p className="meta">Showing {page.shownCount} of {page.total} matching villages.</p>
+          <div className="grid">
+            {page.visible.map((village) => (
+              <article key={village.id} className="card">
+                <h3>{village.name}</h3>
+                <p className="meta">{village.nameTe}</p>
+                <p className="meta">
+                  {village.mandal} · {village.lat.toFixed(4)}, {village.lng.toFixed(4)}
+                </p>
+              </article>
+            ))}
+          </div>
+          {page.hasMore && (
+            <div className="row">
+              <button type="button" className="secondary"
+                onClick={() => setShown((n) => n + VILLAGE_PAGE)}>
+                Show more villages ({page.remaining} remaining)
+              </button>
+            </div>
+          )}
+        </>
+      )}
 
       <div className="card" style={{ marginTop: 20 }}>
         <h3>Add a village</h3>
