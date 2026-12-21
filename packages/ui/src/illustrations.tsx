@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import Animated, {
   Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue,
-  withDelay, withRepeat, withSequence, withSpring, withTiming,
+  withDelay, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { useLangStore } from '@rythulink/i18n';
 import { tokens } from './tokens-only';
@@ -221,23 +221,22 @@ export function EmptyArt({ kind = 'basket', size = 104 }: { kind?: string; size?
   );
 }
 
-/** Animated shop -> village route: dashed path, moving driver dot. */
-export function RouteArt({ shopLabel, villageLabel, progress = 0.35, live = true, accent }: {
-  shopLabel: string; villageLabel: string; progress?: number; live?: boolean; accent: string;
+/**
+ * Shop -> village route: dashed path, driver dot resting at the real
+ * progress (#317). The dot only moves when progress itself changes (order
+ * state advanced) — it never loops ahead implying movement that may not
+ * be happening, e.g. before a driver has accepted.
+ */
+export function RouteArt({ shopLabel, villageLabel, progress = 0.35, accent }: {
+  shopLabel: string; villageLabel: string; progress?: number; accent: string;
 }) {
   const lang = useLangStore((s) => s.lang);
   const reduced = useReducedMotion();
   const t = useSharedValue(progress);
   useEffect(() => {
-    if (reduced || !live) { t.value = progress; return; }
-    t.value = progress;
-    t.value = withRepeat(
-      withSequence(
-        withTiming(Math.min(1, progress + 0.22), { duration: 2600, easing: Easing.inOut(Easing.quad) }),
-        withTiming(progress, { duration: 2600, easing: Easing.inOut(Easing.quad) }),
-      ), -1,
-    );
-  }, [progress, live, reduced, t]);
+    if (reduced) { t.value = progress; return; }
+    t.value = withTiming(progress, { duration: 600, easing: Easing.out(Easing.quad) });
+  }, [progress, reduced, t]);
   // Approximate the cubic path with two-segment interpolation for the dot.
   const dot = useAnimatedStyle(() => {
     const x = interpolate(t.value, [0, 0.5, 1], [26, 150, 274]);

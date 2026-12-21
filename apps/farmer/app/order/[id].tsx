@@ -160,7 +160,6 @@ export default function OrderPage() {
             shopLabel={order.shopName}
             villageLabel={order.villageName}
             accent={theme.accent}
-            live={live}
             progress={idx >= 0 ? Math.min(0.92, 0.12 + (idx / Math.max(1, flow.length - 1)) * 0.8) : 0.12}
           />
         </Card>
