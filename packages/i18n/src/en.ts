@@ -39,6 +39,7 @@ export const en = {
   licencePending: 'Licence verification pending', phoneNotListed: 'Phone not listed yet',
   locationSaved: 'Location saved', selectMandalFirst: 'Select your mandal first',
   villagesCount: '{count} villages', shopsCount: '{count} shops',
+  mandalsCount: '{count} mandals',
   searchPlaceholder: 'Search fertiliser, e.g. DAP', searchProducts: 'Search products',
   categories: 'Categories', nearbyShops: 'Nearby shops', reorder: 'Order again',
   allProducts: 'All products', catFertiliser: 'Fertilisers', catPesticide: 'Pesticides',
