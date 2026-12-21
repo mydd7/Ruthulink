@@ -134,6 +134,10 @@ async def listing_origin(session, village_id, lat, lng):
     """
     if (lat is None) != (lng is None):
         raise HTTPException(422, "lat and lng must be sent together")
+    if lat == 0 and lng == 0:
+        # (0,0) is the no-GPS-fix sentinel, not a farmer location; using it
+        # as origin reports every shop thousands of km / 0 km dishonestly.
+        raise HTTPException(422, "lat/lng (0,0) is not a real location")
     village = None
     if village_id:
         village = await session.get(Village, village_id)
