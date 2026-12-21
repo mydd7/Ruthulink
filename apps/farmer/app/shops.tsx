@@ -3,10 +3,12 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Body, Caption, Row, Icon, SearchBar, tokens,
-  EmptyState, SecondaryButton, SegmentedControl,
+  EmptyState, SecondaryButton, SegmentedControl, Badge,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { useDirectory, useSession } from '@rythulink/api';
+import { useQuery } from '@tanstack/react-query';
+import { useDirectory, useSession, refreshDirectory, DEMO_MODE } from '@rythulink/api';
+import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
 import {
   nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
 } from '../src/location';
@@ -21,6 +23,17 @@ export default function Shops() {
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(60);
   const [view, setView] = useState<'list' | 'map'>('list');
+  // Live claimed/approved status, same as home (#341): an unclaimed
+  // directory shop must not look orderable in the full list either.
+  // Failure just means no status badge, not fake status.
+  const directoryQuery = useQuery({
+    queryKey: ['directory-shops'],
+    enabled: !DEMO_MODE,
+    queryFn: refreshDirectory,
+    staleTime: 5 * 60 * 1000,
+  });
+  const shopStatus = useMemo(
+    () => shopStatusMap(directoryQuery.data), [directoryQuery.data]);
   const directoryShops = useDirectory((st) => st.shops); // re-sort after a live refresh (#16)
   const shops = useMemo(() => nearbyRealShops(session).filter((s) =>
     shopMatchesQuery(s, query)),
@@ -65,6 +78,14 @@ export default function Shops() {
             <View style={{ flex: 1, gap: 2 }}>
               <Body bold>{s.name}</Body>
               <Caption>{s.village ? `${s.village} · ` : ''}{s.mandal} · {distanceLabel(t, s)}</Caption>
+              {(() => {
+                const badge = shopStatusBadge(shopStatus.get(s.id));
+                return badge ? (
+                  <View style={{ alignSelf: 'flex-start', marginTop: 2 }}>
+                    <Badge label={t(badge.labelKey)} tone={badge.tone} icon={badge.icon} />
+                  </View>
+                ) : null;
+              })()}
             </View>
           </Row>
         </Card>
