@@ -16,6 +16,7 @@ import {
 import { useFarmer, MAX_QTY } from '../../src/store';
 import { farmerPoint } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
+import { chooseOffer } from '../../src/productOffers';
 
 export default function ProductPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,10 +71,9 @@ export default function ProductPage() {
     },
   });
   const offers = offersQuery.data ?? [];
-  const inStock = (o: ProductShopOffer) => !o.stock.outOfStock && o.stock.qty > 0 && o.stock.pricePaise > 0;
-  const selected = offers.find((o) => o.shop.id === selectedShop);
-  // A selected out-of-stock shop must not enable Add.
-  const chosen = selected && inStock(selected) ? selected : offers.find(inStock);
+  // A selected out-of-stock or closed shop must not enable Add (#404):
+  // closed shops stay visible (badge + call) but checkout rejects them.
+  const chosen = chooseOffer(offers, selectedShop);
   const pastel = tokens.pastels[pastelFor(product?.id ?? String(id ?? ''))]!;
 
   if (productQuery.isLoading) {
@@ -180,7 +180,7 @@ export default function ProductPage() {
             </>
           ) : offers.map(({ shop, stock, distanceKm }, i) => {
             const isChosen = chosen?.shop.id === shop.id;
-            const out = !inStock({ shop, stock, distanceKm });
+            const out = stock.outOfStock || stock.qty <= 0 || stock.pricePaise <= 0;
             const updated = localiseTime(lang, stock.updatedAt);
             return (
               <Card key={shop.id} index={i + 2} onPress={() => setSelectedShop(shop.id)}
