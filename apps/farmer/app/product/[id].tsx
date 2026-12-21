@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Screen, Card, Title, Body, SectionHeader, Badge, Notice, Caption,
@@ -27,6 +27,13 @@ export default function ProductPage() {
   const [qty, setQty] = useState(1);
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const addedRef = useRef(false);
+  // #444: this screen stays mounted under /cart in the stack. Reset the
+  // double-tap guard on (re)focus so Add works again after going back to
+  // adjust qty/shop; the guard still blocks a second tap during the
+  // tap/navigation itself.
+  useFocusEffect(useCallback(() => {
+    addedRef.current = false;
+  }, []));
 
   // Live: fetch the real product + approved shops stocking it. Demo: seeded
   // data. An unknown id is an error state — never a different demo product.
