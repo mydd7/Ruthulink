@@ -696,3 +696,6 @@ Other (new strings — please still review),alertPromptOn,Turn on sound,శబ�
 Other (new strings — please still review),alertPromptLater,Not now,ఇప్పుడు కాదు,,
 Other (new strings — please still review),contactPhoneLabel,Mobile number for the driver,డ్రైవర్ కోసం మొబైల్ నంబర్,,
 Other (new strings — please still review),contactPhoneNote,The driver calls this number at delivery. It is not used to log in.,డెలివరీ సమయంలో డ్రైవర్ ఈ నంబర్‌కు కాల్ చేస్తారు. దీన్ని లాగిన్‌కు వాడరు.,,
+Other (new strings — please still review),pricePerPack,Price per pack (₹),ప్యాక్ ధర (₹),money,
+Other (new strings — please still review),packsInStock,{count} packs in stock,{count} ప్యాక్‌లు నిల్వ ఉన్నాయి,,
+Other (new strings — please still review),mrpOnPack,MRP on pack,ప్యాక్‌పై MRP,money,

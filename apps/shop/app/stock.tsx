@@ -16,6 +16,7 @@ import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
 import { matchesStockFilter, type StockFilter } from '../src/stock-filter';
+import { inStockLabelKey, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
 
 interface DraftRow {
   product: Product;
@@ -229,7 +230,7 @@ export default function Stock() {
         const inStock = row.qty > 0 && !row.outOfStock;
         const summary = !row.listed && !isDirty(row)
           ? t('filterNotListed')
-          : [inStock ? t('inStock', { count: row.qty }) : t('outOfStock'),
+          : [inStock ? t(inStockLabelKey(row.product.unit), { count: row.qty }) : t('outOfStock'),
             row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
         return (
           <Card key={row.product.id} index={Math.min(index, 5)}
@@ -261,7 +262,7 @@ export default function Stock() {
                 {row.product.mrpPaise !== null ? (
                   <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
                 ) : (
-                  <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
+                  <Badge label={t(mrpOnUnitLabelKey(row.product.unit))} tone="amber" icon="tag-outline" />
                 )}
                 <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
                 {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
@@ -284,7 +285,7 @@ export default function Stock() {
                     onChange={(qty) => patch(row.product.id, { qty })} compact />
                 </Row>
                 <TextField
-                  label={t('pricePerBag')} icon="currency-inr"
+                  label={t(priceLabelKey(row.product.unit))} icon="currency-inr"
                   value={row.priceText}
                   onChangeText={(priceText) => patch(row.product.id, {
                     priceText: cleanPriceInput(priceText),
