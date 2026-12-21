@@ -12,6 +12,7 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
+import { expiryDateState, formatDateInput } from '../src/orders';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -92,8 +93,10 @@ export default function Claim() {
     }
   };
 
-  const expiryValid = /^\d{4}-\d{2}-\d{2}$/.test(authorisationExpiry)
-    && new Date(`${authorisationExpiry}T23:59:59`) >= new Date();
+  // Half-typed is not expired (#414): only a real past date earns the
+  // renew message; an impossible date gets the format message.
+  const expiryState = expiryDateState(authorisationExpiry);
+  const expiryValid = expiryState === 'ok';
   const formValid = authorisationNo.trim().length >= 3 && expiryValid
     && /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim());
 
@@ -171,9 +174,11 @@ export default function Claim() {
       <TextField label={t('authorisationNo')} icon="shield-check-outline"
         value={authorisationNo} onChangeText={setAuthorisationNo} />
       <TextField label={t('authorisationExpiry')} icon="calendar-outline"
-        value={authorisationExpiry} onChangeText={setAuthorisationExpiry}
-        placeholder="YYYY-MM-DD"
-        error={authorisationExpiry && !expiryValid ? t('licenceExpired') : undefined} />
+        value={authorisationExpiry}
+        onChangeText={(v) => setAuthorisationExpiry(formatDateInput(v))}
+        placeholder="YYYY-MM-DD" keyboardType="numeric" maxLength={10}
+        error={expiryState === 'expired' ? t('licenceExpired')
+          : expiryState === 'invalid' ? t('expiryInvalid') : undefined} />
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
         label={uploading ? t('uploading') : `${t('documentPhoto')}: ${t('uploadPhoto')}`}
