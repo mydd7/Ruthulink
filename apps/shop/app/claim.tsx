@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import {
-  AppHeader, Badge, Body, Card, Notice, PrimaryButton, Screen,
+  AppHeader, Badge, Body, Caption, Card, Notice, PrimaryButton, Screen,
   SecondaryButton, SearchBar, TextField, Title,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
@@ -12,7 +12,7 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
-import { claimResultsPage, filterClaimShops } from '../src/claim-search';
+import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -26,6 +26,7 @@ export default function Claim() {
   const [shops, setShops] = useState<Shop[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(CLAIM_PAGE_SIZE);
   const [selected, setSelected] = useState<Shop | null>(null);
 
   const [authorisationNo, setAuthorisationNo] = useState('');
@@ -59,13 +60,8 @@ export default function Claim() {
   };
   useEffect(() => { if (!DEMO_MODE) load(); }, []);
 
-  const [pages, setPages] = useState(1);
-  const filtered = useMemo(
-    () => filterClaimShops(shops ?? [], query), [shops, query]);
-  // Page in steps of 30 with the remaining count shown — a mandal search
-  // matches far more than 30 of the 272 shops, and a silent cap hid the
-  // owner's own shop (#396).
-  const { visible: results, remaining } = claimResultsPage(filtered, pages);
+  const matches = useMemo(() => claimMatches(shops ?? [], query), [shops, query]);
+  const { visible: results, remaining } = claimPage(matches, limit);
 
   const useGps = async () => {
     if (locating) return;
@@ -134,8 +130,11 @@ export default function Claim() {
       <Screen>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
         <SearchBar value={query}
-          onChangeText={(v) => { setQuery(v); setPages(1); }}
+          onChangeText={(v) => { setQuery(v); setLimit(CLAIM_PAGE_SIZE); }}
           placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
+        {shops !== null && matches.length > 0 ? (
+          <Caption>{t('shopsCount', { count: matches.length })}</Caption>
+        ) : null}
         {shops === null && !loadError ? <Body muted>{t('loadingShops')}</Body> : null}
         {loadError ? (
           <>
@@ -158,7 +157,8 @@ export default function Claim() {
         {remaining > 0 ? (
           <SecondaryButton
             label={`${t('showMore')} · ${t('shopsCount', { count: remaining })}`}
-            icon="chevron-down" onPress={() => setPages((n) => n + 1)} />
+            icon="chevron-down"
+            onPress={() => setLimit((n) => n + CLAIM_PAGE_SIZE)} />
         ) : null}
         <SecondaryButton label={t('shopNotListed')} icon="plus-circle-outline"
           onPress={() => router.replace('/register')} />

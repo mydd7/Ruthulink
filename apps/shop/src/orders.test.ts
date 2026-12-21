@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
-  daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
-  openingHoursText, parseOpeningHours, salesByDay, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
+  allOrdersFallbackCount, daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
+  openingHoursText, parseOpeningHours, salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -36,6 +36,14 @@ describe('shop order helpers', () => {
     const list = [order('a', 'requested'), order('b', 'paid'), order('c', 'ready')];
     expect(filterOrders(list, 'pack').map((o) => o.id)).toEqual(['b']);
     expect(filterOrders(list, 'all')).toHaveLength(3);
+  });
+
+  it('offers a way back to All only when a filter hides existing orders (#380)', () => {
+    expect(allOrdersFallbackCount('new', 3, 0)).toBe(3);
+    expect(allOrdersFallbackCount('pack', 1, 0)).toBe(1);
+    expect(allOrdersFallbackCount('all', 0, 0)).toBeNull();
+    expect(allOrdersFallbackCount('new', 0, 0)).toBeNull();
+    expect(allOrdersFallbackCount('new', 3, 2)).toBeNull();
   });
 
   it('counts minutes and days to deadlines', () => {
@@ -85,6 +93,19 @@ describe('shop order helpers', () => {
     ], now);
     expect(days.map((d) => d.labelKey)).toEqual(['daySun', 'dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'todayShort']);
     expect(days.map((d) => d.paise)).toEqual([10_000, 0, 0, 0, 0, 30_000, 75_000]);
+  });
+
+  it('maps server sales days to chart labels without timezone shift (#357)', () => {
+    // 2026-12-15 is a Tuesday; last server day is today.
+    const days = serverWeekSales([
+      { date: '2026-12-15', salesPaise: 10_000 },
+      { date: '2026-12-20', salesPaise: 20_000 },
+      { date: '2026-12-21', salesPaise: 30_000 },
+      { date: 'not-a-date', salesPaise: 99_000 },
+    ]);
+    expect(days.map((d) => d.labelKey)).toEqual(['dayTue', 'daySun', 'todayShort']);
+    expect(days.map((d) => d.paise)).toEqual([10_000, 20_000, 30_000]);
+    expect(serverWeekSales([])).toEqual([]);
   });
 
   it('flags the chart only when a full page of orders stays inside the week', () => {
