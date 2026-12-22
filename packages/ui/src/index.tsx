@@ -7,7 +7,7 @@
 // with text labels; targets >=48dp; see docs/UX_FLOW.md.
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
+  KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
   type StyleProp, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -618,7 +618,12 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
       {qty <= 0 ? (
         <AnimatedPressable accessibilityLabel={addLabel} disabled={disabled} onPress={onAdd} scaleTo={0.92}>
           <View style={[s.addBtn, tokens.shadowSm, disabled && { opacity: 0.45 }]}>
-            <AppText style={s.addBtnText}>{addLabel}</AppText>
+            <AppText
+              style={addLabel.length > 12 ? s.addBtnTextLong : addLabel.length > 8 ? s.addBtnTextMedium : s.addBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >{addLabel}</AppText>
             <Icon name="plus" size={19} color={tokens.ink} />
           </View>
         </AnimatedPressable>
@@ -640,8 +645,8 @@ export function AddButton({ qty, addLabel, onAdd, onChange, disabled }: {
 }
 
 /** Grid product card: pastel visual, price emphasis, morphing ADD. */
-export function ProductCard({ name, emoji, category, seed, pastel = 0, brand, grade, weightKg, priceLabel, mrpLabel, perLabel, badge, savingsLabel, qty, addLabel, onAdd, onQtyChange, onPress, index, disabled }: {
-  name: string; emoji?: string; category?: string; seed?: number; pastel?: number;
+export function ProductCard({ name, accessibilityLabel, emoji, category, seed, pastel = 0, brand, grade, weightKg, priceLabel, mrpLabel, perLabel, badge, savingsLabel, qty, addLabel, onAdd, onQtyChange, onPress, index, disabled }: {
+  name: string; accessibilityLabel?: string; emoji?: string; category?: string; seed?: number; pastel?: number;
   brand?: string; grade?: string; weightKg?: number;
   priceLabel: string; mrpLabel?: string; perLabel?: string; badge?: React.ReactNode;
   savingsLabel?: string; qty: number; addLabel: string;
@@ -649,9 +654,14 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, brand, gr
   index?: number; disabled?: boolean;
 }) {
   const p = tokens.pastels[pastel % tokens.pastels.length]!;
+  const { width: windowWidth } = useWindowDimensions();
+  // At 360px a long catalogue name cannot fit two lines even at 14dp;
+  // reserve a third line there instead of ellipsising the grade (#520).
+  // The foot is marginTop:auto, so price/button stay aligned in the row.
+  const titleLines = windowWidth < 380 && name.length > 28 ? 3 : 2;
   return (
       <View style={[s.productCard, tokens.shadowSm]}>
-        <AnimatedPressable accessibilityLabel={name} onPress={onPress} scaleTo={0.98}>
+        <AnimatedPressable accessibilityLabel={accessibilityLabel ?? name} onPress={onPress} scaleTo={0.98}>
           <View style={[s.productVisual, badge ? s.productVisualBadged : null, { backgroundColor: p.bg }]}>
             {brand || grade
               ? <ProductBag brand={brand} grade={grade} weightKg={weightKg} size={badge ? 80 : 104} />
@@ -660,7 +670,13 @@ export function ProductCard({ name, emoji, category, seed, pastel = 0, brand, gr
                 : <AppText style={s.productEmoji}>{emoji}</AppText>}
             {badge ? <View style={s.productBadge}>{badge}</View> : null}
           </View>
-          <AppText style={s.productName} numberOfLines={2}>{name}</AppText>
+          <AppText
+            style={[
+              name.length > 34 ? s.productNameLong : name.length > 28 ? s.productNameMedium : s.productName,
+              titleLines === 3 ? s.productNameThreeLines : null,
+            ]}
+            numberOfLines={titleLines}
+          >{name}</AppText>
           {savingsLabel ? <SavingsBadge label={savingsLabel} /> : null}
         </AnimatedPressable>
         <View style={s.productFoot}>
@@ -1453,7 +1469,10 @@ const s = StyleSheet.create({
   catTile: {
     width: 84, height: 108, borderRadius: 24, borderWidth: 1.5, borderColor: tokens.border,
     backgroundColor: tokens.surface,
-    alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4,
+    // 52dp well + 6dp gap + 36dp label box + 12dp vertical padding = 106dp,
+    // inside the fixed 108dp tile (#520; the old 8/10 spacing totalled 116dp
+    // and relied on overflow into the padding).
+    alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 4,
   },
   catWell: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   // Fixed-height centred box: one-line and two-line labels share the same
@@ -1525,9 +1544,13 @@ const s = StyleSheet.create({
   addWrap: { alignSelf: 'stretch' },
   addBtn: {
     minHeight: 52, width: '100%', borderRadius: 15, backgroundColor: tokens.amber,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 14,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 8,
   },
   addBtnText: { fontSize: 16, fontWeight: '800', color: tokens.ink, letterSpacing: 0.6 },
+  // "View shop" / Telugu equivalent must stay on one line in a 360px
+  // two-column card instead of wrapping beside the plus icon (#520).
+  addBtnTextMedium: { fontSize: 14.5, fontWeight: '800', color: tokens.ink, letterSpacing: 0.2 },
+  addBtnTextLong: { fontSize: 12.5, fontWeight: '800', color: tokens.ink, letterSpacing: 0.2 },
   addStepper: {
     minHeight: 52, width: '100%', borderRadius: 15, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4,
@@ -1547,6 +1570,11 @@ const s = StyleSheet.create({
   productVisualBadged: { justifyContent: 'flex-start', paddingTop: 6 },
   productBadge: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   productName: { fontSize: 16.5, fontWeight: '800', color: tokens.ink, lineHeight: 23, minHeight: 46 },
+  // Long catalogue names shrink inside the same reserved two-line box
+  // instead of ellipsising the grade/manufacturer (#520).
+  productNameMedium: { fontSize: 15, fontWeight: '800', color: tokens.ink, lineHeight: 23, minHeight: 46 },
+  productNameLong: { fontSize: 14, fontWeight: '800', color: tokens.ink, lineHeight: 23, minHeight: 46 },
+  productNameThreeLines: { minHeight: 69 },
   productFoot: { flexDirection: 'column', alignItems: 'stretch', gap: 8, marginTop: 'auto' },
   shopCard: {
     backgroundColor: tokens.surface, borderRadius: 24, borderWidth: 1, borderColor: tokens.border,

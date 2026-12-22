@@ -135,3 +135,24 @@ export function popularProducts(products: Product[], limit = 10): Product[] {
   const fill = products.filter((p) => p.brand && !chosen.has(p.id));
   return [...curated, ...fill].slice(0, limit);
 }
+
+/**
+ * Which offer a one-tap Buy-again reorder may add to cart (#412).
+ * The farmer's last shop wins only while it is open, in stock and priced;
+ * a closed / out-of-stock / unpriced row must never be added silently,
+ * because checkout would reject it after the farmer thinks he reordered.
+ * Same orderable rule as the product page (#404). None = product page.
+ */
+export interface ReorderOfferLike {
+  shop: { id: string; isOpen: boolean };
+  stock: { outOfStock: boolean; qty: number; pricePaise: number };
+}
+
+export function reorderOffer<T extends ReorderOfferLike>(
+  offers: T[], lastShopId: string,
+): T | undefined {
+  const orderable = (o: T) => o.shop.isOpen && !o.stock.outOfStock
+    && o.stock.qty > 0 && o.stock.pricePaise > 0;
+  return offers.find((o) => o.shop.id === lastShopId && orderable(o))
+    ?? offers.find(orderable);
+}
