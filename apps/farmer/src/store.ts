@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEMO_MODE, demoOrders, type Fulfilment, type Order } from '@rythulink/api';
+import { DEMO_MODE, demoOrders, type DeliverySlot, type Fulfilment, type Order } from '@rythulink/api';
 
 // Demo mode starts with a small cart from the demo shop so cart/checkout
 // show real items and totals (screenshots, phone preview). Live mode starts
@@ -44,6 +44,11 @@ export function cartLineDisplayName(
 interface FarmerState {
   cartShopId: string | null; cartShopName: string; cart: CartLine[];
   fulfilment: Fulfilment; address: string; orders: Order[];
+  // Checkout draft (#557): landmark + delivery slot live here with the
+  // address, not in checkout-screen state, so leaving checkout (guest
+  // login redirect, back to cart) cannot silently reset the slot to ASAP
+  // or blank the landmark the driver needs.
+  landmark: string; deliverySlot: DeliverySlot;
   addToCart: (shopId: string, shopName: string, line: CartLine) => void;
   setQty: (productId: string, qty: number) => void;
   /** Undo a cart-line removal (#347): restore line + shop, unless the cart
@@ -51,6 +56,7 @@ interface FarmerState {
   restoreCartLine: (shopId: string, shopName: string, line: CartLine, index: number) => boolean;
   clearCart: () => void;
   setFulfilment: (f: Fulfilment) => void; setAddress: (a: string) => void;
+  setLandmark: (landmark: string) => void; setDeliverySlot: (slot: DeliverySlot) => void;
   addOrder: (o: Order) => void; updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
 }
@@ -58,6 +64,7 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   cartShopId: DEMO_MODE ? 's1' : null,
   cartShopName: DEMO_MODE ? 'Demo Sri Sai Fertilisers' : '',
   cart: demoCart, fulfilment: DEMO_MODE ? 'delivery' : 'pickup', address: '',
+  landmark: '', deliverySlot: 'asap',
   orders: DEMO_MODE ? demoOrders.filter((o) => o.farmerPhone === '9000000020') : [],
   addToCart: (shopId, shopName, line) => set((s) => {
     if (!shopId || !line.productId || !Number.isFinite(line.pricePaise) || line.pricePaise <= 0) return s;
@@ -95,6 +102,8 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   clearCart: () => set({ cart: [], cartShopId: null, cartShopName: '' }),
   setFulfilment: (fulfilment) => set({ fulfilment }),
   setAddress: (address) => set({ address }),
+  setLandmark: (landmark) => set({ landmark }),
+  setDeliverySlot: (deliverySlot) => set({ deliverySlot }),
   addOrder: (o) => set((s) => ({
     orders: [o, ...s.orders.filter((x) => x.id !== o.id)],
   })),
@@ -115,3 +124,18 @@ export const cartTotalPaise = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.pricePaise) ? l.pricePaise : 0) * (l.qty || 0), 0);
 export const cartWeightKg = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.weightKg) ? l.weightKg : 0) * (l.qty || 0), 0);
+
+/**
+ * Landmark/slot from a saved cart payload (#557). Payloads saved before
+ * these fields existed, or with invalid values, fall back to blank/ASAP
+ * instead of breaking checkout hydration.
+ */
+export function savedCheckoutDraft(
+  saved: { landmark?: unknown; deliverySlot?: unknown } | undefined | null,
+): { landmark: string; deliverySlot: DeliverySlot } {
+  const slot = saved?.deliverySlot;
+  return {
+    landmark: typeof saved?.landmark === 'string' ? saved.landmark : '',
+    deliverySlot: slot === 'morning' || slot === 'evening' ? slot : 'asap',
+  };
+}
