@@ -12,6 +12,7 @@ import { productCardAction } from './productGridAction';
 import { productCardName } from './productCardName';
 import { productCardA11yLabel } from './productCardA11y';
 import { pastelFor, seedFor } from './visuals';
+import { unitLabelKeys } from './unitLabel';
 
 /** Two-column product grid shared by home sections and the products screen. */
 export function ProductGrid({ products }: { products: Product[] }) {
@@ -50,7 +51,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
         const priceLabel = price !== null ? `₹${rupees(price)}`
           : p.mrpPaise !== null ? t('mrp', { price: rupees(p.mrpPaise) }) : t('priceAtShop');
         const perLabel = price !== null ? t('bestPrice')
-          : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag');
+          : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t(unitLabelKeys(p.unit).per);
         const badgeLabel = p.availabilityOnly ? t('availabilityShort')
           : p.subsidised ? t('pickupOnlyShort') : undefined;
         return (
