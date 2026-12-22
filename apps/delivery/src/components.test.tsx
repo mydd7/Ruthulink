@@ -45,6 +45,17 @@ describe('delivery TripCard', () => {
     expect(screen.getByText('Open for 12 more min')).toBeTruthy();
   });
 
+  it('does not claim earnings on a cancelled trip (#542)', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={{ ...offer, state: 'cancelled' }} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/You earn/)).toBeNull();
+    expect(screen.getByText('Delivery fee ₹150')).toBeTruthy();
+  });
+
   it('says an offer is closing once its deadline has passed', async () => {
     const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
     await render(

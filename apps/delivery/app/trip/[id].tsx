@@ -13,7 +13,7 @@ import {
 } from '@rythulink/api';
 import {
   mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
-  syncActionDetailed, tripDistanceKm, type SyncOutcome,
+  syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
 import { AddressFlagCard, PriorAddressNotice, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
@@ -391,7 +391,7 @@ export default function Trip() {
         ) : null}
         <View>
           <AppText style={{ fontSize: 27, fontWeight: '800', color: theme.accent, lineHeight: 35 }}>
-            {t('tripFee', { fee: rupees(order.deliveryFeePaise) })}
+            {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
           <Caption>{`${t('total')}: ${money(order.itemTotalPaise)} · ${t('deliveryFeeNote')}`}</Caption>
         </View>

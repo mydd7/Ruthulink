@@ -5,7 +5,7 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
-import { minutesUntil, stateKey, stateTone, tripDistanceKm, type OfferBatch } from './lib';
+import { minutesUntil, stateKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index }: {
@@ -51,7 +51,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
       <Row>
         <View style={{ flex: 1 }}>
           <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
-            {t('tripFee', { fee: rupees(order.deliveryFeePaise) })}
+            {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
           <Caption>{t('deliveryFeeNote')}</Caption>
         </View>
