@@ -90,13 +90,15 @@ export function FadeInView({ index = 0, children, style }: {
 }
 
 /** Pressable with spring scale feedback + light haptic. */
-export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill, selected }: {
+export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill, selected, expanded }: {
   children: React.ReactNode; onPress?: () => void; disabled?: boolean;
   style?: StyleProp<ViewStyle>; accessibilityLabel?: string; testID?: string; scaleTo?: number;
   /** Stretch to the parent row height (paired buttons of equal height). */
   fill?: boolean;
   /** For toggle-like choices (e.g. language cards): exposed to screen readers. */
   selected?: boolean;
+  /** For expand/collapse rows (e.g. shop Stock editors): exposed to screen readers. */
+  expanded?: boolean;
 }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
@@ -105,7 +107,8 @@ export function AnimatedPressable({ children, onPress, disabled, style, accessib
     <Animated.View style={[anim, fill && { flex: 1 }, style]}>
       <Pressable style={fill ? { flex: 1 } : undefined}
         testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ disabled: !!disabled, selected }} disabled={disabled}
+        accessibilityState={{ disabled: !!disabled, selected, expanded }}
+        aria-expanded={expanded} disabled={disabled}
         onPressIn={() => { if (!reduced) scale.value = withSpring(scaleTo, SPRING); }}
         onPressOut={() => { scale.value = withSpring(1, SPRING); }}
         onPress={() => { haptic(); onPress?.(); }}

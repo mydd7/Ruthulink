@@ -18,7 +18,7 @@ describe('LanguagePicker (#327)', () => {
 
   it('exposes selection to accessibility', () => {
     expect(pressable).toContain('selected');
-    expect(pressable).toMatch(/accessibilityState=\{\{ disabled: !!disabled, selected \}\}/);
+    expect(pressable).toMatch(/accessibilityState=\{\{ disabled: !!disabled, selected, expanded \}\}/);
     expect(picker).toContain('selected={selected}');
   });
 
