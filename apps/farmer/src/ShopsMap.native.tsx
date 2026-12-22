@@ -14,10 +14,11 @@ import { distanceLabel } from './location';
  * point must never look like the shop's real location. Capped at the
  * nearest 50 for low-cost phones.
  */
-export function ShopsMap({ shops, centre, farmerPoint, onOpenShop }: {
+export function ShopsMap({ shops, centre, farmerPoint, approximateFarmerPoint, onOpenShop }: {
   shops: ShopWithDistance[];
   centre: { lat: number; lng: number };
   farmerPoint: { lat: number; lng: number } | null;
+  approximateFarmerPoint?: boolean;
   onOpenShop: (id: string) => void;
 }) {
   const { t } = useT();
@@ -49,8 +50,8 @@ export function ShopsMap({ shops, centre, farmerPoint, onOpenShop }: {
               opacity={s.precision === 'mandal' ? 0.75 : 1}
               title={s.name}
               description={s.precision === 'exact'
-                ? distanceLabel(t, s)
-                : `${distanceLabel(t, s)} · ${t('approxAreaPin')}`}
+                ? distanceLabel(t, s, approximateFarmerPoint)
+                : `${distanceLabel(t, s, approximateFarmerPoint)} · ${t('approxAreaPin')}`}
               onCalloutPress={() => onOpenShop(s.id)}
             />
           ))}

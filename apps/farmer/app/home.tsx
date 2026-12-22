@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -13,16 +13,19 @@ import {
   demoProducts, rupees, useSession, useDirectory, refreshDirectory, loadProducts, useCatalogue,
   fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
-import { nearbyRealShops, distanceLabel, locationLabel, farmerPoint } from '../src/location';
+import {
+  nearbyRealShops, distanceLabel, locationLabel, farmerPoint, farmerPointIsApproximate,
+} from '../src/location';
 import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
+import { useCartSwitchConfirm } from '../src/CartSwitchConfirm';
 import { productMatchesQuery } from '../src/productSearch';
 import {
-  buyAgainItems, mostBoughtProducts, popularProducts, topShops,
+  buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   type BuyAgainItem,
 } from '../src/homeRanking';
 
@@ -45,11 +48,14 @@ export default function Home() {
   const cart = useFarmer((s) => s.cart);
   const orders = useFarmer((s) => s.orders);
   const setOrders = useFarmer((s) => s.setOrders);
-  const addToCart = useFarmer((s) => s.addToCart);
+  const { requestAdd, cartSwitchDialog } = useCartSwitchConfirm();
   const loggedIn = useSession((s) => s.loggedIn);
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [reordering, setReordering] = useState<string | null>(null);
+  // Synchronous in-flight guard (#488): state alone lands after re-render,
+  // so a fast second tap could still slip through before disabled applies.
+  const reorderingRef = useRef(false);
 
   // Live catalogue only: on failure show error+retry, never demo products
   // with demo prices that checkout would then try to order for real.
@@ -113,31 +119,36 @@ export default function Home() {
    * no longer stocks it, land on the product page to pick another shop.
    */
   const quickReorder = async (item: BuyAgainItem) => {
+    if (reorderingRef.current) return; // double-tap / two-card race guard (#488)
     if (DEMO_MODE || item.product.availabilityOnly) {
       router.push(`/product/${item.product.id}`);
       return;
     }
+    reorderingRef.current = true;
     setReordering(item.product.id);
     try {
       const offers = await fetchProductShops(item.product.id, farmerPoint(session));
-      const offer = offers.find((o) => o.shop.id === item.shopId && o.stock.qty > 0)
-        ?? offers.find((o) => o.stock.qty > 0);
+      // Never add from a closed / out-of-stock / unpriced shop (#412):
+      // checkout would reject it after the farmer thinks he reordered.
+      const offer = reorderOffer(offers, item.shopId);
       if (!offer) {
         router.push(`/product/${item.product.id}`);
         return;
       }
-      addToCart(offer.shop.id, offer.shop.name, {
+      // #452: reorder may land on a different shop than the cart's —
+      // confirm before that clears the cart; toast only on a real add.
+      requestAdd(offer.shop.id, offer.shop.name, {
         productId: item.product.id, productName: item.product.name, productNameTe: item.product.nameTe,
         qty: Math.min(item.lastQty, offer.stock.qty),
         pricePaise: offer.stock.pricePaise, weightKg: item.product.weightKg,
-        subsidised: item.product.subsidised,
-      });
-      showToast(t('addedToCart', {
+        subsidised: item.product.subsidised, stockQty: offer.stock.qty,
+      }, () => showToast(t('addedToCart', {
         name: lang === 'te' ? item.product.nameTe : item.product.name,
-      }), 'cart-check');
+      }), 'cart-check'));
     } catch {
       router.push(`/product/${item.product.id}`);
     } finally {
+      reorderingRef.current = false;
       setReordering(null);
     }
   };
@@ -229,16 +240,17 @@ export default function Home() {
                     </AnimatedPressable>
                     <AnimatedPressable
                       accessibilityLabel={`${t('buyAgain')}: ${item.product.name}`}
+                      disabled={reordering !== null}
                       scaleTo={0.97} onPress={() => { void quickReorder(item); }}>
                       <View style={{
                         minHeight: 48, borderRadius: 999, alignItems: 'center',
                         justifyContent: 'center', flexDirection: 'row', gap: 8,
                         backgroundColor: '#0B5D2E',
-                        opacity: reordering === item.product.id ? 0.6 : 1,
+                        opacity: reordering !== null ? 0.6 : 1,
                       }}>
                         <Icon name="repeat" size={20} color="#FFFFFF" />
                         <AppText style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>
-                          {t('buyAgain')}
+                          {reordering === item.product.id ? t('loading') : t('buyAgain')}
                         </AppText>
                       </View>
                     </AnimatedPressable>
@@ -255,7 +267,7 @@ export default function Home() {
               contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
               {shopsTop.map(({ shop: s, boughtHere }, i) => (
                 <ShopCard key={s.id} index={i} width={262} name={s.name}
-                  meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s)}`}
+                  meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s, farmerPointIsApproximate(session))}`}
                   pills={(
                     <>
                       {/* Status first (#286): orderable honesty must be in
@@ -270,7 +282,9 @@ export default function Home() {
                   onPress={() => router.push(`/shop/${s.id}`)} />
               ))}
             </ScrollView>
-            <Caption>{`${directoryShops.length} ${t('shopsNearYou')}`}</Caption>
+            {/* #464: this is the district-wide directory total, not shops
+                near the farmer — state it plainly, never "near you". */}
+            <Caption>{t('shopsCount', { count: directoryShops.length })}</Caption>
           </FadeInView>
 
           <View style={{ gap: 4, paddingTop: 6 }}>
@@ -303,6 +317,7 @@ export default function Home() {
           </FadeInView>
         </>
       )}
+      {cartSwitchDialog}
     </Screen>
   );
 }
