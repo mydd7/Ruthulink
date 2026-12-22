@@ -16,6 +16,7 @@ import { useShop } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 import { useLiveShopOrders, useLiveShopProfile } from '../src/hooks';
 import { resetSeenOrders, setupForegroundAlerts } from '../src/alerts';
+import { SHOP_TABS, TAB_ROUTES } from '../src/tabs';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const queryClient = new QueryClient({
@@ -27,7 +28,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-const TAB_ROUTES = ['/home', '/orders', '/stock', '/profile', '/history'];
 
 /**
  * App-wide background work, mounted once:
@@ -65,12 +65,12 @@ function AppTabs() {
     <TabBar
       active={pathname}
       onPress={(key) => { if (key !== pathname) router.replace(key as never); }}
-      tabs={[
-        { key: '/home', label: t('home'), icon: 'home-outline' },
-        { key: '/orders', label: t('orders'), icon: 'receipt-text-outline', badge: newCount },
-        { key: '/stock', label: t('stock'), icon: 'package-variant-closed' },
-        { key: '/profile', label: t('profile'), icon: 'account-outline' },
-      ]}
+      tabs={SHOP_TABS.map((tab) => ({
+        key: tab.key,
+        label: t(tab.labelKey),
+        icon: tab.icon,
+        ...(tab.key === '/orders' ? { badge: newCount } : {}),
+      }))}
     />
   );
 }
