@@ -11,6 +11,7 @@ import { OrderCard } from '../src/components';
 import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
 import { PAST_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
+import { ordersLoadState } from '../src/orders-load-state';
 
 export default function History() {
   const { t } = useT();
@@ -50,6 +51,12 @@ export default function History() {
   // the orders listed below and labelled as such — never "Total sales",
   // since the loaded page is only the newest 100 orders.
   const salesQuery = useShopSales();
+  // Until the first orders fetch settles, ₹0 fallback stats / "no orders"
+  // would be a guess (#410); cached orders still show as ready.
+  const loadState = ordersLoadState({
+    demo: DEMO_MODE, isLoading: query.isLoading,
+    isError: query.isError, count: orders.length,
+  });
   const week = salesQuery.data;
   return (
     <Screen
@@ -60,10 +67,10 @@ export default function History() {
           .finally(() => setRefreshing(false));
       } : undefined}>
       <AppHeader title={t('history')} subtitle={t('salesSummary')} />
-      {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
+      {loadState === 'loading' ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
       ) : null}
-      {!DEMO_MODE && query.isError && orders.length === 0 ? (
+      {loadState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : null}
       {!DEMO_MODE && week ? (
@@ -77,7 +84,7 @@ export default function History() {
         </FadeInView>
       ) : !DEMO_MODE && salesQuery.isLoading ? (
         <SkeletonCard />
-      ) : (
+      ) : loadState !== 'ready' ? null : (
         <FadeInView index={1}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <StatCard index={1} icon="cash-multiple" pastel={0}
@@ -87,9 +94,11 @@ export default function History() {
           </View>
         </FadeInView>
       )}
-      <SectionTitle>{t('orderHistory')}</SectionTitle>
+      {loadState === 'ready' || past.length > 0 ? (
+        <SectionTitle>{t('orderHistory')}</SectionTitle>
+      ) : null}
       {past.length === 0 ? (
-        <EmptyState title={t('noOrders')} kind="basket" />
+        loadState === 'ready' ? <EmptyState title={t('noOrders')} kind="basket" /> : null
       ) : past.map((order, i) => (
         <OrderCard key={order.id} index={i + 2} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />

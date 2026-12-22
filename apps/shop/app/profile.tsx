@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
-  Body, Caption, Card, Notice, PrimaryButton, Row, Stepper, TextField, Title, ToggleRow,
+  Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SkeletonCard, Stepper,
+  TextField, Title, ToggleRow,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useSession } from '@rythulink/api';
@@ -10,9 +11,11 @@ import { ProfileScreen } from '../src/common-screens';
 import { MY_SHOP } from '../src/lib';
 import { useShop } from '../src/store';
 import { useLiveShopProfile } from '../src/hooks';
+import { profileDetailsState } from '../src/profile-details';
 import {
   daysUntil, hourLabel, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
+import { shopPhoneDraft } from '../src/profile-phone';
 
 export default function Profile() {
   const { t } = useT();
@@ -24,10 +27,20 @@ export default function Profile() {
   const setProfile = useShop((s) => s.setProfile);
   const sessionName = useSession((s) => s.name);
   const [error, setError] = useState('');
-  useLiveShopProfile();
+  const profileQuery = useLiveShopProfile();
 
   const shop = profile ?? (DEMO_MODE ? MY_SHOP : null);
+  // #406: never let the details card vanish silently in live mode — show
+  // loading/error (with retry) until a profile exists; a cached profile
+  // keeps the card through background refetch errors.
+  const detailsState = profileDetailsState({
+    demoMode: DEMO_MODE,
+    hasShop: !!shop,
+    isLoading: profileQuery.isLoading,
+    isError: profileQuery.isError,
+  });
   const [upi, setUpi] = useState(shop?.upiId ?? '');
+  const [phone, setPhone] = useState(shop?.phone ?? '');
   const [openHour, setOpenHour] = useState(() => parseOpeningHours(shop?.openingHours)[0]);
   const [closeHour, setCloseHour] = useState(() => parseOpeningHours(shop?.openingHours)[1]);
   const [saving, setSaving] = useState(false);
@@ -38,26 +51,37 @@ export default function Profile() {
   useEffect(() => {
     if (!shop || touched) return;
     setUpi(shop.upiId);
+    setPhone(shop.phone ?? '');
     const [o, c] = parseOpeningHours(shop.openingHours);
     setOpenHour(o); setCloseHour(c);
-  }, [shop?.upiId, shop?.openingHours, touched]);
+  }, [shop?.upiId, shop?.phone, shop?.openingHours, touched]);
 
   const hoursText = openingHoursText(openHour, closeHour);
-  const dirty = !!shop && (upi.trim() !== shop.upiId || hoursText !== shop.openingHours);
+  const phoneDraft = shopPhoneDraft(shop?.phone, phone);
+  const dirty = !!shop && (upi.trim() !== shop.upiId || hoursText !== shop.openingHours
+    || phoneDraft.dirty);
   const upiBad = upi.trim().length > 0 && !UPI_PATTERN.test(upi.trim());
   const expiryDays = shop?.authorisationExpiry ? daysUntil(shop.authorisationExpiry) : null;
 
   const saveDetails = async () => {
-    if (!shop || upiBad || !upi.trim()) return;
+    if (!shop || upiBad || !upi.trim() || phoneDraft.blocksSave) return;
     setSaving(true); setSaveMsg(null);
-    const body = { upi_id: upi.trim(), opening_hours: hoursText, open_hour: openHour, close_hour: closeHour };
+    const body = {
+      upi_id: upi.trim(), opening_hours: hoursText, open_hour: openHour, close_hour: closeHour,
+      // Only send the phone when the owner changed it (#450); an untouched
+      // empty phone must not blank or block a UPI/hours-only save.
+      ...(phoneDraft.dirty ? { phone: phoneDraft.normalised } : {}),
+    };
     const out = await syncActionDetailed('/shops/me', 'PATCH', body);
     setSaving(false);
     if (out.result === 'error') {
       setSaveMsg({ text: t(syncErrorKey(out.status, out.message)), tone: 'warn' });
       return;
     }
-    setProfile({ ...shop, upiId: upi.trim(), openingHours: hoursText });
+    setProfile({
+      ...shop, upiId: upi.trim(), openingHours: hoursText,
+      phone: phoneDraft.dirty ? phoneDraft.normalised : shop.phone,
+    });
     setTouched(false);
     setSaveMsg(out.result === 'queued'
       ? { text: t('queuedAction'), tone: 'info' }
@@ -89,6 +113,14 @@ export default function Profile() {
         {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       </Card>
 
+      {detailsState === 'loading' ? (
+        <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+        <SkeletonCard /></>
+      ) : null}
+      {detailsState === 'error' ? (
+        <ErrorState message={t('networkError')} onRetry={() => { void profileQuery.refetch(); }} />
+      ) : null}
+
       {shop ? (
         <Card index={3}>
           <Title>{t('shopDetails')}</Title>
@@ -101,7 +133,20 @@ export default function Profile() {
           ) : expiryDays !== null && expiryDays <= 30 ? (
             <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpiresSoon', { days: expiryDays })}</Notice>
           ) : null}
-          {shop.phone ? <Caption>{shop.phone}</Caption> : null}
+          {/* Editable (#450): this is the number farmers call; a shop with
+              no/old phone must be able to fix it here. */}
+          <TextField
+            label={t('shopPhone')} icon="cellphone"
+            value={phone}
+            onChangeText={(v) => {
+              setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13));
+              setTouched(true); setSaveMsg(null);
+            }}
+            keyboardType="phone-pad"
+            maxLength={13}
+            placeholder={t('phonePlaceholder')}
+            error={phoneDraft.blocksSave ? t('invalidPhone') : undefined}
+          />
 
           <TextField
             label={t('upiId')}
@@ -139,7 +184,7 @@ export default function Profile() {
           <PrimaryButton
             label={saving ? t('loading') : dirty ? t('saveShopDetails') : t('noChanges')}
             icon="content-save-outline"
-            disabled={!dirty || saving || upiBad || !upi.trim()}
+            disabled={!dirty || saving || upiBad || !upi.trim() || phoneDraft.blocksSave}
             onPress={() => { void saveDetails(); }}
           />
         </Card>

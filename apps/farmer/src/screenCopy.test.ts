@@ -6,6 +6,9 @@ import { join } from 'path';
 // dependencies, so assert the copy wiring directly like packages/ui does.
 const profile = readFileSync(join(__dirname, '..', 'app', 'profile.tsx'), 'utf8');
 const orders = readFileSync(join(__dirname, '..', 'app', 'orders.tsx'), 'utf8');
+const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+const shopPage = readFileSync(join(__dirname, '..', 'app', 'shop', '[id].tsx'), 'utf8');
+const checkout = readFileSync(join(__dirname, '..', 'app', 'checkout.tsx'), 'utf8');
 
 describe('farmer screen copy (audit defect 12)', () => {
   it('guest Profile says guestTitle once (card), not again in the header', () => {
@@ -16,5 +19,45 @@ describe('farmer screen copy (audit defect 12)', () => {
   it('Orders header does not carry home subtitle copy', () => {
     expect(orders).not.toContain("t('farmerHomeSub')");
     expect(orders).toContain("title={t('orderHistory')}");
+  });
+
+  // #464: directoryShops.length is the district-wide directory total, so
+  // pairing it with "shops near you" told a far-away farmer hundreds of
+  // shops were near him. The caption must state the total plainly.
+  it('Home shop caption does not call the whole directory "near you"', () => {
+    expect(home).not.toContain("t('shopsNearYou')");
+    expect(home).toContain("t('shopsCount', { count: directoryShops.length })");
+  });
+
+  // #386: empty-stock shop page showed Call shop twice (sticky bottom bar
+  // plus empty-state button) and All products routed to /home.
+  it('shop page has one Call shop action and All products goes to /products', () => {
+    expect(shopPage.match(/t\('callShop'\)/g)).toHaveLength(1);
+    expect(shopPage).toContain("label={t('allProducts')}");
+    expect(shopPage).toContain("router.push('/products')");
+    expect(shopPage).not.toContain("router.push('/home')");
+  });
+
+  // #384: empty-cart checkout must not render the order form under the
+  // empty state (fulfilment/address/₹0 bill for an order that does not exist).
+  it('Checkout hides the order form and bottom bar when the cart is empty', () => {
+    expect(checkout).toContain('const showEmptyCart = cart.length === 0');
+    expect(checkout).toContain('bottom={cart.length === 0 ? undefined : (');
+    expect(checkout).toContain('{showEmptyCart ? (');
+    expect(checkout).toContain(') : cart.length === 0 ? null : (');
+    // Success overlays stay outside the guard so placed/queued still show.
+    expect(checkout.indexOf('<SuccessOverlay')).toBeGreaterThan(
+      checkout.indexOf("t('reservedNote')"),
+    );
+  });
+});
+
+const productPage = readFileSync(join(__dirname, '..', 'app', 'product', '[id].tsx'), 'utf8');
+
+describe('urea product page (#382)', () => {
+  it('compare-prices section is hidden for availability-only products', () => {
+    // Offers query is disabled for urea, so an unconditional section always
+    // renders the no-shops empty state and contradicts availability-only.
+    expect(productPage).toContain("{!product.availabilityOnly ? (\n        <>\n          <SectionHeader title={t('comparePrices')} />");
   });
 });
