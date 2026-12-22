@@ -15,7 +15,7 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { markSaved, matchesStockFilter, qtyPatch, type StockDraft, type StockFilter } from '../src/stock-filter';
 
 interface DraftRow {
   product: Product;
@@ -140,14 +140,23 @@ export default function Stock() {
     }
     savingRef.current = true;
     setSaving(true);
-    const entries: ShopStock[] = changed.map((row) => ({
-      shopId: stock[0]?.shopId ?? '',
-      productId: row.product.id,
-      qty: row.qty,
-      pricePaise: pricePaise(row),
-      outOfStock: row.outOfStock || row.qty === 0,
-      updatedAt: new Date().toISOString(),
-    }));
+    // Capture the drafts being sent now: the owner can keep editing while
+    // the PUTs are in flight, and only these tap-time values may be marked
+    // saved on success (#547).
+    const sent = new Map<string, StockDraft>(changed.map((row) => [row.product.id, {
+      qty: row.qty, priceText: row.priceText, outOfStock: row.outOfStock,
+    }]));
+    const entries: ShopStock[] = changed.map((row) => {
+      const draft = sent.get(row.product.id)!;
+      return {
+        shopId: stock[0]?.shopId ?? '',
+        productId: row.product.id,
+        qty: draft.qty,
+        pricePaise: paiseFromPriceText(draft.priceText),
+        outOfStock: draft.outOfStock || draft.qty === 0,
+        updatedAt: new Date().toISOString(),
+      };
+    });
     const outcomes = await Promise.all(entries.map((entry) => syncActionDetailed(
       `/shops/me/stock/${entry.productId}`,
       'PUT',
@@ -159,12 +168,9 @@ export default function Stock() {
     const savedIds = new Set(entries.filter((_, i) => outcomes[i]!.result !== 'error').map((e) => e.productId));
     const saved = entries.filter((e) => savedIds.has(e.productId));
     setStock([...stock.filter((s) => !savedIds.has(s.productId)), ...saved]);
-    setRows((prev) => prev.map((r) => (savedIds.has(r.product.id) ? {
-      ...r,
-      listed: true,
-      outOfStock: r.outOfStock || r.qty === 0,
-      initial: { qty: r.qty, priceText: r.priceText, outOfStock: r.outOfStock || r.qty === 0 },
-    } : r)));
+    setRows((prev) => prev.map((r) => (savedIds.has(r.product.id)
+      ? markSaved(r, sent.get(r.product.id)!)
+      : r)));
     const failed = outcomes.filter((o) => o.result === 'error');
     if (failed.length > 0) {
       const first = failed[0]!;
