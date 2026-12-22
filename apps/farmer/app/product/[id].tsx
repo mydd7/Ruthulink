@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Screen, Card, Title, Body, SectionHeader, Badge, Notice, Caption,
@@ -17,6 +17,7 @@ import { MAX_QTY } from '../../src/store';
 import { useCartSwitchConfirm } from '../../src/CartSwitchConfirm';
 import { farmerPoint } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
+import { chooseOffer } from '../../src/productOffers';
 
 export default function ProductPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,6 +29,13 @@ export default function ProductPage() {
   const [qty, setQty] = useState(1);
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const addedRef = useRef(false);
+  // #444: this screen stays mounted under /cart in the stack. Reset the
+  // double-tap guard on (re)focus so Add works again after going back to
+  // adjust qty/shop; the guard still blocks a second tap during the
+  // tap/navigation itself.
+  useFocusEffect(useCallback(() => {
+    addedRef.current = false;
+  }, []));
 
   // Live: fetch the real product + approved shops stocking it. Demo: seeded
   // data. An unknown id is an error state — never a different demo product.
@@ -71,10 +79,9 @@ export default function ProductPage() {
     },
   });
   const offers = offersQuery.data ?? [];
-  const inStock = (o: ProductShopOffer) => !o.stock.outOfStock && o.stock.qty > 0 && o.stock.pricePaise > 0;
-  const selected = offers.find((o) => o.shop.id === selectedShop);
-  // A selected out-of-stock shop must not enable Add.
-  const chosen = selected && inStock(selected) ? selected : offers.find(inStock);
+  // A selected out-of-stock or closed shop must not enable Add (#404):
+  // closed shops stay visible (badge + call) but checkout rejects them.
+  const chosen = chooseOffer(offers, selectedShop);
   const pastel = tokens.pastels[pastelFor(product?.id ?? String(id ?? ''))]!;
 
   if (productQuery.isLoading) {
@@ -114,7 +121,7 @@ export default function ProductPage() {
             productId: product.id, productName: product.name, productNameTe: product.nameTe,
             qty: Math.min(qty, maxQty),
             pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg,
-            subsidised: product.subsidised,
+            subsidised: product.subsidised, stockQty: chosen.stock.qty,
           }, () => {
             addedRef.current = true;
             showToast(t('addedToCart', { name }), 'cart-check');
@@ -169,72 +176,76 @@ export default function ProductPage() {
         </Card>
       ) : null}
 
-      <SectionHeader title={t('comparePrices')} />
-      {offersQuery.isLoading ? <SkeletonCard /> : null}
-      {offersQuery.isError ? (
-        <ErrorState message={t('networkError')} onRetry={() => { void offersQuery.refetch(); }} />
-      ) : null}
-      {!offersQuery.isLoading && !offersQuery.isError && offers.length === 0 ? (
+      {!product.availabilityOnly ? (
         <>
-          <EmptyState title={t('noShops')} hint={t('noStockYet')} kind="search" />
-          <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
-            onPress={() => router.push('/shops')} />
+          <SectionHeader title={t('comparePrices')} />
+          {offersQuery.isLoading ? <SkeletonCard /> : null}
+          {offersQuery.isError ? (
+            <ErrorState message={t('networkError')} onRetry={() => { void offersQuery.refetch(); }} />
+          ) : null}
+          {!offersQuery.isLoading && !offersQuery.isError && offers.length === 0 ? (
+            <>
+              <EmptyState title={t('noShops')} hint={t('noStockYet')} kind="search" />
+              <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
+                onPress={() => router.push('/shops')} />
+            </>
+          ) : offers.map(({ shop, stock, distanceKm }, i) => {
+            const isChosen = chosen?.shop.id === shop.id;
+            const out = stock.outOfStock || stock.qty <= 0 || stock.pricePaise <= 0;
+            const updated = localiseTime(lang, stock.updatedAt);
+            return (
+              <Card key={shop.id} index={i + 2} onPress={() => setSelectedShop(shop.id)}
+                style={isChosen ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
+                <Row>
+                  <View style={{
+                    width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: isChosen ? '#fff' : theme.tint,
+                  }}>
+                    <Icon name="storefront-outline" size={25} color={theme.tintInk} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Title>{shop.name}</Title>
+                    <Caption>
+                      {[shop.villageName, distanceKm > 0 ? t('kmAway', { km: distanceKm.toFixed(1) }) : '']
+                        .filter(Boolean).join(' · ')}
+                    </Caption>
+                  </View>
+                </Row>
+                <Row>
+                  {isChosen ? <Badge label={t('selected')} tone="ok" icon="check" /> : null}
+                  {shop.rating ? <Badge label={String(shop.rating)} tone="amber" icon="star" /> : null}
+                  <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
+                    tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
+                  <Badge
+                    label={out ? t('outOfStock') : stock.qty <= 5 ? t('lowStock', { count: stock.qty }) : t('inStock', { count: stock.qty })}
+                    tone={out ? 'danger' : stock.qty <= 5 ? 'warn' : 'ok'} icon="package-variant-closed" />
+                </Row>
+                <StockBar qty={out ? 0 : stock.qty} label={t('stockLevel')} />
+                {product.mrpPaise !== null && stock.pricePaise > 0 && stock.pricePaise < product.mrpPaise ? (
+                  <SavingsBadge label={t('saveVsMrp', { amount: rupees(product.mrpPaise - stock.pricePaise) })} />
+                ) : null}
+                {stock.pricePaise > 0 ? (
+                  <PriceTag large price={`₹${rupees(stock.pricePaise)}`}
+                    {...(product.mrpPaise !== null && stock.pricePaise < product.mrpPaise
+                      ? { mrp: `₹${rupees(product.mrpPaise)}` } : {})}
+                    perLabel={t('perBag')} />
+                ) : <Body muted>{t('priceAtShop')}</Body>}
+                {(updated || shop.authorisationNo) ? (
+                  <Caption>
+                    {[updated ? t('updatedAt', { time: updated }) : '',
+                      shop.authorisationNo ? t('licenceNo', { no: shop.authorisationNo }) : '']
+                      .filter(Boolean).join(' · ')}
+                  </Caption>
+                ) : null}
+                {shop.phone ? (
+                  <SecondaryButton label={t('callShop')} icon="phone-outline"
+                    onPress={() => { Linking.openURL(`tel:${shop.phone}`).catch(() => undefined); }} />
+                ) : null}
+              </Card>
+            );
+          })}
         </>
-      ) : offers.map(({ shop, stock, distanceKm }, i) => {
-        const isChosen = chosen?.shop.id === shop.id;
-        const out = !inStock({ shop, stock, distanceKm });
-        const updated = localiseTime(lang, stock.updatedAt);
-        return (
-          <Card key={shop.id} index={i + 2} onPress={() => setSelectedShop(shop.id)}
-            style={isChosen ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
-            <Row>
-              <View style={{
-                width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: isChosen ? '#fff' : theme.tint,
-              }}>
-                <Icon name="storefront-outline" size={25} color={theme.tintInk} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Title>{shop.name}</Title>
-                <Caption>
-                  {[shop.villageName, distanceKm > 0 ? t('kmAway', { km: distanceKm.toFixed(1) }) : '']
-                    .filter(Boolean).join(' · ')}
-                </Caption>
-              </View>
-            </Row>
-            <Row>
-              {isChosen ? <Badge label={t('selected')} tone="ok" icon="check" /> : null}
-              {shop.rating ? <Badge label={String(shop.rating)} tone="amber" icon="star" /> : null}
-              <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
-                tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
-              <Badge
-                label={out ? t('outOfStock') : stock.qty <= 5 ? t('lowStock', { count: stock.qty }) : t('inStock', { count: stock.qty })}
-                tone={out ? 'danger' : stock.qty <= 5 ? 'warn' : 'ok'} icon="package-variant-closed" />
-            </Row>
-            <StockBar qty={out ? 0 : stock.qty} label={t('stockLevel')} />
-            {product.mrpPaise !== null && stock.pricePaise > 0 && stock.pricePaise < product.mrpPaise ? (
-              <SavingsBadge label={t('saveVsMrp', { amount: rupees(product.mrpPaise - stock.pricePaise) })} />
-            ) : null}
-            {stock.pricePaise > 0 ? (
-              <PriceTag large price={`₹${rupees(stock.pricePaise)}`}
-                {...(product.mrpPaise !== null && stock.pricePaise < product.mrpPaise
-                  ? { mrp: `₹${rupees(product.mrpPaise)}` } : {})}
-                perLabel={t('perBag')} />
-            ) : <Body muted>{t('priceAtShop')}</Body>}
-            {(updated || shop.authorisationNo) ? (
-              <Caption>
-                {[updated ? t('updatedAt', { time: updated }) : '',
-                  shop.authorisationNo ? t('licenceNo', { no: shop.authorisationNo }) : '']
-                  .filter(Boolean).join(' · ')}
-              </Caption>
-            ) : null}
-            {shop.phone ? (
-              <SecondaryButton label={t('callShop')} icon="phone-outline"
-                onPress={() => { Linking.openURL(`tel:${shop.phone}`).catch(() => undefined); }} />
-            ) : null}
-          </Card>
-        );
-      })}
+      ) : null}
       {cartSwitchDialog}
     </Screen>
   );

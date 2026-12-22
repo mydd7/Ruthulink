@@ -78,7 +78,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
                 requestAdd(offer.shop.id, offer.shop.name, {
                   productId: p.id, productName: p.name, productNameTe: p.nameTe, qty: 1,
                   pricePaise: offer.stock.pricePaise, weightKg: p.weightKg,
-                  subsidised: p.subsidised,
+                  subsidised: p.subsidised, stockQty: offer.stock.qty,
                 }, () => showToast(
                   t('addedToCart', { name: lang === 'te' ? p.nameTe : p.name }), 'cart-check'));
               }}

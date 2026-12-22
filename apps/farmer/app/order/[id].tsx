@@ -10,12 +10,13 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
-  ApiError, DEMO_MODE, api, demoShops, driverMapsUrl, driverTracking, fetchOrder, isNetworkError, rupees,
-  useSession, type Order, type OrderState,
+  ApiError, DEMO_MODE, api, demoProducts, demoShops, driverMapsUrl, driverTracking, fetchOrder,
+  isNetworkError, rupees, useCatalogue, useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
+import { orderItemDisplayName } from '../../src/orderItemName';
 import { isUpiId, upiPayUrl } from '../../src/upi';
-import { canCancel, canDispute, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
+import { canCancel, canDispute, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 
@@ -25,12 +26,15 @@ export default function OrderPage() {
   const router = useRouter();
   const theme = useTheme();
   const loggedIn = useSession((s) => s.loggedIn);
+  const catalogue = useCatalogue((s) => s.products);
   const orders = useFarmer((s) => s.orders);
   const updateOrder = useFarmer((s) => s.updateOrder);
   const addOrder = useFarmer((s) => s.addOrder);
   const local = orders.find((o) => o.id === id);
-  const [stars, setStars] = useState(5);
-  const [driverStars, setDriverStars] = useState(5);
+  // #408: null = not picked yet, so the rating already given is preselected
+  // (order may arrive after first render via the poll query).
+  const [stars, setStars] = useState<number | null>(null);
+  const [driverStars, setDriverStars] = useState<number | null>(null);
   const [report, setReport] = useState('');
   const [notice, setNotice] = useState('');
   // #138: the farmer opens their UPI app first, then confirms they paid.
@@ -122,6 +126,8 @@ export default function OrderPage() {
   const idx = flow.indexOf(order.state === 'collected' ? 'delivered' : order.state);
   const live = idx >= 0 && idx < flow.length - 1;
   const stateLabel = t(`state_${order.state}` as TranslationKey);
+  const shopRating = ratingSelection(order.rating, stars);
+  const driverRating = ratingSelection(order.driverRating, driverStars);
   const showDispute = canDispute(order);
   // The awaiting-driver card has its own cancel next to "switch to pickup".
   const showCancel = canCancel(order) && order.state !== 'awaiting_driver';
@@ -176,7 +182,7 @@ export default function OrderPage() {
         <SectionTitle>{t('items')}</SectionTitle>
         {order.items.map((i, n) => (
           <Row key={`${i.productId}-${n}`}>
-            <View style={{ flex: 1 }}><Body>{i.productName} × {i.qty}</Body></View>
+            <View style={{ flex: 1 }}><Body>{orderItemDisplayName(i, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × {i.qty}</Body></View>
             <Body bold>₹{rupees(i.pricePaise * i.qty)}</Body>
           </Row>
         ))}
@@ -282,10 +288,12 @@ export default function OrderPage() {
         <Card index={4}>
           <SectionTitle>{t('rateTitle')}</SectionTitle>
           <Row>{[1, 2, 3, 4, 5].map((n) => (
-            <Chip key={n} label={`${n} ★`} selected={stars === n} onPress={() => setStars(n)} />
+            <Chip key={n} label={`${n} ★`} selected={shopRating.selected === n} onPress={() => setStars(n)} />
           ))}</Row>
-          <PrimaryButton label={t('rateSubmit')} icon="star-outline" disabled={busy}
-            onPress={() => void act(`/orders/${order.id}/rate`, { stars }, { rating: stars }, t('thankYou'))} />
+          <PrimaryButton label={t('rateSubmit')} icon="star-outline"
+            disabled={busy || shopRating.unchanged}
+            onPress={() => void act(`/orders/${order.id}/rate`,
+              { stars: shopRating.selected }, { rating: shopRating.selected }, t('thankYou'))} />
         </Card>
       ) : null}
 
@@ -293,12 +301,13 @@ export default function OrderPage() {
         <Card index={4}>
           <SectionTitle>{t('rateDriverTitle', { name: order.driverName })}</SectionTitle>
           <Row>{[1, 2, 3, 4, 5].map((n) => (
-            <Chip key={n} label={`${n} ★`} selected={(order.driverRating ?? driverStars) === n}
+            <Chip key={n} label={`${n} ★`} selected={driverRating.selected === n}
               onPress={() => setDriverStars(n)} />
           ))}</Row>
-          <PrimaryButton label={t('rateDriverSubmit')} icon="truck-check-outline" disabled={busy}
-            onPress={() => void act(`/orders/${order.id}/rate-driver`, { stars: driverStars },
-              { driverRating: driverStars }, t('thankYou'))} />
+          <PrimaryButton label={t('rateDriverSubmit')} icon="truck-check-outline"
+            disabled={busy || driverRating.unchanged}
+            onPress={() => void act(`/orders/${order.id}/rate-driver`,
+              { stars: driverRating.selected }, { driverRating: driverRating.selected }, t('thankYou'))} />
         </Card>
       ) : null}
 
