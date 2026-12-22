@@ -1,4 +1,4 @@
-import { LOW_STOCK_MAX, matchesStockFilter } from './stock-filter';
+import { LOW_STOCK_MAX, matchesStockFilter, qtyPatch } from './stock-filter';
 
 const row = (qty: number, listed = true, outOfStock = false) => ({ qty, listed, outOfStock });
 
@@ -33,5 +33,18 @@ describe('matchesStockFilter lowStock (#335)', () => {
     expect(matchesStockFilter(row(0, false), 'outOfStock')).toBe(false);
     expect(matchesStockFilter(row(0, false), 'notListed')).toBe(true);
     expect(matchesStockFilter(row(3), 'notListed')).toBe(false);
+  });
+});
+
+describe('qtyPatch restock (#418)', () => {
+  it('clears the forced out-of-stock flag when restocking from 0', () => {
+    expect(qtyPatch({ qty: 0, outOfStock: true }, 50)).toEqual({ qty: 50, outOfStock: false });
+  });
+  it('keeps a deliberate mark-out when adjusting qty above 0', () => {
+    expect(qtyPatch({ qty: 50, outOfStock: true }, 60)).toEqual({ qty: 60, outOfStock: true });
+  });
+  it('leaves the flag alone when qty goes to or stays at 0', () => {
+    expect(qtyPatch({ qty: 50, outOfStock: false }, 0)).toEqual({ qty: 0, outOfStock: false });
+    expect(qtyPatch({ qty: 0, outOfStock: true }, 0)).toEqual({ qty: 0, outOfStock: true });
   });
 });

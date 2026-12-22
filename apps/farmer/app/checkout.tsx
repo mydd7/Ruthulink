@@ -16,6 +16,7 @@ import { nearbyRealShops, locationLabel } from '../src/location';
 import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '../src/store';
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
+import { checkoutActionDisabled } from '../src/checkoutAction';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -77,6 +78,9 @@ export default function Checkout() {
   const contactToSend = askContact ? contactPhoneToSend(contactInput) : null;
   const callNumber = driverCallNumber(session);
   const sendingRef = useRef(false);
+  // Empty cart: show only the empty state, not a form for a non-existent
+  // order (#384). Placed/queued overlays still show after the cart clears.
+  const showEmptyCart = cart.length === 0 && placedId === null && !queuedOrder;
 
   const send = async () => {
     if (sendingRef.current || !cart.length || !shopId) return; // double-tap guard
@@ -150,24 +154,26 @@ export default function Checkout() {
   };
 
   return (
-    <Screen bottom={(
+    <Screen bottom={cart.length === 0 ? undefined : (
       <BottomActionBar totalLabel={t('totalToShop')} totalValue={`₹${rupees(itemTotal)}`}
         actionLabel={sending ? t('loading') : session.loggedIn ? t('sendOrder') : t('loginToOrder')}
         icon="send-outline"
-        disabled={sending || !cart.length || !shopId
-          || (effectiveFulfilment === 'delivery' && !address.trim())
-          || (askContact && !contactToSend)}
+        disabled={checkoutActionDisabled({
+          sending, cartLength: cart.length, shopId, loggedIn: session.loggedIn,
+          fulfilment: effectiveFulfilment, address, askContact, contactToSend,
+        })}
         onAction={send} />
     )}>
       <AppHeader eyebrow={cartShopName ? t('cartFrom', { shop: cartShopName }) : undefined}
         title={t('summary')} subtitle={t('payShopDirect')} />
       {sendError ? <Notice tone="warn" icon="alert-circle-outline">{sendError}</Notice> : null}
-      {cart.length === 0 && placedId === null && !queuedOrder ? (
+      {showEmptyCart ? (
         <>
           <EmptyState title={t('cartEmpty')} hint={t('cartEmptyHint')} kind="basket" />
           <PrimaryButton label={t('allProducts')} icon="apps" onPress={() => router.replace('/home')} />
         </>
-      ) : null}
+      ) : cart.length === 0 ? null : (
+        <>
       <SectionTitle>{t('fulfilmentTitle')}</SectionTitle>
       <SegmentedControl
         value={hasSubsidised ? 'pickup' : fulfilment}
@@ -282,6 +288,8 @@ export default function Checkout() {
         </Row>
       </Card>
       <Notice tone="info" icon="shield-check-outline">{t('reservedNote')}</Notice>
+        </>
+      )}
       <SuccessOverlay
         visible={placedId !== null}
         title={t('orderPlacedTitle')}
