@@ -25,6 +25,28 @@ describe('claim search paging (#361)', () => {
     expect(claimMatches(rows, 'nomatch')).toEqual([]);
   });
 
+  it('name + mandal words match across fields, any order (#504)', () => {
+    const rows = [
+      shop(1, { name: 'Sri Sai Fertilisers', mandal: 'Kodad', address: 'Main Road' }),
+      shop(2, { name: 'Sri Sai Fertilisers', mandal: 'Suryapet', address: 'Main Road' }),
+      shop(3, { name: 'Lakshmi Traders', mandal: 'Kodad', address: 'Near bus stand' }),
+    ];
+    expect(claimMatches(rows, 'Sai Kodad').map((s) => s.id)).toEqual(['s1']);
+    expect(claimMatches(rows, 'Kodad Sai').map((s) => s.id)).toEqual(['s1']);
+    expect(claimMatches(rows, 'sai main kodad').map((s) => s.id)).toEqual(['s1']);
+  });
+
+  it('punctuation and extra spaces in the query do not break matching (#504)', () => {
+    const rows = [shop(1, { name: 'Sri Sai Fertilisers', mandal: 'Kodad' })];
+    expect(claimMatches(rows, 'Sri Sai,  Kodad').map((s) => s.id)).toEqual(['s1']);
+    expect(claimMatches(rows, '  sai   kodad ').map((s) => s.id)).toEqual(['s1']);
+  });
+
+  it('every query word must match — an unmatched word yields nothing (#504)', () => {
+    const rows = [shop(1, { name: 'Sri Sai Fertilisers', mandal: 'Kodad' })];
+    expect(claimMatches(rows, 'sai huzurnagar')).toEqual([]);
+  });
+
   it('first page caps at the page size and reports the rest as remaining', () => {
     const page = claimPage(many, CLAIM_PAGE_SIZE);
     expect(CLAIM_PAGE_SIZE).toBe(30);

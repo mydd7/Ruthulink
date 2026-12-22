@@ -9,12 +9,12 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime, rejectReasonCode, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, orderWeightKg, useSession, type OrderState,
+  DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, useSession, type OrderState,
 } from '@rythulink/api';
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
-import { minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -105,6 +105,7 @@ export default function OrderDetail() {
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
+  const weightKg = knownOrderWeightKg(order);
   const path = isDelivery ? DELIVERY_PATH : PICKUP_PATH;
 
   const move = (
@@ -259,7 +260,9 @@ export default function OrderDetail() {
           <Title>{money(order.itemTotalPaise)}</Title>
         </Row>
         <Row>
-          <Badge label={`${t('bags', { count: orderBags(order) })} • ${t('weightKg', { kg: orderWeightKg(order) })}`}
+          <Badge label={weightKg === null
+            ? t('bags', { count: orderBags(order) })
+            : `${t('bags', { count: orderBags(order) })} • ${t('weightKg', { kg: weightKg })}`}
             tone="neutral" icon="package-variant-closed" />
           {order.deliveryFeePaise > 0 ? (
             <Badge label={t('feePaidToDriver', { fee: Math.round(order.deliveryFeePaise / 100) })}
