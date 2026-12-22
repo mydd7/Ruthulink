@@ -1,0 +1,27 @@
+import { ordersLoadState } from './orders-load-state';
+
+describe('ordersLoadState (#410)', () => {
+  it('first load pending with nothing cached is loading, not empty', () => {
+    expect(ordersLoadState({ demo: false, isLoading: true, isError: false, count: 0 }))
+      .toBe('loading');
+  });
+
+  it('first load failed with nothing cached is error, not empty', () => {
+    expect(ordersLoadState({ demo: false, isLoading: false, isError: true, count: 0 }))
+      .toBe('error');
+  });
+
+  it('cached orders win over a refetch error or pending refetch', () => {
+    expect(ordersLoadState({ demo: false, isLoading: false, isError: true, count: 3 }))
+      .toBe('ready');
+    expect(ordersLoadState({ demo: false, isLoading: true, isError: false, count: 3 }))
+      .toBe('ready');
+  });
+
+  it('demo and settled empty results are ready (genuine empty state)', () => {
+    expect(ordersLoadState({ demo: true, isLoading: true, isError: true, count: 0 }))
+      .toBe('ready');
+    expect(ordersLoadState({ demo: false, isLoading: false, isError: false, count: 0 }))
+      .toBe('ready');
+  });
+});

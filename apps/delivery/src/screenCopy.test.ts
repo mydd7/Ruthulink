@@ -25,3 +25,18 @@ describe('delivery Trips offline empty state (#378)', () => {
     expect(trips).toContain('onAction={() => change(true)}');
   });
 });
+
+// #478: the online zero-offers empty state on Home and Trips is gated on the
+// offers actually being known; the offline go-online state is not gated.
+describe('delivery no-trips empty state gating (#478)', () => {
+  const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+  it('Home gates the online empty state on noOffersKnown', () => {
+    expect(home).toContain('noOffersKnown({');
+    expect(home).toContain(') : noOffers ? (');
+  });
+  it('Trips gates the online empty state on noOffersKnown, offline action kept', () => {
+    expect(trips).toContain('noOffersKnown({');
+    expect(trips).toContain(') : noOffers ? (');
+    expect(trips).toContain('onAction={() => change(true)}');
+  });
+});
