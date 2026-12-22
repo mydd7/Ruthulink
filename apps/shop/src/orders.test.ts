@@ -154,6 +154,15 @@ describe('actionsFirst (#255)', () => {
   });
 });
 
+describe('openSyncOutcome (#474)', () => {
+  it('queued offline change is announced, not silently treated as applied', () => {
+    const { openSyncOutcome } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(openSyncOutcome('queued')).toEqual({ revert: false, messageKey: 'queuedAction' });
+    expect(openSyncOutcome('error')).toEqual({ revert: true, messageKey: 'errorGeneric' });
+    expect(openSyncOutcome('ok')).toEqual({ revert: false, messageKey: null });
+  });
+});
+
 describe('shopWaitingState (#422)', () => {
   it('tells a suspended shop it is paused, not waiting for approval', () => {
     const { shopWaitingState } = jest.requireActual('./orders') as typeof import('./orders');

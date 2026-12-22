@@ -251,6 +251,21 @@ export function actionsFirst(todo: readonly unknown[]): boolean {
   return todo.length > 0;
 }
 
+/**
+ * What the open/closed switch does after its PATCH settles (#474):
+ * a server refusal reverts the switch; a queued offline change keeps the
+ * optimistic position but must say it has not reached the server yet —
+ * otherwise the owner believes the shop is open/closed when farmers
+ * still see the old state until the queue flushes.
+ */
+export function openSyncOutcome(result: 'ok' | 'queued' | 'error'): {
+  revert: boolean; messageKey: 'errorGeneric' | 'queuedAction' | null;
+} {
+  if (result === 'error') return { revert: true, messageKey: 'errorGeneric' };
+  if (result === 'queued') return { revert: false, messageKey: 'queuedAction' };
+  return { revert: false, messageKey: null };
+}
+
 export type ShopWaitingState = 'approved' | 'pending' | 'suspended';
 
 /**
