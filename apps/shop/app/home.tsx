@@ -11,12 +11,12 @@ import { DEMO_MODE, rupees, useSession } from '@rythulink/api';
 import { OrderCard } from '../src/components';
 import { MY_SHOP, syncAction } from '../src/lib';
 import { ACTIVE_STATES, useShop } from '../src/store';
-import { useLiveShopOrders } from '../src/hooks';
+import { useLiveShopOrders, useShopSales } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
 import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
 import { ordersLoadState } from '../src/orders-load-state';
 import {
-  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, sortByUrgency,
+  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -33,6 +33,7 @@ export default function Home() {
   const setAlertPromptDismissed = useShop((s) => s.setAlertPromptDismissed);
   const sessionName = useSession((s) => s.name);
   const ordersQuery = useLiveShopOrders(true);
+  const salesQuery = useShopSales();
   const [refreshing, setRefreshing] = useState(false);
   const [alertsDenied, setAlertsDenied] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -43,11 +44,18 @@ export default function Home() {
   // One list of what the shop must do now, most urgent first (new requests,
   // payments to check, packing, handover) instead of only new requests.
   const todo = sortByUrgency(orders.filter(needsShopAction));
-  const salesToday = orders
-    .filter((o) => SALE_STATES.includes(o.state) && isToday(o.createdAt))
-    .reduce((sum, o) => sum + o.itemTotalPaise, 0);
+  // Server sales (#357): same IST completion-day numbers as History, so
+  // Home and History agree and a full loaded page cannot undercount.
+  // Demo/offline/server-error falls back to the loaded orders, caveated.
+  const serverWeek = DEMO_MODE ? [] : serverWeekSales(salesQuery.data?.days ?? []);
+  const hasServerSales = serverWeek.length > 0;
+  const salesToday = hasServerSales
+    ? serverWeek[serverWeek.length - 1]!.paise
+    : orders
+      .filter((o) => SALE_STATES.includes(o.state) && isToday(o.createdAt))
+      .reduce((sum, o) => sum + o.itemTotalPaise, 0);
   const licenceDays = daysUntil(profile?.authorisationExpiry);
-  const weekSales = salesByDay(orders);
+  const weekSales = hasServerSales ? serverWeek : salesByDay(orders);
   const weekHasSales = weekSales.some((d) => d.paise > 0);
 
   const openShop = () => {
@@ -128,7 +136,7 @@ export default function Home() {
       refreshing={refreshing || ordersQuery.isRefetching}
       onRefresh={!DEMO_MODE ? () => {
         setRefreshing(true);
-        ordersQuery.refetch().finally(() => setRefreshing(false));
+        Promise.all([ordersQuery.refetch(), salesQuery.refetch()]).finally(() => setRefreshing(false));
       } : undefined}
       bottom={<PrimaryButton label={t('updateStock')} icon="package-variant-closed"
         onPress={() => router.push('/stock')} />}>
@@ -190,7 +198,7 @@ export default function Home() {
               display: d.paise >= 100_000 ? `₹${(d.paise / 100_000).toFixed(1)}k` : `₹${rupees(d.paise)}`,
             }))}
           />
-          {salesWindowMayBeShort(orders) ? (
+          {!hasServerSales && salesWindowMayBeShort(orders) ? (
             <Body muted>{t('salesChartRecentOnly')}</Body>
           ) : null}
         </Card>
