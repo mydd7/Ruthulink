@@ -15,7 +15,7 @@ import {
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import {
-  MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
+  isFutureDate, MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
   VEHICLE_TYPES, type VehicleType,
 } from '../src/lib';
 import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
@@ -28,18 +28,13 @@ const VEHICLE_LABEL_KEYS: Record<VehicleType, TranslationKey> = {
   'Two-wheeler': 'vehicleTwoWheeler',
 };
 
-const futureDate = (v: string) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const d = new Date(`${v}T23:59:59`);
-  return Number.isFinite(d.getTime()) && d >= new Date();
-};
 const schema = z.object({
   name: z.string().min(2),
   capacityKg: z.string().refine((v) => vehicleFits(Number(v) || 0, 1)),
   // Admin checks these before approval; the server enforces the same.
   vehicleNumber: z.string().refine((v) => v.replace(/\s/g, '').length >= 6),
   licenceNumber: z.string().refine((v) => v.replace(/\s/g, '').length >= 6),
-  licenceExpiry: z.string().refine(futureDate),
+  licenceExpiry: z.string().refine((v) => isFutureDate(v)),
 });
 type Values = z.infer<typeof schema>;
 

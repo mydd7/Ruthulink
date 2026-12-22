@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppHeader, Badge, Body, Card, Chip, EmptyState, ErrorState, Notice, PrimaryButton, Row,
-  Screen, SearchBar, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
+  Screen, SearchBar, SecondaryButton, SkeletonCard, Stepper, TextField, Title, ToggleRow, Caption,
   ProductArt, ProductBag, StockBar, tokens, AnimatedPressable, Icon,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
@@ -15,7 +15,9 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { matchesStockFilter, type StockFilter } from '../src/stock-filter';
+import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { stockProductMatchesQuery } from '../src/stock-search';
+import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
 import { inStockLabelKey, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
 
 interface DraftRow {
@@ -72,6 +74,7 @@ export default function Stock() {
     DEMO_MODE ? buildRows(demoProducts, stock) : []);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(STOCK_PAGE_SIZE);
   const [filter, setFilter] = useState<StockFilter>('all');
   // Rows are compact (name, quantity, price) until the owner taps one to
   // edit, so 50+ products fit in a short scroll instead of a very long one.
@@ -113,16 +116,14 @@ export default function Stock() {
   // block saving (previously every demo row was PUT with a price).
   const firstInvalid = changed.find((row) => !priceWithinMrp(pricePaise(row), row.product));
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (q && !r.product.name.toLowerCase().includes(q)
-        && !(r.product.brand ?? '').toLowerCase().includes(q)
-        && !(r.product.grade ?? '').toLowerCase().includes(q)
-        && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
-      return matchesStockFilter(r, filter);
-    });
-  }, [rows, search, filter]);
+  const visible = useMemo(() => rows.filter((r) =>
+    stockProductMatchesQuery(r.product, search) && matchesStockFilter(r, filter)),
+  [rows, search, filter]);
+
+  // Page the 92-card list (#492); dirty/expanded rows always stay rendered
+  // so unsaved work and Save's invalid-price row are never below the cut.
+  const { shown, remaining } = stockPage(
+    visible, limit, (r) => isDirty(r) || expanded.has(r.product.id));
 
   const patch = (productId: string, change: Partial<DraftRow>) => {
     setMessage('');
@@ -205,11 +206,11 @@ export default function Stock() {
       ) : null}
       {rows.length > 0 ? (
         <>
-          <SearchBar value={search} onChangeText={setSearch} placeholder={t('searchProducts')} label={t('searchProducts')} />
+          <SearchBar value={search} onChangeText={(v) => { setSearch(v); setLimit(STOCK_PAGE_SIZE); }} placeholder={t('searchProducts')} label={t('searchProducts')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
             {FILTERS.map((f) => (
-              <Chip key={f.key} selected={filter === f.key} onPress={() => setFilter(f.key)}
+              <Chip key={f.key} selected={filter === f.key} onPress={() => { setFilter(f.key); setLimit(STOCK_PAGE_SIZE); }}
                 label={`${t(f.label)} (${rows.filter((r) => matchesStockFilter(r, f.key)).length})`} />
             ))}
           </ScrollView>
@@ -219,10 +220,10 @@ export default function Stock() {
         <EmptyState title={t('noProductsMatch')} kind="basket"
           {...(search !== '' || filter !== 'all' ? {
             actionLabel: t('clearSearch'), actionIcon: 'close-circle-outline' as const,
-            onAction: () => { setSearch(''); setFilter('all'); },
+            onAction: () => { setSearch(''); setFilter('all'); setLimit(STOCK_PAGE_SIZE); },
           } : {})} />
       ) : null}
-      {visible.map((row, index) => {
+      {shown.map((row, index) => {
         const aboveMrp = row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);
         const missingPrice = row.priceText === '' && isDirty(row);
         const pastel = tokens.pastels[index % tokens.pastels.length]!;
@@ -276,13 +277,13 @@ export default function Stock() {
                       value={String(row.qty)}
                       onChangeText={(text) => {
                         const qty = Math.min(999, Number(text.replace(/\D/g, '')) || 0);
-                        patch(row.product.id, { qty });
+                        patch(row.product.id, qtyPatch(row, qty));
                       }}
                       keyboardType="numeric" maxLength={3}
                     />
                   </View>
                   <Stepper value={row.qty} min={0} max={999}
-                    onChange={(qty) => patch(row.product.id, { qty })} compact />
+                    onChange={(qty) => patch(row.product.id, qtyPatch(row, qty))} compact />
                 </Row>
                 <TextField
                   label={t(priceLabelKey(row.product.unit))} icon="currency-inr"
@@ -305,6 +306,12 @@ export default function Stock() {
           </Card>
         );
       })}
+      {remaining > 0 ? (
+        <SecondaryButton
+          label={`${t('showMore')} · ${t('productsCount', { count: remaining })}`}
+          icon="chevron-down"
+          onPress={() => setLimit((n) => n + STOCK_PAGE_SIZE)} />
+      ) : null}
     </Screen>
   );
 }
