@@ -575,6 +575,10 @@ export default function Trip() {
                       disabled={busy} onPress={() => setConfirmReport(kind)} />
                   ))}
                 </View>
+                {/* #609: an accidental tap must be undoable without sending
+                    a report — same Cancel the hand-back card already has. */}
+                <SecondaryButton label={t('cancel')} icon="close"
+                  onPress={() => setShowOther(false)} />
               </Card>
             ) : (
               <SecondaryButton label={t('reportOtherProblem')} icon="alert-outline"
@@ -597,6 +601,9 @@ export default function Trip() {
             {photoLine ? <Caption>{photoLine}</Caption> : null}
             <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
               disabled={busy || photoState === 'uploading'} onPress={() => report('farmer_unavailable')} />
+            {/* #609: collapse without reporting if tapped by accident. */}
+            <SecondaryButton label={t('cancel')} icon="close" disabled={busy}
+              onPress={() => setShowUnavailable(false)} />
           </Card>
         ) : (
           <SecondaryButton
