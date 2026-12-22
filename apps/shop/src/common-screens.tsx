@@ -77,13 +77,20 @@ export function InfoScreen({ kind }: { kind: 'privacy' | 'terms' }) {
 export function SupportScreen() {
   const { t } = useT();
   const goBack = useGoBack('/profile');
-  const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
+  // #613: a failed tel:/mailto: open (no dialer/mail app) used to be
+  // swallowed, so the tap looked dead exactly when the shop owner needed help.
+  const [linkFailed, setLinkFailed] = useState(false);
+  const open = (url: string) => {
+    setLinkFailed(false);
+    Linking.openURL(url).catch(() => setLinkFailed(true));
+  };
   return (
     <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
       <AppHeader title={t('support')} subtitle={t('promoSub')} />
       <Card index={1}>
         <Body>{t('supportBody', { phone: SUPPORT.phone, officer: SUPPORT.officer, email: SUPPORT.email })}</Body>
       </Card>
+      {linkFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
         onPress={() => open(`tel:${SUPPORT.phone}`)} />
       <SecondaryButton label={SUPPORT.email} icon="email-outline" onPress={() => open(`mailto:${SUPPORT.email}`)} />
