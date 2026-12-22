@@ -257,6 +257,8 @@ export const te: Record<TranslationKey, string> = {
   paymentDeclaredNote: 'చెల్లింపు పంపారు. దుకాణం ఖాయం చేయడానికి వేచి ఉండండి.',
   checkApproval: 'ఆమోదం స్థితి చూడండి',
   notApprovedYet: 'ఇంకా ఆమోదం కాలేదు. మేము తెలియజేస్తాం.',
+  shopSuspended: 'మీ దుకాణం ఆపివేయబడింది',
+  shopSuspendedHint: 'మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి.',
   vehicleTractor: 'ట్రాక్టర్ ట్రాలీ', vehicleMiniTruck: 'మినీ ట్రక్కు',
   vehicleAuto: 'ఆటో రిక్షా', vehiclePickup: 'పికప్ వ్యాన్', vehicleTwoWheeler: 'ద్విచక్ర వాహనం (బైక్)',
   vehicleTwoWheelerHint: 'ద్విచక్ర వాహన ప్రయాణాలు చిన్న ఆర్డర్లకు మాత్రమే — 40 కిలోల వరకు సామర్థ్యం. పురుగుమందులను ఆహారం, పశువుల మేత లేదా ప్రయాణికులతో ఎప్పుడూ తీసుకెళ్లవద్దు.',
