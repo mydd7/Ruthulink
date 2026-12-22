@@ -78,3 +78,18 @@ export function orderStateBadge(state: OrderState): { tone: OrderBadgeTone; icon
     case 'returned': return { tone: 'danger', icon: 'undo-variant' };
   }
 }
+
+/**
+ * #408: which stars a rating card shows and submits. The rating already
+ * given wins over the 5-star default (shop card ignored order.rating, and
+ * the driver card showed driverRating but submitted the untouched 5), and
+ * `unchanged` lets the screen disable submit so one accidental tap cannot
+ * overwrite a real rating. Picking a different value re-enables it.
+ */
+export function ratingSelection(
+  existing: number | undefined,
+  picked: number | null,
+): { selected: number; unchanged: boolean } {
+  const selected = picked ?? existing ?? 5;
+  return { selected, unchanged: existing !== undefined && selected === existing };
+}

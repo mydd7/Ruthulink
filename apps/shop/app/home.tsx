@@ -14,8 +14,9 @@ import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
 import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
+import { ordersLoadState } from '../src/orders-load-state';
 import {
-  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
+  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -63,7 +64,10 @@ export default function Home() {
     setOpen(true);
     void syncAction('/shops/me', 'PATCH', { is_open: true }).then((result) => {
       setOpening(false);
-      if (result === 'error') { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      const outcome = openSyncOutcome(result);
+      if (outcome.revert) { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      // Queued offline (#474): not open on the server yet — say so.
+      else if (outcome.messageKey) showToast(t(outcome.messageKey), 'cloud-upload-outline');
       else showToast(t('shopOpen'), 'storefront-outline');
     });
   };
@@ -77,6 +81,12 @@ export default function Home() {
   };
 
   const showAlertPrompt = shouldShowAlertPrompt(alertsOn, alertPromptDismissed);
+  // Until the first orders fetch settles, zero stats / "all caught up"
+  // would be a guess (#410); cached orders still show as ready.
+  const loadState = ordersLoadState({
+    demo: DEMO_MODE, isLoading: ordersQuery.isLoading,
+    isError: ordersQuery.isError, count: orders.length,
+  });
 
   // Orders waiting on the shop come first (#255): a new order has a
   // 30-minute accept window, so it must be on the first screen.
@@ -135,10 +145,10 @@ export default function Home() {
         onPress={() => router.push('/stock')} />}>
       <AppHeader eyebrow={shopName || sessionName || (DEMO_MODE ? MY_SHOP.name : undefined)}
         title={t('appShop')} subtitle={t('shopHomeSub')} />
-      {!DEMO_MODE && ordersQuery.isLoading && orders.length === 0 ? (
+      {loadState === 'loading' ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
       ) : null}
-      {!DEMO_MODE && ordersQuery.isError && orders.length === 0 ? (
+      {loadState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void ordersQuery.refetch(); }} />
       ) : null}
 
@@ -161,9 +171,9 @@ export default function Home() {
           onDismiss={() => setAlertPromptDismissed(true)} />
       ) : null}
 
-      {actionsFirst(todo)
+      {loadState === 'ready' ? (actionsFirst(todo)
         ? <>{actionSection}{statsSection}</>
-        : <>{statsSection}{actionSection}</>}
+        : <>{statsSection}{actionSection}</>) : null}
 
       {DEMO_MODE ? (
         <Card index={2}>

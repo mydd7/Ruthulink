@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { canCancel, canDispute, orderStateBadge, payMinutesLeft, slotLabelKey, TERMINAL_STATES } from './orderActions';
+import { canCancel, canDispute, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from './orderActions';
 
 const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
 
@@ -69,5 +69,22 @@ describe('farmer order state badge (#337)', () => {
     expect(orderStateBadge('out_for_delivery').icon).toBe('truck-delivery-outline');
     expect(orderStateBadge('ready').icon).toBe('storefront-outline');
     expect(orderStateBadge('requested').icon).toBe('clock-outline');
+  });
+});
+
+describe('farmer rating selection (#408)', () => {
+  it('preselects the rating already given, not 5', () => {
+    expect(ratingSelection(2, null)).toEqual({ selected: 2, unchanged: true });
+    expect(ratingSelection(3, null)).toEqual({ selected: 3, unchanged: true });
+  });
+
+  it('unrated orders keep the 5-star default and can submit', () => {
+    expect(ratingSelection(undefined, null)).toEqual({ selected: 5, unchanged: false });
+    expect(ratingSelection(undefined, 4)).toEqual({ selected: 4, unchanged: false });
+  });
+
+  it('picking a different value re-enables submit; re-picking the same does not', () => {
+    expect(ratingSelection(2, 4)).toEqual({ selected: 4, unchanged: false });
+    expect(ratingSelection(2, 2)).toEqual({ selected: 2, unchanged: true });
   });
 });

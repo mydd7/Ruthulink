@@ -1,6 +1,6 @@
 import type { Order, Product, ShopWithDistance } from '@rythulink/api';
 import {
-  buyAgainItems, mostBoughtProducts, popularProducts, topShops,
+  buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   CURATED_POPULAR_IDS,
 } from './homeRanking';
 
@@ -80,5 +80,29 @@ describe('popularProducts', () => {
   it('fills with branded products when curated ids are missing', () => {
     const products = [product('x1', 'A'), product('generic'), product('x2', 'B')];
     expect(popularProducts(products, 2).map((p) => p.id)).toEqual(['x1', 'x2']);
+  });
+});
+
+describe('reorderOffer (#412)', () => {
+  const offer = (id: string, isOpen: boolean, qty = 10, pricePaise = 10000, outOfStock = false) => ({
+    shop: { id, isOpen },
+    stock: { outOfStock, qty, pricePaise },
+  });
+  it('never reorders from the last shop when it is closed', () => {
+    const closed = offer('last', false);
+    const open = offer('other', true);
+    expect(reorderOffer([closed, open], 'last')?.shop.id).toBe('other');
+  });
+  it('returns none when every offer is closed, out of stock or unpriced', () => {
+    expect(reorderOffer([offer('a', false)], 'a')).toBeUndefined();
+    expect(reorderOffer([offer('a', true, 0)], 'a')).toBeUndefined();
+    expect(reorderOffer([offer('a', true, 5, 100, true)], 'a')).toBeUndefined();
+    expect(reorderOffer([offer('a', true, 5, 0)], 'a')).toBeUndefined();
+  });
+  it('keeps last-shop preference when it is open and stocked', () => {
+    const other = offer('other', true);
+    const last = offer('last', true);
+    expect(reorderOffer([other, last], 'last')?.shop.id).toBe('last');
+    expect(reorderOffer([other], 'gone')?.shop.id).toBe('other');
   });
 });
