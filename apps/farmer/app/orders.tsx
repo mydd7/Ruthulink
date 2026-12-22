@@ -8,7 +8,7 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, useSession, type Order } from '@rythulink/api';
-import { hasOlderOrders, mergeOrderPages } from '../src/orderHistory';
+import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from '../src/orderHistory';
 import { useFarmer } from '../src/store';
 import { orderStateBadge } from '../src/orderActions';
 
@@ -82,6 +82,11 @@ export default function Orders() {
         <EmptyState title={t('noOrders')} kind="basket" actionLabel={t('allProducts')}
           actionIcon="apps" onAction={() => router.push('/products')} />
       ) : (<>
+        {showStaleOrdersNotice({
+          loggedIn, demoMode: DEMO_MODE, isError: query.isError, orderCount: orders.length,
+        }) ? (
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+        ) : null}
         {allOrders.map((o, i) => (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
           <Row>
