@@ -368,6 +368,15 @@ export function noOffersKnown(opts: {
   return opts.demoMode || opts.knownOrders > 0 || (!opts.isLoading && !opts.isError);
 }
 
+/** #591: offers the driver can act on right now, for the Home Offers stat.
+ *  Offline, stored offers stay in the store but the list below is replaced
+ *  by the go-online empty state — counting them advertised trips the driver
+ *  cannot see or accept, contradicting that state (and the #567 tab badge).
+ *  Online, the stat matches the offers list under it. */
+export function visibleOfferCount(isOnline: boolean, offers: number): number {
+  return isOnline ? offers : 0;
+}
+
 /** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */
 export function isFutureDate(v: string, now = new Date()): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);

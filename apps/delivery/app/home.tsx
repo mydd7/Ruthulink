@@ -8,7 +8,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, orderWeightKg, rupees, useSession } from '@rythulink/api';
 import { BatchCard, TripCard } from '../src/components';
-import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
+import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops, visibleOfferCount } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 import { OnlineCard } from '../src/OnlineCard';
@@ -93,7 +93,7 @@ export default function Home() {
           <StatCard index={1} icon="truck-check-outline" pastel={0}
             value={String(tripsToday)} label={t('statTripsToday')} />
           <StatCard index={2} icon="bell-ring-outline" pastel={1}
-            value={String(offers.length)} label={t('statOffers')} />
+            value={String(visibleOfferCount(isOnline, offers.length))} label={t('statOffers')} />
         </View>
       </FadeInView>
       <StatCard index={3} icon="cash-multiple" pastel={2}
