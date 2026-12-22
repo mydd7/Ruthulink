@@ -61,3 +61,15 @@ describe('urea product page (#382)', () => {
     expect(productPage).toContain("{!product.availabilityOnly ? (\n        <>\n          <SectionHeader title={t('comparePrices')} />");
   });
 });
+
+const cart = readFileSync(join(__dirname, '..', 'app', 'cart.tsx'), 'utf8');
+
+describe('cart stock-cap caption (#587)', () => {
+  it('uses unit-aware low-stock wording, not hard-coded bags', () => {
+    // #494 made the cart price line say "per pack" for pack products, but
+    // the #428 stock-cap caption still hard-coded t('lowStock') =
+    // "Only {count} bags left", contradicting the line above it.
+    expect(cart).not.toContain("t('lowStock',");
+    expect(cart).toContain('t(unitLabelKeys(product?.unit).lowStock, { count: cartLineMaxQty(l) })');
+  });
+});
