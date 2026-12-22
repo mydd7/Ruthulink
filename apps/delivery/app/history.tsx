@@ -9,7 +9,7 @@ import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, type Order } from '@rythulink/api';
 import { TripCard } from '../src/components';
 import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
-import { historyKnown, showHistoryEmpty } from '../src/history-state';
+import { historyKnown, pastTrips, showHistoryEmpty } from '../src/history-state';
 import { useDelivery } from '../src/store';
 import { useDriverEarnings, useLiveTrips } from '../src/hooks';
 import { earningsDayLabel } from '../src/lib';
@@ -44,7 +44,7 @@ export default function History() {
     } catch { setOlderError(true); }
     finally { setLoadingOlder(false); }
   };
-  const past = allOrders.filter((o) => o.state === 'delivered' || o.state === 'cancelled' || o.state === 'disputed');
+  const past = pastTrips(allOrders);
   const delivered = past.filter((o) => o.state === 'delivered');
   const theme = useTheme();
   const earningsPaise = delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
