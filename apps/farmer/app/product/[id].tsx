@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Screen, Card, Title, Body, SectionHeader, Badge, Notice, Caption,
@@ -13,7 +13,8 @@ import {
   ApiError, DEMO_MODE, cachedProduct, demoProducts, demoShops, demoStock, fetchProduct,
   fetchProductShops, rupees, shopVisible, useSession, type ProductShopOffer,
 } from '@rythulink/api';
-import { useFarmer, MAX_QTY } from '../../src/store';
+import { MAX_QTY } from '../../src/store';
+import { useCartSwitchConfirm } from '../../src/CartSwitchConfirm';
 import { farmerPoint } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { chooseOffer } from '../../src/productOffers';
@@ -24,10 +25,17 @@ export default function ProductPage() {
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
-  const addToCart = useFarmer((s) => s.addToCart);
+  const { requestAdd, cartSwitchDialog } = useCartSwitchConfirm();
   const [qty, setQty] = useState(1);
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const addedRef = useRef(false);
+  // #444: this screen stays mounted under /cart in the stack. Reset the
+  // double-tap guard on (re)focus so Add works again after going back to
+  // adjust qty/shop; the guard still blocks a second tap during the
+  // tap/navigation itself.
+  useFocusEffect(useCallback(() => {
+    addedRef.current = false;
+  }, []));
 
   // Live: fetch the real product + approved shops stocking it. Demo: seeded
   // data. An unknown id is an error state — never a different demo product.
@@ -107,15 +115,18 @@ export default function ProductPage() {
         actionLabel={t('addToCart')} icon="cart-plus" disabled={!chosen}
         onAction={() => {
           if (!chosen || addedRef.current) return; // double-tap guard
-          addedRef.current = true;
-          addToCart(chosen.shop.id, chosen.shop.name, {
+          // #452: a different shop than the cart's asks before clearing it;
+          // the guard/toast/navigation run only once the add happens.
+          requestAdd(chosen.shop.id, chosen.shop.name, {
             productId: product.id, productName: product.name, productNameTe: product.nameTe,
             qty: Math.min(qty, maxQty),
             pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg,
             subsidised: product.subsidised, stockQty: chosen.stock.qty,
+          }, () => {
+            addedRef.current = true;
+            showToast(t('addedToCart', { name }), 'cart-check');
+            router.push('/cart');
           });
-          showToast(t('addedToCart', { name }), 'cart-check');
-          router.push('/cart');
         }}
       />
     )}>
@@ -235,6 +246,7 @@ export default function ProductPage() {
           })}
         </>
       ) : null}
+      {cartSwitchDialog}
     </Screen>
   );
 }
