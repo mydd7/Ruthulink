@@ -37,6 +37,19 @@ export const stateKey: Record<OrderState, TranslationKey> = {
   returned: 'state_returned',
 };
 
+/**
+ * Fee label for a trip (#542): "You earn ₹…" only while the trip can still
+ * pay the driver (offer, active, delivered). A cancelled / expired /
+ * rejected / disputed / returning / returned trip earned nothing, so it
+ * gets the neutral "Delivery fee ₹…" label instead of an earnings claim
+ * that contradicts the History totals.
+ */
+export function tripFeeKey(state: OrderState): 'tripFee' | 'deliveryFee' {
+  return state === 'cancelled' || state === 'expired' || state === 'rejected'
+    || state === 'disputed' || state === 'returning' || state === 'returned'
+    ? 'deliveryFee' : 'tripFee';
+}
+
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {
   if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed'
     || state === 'returning' || state === 'returned') return 'danger';
