@@ -1,8 +1,8 @@
 import type { Order } from '@rythulink/api';
 import {
-  allOrdersFallbackCount, daysUntil, expiryDateState, filterOrders, formatDateInput, minutesLeft,
-  needsShopAction, nextStepKey, openingHoursText, parseOpeningHours, salesByDay, serverWeekSales,
-  salesWindowMayBeShort, sortByUrgency, syncErrorKey,
+  allOrdersFallbackCount, claimHours, daysUntil, expiryDateState, filterOrders, formatDateInput,
+  knownOrderWeightKg, minutesLeft, needsShopAction, nextStepKey, openingHoursText, parseOpeningHours,
+  salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -47,6 +47,17 @@ describe('shop order helpers', () => {
     expect(allOrdersFallbackCount('new', 3, 2)).toBeNull();
   });
 
+  it('shows total weight only when every item weight is known (#510)', () => {
+    const item = (weightKg: number, qty = 1) => ({
+      productId: 'p', productName: 'DAP', qty, pricePaise: 100, weightKg,
+    });
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(50, 2), item(25)] }))).toBe(125);
+    // Unknown pack weight (backend default 0): never "0 kg", never a partial total.
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(0, 2)] }))).toBeNull();
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(50), item(0)] }))).toBeNull();
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [] }))).toBeNull();
+  });
+
   it('counts minutes and days to deadlines', () => {
     const now = Date.parse('2026-12-18T10:00:00Z');
     expect(minutesLeft('2026-12-18T10:04:30Z', now)).toBe(5);
@@ -71,6 +82,17 @@ describe('shop order helpers', () => {
     expect(parseOpeningHours(openingHoursText(6, 24))).toEqual([6, 24]);
     expect(parseOpeningHours('8:00 AM – 8:00 PM')).toEqual([8, 20]);
     expect(parseOpeningHours('')).toEqual([8, 20]);
+  });
+
+  it('claim hours payload carries numeric open/close, not just display text (#434)', () => {
+    // Before: claim sent only free-text hours, backend defaulted to 8-20
+    // for the accept deadline whatever the owner typed.
+    expect(claimHours(9, 21)).toEqual({
+      openingHours: '9:00 AM – 9:00 PM', openHour: 9, closeHour: 21,
+    });
+    expect(claimHours(6, 24)).toEqual({
+      openingHours: '6:00 AM – 12:00 AM', openHour: 6, closeHour: 24,
+    });
   });
 
   it('does not call a half-typed licence expiry expired (#414)', () => {
@@ -140,6 +162,15 @@ describe('actionsFirst (#255)', () => {
     const { actionsFirst } = jest.requireActual('./orders') as typeof import('./orders');
     expect(actionsFirst([])).toBe(false);
     expect(actionsFirst([{}])).toBe(true);
+  });
+});
+
+describe('openSyncOutcome (#474)', () => {
+  it('queued offline change is announced, not silently treated as applied', () => {
+    const { openSyncOutcome } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(openSyncOutcome('queued')).toEqual({ revert: false, messageKey: 'queuedAction' });
+    expect(openSyncOutcome('error')).toEqual({ revert: true, messageKey: 'errorGeneric' });
+    expect(openSyncOutcome('ok')).toEqual({ revert: false, messageKey: null });
   });
 });
 

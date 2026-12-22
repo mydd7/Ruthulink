@@ -54,6 +54,32 @@ describe('cart line Telugu name (#325)', () => {
   });
 });
 
+describe('cart qty capped by shop stock (#428)', () => {
+  it('addToCart/setQty never exceed known stockQty; unknown keeps 50', () => {
+    const s = useFarmer.getState();
+    s.clearCart();
+    s.addToCart('shop1', 'Shop', {
+      productId: 'p1', productName: 'DAP', qty: 3, pricePaise: 100, weightKg: 50,
+      subsidised: false, stockQty: 3,
+    });
+    // Re-adding must not push past the 3 bags the shop actually has.
+    useFarmer.getState().addToCart('shop1', 'Shop', {
+      productId: 'p1', productName: 'DAP', qty: 2, pricePaise: 100, weightKg: 50,
+      subsidised: false, stockQty: 3,
+    });
+    expect(useFarmer.getState().cart[0]!.qty).toBe(3);
+    // Cart stepper path.
+    useFarmer.getState().setQty('p1', 50);
+    expect(useFarmer.getState().cart[0]!.qty).toBe(3);
+    // Old saved cart line without stockQty: 50 cap unchanged.
+    useFarmer.getState().addToCart('shop1', 'Shop', {
+      productId: 'p2', productName: 'Neem', qty: 1, pricePaise: 100, weightKg: 25, subsidised: false,
+    });
+    useFarmer.getState().setQty('p2', 99);
+    expect(useFarmer.getState().cart.find((l) => l.productId === 'p2')!.qty).toBe(50);
+  });
+});
+
 describe('cart remove undo (#347)', () => {
   const line = (productId: string) => ({
     productId, productName: productId, qty: 1, pricePaise: 100, weightKg: 25, subsidised: false,
