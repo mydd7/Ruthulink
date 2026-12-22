@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  offerBatches, orderActiveStops, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -191,5 +191,14 @@ describe('offer batches (#41)', () => {
 
   it('does not fit when the server says one order alone is too heavy', () => {
     expect(offerBatches([a, { ...b, capacityFits: false }])[0]!.fits).toBe(false);
+  });
+});
+
+describe('reportLabelKey (#502)', () => {
+  it('labels every confirmable report kind with its existing string', () => {
+    expect(reportLabelKey('damage')).toBe('reportDamage');
+    expect(reportLabelKey('bag_mismatch')).toBe('bagsMismatch');
+    expect(reportLabelKey('breakdown')).toBe('problem_breakdown');
+    expect(reportLabelKey('fee_dispute')).toBe('problem_fee_dispute');
   });
 });

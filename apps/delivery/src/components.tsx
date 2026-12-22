@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { AppText,
-  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SectionTitle, TextField, Title, useTheme,
+  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
-import { minutesUntil, stateKey, stateTone, tripDistanceKm, type OfferBatch } from './lib';
+import { minutesUntil, reportLabelKey, stateKey, stateTone, tripDistanceKm, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index }: {
@@ -140,6 +140,30 @@ export function AddressFlagCard({ order, busy, onSave, index }: {
         onChangeText={setNote} maxLength={200} />
       <PrimaryButton label={t('addressFlagSend')} icon="content-save-outline"
         disabled={busy || !kind} onPress={() => { if (kind) onSave(kind, note.trim()); }} />
+    </Card>
+  );
+}
+
+/**
+ * #502: a trip report notifies the shop and the farmer at once and cannot be
+ * undone, so choosing a problem only opens this card — nothing is sent until
+ * the driver taps Send report. Cancel returns to the trip untouched.
+ */
+export function ReportConfirmCard({ kind, busy, onConfirm, onCancel, index }: {
+  kind: ReportKind;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t(reportLabelKey(kind))}</SectionTitle>
+      <Caption>{t('reportConfirmHint')}</Caption>
+      <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
+        disabled={busy} onPress={onConfirm} />
+      <SecondaryButton label={t('cancel')} icon="close" disabled={busy} onPress={onCancel} />
     </Card>
   );
 }
