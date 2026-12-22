@@ -26,6 +26,18 @@ describe('delivery Trips offline empty state (#378)', () => {
   });
 });
 
+// #615: Privacy/Terms/Support headers showed farmer promo copy
+// ("You pay the shop directly") to the driver. They use deliveryHomeSub,
+// like Home/Trips/History/Register.
+describe('delivery info-screen header copy (#615)', () => {
+  const common = readFileSync(join(__dirname, 'common-screens.tsx'), 'utf8');
+  it('Privacy/Terms and Support headers use deliveryHomeSub, never promoSub', () => {
+    expect(common).not.toContain("t('promoSub')");
+    expect(common).toContain("<AppHeader title={t(kind)} subtitle={t('deliveryHomeSub')} />");
+    expect(common).toContain("<AppHeader title={t('support')} subtitle={t('deliveryHomeSub')} />");
+  });
+});
+
 // #478: the online zero-offers empty state on Home and Trips is gated on the
 // offers actually being known; the offline go-online state is not gated.
 describe('delivery no-trips empty state gating (#478)', () => {
