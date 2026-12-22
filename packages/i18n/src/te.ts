@@ -77,7 +77,7 @@ export const te: Record<TranslationKey, string> = {
   deliveryOtpTitle: 'డెలివరీ కోడ్', deliveryOtpHint: 'బస్తాలు వచ్చినప్పుడు ఈ కోడ్‌ను డ్రైవర్‌కు చెప్పండి.',
   rateTitle: 'ఎలా ఉంది?', rateSubmit: 'రేటింగ్ పంపండి', reportProblem: 'సమస్యను తెలియజేయండి',
   reportHint: 'ఏమి తప్పు జరిగిందో చెప్పండి. దుకాణం నేరుగా వాపసు ఇస్తుంది; మేము ఇక్కడ గమనిస్తాము.',
-  reportSubmit: 'నివేదిక పంపండి', disputeSent: 'నివేదిక పంపాము. మేము ఫాలో అప్ చేస్తాము.',
+  reportSubmit: 'నివేదిక పంపండి', reportConfirmHint: 'దీని గురించి దుకాణానికి, రైతుకు తెలియజేస్తాము. నిజంగా జరిగితేనే పంపండి.', disputeSent: 'నివేదిక పంపాము. మేము ఫాలో అప్ చేస్తాము.',
   orders: 'ఆర్డర్లు', orderHistory: 'ఆర్డర్ల చరిత్ర', noOrders: 'ఇంకా ఆర్డర్లు లేవు.',
   home: 'హోమ్', profile: 'ప్రొఫైల్', addresses: 'నా చిరునామాలు', help: 'సహాయం',
   settings: 'సెట్టింగులు', language: 'భాష', logout: 'లాగ్ అవుట్',

@@ -76,7 +76,7 @@ export const en = {
   deliveryOtpTitle: 'Delivery code', deliveryOtpHint: 'Tell this code to the driver when bags arrive.',
   rateTitle: 'How was it?', rateSubmit: 'Send rating', reportProblem: 'Report a problem',
   reportHint: 'Tell us what went wrong. The shop refunds directly; we track it here.',
-  reportSubmit: 'Send report', disputeSent: 'Report sent. We will follow up.',
+  reportSubmit: 'Send report', reportConfirmHint: 'The shop and the farmer will be told about this. Send only if it really happened.', disputeSent: 'Report sent. We will follow up.',
   orders: 'Orders', orderHistory: 'Order history', noOrders: 'No orders yet.',
   home: 'Home', profile: 'Profile', addresses: 'My addresses', help: 'Help',
   settings: 'Settings', language: 'Language', logout: 'Log out',

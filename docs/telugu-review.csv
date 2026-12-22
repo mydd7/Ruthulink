@@ -279,6 +279,7 @@ Location & map,locationSearchHint,"Check the spelling, or clear the search to se
 "Orders, tracking, codes & ratings",reportProblem,Report a problem,సమస్యను తెలియజేయండి,,
 "Orders, tracking, codes & ratings",reportHint,Tell us what went wrong. The shop refunds directly; we track it here.,ఏమి తప్పు జరిగిందో చెప్పండి. దుకాణం నేరుగా వాపసు ఇస్తుంది; మేము ఇక్కడ గమనిస్తాము.,money; error,
 "Orders, tracking, codes & ratings",reportSubmit,Send report,నివేదిక పంపండి,,
+"Orders, tracking, codes & ratings",reportConfirmHint,The shop and the farmer will be told about this. Send only if it really happened.,"దీని గురించి దుకాణానికి, రైతుకు తెలియజేస్తాము. నిజంగా జరిగితేనే పంపండి.",,
 "Orders, tracking, codes & ratings",disputeSent,Report sent. We will follow up.,నివేదిక పంపాము. మేము ఫాలో అప్ చేస్తాము.,,
 "Orders, tracking, codes & ratings",orders,Orders,ఆర్డర్లు,,
 "Orders, tracking, codes & ratings",orderHistory,Order history,ఆర్డర్ల చరిత్ర,,

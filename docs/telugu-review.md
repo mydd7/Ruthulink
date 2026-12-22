@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**713 strings** · **228 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**714 strings** · **228 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -559,7 +559,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `addressFlagSaved` | Saved. The next driver for this farmer will see it. | సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు. |  |  |
 | `payTimeUpFarmer` | The time to pay is up. This order will close soon if the shop doesn’t get your payment. | చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది. | money |  |
 
-## Orders, tracking, codes & ratings (60)
+## Orders, tracking, codes & ratings (61)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -575,6 +575,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reportProblem` | Report a problem | సమస్యను తెలియజేయండి |  |  |
 | `reportHint` | Tell us what went wrong. The shop refunds directly; we track it here. | ఏమి తప్పు జరిగిందో చెప్పండి. దుకాణం నేరుగా వాపసు ఇస్తుంది; మేము ఇక్కడ గమనిస్తాము. | money; error |  |
 | `reportSubmit` | Send report | నివేదిక పంపండి |  |  |
+| `reportConfirmHint` | The shop and the farmer will be told about this. Send only if it really happened. | దీని గురించి దుకాణానికి, రైతుకు తెలియజేస్తాము. నిజంగా జరిగితేనే పంపండి. |  |  |
 | `disputeSent` | Report sent. We will follow up. | నివేదిక పంపాము. మేము ఫాలో అప్ చేస్తాము. |  |  |
 | `orders` | Orders | ఆర్డర్లు |  |  |
 | `orderHistory` | Order history | ఆర్డర్ల చరిత్ర |  |  |

@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { AddressFlagCard, BatchCard, PriorAddressNotice, TripCard } from './components';
+import { AddressFlagCard, BatchCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
 import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
@@ -141,5 +141,34 @@ describe('hard-to-reach address (#48)', () => {
     await act(async () => { fireEvent.changeText(screen.getByDisplayValue('Ask at the tea stall'), ''); });
     await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
     expect(onSave).toHaveBeenLastCalledWith('hard_to_find', '');
+  });
+});
+
+describe('report confirmation (#502)', () => {
+  it('names the problem and sends nothing on Cancel', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <ReportConfirmCard kind="damage" onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Report damage')).toBeTruthy();
+    expect(screen.getByText(/shop and the farmer will be told/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Cancel'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('sends only from the explicit Send report button', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <ReportConfirmCard kind="breakdown" onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('My vehicle broke down')).toBeTruthy();
+    fireEvent.press(screen.getByText('Send report'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

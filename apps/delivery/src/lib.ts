@@ -276,6 +276,18 @@ export function otherProblems(stage: string): Exclude<ReportKind, 'damage' | 'fa
 }
 
 /** The emergency button shows on every stage of an active trip. */
+/**
+ * Label for a report kind on the confirm card (#502): the same string the
+ * driver tapped, so the confirmation names exactly what will be sent.
+ */
+export function reportLabelKey(kind: ReportKind): TranslationKey {
+  if (kind === 'damage') return 'reportDamage';
+  if (kind === 'bag_mismatch') return 'bagsMismatch';
+  if (kind === 'farmer_unavailable') return 'farmerUnavailable';
+  if (kind === 'emergency') return 'emergencyCall'; // never gated; label only
+  return `problem_${kind}` as TranslationKey;
+}
+
 export function showEmergency(stage: string): boolean {
   return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
 }
