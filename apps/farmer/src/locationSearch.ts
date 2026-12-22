@@ -18,3 +18,21 @@ export function filterPlaces<T>(places: readonly T[], query: string, nameOf: (pl
   if (!q) return [...places];
   return places.filter((place) => normalisePlaceQuery(nameOf(place)).includes(q));
 }
+
+/**
+ * Mandals to render in the location picker (#392). Once a mandal is
+ * selected and the farmer is not searching, collapse the list to just
+ * that card so the village picker follows immediately instead of sitting
+ * below all 23 mandal cards. Searching or explicitly expanding always
+ * shows the full filtered list; no (or an unknown) selection shows all.
+ */
+export function visibleMandals<T extends { name: string }>(
+  filtered: readonly T[],
+  selectedName: string | null,
+  query: string,
+  expanded: boolean,
+): T[] {
+  if (expanded || normalisePlaceQuery(query) || !selectedName) return [...filtered];
+  const selected = filtered.filter((m) => m.name === selectedName);
+  return selected.length ? selected : [...filtered];
+}

@@ -215,7 +215,11 @@ export default function Stock() {
         </>
       ) : null}
       {rows.length > 0 && visible.length === 0 ? (
-        <EmptyState title={t('noProductsMatch')} kind="basket" />
+        <EmptyState title={t('noProductsMatch')} kind="basket"
+          {...(search !== '' || filter !== 'all' ? {
+            actionLabel: t('clearSearch'), actionIcon: 'close-circle-outline' as const,
+            onAction: () => { setSearch(''); setFilter('all'); },
+          } : {})} />
       ) : null}
       {visible.map((row, index) => {
         const aboveMrp = row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);

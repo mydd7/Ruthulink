@@ -34,12 +34,15 @@ interface FarmerState {
   fulfilment: Fulfilment; address: string; orders: Order[];
   addToCart: (shopId: string, shopName: string, line: CartLine) => void;
   setQty: (productId: string, qty: number) => void;
+  /** Undo a cart-line removal (#347): restore line + shop, unless the cart
+   *  has since moved to a different shop. Returns whether it restored. */
+  restoreCartLine: (shopId: string, shopName: string, line: CartLine, index: number) => boolean;
   clearCart: () => void;
   setFulfilment: (f: Fulfilment) => void; setAddress: (a: string) => void;
   addOrder: (o: Order) => void; updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
 }
-export const useFarmer = create<FarmerState>((set) => ({
+export const useFarmer = create<FarmerState>((set, get) => ({
   cartShopId: DEMO_MODE ? 's1' : null,
   cartShopName: DEMO_MODE ? 'Demo Sri Sai Fertilisers' : '',
   cart: demoCart, fulfilment: DEMO_MODE ? 'delivery' : 'pickup', address: '',
@@ -64,6 +67,18 @@ export const useFarmer = create<FarmerState>((set) => ({
       : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(MAX_QTY, next) } : l));
     return cart.length ? { cart } : { cart, cartShopId: null, cartShopName: '' };
   }),
+  restoreCartLine: (shopId, shopName, line, index) => {
+    const s = get();
+    if (!shopId || !line.productId) return false;
+    // Cart moved to another shop since the removal: never clobber it.
+    if (s.cart.length && s.cartShopId !== shopId) return false;
+    if (s.cart.some((l) => l.productId === line.productId)) return false;
+    const cart = [...s.cart];
+    cart.splice(Math.max(0, Math.min(index, cart.length)), 0,
+      { ...line, qty: Math.min(MAX_QTY, Math.max(1, Math.floor(line.qty) || 1)) });
+    set({ cart, cartShopId: shopId, cartShopName: shopName });
+    return true;
+  },
   clearCart: () => set({ cart: [], cartShopId: null, cartShopName: '' }),
   setFulfilment: (fulfilment) => set({ fulfilment }),
   setAddress: (address) => set({ address }),
