@@ -12,7 +12,7 @@ import {
   DEMO_MODE, fetchOrder, isQueued, orderBags, orderWeightKg, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  cleanHandoverCode, isHandoverCode, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { AddressFlagCard, PriorAddressNotice, type AddressFlag } from '../../src/components';
@@ -194,7 +194,13 @@ export default function Trip() {
     // only shows delivered once the server says so; a handover saved offline
     // waits as "delivery waiting to sync" and is never shown as delivered.
     const entered = otp.trim();
-    if (!entered || (DEMO_MODE && entered !== order.deliveryOtp)) {
+    // #536: a partial/wrong-length code never reaches the server — every
+    // mismatch it sees counts toward the 5-attempt lockout.
+    if (!isHandoverCode(entered)) {
+      setOtpError(t('handoverCodeFormat'));
+      return;
+    }
+    if (DEMO_MODE && entered !== order.deliveryOtp) {
       setOtpError(t('wrongOtp'));
       return;
     }
@@ -475,7 +481,7 @@ export default function Trip() {
           <TextField
             label={t('enterFarmerOtp')} icon="key-outline"
             value={otp}
-            onChangeText={setOtp}
+            onChangeText={(v) => setOtp(cleanHandoverCode(v))}
             placeholder={t('otpPlaceholder')}
             keyboardType="numeric"
             maxLength={6}

@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**700 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**701 strings** · **226 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -42,6 +42,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `otpTitle` | Login, account & guest browsing | code/OTP |
 | `otpHint` | Login, account & guest browsing | code/OTP |
 | `otpPlaceholder` | Login, account & guest browsing | code/OTP |
+| `handoverCodeFormat` | Other (new strings — please still review) | code/OTP; legal/support |
 | `mockOtpNote` | Login, account & guest browsing | code/OTP |
 | `wrongOtp` | Login, account & guest browsing | code/OTP; error |
 | `gpsDenied` | Location & map | error |
@@ -323,7 +324,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `sendOtp` | Send code | కోడ్ పంపండి | code/OTP |  |
 | `otpTitle` | Enter the code | కోడ్ ఇవ్వండి | code/OTP |  |
 | `otpHint` | Code sent to {phone} | {phone} కు కోడ్ పంపాము | code/OTP |  |
-| `otpPlaceholder` | 6-digit code | 6 అంకెల కోడ్ | code/OTP |  |
+| `otpPlaceholder` | 4-digit farmer code | 4 అంకెల రైతు కోడ్ | code/OTP |  |
 | `verify` | Verify and continue | నిర్ధారించి కొనసాగించండి |  |  |
 | `mockOtpNote` | Demo mode: your code is {code} | డెమో: మీ కోడ్ {code} | code/OTP |  |
 | `wrongOtp` | Wrong code. Please check and try again. | తప్పు కోడ్. దయచేసి సరిచూసి మళ్ళీ ప్రయత్నించండి. | code/OTP; error |  |
@@ -872,10 +873,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (141)
+## Other (new strings — please still review) (142)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
+| `handoverCodeFormat` | Enter the 4-digit farmer code (or the 6-digit support code). | 4 అంకెల రైతు కోడ్ ఇవ్వండి (లేదా 6 అంకెల సపోర్ట్ కోడ్). | code/OTP; legal/support |  |
 | `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |

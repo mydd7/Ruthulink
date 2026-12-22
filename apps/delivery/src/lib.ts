@@ -233,6 +233,15 @@ export function returnWaitLeftMin(
   return Math.max(0, Math.ceil((until - now) / 60_000));
 }
 
+/**
+ * Handover code entry (#536): the farmer's delivery code is 4 digits, the
+ * one-time support code 6. Keep digits only (a pasted code with spaces must
+ * not reach the server) and never submit another length — every mismatch
+ * the server sees counts toward its 5-attempt / 15-minute lockout.
+ */
+export const cleanHandoverCode = (v: string): string => v.replace(/[^0-9]/g, '').slice(0, 6);
+export const isHandoverCode = (v: string): boolean => /^\d{4}$/.test(v) || /^\d{6}$/.test(v);
+
 /** Whole minutes from now until an ISO time (rounded up, never below 0); null when missing or unreadable. */
 export function minutesUntil(iso: string | undefined, now = Date.now()): number | null {
   if (!iso) return null;
