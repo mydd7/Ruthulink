@@ -115,3 +115,23 @@ export const cartTotalPaise = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.pricePaise) ? l.pricePaise : 0) * (l.qty || 0), 0);
 export const cartWeightKg = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.weightKg) ? l.weightKg : 0) * (l.qty || 0), 0);
+
+/** Line weight for display (#512): pack weight is unknown when the catalogue
+ *  never recorded it (weight_kg defaults to 0), so return null instead of
+ *  letting the cart render a fake "0 kg". */
+export const cartLineWeightKg = (line: Pick<CartLine, 'weightKg' | 'qty'>): number | null =>
+  Number.isFinite(line.weightKg) && line.weightKg > 0 ? line.qty * line.weightKg : null;
+
+/** Cart total weight for display (#512): only when every line's pack weight
+ *  is known — a partial sum presented as the total is a fake number. The
+ *  delivery-fee quote keeps using cartWeightKg (known sum; 0 = no light rule). */
+export const knownCartWeightKg = (cart: CartLine[]): number | null => {
+  if (!cart.length) return null;
+  let total = 0;
+  for (const l of cart) {
+    const w = cartLineWeightKg(l);
+    if (w === null) return null;
+    total += w;
+  }
+  return total;
+};

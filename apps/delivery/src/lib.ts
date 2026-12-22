@@ -1,5 +1,5 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, haversineKm, inferMimeType, orderWeightKg, queueAction, rupees, uploadFile,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, haversineKm, inferMimeType, queueAction, rupees, uploadFile,
   type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -36,6 +36,19 @@ export const stateKey: Record<OrderState, TranslationKey> = {
   returning: 'state_returning',
   returned: 'state_returned',
 };
+
+/**
+ * Fee label for a trip (#542): "You earn ₹…" only while the trip can still
+ * pay the driver (offer, active, delivered). A cancelled / expired /
+ * rejected / disputed / returning / returned trip earned nothing, so it
+ * gets the neutral "Delivery fee ₹…" label instead of an earnings claim
+ * that contradicts the History totals.
+ */
+export function tripFeeKey(state: OrderState): 'tripFee' | 'deliveryFee' {
+  return state === 'cancelled' || state === 'expired' || state === 'rejected'
+    || state === 'disputed' || state === 'returning' || state === 'returned'
+    ? 'deliveryFee' : 'tripFee';
+}
 
 export function stateTone(state: OrderState): 'ok' | 'warn' | 'danger' | 'neutral' {
   if (state === 'rejected' || state === 'cancelled' || state === 'expired' || state === 'disputed'
@@ -81,6 +94,17 @@ export function farmerMapsUrl(order: Order): string {
 export function mapsUrl(order: Order): string {
   return order.state === 'out_for_delivery' || order.state === 'delivered'
     ? farmerMapsUrl(order) : shopMapsUrl(order);
+}
+
+/**
+ * What the waiting screen should say (#472): a driver admin suspended is
+ * paused, not awaiting a licence check — both arrive as approved=false,
+ * so the profile status decides. Approved wins over any stale status.
+ */
+export type DriverWaitingState = 'approved' | 'suspended' | 'pending';
+export function driverWaitingState(profile: { approved: boolean; status?: string }): DriverWaitingState {
+  if (profile.approved) return 'approved';
+  return profile.status === 'suspended' ? 'suspended' : 'pending';
 }
 
 /** Driver-facing message for a queued action the server refused on replay. */
@@ -265,6 +289,18 @@ export function otherProblems(stage: string): Exclude<ReportKind, 'damage' | 'fa
 }
 
 /** The emergency button shows on every stage of an active trip. */
+/**
+ * Label for a report kind on the confirm card (#502): the same string the
+ * driver tapped, so the confirmation names exactly what will be sent.
+ */
+export function reportLabelKey(kind: ReportKind): TranslationKey {
+  if (kind === 'damage') return 'reportDamage';
+  if (kind === 'bag_mismatch') return 'bagsMismatch';
+  if (kind === 'farmer_unavailable') return 'farmerUnavailable';
+  if (kind === 'emergency') return 'emergencyCall'; // never gated; label only
+  return `problem_${kind}` as TranslationKey;
+}
+
 export function showEmergency(stage: string): boolean {
   return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
 }
@@ -303,9 +339,29 @@ export function orderActiveStops(active: Order[], stageOf: (o: Order) => string)
   return [...pickups, ...route, ...noPin, ...returning, ...rest];
 }
 
+/**
+ * Total weight to show the driver, or null when it is not fully known
+ * (#514, mirror of shop #510). Product weight defaults to 0 for catalogue
+ * items whose pack weight was never recorded, so summing blindly prints
+ * "0 kg" — or a partial sum dressed as the total — for a load the driver
+ * must judge against their vehicle. Unknown weight is omitted, never
+ * shown as a real number.
+ */
+export function knownOrderWeightKg(order: Pick<Order, 'items'>): number | null {
+  if (!order.items?.length) return null;
+  let total = 0;
+  for (const item of order.items) {
+    if (!Number.isFinite(item.weightKg) || item.weightKg <= 0) return null;
+    total += item.weightKg * (item.qty || 0);
+  }
+  return total > 0 ? total : null;
+}
+
 /** #41: offers from one shop that a single run could carry. */
 export interface OfferBatch {
-  shopId: string; shopName: string; orders: Order[]; weightKg: number;
+  shopId: string; shopName: string; orders: Order[];
+  /** Combined weight, or null when any order's weight is unknown (#514). */
+  weightKg: number | null;
   /** Free capacity the server reported, or null when unknown. */
   freeKg: number | null; fits: boolean;
 }
@@ -322,12 +378,40 @@ export function offerBatches(offers: Order[], fallbackFreeKg: number | null = nu
   const out: OfferBatch[] = [];
   for (const [shopId, orders] of groups) {
     if (orders.length < 2) continue;
-    const weightKg = orders.reduce((s, o) => s + orderWeightKg(o), 0);
+    const knownWeights = orders.map((o) => knownOrderWeightKg(o));
+    const weightKg = knownWeights.every((w): w is number => w !== null)
+      ? knownWeights.reduce((s, w) => s + w, 0) : null;
     const known = orders.map((o) => o.remainingCapacityKg).filter((n): n is number => Number.isFinite(n));
     const freeKg = known.length ? Math.min(...known) : fallbackFreeKg;
-    const fits = freeKg !== null && weightKg > 0 && weightKg <= freeKg
+    const fits = freeKg !== null && weightKg !== null && weightKg > 0 && weightKg <= freeKg
       && orders.every((o) => o.capacityFits !== false);
     out.push({ shopId, shopName: orders[0]!.shopName, orders, weightKg, freeKg, fits });
   }
   return out;
+}
+
+/** #478: may Home/Trips claim "No trips right now"? Only when zero offers is
+ *  actually known: demo mode (seeded store), orders already loaded, or the
+ *  first live fetch has settled. While that fetch is loading or has errored
+ *  with nothing known yet, the skeleton / error+Retry speaks instead — the
+ *  driver must not read "no work" when offers were never loaded. */
+export function noOffersKnown(opts: {
+  demoMode: boolean; knownOrders: number; offers: number;
+  isLoading: boolean; isError: boolean;
+}): boolean {
+  if (opts.offers > 0) return false;
+  return opts.demoMode || opts.knownOrders > 0 || (!opts.isLoading && !opts.isError);
+}
+
+/** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */
+export function isFutureDate(v: string, now = new Date()): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const d = new Date(`${v}T23:59:59`);
+  // JS rolls impossible dates forward (2027-02-31 -> 3 Mar) instead of
+  // rejecting them, so the parsed parts must match what was typed (#466).
+  if (!Number.isFinite(d.getTime())) return false;
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() + 1 !== Number(m[2])
+    || d.getDate() !== Number(m[3])) return false;
+  return d >= now;
 }
