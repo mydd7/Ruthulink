@@ -356,6 +356,38 @@ export function noOffersKnown(opts: {
   return opts.demoMode || opts.knownOrders > 0 || (!opts.isLoading && !opts.isError);
 }
 
+/** #561: which Home stat cards may show a figure yet. Offers are known in
+ *  demo mode (seeded store), once orders are already loaded, or once the
+ *  first live trips fetch has settled (a settled zero is a real zero).
+ *  Today's trips/earnings are known only from the server's earnings bucket
+ *  for today (counted on the day delivered, #44) or the demo seed — never
+ *  from a local sum over known orders, which counts creation day and only
+ *  the loaded page, so it understates a real day. Unknown shows "—". */
+export function homeStatsKnown(opts: {
+  demoMode: boolean; knownOrders: number; tripsSettled: boolean; hasTodayEarnings: boolean;
+}): { offers: boolean; today: boolean } {
+  return {
+    offers: opts.demoMode || opts.knownOrders > 0 || opts.tripsSettled,
+    today: opts.demoMode || opts.hasTodayEarnings,
+  };
+}
+
+/** Demo-only fallback for today's Home figures (no earnings endpoint in
+ *  demo mode): delivered trips created today in the seeded store. Live
+ *  mode must not use this — see homeStatsKnown. */
+export function localTodayStats(orders: Order[]): { trips: number; earnedPaise: number } {
+  const isToday = (createdAt: string) => {
+    if (createdAt.startsWith('today')) return true;
+    const d = new Date(createdAt);
+    return Number.isFinite(d.getTime()) && d.toDateString() === new Date().toDateString();
+  };
+  const delivered = orders.filter((o) => o.state === 'delivered' && isToday(o.createdAt));
+  return {
+    trips: delivered.length,
+    earnedPaise: delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0),
+  };
+}
+
 /** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */
 export function isFutureDate(v: string, now = new Date()): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);

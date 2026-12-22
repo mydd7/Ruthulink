@@ -40,3 +40,20 @@ describe('delivery no-trips empty state gating (#478)', () => {
     expect(trips).toContain('onAction={() => change(true)}');
   });
 });
+
+// #561: Home stat cards must not claim 0 offers / 0 trips / ₹0 before the
+// trips and earnings fetches are known; unknown shows a placeholder, and
+// today's figures never fall back to a creation-day local sum.
+describe('delivery Home stat cards unknown state (#561)', () => {
+  const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+  it('gates all three stat values on homeStatsKnown with a placeholder', () => {
+    expect(home).toContain('homeStatsKnown({');
+    expect(home).toContain("statsKnown.today ? String(tripsToday) : '—'");
+    expect(home).toContain("statsKnown.offers ? String(offers.length) : '—'");
+    expect(home).toContain("statsKnown.today ? `₹${rupees(earnedPaise)}` : '—'");
+  });
+  it('does not fall back to summing locally-known delivered orders', () => {
+    expect(home).not.toContain('delivered.reduce');
+    expect(home).not.toContain('delivered.length');
+  });
+});
