@@ -10,6 +10,7 @@ import { useFarmer } from './store';
 import { useCartSwitchConfirm } from './CartSwitchConfirm';
 import { productCardAction } from './productGridAction';
 import { productCardName } from './productCardName';
+import { productCardA11yLabel } from './productCardA11y';
 import { pastelFor, seedFor } from './visuals';
 
 /** Two-column product grid shared by home sections and the products screen. */
@@ -46,27 +47,37 @@ export function ProductGrid({ products }: { products: Product[] }) {
         // Caption is best-price only: "per bag · Best nearby" ellipsised at
         // 360px; bag weight is in the name/visual, and product/shop screens
         // still state per-bag beside the price (#284).
+        const priceLabel = price !== null ? `₹${rupees(price)}`
+          : p.mrpPaise !== null ? t('mrp', { price: rupees(p.mrpPaise) }) : t('priceAtShop');
+        const perLabel = price !== null ? t('bestPrice')
+          : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag');
+        const badgeLabel = p.availabilityOnly ? t('availabilityShort')
+          : p.subsidised ? t('pickupOnlyShort') : undefined;
         return (
           <View key={p.id} style={{ width: '50%', padding: 4 }}>
             <ProductCard
               index={index}
               name={productCardName(lang === 'te' ? p.nameTe : p.name, p.weightKg)}
-              accessibilityLabel={lang === 'te' ? p.nameTe : p.name}
+              // #575: announce what the card shows (price/MRP, caption,
+              // savings, availability/pickup badge, cart qty), not name only.
+              accessibilityLabel={productCardA11yLabel({
+                name: lang === 'te' ? p.nameTe : p.name,
+                priceLabel, perLabel, savingsLabel: savings, badgeLabel,
+                quantityLabel: t('quantity'), cartQty: action.qty,
+              })}
               brand={p.brand} grade={p.grade} weightKg={p.weightKg}
               category={p.category}
               seed={seedFor(p)}
               pastel={pastelFor(p.id)}
-              priceLabel={price !== null ? `₹${rupees(price)}`
-                : p.mrpPaise !== null ? t('mrp', { price: rupees(p.mrpPaise) }) : t('priceAtShop')}
+              priceLabel={priceLabel}
               {...(price !== null && p.mrpPaise !== null && price < p.mrpPaise
                 ? { mrpLabel: `₹${rupees(p.mrpPaise)}` } : {})}
               {...(savings ? { savingsLabel: savings } : {})}
-              perLabel={price !== null ? t('bestPrice')
-                : p.weightKg > 0 ? t('weightKg', { kg: p.weightKg }) : t('perBag')}
+              perLabel={perLabel}
               badge={p.availabilityOnly
-                ? <Badge compact label={t('availabilityShort')} tone="amber" icon="information-outline" />
+                ? <Badge compact label={badgeLabel!} tone="amber" icon="information-outline" />
                 : p.subsidised
-                  ? <Badge compact label={t('pickupOnlyShort')} tone="neutral" icon="storefront-outline" />
+                  ? <Badge compact label={badgeLabel!} tone="neutral" icon="storefront-outline" />
                   : undefined}
               qty={action.qty}
               addLabel={action.kind === 'view' ? t('viewShop') : t('add')}
