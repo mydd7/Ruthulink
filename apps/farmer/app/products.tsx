@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -11,6 +11,7 @@ import { demoProducts, loadProducts, useCatalogue, rupees, DEMO_MODE } from '@ry
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { ProductGrid } from '../src/ProductGrid';
 import { productMatchesQuery } from '../src/productSearch';
+import { categoryScrollOffset, resolveCategoryParam } from '../src/categoryRow';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 
@@ -27,8 +28,24 @@ export default function Products() {
   const params = useLocalSearchParams<{ q?: string; cat?: string }>();
   const cart = useFarmer((s) => s.cart);
   const [query, setQuery] = useState(params.q ?? '');
-  const [cat, setCat] = useState<string>(params.cat ?? 'all');
+  // Unknown cat (stale/shared link) falls back to All, never an empty
+  // list with no tile selected (#506).
+  const [cat, setCat] = useState<string>(() =>
+    resolveCategoryParam(params.cat, CATEGORIES.map(([key]) => key)));
   const [refreshing, setRefreshing] = useState(false);
+  // Arriving from a home category tile: scroll the row once, on first
+  // layout, so the selected tile is visible instead of off-screen right
+  // (#506). Later taps never re-centre the row under the farmer's finger.
+  const categoryRowRef = useRef<ScrollViewInstance>(null);
+  const [categoryRowWidth, setCategoryRowWidth] = useState(0);
+  const initialCategoryScrollDone = useRef(false);
+  useEffect(() => {
+    if (initialCategoryScrollDone.current || categoryRowWidth <= 0) return;
+    initialCategoryScrollDone.current = true;
+    const index = CATEGORIES.findIndex(([key]) => key === cat);
+    const x = categoryScrollOffset(index, categoryRowWidth);
+    if (x > 0) categoryRowRef.current?.scrollTo({ x, animated: false });
+  }, [cat, categoryRowWidth]);
 
   const { data: products, isLoading, isError, refetch, isRefetching } = useQuery({
     queryKey: ['products'],
@@ -62,7 +79,8 @@ export default function Products() {
         subtitle={products ? t('productsCount', { count: filtered.length }) : undefined} />
       <SearchBar label={t('searchProducts')} value={query} onChangeText={setQuery}
         placeholder={t('searchPlaceholder')} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      <ScrollView ref={categoryRowRef} horizontal showsHorizontalScrollIndicator={false}
+        onLayout={(e) => setCategoryRowWidth(e.nativeEvent.layout.width)}
         contentContainerStyle={{ gap: 4, paddingVertical: 2 }}>
         {CATEGORIES.map(([key, label], i) => (
           <CategoryTile key={key} label={t(label)} icon={CATEGORY_ICONS[key] ?? 'apps'}

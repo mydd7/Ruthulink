@@ -18,6 +18,21 @@ describe('shop OrderCard', () => {
     expect(screen.getByText(/Vermicompost/)).toBeTruthy();
   });
 
+  it('omits unknown weight instead of showing 0 kg (#510)', async () => {
+    const base = demoOrders.find((o) => o.state === 'requested')!;
+    const unknown = {
+      ...base,
+      items: base.items.map((i) => ({ ...i, weightKg: 0 })),
+    };
+    await render(
+      <ThemeProvider accent="shop">
+        <OrderCard order={unknown} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/0 kg/)).toBeNull();
+    expect(screen.getByText(/bags/)).toBeTruthy();
+  });
+
   it('store accept transition updates local state', () => {
     // Live mode starts empty (orders are fetched); seed explicitly here.
     useShop.getState().setOrders(demoOrders);

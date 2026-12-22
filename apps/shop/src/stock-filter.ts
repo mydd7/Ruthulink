@@ -13,12 +13,27 @@ export interface StockFilterRow {
 }
 
 export const matchesStockFilter = (r: StockFilterRow, f: StockFilter): boolean => {
-  if (f === 'inStock') return r.qty > 0 && !r.outOfStock;
+  // Listed required, like low/out below (#540): an unlisted row with a
+  // draft quantity is not orderable until saved, so it belongs only to
+  // All + Not listed — never double-counted as In stock too.
+  if (f === 'inStock') return r.listed && r.qty > 0 && !r.outOfStock;
   // Running low but still sellable; qty 0 belongs to Out of stock only.
   if (f === 'lowStock') return r.listed && !r.outOfStock && r.qty > 0 && r.qty <= LOW_STOCK_MAX;
   if (f === 'outOfStock') return r.listed && (r.qty === 0 || r.outOfStock);
   if (f === 'notListed') return !r.listed;
   return true;
+};
+
+/**
+ * Collapsed-row summary kind (#540): an unlisted row reads Not listed
+ * even with a draft quantity typed in — "bags in stock" is only true
+ * once the row is saved and farmers can order it.
+ */
+export type StockSummaryKind = 'notListed' | 'inStock' | 'outOfStock';
+
+export const stockSummaryKind = (r: StockFilterRow): StockSummaryKind => {
+  if (!r.listed) return 'notListed';
+  return r.qty > 0 && !r.outOfStock ? 'inStock' : 'outOfStock';
 };
 
 /**
