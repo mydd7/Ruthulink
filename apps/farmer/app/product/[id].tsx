@@ -13,9 +13,11 @@ import {
   ApiError, DEMO_MODE, cachedProduct, demoProducts, demoShops, demoStock, fetchProduct,
   fetchProductShops, rupees, shopVisible, useSession, type ProductShopOffer,
 } from '@rythulink/api';
-import { useFarmer, MAX_QTY } from '../../src/store';
-import { farmerPoint } from '../../src/location';
+import { MAX_QTY } from '../../src/store';
+import { useCartSwitchConfirm } from '../../src/CartSwitchConfirm';
+import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
+import { unitLabelKeys } from '../../src/unitLabel';
 import { chooseOffer } from '../../src/productOffers';
 
 export default function ProductPage() {
@@ -24,7 +26,7 @@ export default function ProductPage() {
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
-  const addToCart = useFarmer((s) => s.addToCart);
+  const { requestAdd, cartSwitchDialog } = useCartSwitchConfirm();
   const [qty, setQty] = useState(1);
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
   const addedRef = useRef(false);
@@ -105,6 +107,7 @@ export default function ProductPage() {
 
   const name = lang === 'te' ? (product.nameTe || product.name) : product.name;
   const maxQty = chosen ? Math.min(MAX_QTY, chosen.stock.qty) : MAX_QTY;
+  const unitKeys = unitLabelKeys(product.unit); // pack products are not bags (#494)
 
   return (
     <Screen bottom={product.availabilityOnly ? undefined : (
@@ -114,15 +117,18 @@ export default function ProductPage() {
         actionLabel={t('addToCart')} icon="cart-plus" disabled={!chosen}
         onAction={() => {
           if (!chosen || addedRef.current) return; // double-tap guard
-          addedRef.current = true;
-          addToCart(chosen.shop.id, chosen.shop.name, {
+          // #452: a different shop than the cart's asks before clearing it;
+          // the guard/toast/navigation run only once the add happens.
+          requestAdd(chosen.shop.id, chosen.shop.name, {
             productId: product.id, productName: product.name, productNameTe: product.nameTe,
             qty: Math.min(qty, maxQty),
             pricePaise: chosen.stock.pricePaise, weightKg: product.weightKg,
             subsidised: product.subsidised, stockQty: chosen.stock.qty,
+          }, () => {
+            addedRef.current = true;
+            showToast(t('addedToCart', { name }), 'cart-check');
+            router.push('/cart');
           });
-          showToast(t('addedToCart', { name }), 'cart-check');
-          router.push('/cart');
         }}
       />
     )}>
@@ -139,7 +145,7 @@ export default function ProductPage() {
           <Row>
             {product.mrpPaise !== null
               ? <Badge label={t('mrp', { price: rupees(product.mrpPaise) })} tone="neutral" icon="tag-outline" />
-              : <Badge label={t('mrpOnBag')} tone="neutral" icon="tag-outline" />}
+              : <Badge label={t(unitKeys.mrpOn)} tone="neutral" icon="tag-outline" />}
             {product.weightKg > 0
               ? <Badge label={t('weightKg', { kg: product.weightKg })} tone="neutral" icon="weight-kilogram" />
               : null}
@@ -202,7 +208,10 @@ export default function ProductPage() {
                   <View style={{ flex: 1 }}>
                     <Title>{shop.name}</Title>
                     <Caption>
-                      {[shop.villageName, distanceKm > 0 ? t('kmAway', { km: distanceKm.toFixed(1) }) : '']
+                      {[shop.villageName, distanceKm > 0
+                        ? t(farmerPointIsApproximate(session) ? 'approxKm' : 'kmAway',
+                          { km: distanceKm.toFixed(1) })
+                        : '']
                         .filter(Boolean).join(' · ')}
                     </Caption>
                   </View>
@@ -213,7 +222,7 @@ export default function ProductPage() {
                   <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
                     tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
                   <Badge
-                    label={out ? t('outOfStock') : stock.qty <= 5 ? t('lowStock', { count: stock.qty }) : t('inStock', { count: stock.qty })}
+                    label={out ? t('outOfStock') : stock.qty <= 5 ? t(unitKeys.lowStock, { count: stock.qty }) : t(unitKeys.inStock, { count: stock.qty })}
                     tone={out ? 'danger' : stock.qty <= 5 ? 'warn' : 'ok'} icon="package-variant-closed" />
                 </Row>
                 <StockBar qty={out ? 0 : stock.qty} label={t('stockLevel')} />
@@ -224,7 +233,7 @@ export default function ProductPage() {
                   <PriceTag large price={`₹${rupees(stock.pricePaise)}`}
                     {...(product.mrpPaise !== null && stock.pricePaise < product.mrpPaise
                       ? { mrp: `₹${rupees(product.mrpPaise)}` } : {})}
-                    perLabel={t('perBag')} />
+                    perLabel={t(unitKeys.per)} />
                 ) : <Body muted>{t('priceAtShop')}</Body>}
                 {(updated || shop.authorisationNo) ? (
                   <Caption>
@@ -242,6 +251,7 @@ export default function ProductPage() {
           })}
         </>
       ) : null}
+      {cartSwitchDialog}
     </Screen>
   );
 }
