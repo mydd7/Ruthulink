@@ -131,7 +131,7 @@ export default function Home() {
         productId: item.product.id, productName: item.product.name, productNameTe: item.product.nameTe,
         qty: Math.min(item.lastQty, offer.stock.qty),
         pricePaise: offer.stock.pricePaise, weightKg: item.product.weightKg,
-        subsidised: item.product.subsidised,
+        subsidised: item.product.subsidised, stockQty: offer.stock.qty,
       });
       showToast(t('addedToCart', {
         name: lang === 'te' ? item.product.nameTe : item.product.name,
