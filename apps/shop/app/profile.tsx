@@ -16,6 +16,7 @@ import {
   daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
 import { shopPhoneDraft } from '../src/profile-phone';
+import { profileDraftChangedDuringSave, type ProfileDraft } from '../src/profile-save';
 
 export default function Profile() {
   const { t } = useT();
@@ -57,6 +58,11 @@ export default function Profile() {
     setOpenHour(o); setCloseHour(c);
   }, [shop?.upiId, shop?.phone, shop?.openingHours, touched]);
 
+  // Latest draft, readable from the async save completion (#565): fields
+  // stay editable while saving, so completion compares against this.
+  const draftRef = useRef<ProfileDraft>({ phone, upi, openHour, closeHour });
+  draftRef.current = { phone, upi, openHour, closeHour };
+
   const hoursText = openingHoursText(openHour, closeHour);
   const phoneDraft = shopPhoneDraft(shop?.phone, phone);
   const dirty = !!shop && (upi.trim() !== shop.upiId || hoursText !== shop.openingHours
@@ -67,6 +73,7 @@ export default function Profile() {
   const saveDetails = async () => {
     if (!shop || upiBad || !upi.trim() || phoneDraft.blocksSave) return;
     setSaving(true); setSaveMsg(null);
+    const submitted: ProfileDraft = { phone, upi, openHour, closeHour };
     const body = {
       upi_id: upi.trim(), opening_hours: hoursText, open_hour: openHour, close_hour: closeHour,
       // Only send the phone when the owner changed it (#450); an untouched
@@ -83,6 +90,15 @@ export default function Profile() {
       ...shop, upiId: upi.trim(), openingHours: hoursText,
       phone: phoneDraft.dirty ? phoneDraft.normalised : shop.phone,
     });
+    // Edits made while saving (#565) were not sent: keep them (stay
+    // touched so the sync effect cannot overwrite them with the submitted
+    // snapshot) and leave them dirty under a "Not saved" notice, instead
+    // of clearing touched and reporting "Saved" over lost edits.
+    if (profileDraftChangedDuringSave(submitted, draftRef.current)) {
+      setTouched(true);
+      setSaveMsg({ text: t('unsaved'), tone: 'warn' });
+      return;
+    }
     setTouched(false);
     setSaveMsg(out.result === 'queued'
       ? { text: t('queuedAction'), tone: 'info' }
