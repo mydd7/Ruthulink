@@ -40,3 +40,22 @@ describe('delivery no-trips empty state gating (#478)', () => {
     expect(trips).toContain('onAction={() => change(true)}');
   });
 });
+
+// #585: the Waiting screen repeated the approval hint verbatim (Banner
+// subtitle + identical Notice below it) and used farmer promo copy
+// ("You pay the shop directly") as the header subtitle on a driver screen.
+describe('delivery Waiting screen copy (#585)', () => {
+  const waiting = readFileSync(join(__dirname, '..', 'app', 'waiting.tsx'), 'utf8');
+  it('shows the approval hint exactly once', () => {
+    expect(waiting.match(/t\('waitingApprovalHint'\)/g)).toHaveLength(1);
+  });
+  it('header subtitle is the delivery subtitle, not farmer promo copy', () => {
+    expect(waiting).toContain("subtitle={t('deliveryHomeSub')}");
+    expect(waiting).not.toContain("t('promoSub')");
+  });
+  it('suspended state and actions are untouched', () => {
+    expect(waiting).toContain("t('driverSuspendedHint')");
+    expect(waiting).toContain("t('checkApproval')");
+    expect(waiting).toContain("t('logout')");
+  });
+});
