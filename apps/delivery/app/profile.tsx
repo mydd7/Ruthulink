@@ -11,14 +11,12 @@ import { OnlineCard } from '../src/OnlineCard';
 export default function Profile() {
   const { t } = useT();
   const driverName = useDelivery((s) => s.driverName);
-  const setOrders = useDelivery((s) => s.setOrders);
   const sessionName = useSession((s) => s.name);
   const profile = useLiveDriverProfile().data;
   return (
     <ProfileScreen
       titleKey="appDelivery"
       displayName={driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : t('appDelivery'))}
-      onLogout={() => setOrders([])}
     >
       <OnlineCard index={2} />
       {profile ? (
