@@ -15,7 +15,7 @@ import {
 } from '@rythulink/api';
 import { MAX_QTY } from '../../src/store';
 import { useCartSwitchConfirm } from '../../src/CartSwitchConfirm';
-import { farmerPoint } from '../../src/location';
+import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { chooseOffer } from '../../src/productOffers';
 
@@ -206,7 +206,10 @@ export default function ProductPage() {
                   <View style={{ flex: 1 }}>
                     <Title>{shop.name}</Title>
                     <Caption>
-                      {[shop.villageName, distanceKm > 0 ? t('kmAway', { km: distanceKm.toFixed(1) }) : '']
+                      {[shop.villageName, distanceKm > 0
+                        ? t(farmerPointIsApproximate(session) ? 'approxKm' : 'kmAway',
+                          { km: distanceKm.toFixed(1) })
+                        : '']
                         .filter(Boolean).join(' · ')}
                     </Caption>
                   </View>

@@ -10,7 +10,7 @@ import { useT, localiseTime } from '@rythulink/i18n';
 import {
   DEMO_MODE, demoProducts, demoShops, demoStock, rupees, useSession,
 } from '@rythulink/api';
-import { nearbyRealShops, distanceLabel } from '../../src/location';
+import { nearbyRealShops, distanceLabel, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 
 export default function ShopPage() {
@@ -51,12 +51,12 @@ export default function ShopPage() {
       onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
       <AppHeader
         eyebrow={real
-          ? `${real.village ? `${real.village} · ` : ''}${real.mandal} · ${distanceLabel(t, real)}`
+          ? `${real.village ? `${real.village} · ` : ''}${real.mandal} · ${distanceLabel(t, real, farmerPointIsApproximate(session))}`
           : `${shop.villageName} · ${t('kmAway', { km: shop.distanceKm ?? '' })}`}
         title={real ? real.name : shop.name} subtitle={t('promoSub')}>
         <Row>
           {real
-            ? <Badge label={distanceLabel(t, real)} tone="ok" icon="map-marker-outline" />
+            ? <Badge label={distanceLabel(t, real, farmerPointIsApproximate(session))} tone="ok" icon="map-marker-outline" />
             : <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
                 tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />}
           {!real && shop.rating ? <Badge label={`★ ${shop.rating}`} tone="amber" icon="star" /> : null}
