@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { AppText,
   Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme,
@@ -125,19 +125,35 @@ export function AddressFlagCard({ order, busy, onSave, index }: {
   index?: number;
 }) {
   const { t } = useT();
-  const [kind, setKind] = useState<AddressFlag | null>(null);
-  const [note, setNote] = useState('');
+  // Start from what is already saved (#484): a blank field hid the saved
+  // note, Save stayed disabled behind a visibly-selected chip, and
+  // re-saving blank wiped the note on the server.
+  const savedKind = (ADDRESS_FLAGS as readonly string[]).includes(order.addressFlag ?? '')
+    ? order.addressFlag as AddressFlag : null;
+  const [kind, setKind] = useState<AddressFlag | null>(savedKind);
+  const [note, setNote] = useState(order.addressFlagNote ?? '');
+  const [touched, setTouched] = useState(false);
+  // The saved flag can arrive after mount (trip refetch); adopt it until
+  // the driver starts editing, then never overwrite his typing.
+  useEffect(() => {
+    if (touched) return;
+    setKind(savedKind);
+    setNote(order.addressFlagNote ?? '');
+  }, [touched, savedKind, order.addressFlagNote]);
   return (
     <Card {...(index !== undefined ? { index } : {})}>
       <SectionTitle>{t('addressFlagTitle')}</SectionTitle>
       {order.addressFlag ? <Caption>{t('addressFlagSaved')}</Caption> : null}
-      <Row>
+      {/* Column, not Row: the long "vehicle could not reach" label overflowed
+          the card edge at 360px instead of wrapping (#484 screenshots). */}
+      <View style={{ gap: 10, alignItems: 'flex-start' }}>
         {ADDRESS_FLAGS.map((k) => (
-          <Chip key={k} label={t(flagKey(k))} selected={(kind ?? order.addressFlag) === k} onPress={() => setKind(k)} />
+          <Chip key={k} label={t(flagKey(k))} selected={kind === k}
+            onPress={() => { setTouched(true); setKind(k); }} />
         ))}
-      </Row>
+      </View>
       <TextField label={t('addressFlagNote')} icon="note-text-outline" value={note}
-        onChangeText={setNote} maxLength={200} />
+        onChangeText={(v) => { setTouched(true); setNote(v); }} maxLength={200} />
       <PrimaryButton label={t('addressFlagSend')} icon="content-save-outline"
         disabled={busy || !kind} onPress={() => { if (kind) onSave(kind, note.trim()); }} />
     </Card>

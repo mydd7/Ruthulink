@@ -238,11 +238,14 @@ export default function Trip() {
   };
   const flagAddress = (kind: AddressFlag, note: string) => {
     // Needs the network: a note saved later from a stale screen helps no one.
-    runSync(`/orders/${order.id}/address-flag`, { kind, ...(note ? { note } : {}) }, {
+    // Send the note exactly as shown (#484): the server clears a missing
+    // note, so omitting an empty one hid a deliberate clear locally while
+    // wiping it remotely.
+    runSync(`/orders/${order.id}/address-flag`, { kind, note }, {
       queue: false,
       onDone: (o) => {
         if (o.result !== 'ok') return;
-        updateOrder(order.id, { addressFlag: kind, ...(note ? { addressFlagNote: note } : {}) });
+        updateOrder(order.id, { addressFlag: kind, addressFlagNote: note || undefined });
         setMessage(t('addressFlagSaved'));
       },
     });
