@@ -343,6 +343,19 @@ export function offerBatches(offers: Order[], fallbackFreeKg: number | null = nu
   return out;
 }
 
+/** #478: may Home/Trips claim "No trips right now"? Only when zero offers is
+ *  actually known: demo mode (seeded store), orders already loaded, or the
+ *  first live fetch has settled. While that fetch is loading or has errored
+ *  with nothing known yet, the skeleton / error+Retry speaks instead — the
+ *  driver must not read "no work" when offers were never loaded. */
+export function noOffersKnown(opts: {
+  demoMode: boolean; knownOrders: number; offers: number;
+  isLoading: boolean; isError: boolean;
+}): boolean {
+  if (opts.offers > 0) return false;
+  return opts.demoMode || opts.knownOrders > 0 || (!opts.isLoading && !opts.isError);
+}
+
 /** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */
 export function isFutureDate(v: string, now = new Date()): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
