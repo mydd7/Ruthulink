@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**714 strings** · **228 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**716 strings** · **228 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -876,7 +876,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (154)
+## Other (new strings — please still review) (156)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -943,6 +943,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopSuspended` | Your shop is paused | మీ దుకాణం ఆపివేయబడింది |  |  |
 | `shopSuspendedHint` | Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart. | మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి. | legal/support |  |
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
+| `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
+| `increaseHour` | Increase hour | గంట పెంచండి |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
