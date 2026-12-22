@@ -101,6 +101,16 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   updateOrder: (id, patch) => set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
   setOrders: (orders) => set({ orders }),
 }));
+/**
+ * #452: true when adding from `shopId` would silently drop the current
+ * cart's lines (one shop per order). Callers must confirm with the
+ * farmer first; empty carts and same-shop adds never need it.
+ */
+export function cartSwitchClears(
+  s: { cart: CartLine[]; cartShopId: string | null }, shopId: string,
+): boolean {
+  return s.cart.length > 0 && s.cartShopId !== null && s.cartShopId !== shopId;
+}
 export const cartTotalPaise = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.pricePaise) ? l.pricePaise : 0) * (l.qty || 0), 0);
 export const cartWeightKg = (cart: CartLine[]) =>

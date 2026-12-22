@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**700 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**704 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -872,11 +872,15 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (141)
+## Other (new strings — please still review) (145)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
 | `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
+| `replaceCartTitle` | Start a new cart? | కొత్త కార్ట్ మొదలుపెట్టాలా? |  |  |
+| `replaceCartBody` | Your cart has items from {current}. One order is from one shop, so adding from {next} will clear those items. | మీ కార్ట్‌లో {current} నుండి వస్తువులు ఉన్నాయి. ఒక ఆర్డర్ ఒకే దుకాణం నుండి కాబట్టి, {next} నుండి వేస్తే ఆ వస్తువులు తొలగిపోతాయి. |  |  |
+| `replaceCartConfirm` | Clear cart and add | కార్ట్ ఖాళీ చేసి వేయండి |  |  |
+| `keepCart` | Keep my cart | నా కార్ట్ ఉంచండి |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
 | `slotMorning` | Morning | ఉదయం |  |  |
