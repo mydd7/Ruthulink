@@ -2,14 +2,16 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
-  AppHeader, EmptyState, ErrorState, Notice, Screen, SectionTitle, SkeletonCard,
-  StatCard, FadeInView,
+  AppHeader, EmptyState, ErrorState, Notice, Screen, SecondaryButton, SectionTitle,
+  SkeletonCard, StatCard, FadeInView,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE, rupees } from '@rythulink/api';
+import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, type Order } from '@rythulink/api';
 import { OrderCard } from '../src/components';
+import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
 import { PAST_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
+import { ordersLoadState } from '../src/orders-load-state';
 
 export default function History() {
   const { t } = useT();
@@ -17,7 +19,31 @@ export default function History() {
   const orders = useShop((s) => s.orders);
   const query = useLiveShopOrders();
   const [refreshing, setRefreshing] = useState(false);
-  const past = orders.filter((o) => (PAST_STATES as readonly string[]).includes(o.state));
+  // Older pages loaded via Show more (#376). Kept locally so a polling /
+  // pull-to-refresh refetch of the newest page (which replaces the store)
+  // never loses them; mergeOrderPages dedupes any overlap at render.
+  const [older, setOlder] = useState<Order[]>([]);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [lastPageSize, setLastPageSize] = useState<number | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
+  const allOrders = mergeOrderPages(orders, older);
+  const firstPageSize = query.data?.length ?? orders.length;
+  const showMore = !DEMO_MODE
+    && hasOlderOrders(lastPageSize ?? firstPageSize, ORDERS_PAGE_SIZE);
+  const loadOlder = async () => {
+    if (loadingOlder) return;
+    setLoadingOlder(true); setOlderError(false);
+    const offset = nextOffset ?? firstPageSize;
+    try {
+      const page = await fetchOrders(offset);
+      setOlder((prev) => mergeOrderPages(prev, page));
+      setNextOffset(offset + page.length);
+      setLastPageSize(page.length);
+    } catch { setOlderError(true); }
+    finally { setLoadingOlder(false); }
+  };
+  const past = allOrders.filter((o) => (PAST_STATES as readonly string[]).includes(o.state));
   const completed = past.filter((o) => o.state === 'collected' || o.state === 'delivered');
   const amountPaise = completed.reduce((sum, o) => sum + o.itemTotalPaise, 0);
   // Live: 7-day totals from the server's records (#351), like driver
@@ -25,6 +51,12 @@ export default function History() {
   // the orders listed below and labelled as such — never "Total sales",
   // since the loaded page is only the newest 100 orders.
   const salesQuery = useShopSales();
+  // Until the first orders fetch settles, ₹0 fallback stats / "no orders"
+  // would be a guess (#410); cached orders still show as ready.
+  const loadState = ordersLoadState({
+    demo: DEMO_MODE, isLoading: query.isLoading,
+    isError: query.isError, count: orders.length,
+  });
   const week = salesQuery.data;
   return (
     <Screen
@@ -35,10 +67,10 @@ export default function History() {
           .finally(() => setRefreshing(false));
       } : undefined}>
       <AppHeader title={t('history')} subtitle={t('salesSummary')} />
-      {!DEMO_MODE && query.isLoading && orders.length === 0 ? (
+      {loadState === 'loading' ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice><SkeletonCard /></>
       ) : null}
-      {!DEMO_MODE && query.isError && orders.length === 0 ? (
+      {loadState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
       ) : null}
       {!DEMO_MODE && week ? (
@@ -52,7 +84,7 @@ export default function History() {
         </FadeInView>
       ) : !DEMO_MODE && salesQuery.isLoading ? (
         <SkeletonCard />
-      ) : (
+      ) : loadState !== 'ready' ? null : (
         <FadeInView index={1}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <StatCard index={1} icon="cash-multiple" pastel={0}
@@ -62,13 +94,20 @@ export default function History() {
           </View>
         </FadeInView>
       )}
-      <SectionTitle>{t('orderHistory')}</SectionTitle>
+      {loadState === 'ready' || past.length > 0 ? (
+        <SectionTitle>{t('orderHistory')}</SectionTitle>
+      ) : null}
       {past.length === 0 ? (
-        <EmptyState title={t('noOrders')} kind="basket" />
+        loadState === 'ready' ? <EmptyState title={t('noOrders')} kind="basket" /> : null
       ) : past.map((order, i) => (
         <OrderCard key={order.id} index={i + 2} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />
       ))}
+      {olderError ? <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice> : null}
+      {showMore ? (
+        <SecondaryButton label={t('showMore')} icon="history"
+          disabled={loadingOlder} onPress={() => { void loadOlder(); }} />
+      ) : null}
     </Screen>
   );
 }
