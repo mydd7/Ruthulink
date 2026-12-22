@@ -5,6 +5,7 @@ import { join } from 'path';
 // AppHeader and the section header below it, though the screen also lists
 // the active trip. Header uses the tab label; the section keeps tripOffers.
 const trips = readFileSync(join(__dirname, '..', 'app', 'trips.tsx'), 'utf8');
+const trip = readFileSync(join(__dirname, '..', 'app', 'trip', '[id].tsx'), 'utf8');
 
 describe('delivery screen copy (audit defect 12)', () => {
   it('Trips header is the tab label, section header keeps tripOffers once', () => {
@@ -23,5 +24,22 @@ describe('delivery Trips offline empty state (#378)', () => {
     expect(trips).toContain("actionLabel={t('goOnline')}");
     expect(trips).toContain('useOnlineToggle');
     expect(trips).toContain('onAction={() => change(true)}');
+  });
+});
+
+// #508: bag-check confirm could send /loaded before the loading photo
+// finished uploading (slow 3G), silently dropping the proof photo; the
+// loading-photo button also allowed a competing second pick/upload.
+// Handover and farmer-unavailable already wait for the upload.
+describe('delivery bag-check photo upload wait (#508)', () => {
+  it('confirm-bags is disabled while the loading photo uploads', () => {
+    expect(trip).toContain(
+      "disabled={busy || !allChecked || !paid || photoState === 'uploading'} onPress={confirmBags}",
+    );
+  });
+  it('loading-photo button is disabled while an upload is in flight', () => {
+    expect(trip).toContain(
+      "<SecondaryButton label={t('loadingPhoto')} icon=\"camera-outline\"\n            disabled={photoState === 'uploading'} onPress={pickPhoto} />",
+    );
   });
 });

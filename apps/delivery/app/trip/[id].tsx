@@ -307,7 +307,7 @@ export default function Trip() {
           : (
             <PrimaryButton
               label={busy ? t('loading') : t('confirmBagsChecked', { count: bags })} icon="package-variant-closed-check"
-              disabled={busy || !allChecked || !paid} onPress={confirmBags}
+              disabled={busy || !allChecked || !paid || photoState === 'uploading'} onPress={confirmBags}
             />
           );
       case 'handover':
@@ -442,7 +442,8 @@ export default function Trip() {
               value={!!checked[n]}
               onChange={(v) => setChecked((c) => ({ ...c, [n]: v }))} />
           ))}
-          <SecondaryButton label={t('loadingPhoto')} icon="camera-outline" onPress={pickPhoto} />
+          <SecondaryButton label={t('loadingPhoto')} icon="camera-outline"
+            disabled={photoState === 'uploading'} onPress={pickPhoto} />
           {photoLine ? <Caption>{photoLine}</Caption> : null}
           <SecondaryButton label={t('bagsMismatch')} icon="alert-circle-outline" danger
             disabled={busy} onPress={() => report('bag_mismatch')} />
