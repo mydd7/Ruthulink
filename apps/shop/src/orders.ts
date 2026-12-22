@@ -189,7 +189,38 @@ export function hourLabel(hour: number): string {
 export const openingHoursText = (open: number, close: number) =>
   `${hourLabel(open)} – ${hourLabel(close)}`;
 
+/**
+ * Claim submit hours (#434): display text AND numeric open/close. Sending
+ * only the text left the backend on its 8-20 default, so the 30-minute
+ * accept deadline used hours the shop never declared.
+ */
+export const claimHours = (openHour: number, closeHour: number) => ({
+  openingHours: openingHoursText(openHour, closeHour),
+  openHour,
+  closeHour,
+});
+
 /** Auto-insert dashes while typing a YYYY-MM-DD date on a number pad. */
+export type ExpiryDateState = 'empty' | 'incomplete' | 'invalid' | 'expired' | 'ok';
+
+/**
+ * Licence expiry as the owner types it (#414): a half-typed date is
+ * 'incomplete' (no error shown), a complete but impossible calendar date
+ * is 'invalid' (never silently rolled over, e.g. 2027-02-30), and only a
+ * real past date is 'expired'. Expiring today is still 'ok'.
+ */
+export function expiryDateState(text: string, now = new Date()): ExpiryDateState {
+  if (!text) return 'empty';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!m) return 'incomplete';
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const end = new Date(year, month - 1, day, 23, 59, 59);
+  if (end.getFullYear() !== year || end.getMonth() !== month - 1 || end.getDate() !== day) {
+    return 'invalid';
+  }
+  return end >= now ? 'ok' : 'expired';
+}
+
 export function formatDateInput(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);
   if (digits.length <= 4) return digits;
@@ -218,4 +249,32 @@ export const UPI_PATTERN = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
  */
 export function actionsFirst(todo: readonly unknown[]): boolean {
   return todo.length > 0;
+}
+
+/**
+ * What the open/closed switch does after its PATCH settles (#474):
+ * a server refusal reverts the switch; a queued offline change keeps the
+ * optimistic position but must say it has not reached the server yet —
+ * otherwise the owner believes the shop is open/closed when farmers
+ * still see the old state until the queue flushes.
+ */
+export function openSyncOutcome(result: 'ok' | 'queued' | 'error'): {
+  revert: boolean; messageKey: 'errorGeneric' | 'queuedAction' | null;
+} {
+  if (result === 'error') return { revert: true, messageKey: 'errorGeneric' };
+  if (result === 'queued') return { revert: false, messageKey: 'queuedAction' };
+  return { revert: false, messageKey: null };
+}
+
+export type ShopWaitingState = 'approved' | 'pending' | 'suspended';
+
+/**
+ * Why a shop is on the waiting screen (#422). `approved` alone cannot tell
+ * a pending licence check from an admin suspension — both are false — so
+ * the profile `status` the API already returns decides. Suspension wins
+ * over a stale approved flag.
+ */
+export function shopWaitingState(profile: { approved: boolean; status?: string }): ShopWaitingState {
+  if (profile.status === 'suspended') return 'suspended';
+  return profile.approved || profile.status === 'approved' ? 'approved' : 'pending';
 }
