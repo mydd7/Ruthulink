@@ -11,6 +11,7 @@ import { useDirectory, useSession, refreshDirectory, DEMO_MODE } from '@rythulin
 import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
 import {
   nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
+  farmerPointIsApproximate,
 } from '../src/location';
 import { LocationBanner } from '../src/LocationBanner';
 import { shopMatchesQuery } from '../src/shopSearch';
@@ -62,6 +63,7 @@ export default function Shops() {
           centre={farmerPoint(session)}
           farmerPoint={hasLocation(session)
             ? { lat: session.latitude!, lng: session.longitude! } : null}
+          approximateFarmerPoint={farmerPointIsApproximate(session)}
           onOpenShop={(id) => router.push(`/shop/${id}`)}
         />
       ) : null}
@@ -83,7 +85,7 @@ export default function Shops() {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Body bold>{s.name}</Body>
-              <Caption>{s.village ? `${s.village} · ` : ''}{s.mandal} · {distanceLabel(t, s)}</Caption>
+              <Caption>{s.village ? `${s.village} · ` : ''}{s.mandal} · {distanceLabel(t, s, farmerPointIsApproximate(session))}</Caption>
               {(() => {
                 const badge = shopStatusBadge(shopStatus.get(s.id));
                 return badge ? (
