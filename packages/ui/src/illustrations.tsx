@@ -10,6 +10,7 @@ import Animated, {
   withDelay, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { useLangStore } from '@rythulink/i18n';
+import { productBagLayout } from './product-bag-layout';
 import { tokens } from './tokens-only';
 
 const fontFor = (lang: string, weight: 'regular' | 'semibold' | 'bold' | 'extrabold') =>
@@ -136,49 +137,70 @@ export function ProductBag({ brand, grade, weightKg, size = 104 }: {
   for (let i = 0; i < label.length; i += 1) hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
   const band = BRAND_BANDS[hash % BRAND_BANDS.length]!;
   // Thumbnail sizes (shop stock 48, buy-again 64): brand + grade + weight
-  // text in a ~37-50dp bag is illegible and duplicates the row title beside
-  // it. Compact keeps the brand colour band and one legible grade label,
-  // and uses more of the fixed tile width so the grade fits whole.
-  const compact = size <= 64;
-  const w = size * (compact ? 0.92 : 0.78);
-  // adjustsFontSizeToFit is native-only; size the grade from its length so
-  // it fits one line on web too (~0.6em per bold digit/colon).
-  const gradeText = grade || '';
-  const compactGradeSize = Math.max(8, Math.min(size * 0.24, (w - 4) / Math.max(1, gradeText.length * 0.6)));
+  // text in a ~44-59dp bag is illegible and duplicates the row title beside
+  // it. Compact keeps the brand colour band and one legible grade label.
+  // Card/detail sizes reserve a fixed two-line brand band and grade box and
+  // dynamically size both texts (#520): FACTAMFOS / 20:20:0:13 must stay
+  // whole on one line each, never wrap mid-token or overlap the band.
+  const layout = productBagLayout({ brand: label, grade, weightKg, size });
+  const { compact } = layout;
   return (
     <View
       accessibilityElementsHidden
       style={{
-        width: w, height: size * 0.92, borderRadius: 10, overflow: 'hidden',
+        width: layout.width, height: layout.height, borderRadius: 10, overflow: 'hidden',
         backgroundColor: '#FFFDF4', borderWidth: 1.5, borderColor: '#E4D9BE',
       }}
     >
       <View style={{
-        backgroundColor: band, paddingHorizontal: 6,
-        paddingVertical: compact ? size * 0.09 : size * 0.055,
+        backgroundColor: band, height: layout.bandHeight,
+        paddingHorizontal: 5, justifyContent: 'center',
       }}>
         {compact ? null : (
-          <Text numberOfLines={2} style={{
-            color: '#fff', fontWeight: '800', textAlign: 'center',
-            fontSize: Math.max(10, size * 0.115), lineHeight: Math.max(12, size * 0.13),
-          }}>{label}</Text>
+          <Text
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            allowFontScaling={false}
+            style={{
+              color: '#fff', fontFamily: tokens.fonts.latin.extrabold, textAlign: 'center',
+              fontSize: layout.brandFontSize, lineHeight: layout.brandLineHeight,
+            }}
+          >{label}</Text>
         )}
       </View>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: compact ? 2 : 4, gap: 2 }}>
-        <Text numberOfLines={compact ? 1 : 2} adjustsFontSizeToFit={compact} style={{
-          color: '#1A2E1F', fontWeight: '800', textAlign: 'center',
-          fontSize: compact ? compactGradeSize : Math.max(11, size * 0.14),
-          lineHeight: compact ? compactGradeSize * 1.2 : Math.max(13, size * 0.16),
-        }}>{gradeText}</Text>
+      <View style={{
+        height: layout.bodyHeight, alignItems: 'center', justifyContent: 'center',
+        paddingHorizontal: compact ? 1 : 4, gap: 2,
+      }}>
+        <View style={{ height: layout.gradeBoxHeight, justifyContent: 'center' }}>
+          <Text
+            numberOfLines={compact ? 1 : 2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            allowFontScaling={false}
+            style={{
+              color: '#1A2E1F', fontFamily: tokens.fonts.latin.extrabold, textAlign: 'center',
+              fontSize: layout.gradeFontSize, lineHeight: layout.gradeLineHeight,
+            }}
+          >{(grade || '').trim()}</Text>
+        </View>
         <View style={{ width: '70%', height: 3, borderRadius: 2, backgroundColor: band, opacity: 0.35 }} />
-        {!compact && weightKg ? (
-          <Text style={{ color: '#5B6B5E', fontWeight: '700', fontSize: Math.max(10, size * 0.105) }}>
+        {layout.showWeight ? (
+          <Text
+            allowFontScaling={false}
+            style={{
+              color: '#5B6B5E', fontFamily: tokens.fonts.latin.bold, textAlign: 'center',
+              fontSize: layout.weightFontSize, lineHeight: layout.weightLineHeight,
+            }}
+          >
             {weightKg} kg
           </Text>
         ) : null}
       </View>
       <View style={{
-        borderTopWidth: 1.5, borderTopColor: '#E4D9BE', borderStyle: 'dashed', height: size * 0.07,
+        borderTopWidth: 1.5, borderTopColor: '#E4D9BE', borderStyle: 'dashed',
+        height: layout.footerHeight,
       }} />
     </View>
   );
