@@ -81,12 +81,9 @@ export default function ShopPage() {
       {stock.length === 0 ? (
         <>
           <EmptyState title={t('noStockYet')} kind="search" />
-          {phone ? (
-            <SecondaryButton label={t('callShop')} icon="phone-outline"
-              onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} />
-          ) : null}
+          {/* Call shop lives in the sticky bottom bar (#386) — no duplicate here. */}
           <SecondaryButton label={t('allProducts')} icon="apps"
-            onPress={() => router.push('/home')} />
+            onPress={() => router.push('/products')} />
         </>
       ) : null}
       {stock.map((st, i) => {

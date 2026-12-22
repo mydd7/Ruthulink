@@ -22,9 +22,10 @@ import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
+import { useCartSwitchConfirm } from '../src/CartSwitchConfirm';
 import { productMatchesQuery } from '../src/productSearch';
 import {
-  buyAgainItems, mostBoughtProducts, popularProducts, topShops,
+  buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   type BuyAgainItem,
 } from '../src/homeRanking';
 
@@ -47,7 +48,7 @@ export default function Home() {
   const cart = useFarmer((s) => s.cart);
   const orders = useFarmer((s) => s.orders);
   const setOrders = useFarmer((s) => s.setOrders);
-  const addToCart = useFarmer((s) => s.addToCart);
+  const { requestAdd, cartSwitchDialog } = useCartSwitchConfirm();
   const loggedIn = useSession((s) => s.loggedIn);
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -122,21 +123,23 @@ export default function Home() {
     setReordering(item.product.id);
     try {
       const offers = await fetchProductShops(item.product.id, farmerPoint(session));
-      const offer = offers.find((o) => o.shop.id === item.shopId && o.stock.qty > 0)
-        ?? offers.find((o) => o.stock.qty > 0);
+      // Never add from a closed / out-of-stock / unpriced shop (#412):
+      // checkout would reject it after the farmer thinks he reordered.
+      const offer = reorderOffer(offers, item.shopId);
       if (!offer) {
         router.push(`/product/${item.product.id}`);
         return;
       }
-      addToCart(offer.shop.id, offer.shop.name, {
+      // #452: reorder may land on a different shop than the cart's —
+      // confirm before that clears the cart; toast only on a real add.
+      requestAdd(offer.shop.id, offer.shop.name, {
         productId: item.product.id, productName: item.product.name, productNameTe: item.product.nameTe,
         qty: Math.min(item.lastQty, offer.stock.qty),
         pricePaise: offer.stock.pricePaise, weightKg: item.product.weightKg,
-        subsidised: item.product.subsidised,
-      });
-      showToast(t('addedToCart', {
+        subsidised: item.product.subsidised, stockQty: offer.stock.qty,
+      }, () => showToast(t('addedToCart', {
         name: lang === 'te' ? item.product.nameTe : item.product.name,
-      }), 'cart-check');
+      }), 'cart-check'));
     } catch {
       router.push(`/product/${item.product.id}`);
     } finally {
@@ -192,8 +195,14 @@ export default function Home() {
           <SectionHeader title={t('searchResults')} actionLabel={t('viewAllProducts')}
             onAction={() => router.push(`/products?q=${encodeURIComponent(query.trim())}` as never)} />
           {isLoading ? <SkeletonProductGrid /> : null}
-          {!isLoading && searchResults.length === 0
-            ? <EmptyState title={t('noProductsMatch')} kind="search" /> : null}
+          <SavedCatalogueNotice />
+          {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
+          {!isLoading && !isError && searchResults.length === 0
+            ? (
+              <EmptyState title={t('noProductsMatch')} kind="search"
+                actionLabel={t('clearSearch')} actionIcon="close-circle-outline"
+                onAction={() => setQuery('')} />
+            ) : null}
           <ProductGrid products={searchResults} />
         </View>
       ) : (
@@ -266,7 +275,9 @@ export default function Home() {
                   onPress={() => router.push(`/shop/${s.id}`)} />
               ))}
             </ScrollView>
-            <Caption>{`${directoryShops.length} ${t('shopsNearYou')}`}</Caption>
+            {/* #464: this is the district-wide directory total, not shops
+                near the farmer — state it plainly, never "near you". */}
+            <Caption>{t('shopsCount', { count: directoryShops.length })}</Caption>
           </FadeInView>
 
           <View style={{ gap: 4, paddingTop: 6 }}>
@@ -299,6 +310,7 @@ export default function Home() {
           </FadeInView>
         </>
       )}
+      {cartSwitchDialog}
     </Screen>
   );
 }

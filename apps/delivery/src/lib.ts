@@ -83,6 +83,17 @@ export function mapsUrl(order: Order): string {
     ? farmerMapsUrl(order) : shopMapsUrl(order);
 }
 
+/**
+ * What the waiting screen should say (#472): a driver admin suspended is
+ * paused, not awaiting a licence check — both arrive as approved=false,
+ * so the profile status decides. Approved wins over any stale status.
+ */
+export type DriverWaitingState = 'approved' | 'suspended' | 'pending';
+export function driverWaitingState(profile: { approved: boolean; status?: string }): DriverWaitingState {
+  if (profile.approved) return 'approved';
+  return profile.status === 'suspended' ? 'suspended' : 'pending';
+}
+
 /** Driver-facing message for a queued action the server refused on replay. */
 export function queuedRejectionMessage(
   r: RejectedAction,
@@ -330,4 +341,17 @@ export function offerBatches(offers: Order[], fallbackFreeKg: number | null = nu
     out.push({ shopId, shopName: orders[0]!.shopName, orders, weightKg, freeKg, fits });
   }
   return out;
+}
+
+/** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */
+export function isFutureDate(v: string, now = new Date()): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const d = new Date(`${v}T23:59:59`);
+  // JS rolls impossible dates forward (2027-02-31 -> 3 Mar) instead of
+  // rejecting them, so the parsed parts must match what was typed (#466).
+  if (!Number.isFinite(d.getTime())) return false;
+  if (d.getFullYear() !== Number(m[1]) || d.getMonth() + 1 !== Number(m[2])
+    || d.getDate() !== Number(m[3])) return false;
+  return d >= now;
 }
