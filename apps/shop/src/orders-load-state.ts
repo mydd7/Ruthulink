@@ -15,3 +15,20 @@ export function ordersLoadState(input: {
   if (input.isError) return 'error';
   return 'ready';
 }
+
+/**
+ * Whether the Orders filter chips may show their counts (#516). The
+ * chips render above the skeleton/error state, so an unconditional
+ * count reads "All (0) · New (0) …" before the first fetch settles —
+ * the same guessed zero #410 removed from Home/History. Counts show
+ * once the load is 'ready': settled (genuine zero included), demo, or
+ * cached active orders present.
+ */
+export function showOrderFilterCounts(input: {
+  demo: boolean;
+  isLoading: boolean;
+  isError: boolean;
+  count: number;
+}): boolean {
+  return ordersLoadState(input) === 'ready';
+}
