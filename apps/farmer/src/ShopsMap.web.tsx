@@ -8,6 +8,7 @@ export function ShopsMap(_props: {
   shops: ShopWithDistance[];
   centre: { lat: number; lng: number };
   farmerPoint: { lat: number; lng: number } | null;
+  approximateFarmerPoint?: boolean;
   onOpenShop: (id: string) => void;
 }) {
   const { t } = useT();
