@@ -1,4 +1,7 @@
-import { useFarmer, cartLineDisplayName, cartTotalPaise } from './store';
+import {
+  useFarmer, cartLineDisplayName, cartTotalPaise,
+  cartLineWeightKg, knownCartWeightKg, type CartLine,
+} from './store';
 
 describe('farmer cart', () => {
   it('one shop per order: adding from another shop clears cart', () => {
@@ -51,6 +54,32 @@ describe('cart line Telugu name (#325)', () => {
   });
 });
 
+describe('cart qty capped by shop stock (#428)', () => {
+  it('addToCart/setQty never exceed known stockQty; unknown keeps 50', () => {
+    const s = useFarmer.getState();
+    s.clearCart();
+    s.addToCart('shop1', 'Shop', {
+      productId: 'p1', productName: 'DAP', qty: 3, pricePaise: 100, weightKg: 50,
+      subsidised: false, stockQty: 3,
+    });
+    // Re-adding must not push past the 3 bags the shop actually has.
+    useFarmer.getState().addToCart('shop1', 'Shop', {
+      productId: 'p1', productName: 'DAP', qty: 2, pricePaise: 100, weightKg: 50,
+      subsidised: false, stockQty: 3,
+    });
+    expect(useFarmer.getState().cart[0]!.qty).toBe(3);
+    // Cart stepper path.
+    useFarmer.getState().setQty('p1', 50);
+    expect(useFarmer.getState().cart[0]!.qty).toBe(3);
+    // Old saved cart line without stockQty: 50 cap unchanged.
+    useFarmer.getState().addToCart('shop1', 'Shop', {
+      productId: 'p2', productName: 'Neem', qty: 1, pricePaise: 100, weightKg: 25, subsidised: false,
+    });
+    useFarmer.getState().setQty('p2', 99);
+    expect(useFarmer.getState().cart.find((l) => l.productId === 'p2')!.qty).toBe(50);
+  });
+});
+
 describe('cart remove undo (#347)', () => {
   const line = (productId: string) => ({
     productId, productName: productId, qty: 1, pricePaise: 100, weightKg: 25, subsidised: false,
@@ -92,5 +121,27 @@ describe('cart remove undo (#347)', () => {
     expect(ok).toBe(false);
     expect(useFarmer.getState().cartShopId).toBe('s2');
     expect(useFarmer.getState().cart.map((l) => l.productId)).toEqual(['p9']);
+  });
+});
+
+describe('cart weight honesty (#512)', () => {
+  const line = (weightKg: number, qty = 1): CartLine => ({
+    productId: `p-${weightKg}-${qty}`, productName: 'X', qty,
+    pricePaise: 100, weightKg, subsidised: false,
+  });
+
+  it('line weight is qty × weightKg only when the pack weight is known', () => {
+    expect(cartLineWeightKg(line(25, 2))).toBe(50);
+    // Unknown pack weight (catalogue default 0) must never render as "0 kg".
+    expect(cartLineWeightKg(line(0, 2))).toBeNull();
+    expect(cartLineWeightKg(line(Number.NaN))).toBeNull();
+    expect(cartLineWeightKg(line(-5))).toBeNull();
+  });
+
+  it('total weight only when every line is known — never a partial sum', () => {
+    expect(knownCartWeightKg([line(50, 2), line(25)])).toBe(125);
+    expect(knownCartWeightKg([line(0, 2)])).toBeNull();
+    expect(knownCartWeightKg([line(50), line(0)])).toBeNull();
+    expect(knownCartWeightKg([])).toBeNull();
   });
 });

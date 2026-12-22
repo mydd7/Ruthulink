@@ -6,6 +6,7 @@ import { join } from 'path';
 // dependencies, so assert the copy wiring directly like packages/ui does.
 const profile = readFileSync(join(__dirname, '..', 'app', 'profile.tsx'), 'utf8');
 const orders = readFileSync(join(__dirname, '..', 'app', 'orders.tsx'), 'utf8');
+const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
 const shopPage = readFileSync(join(__dirname, '..', 'app', 'shop', '[id].tsx'), 'utf8');
 const checkout = readFileSync(join(__dirname, '..', 'app', 'checkout.tsx'), 'utf8');
 
@@ -18,6 +19,14 @@ describe('farmer screen copy (audit defect 12)', () => {
   it('Orders header does not carry home subtitle copy', () => {
     expect(orders).not.toContain("t('farmerHomeSub')");
     expect(orders).toContain("title={t('orderHistory')}");
+  });
+
+  // #464: directoryShops.length is the district-wide directory total, so
+  // pairing it with "shops near you" told a far-away farmer hundreds of
+  // shops were near him. The caption must state the total plainly.
+  it('Home shop caption does not call the whole directory "near you"', () => {
+    expect(home).not.toContain("t('shopsNearYou')");
+    expect(home).toContain("t('shopsCount', { count: directoryShops.length })");
   });
 
   // #386: empty-stock shop page showed Call shop twice (sticky bottom bar

@@ -55,6 +55,23 @@ export function sortByUrgency(orders: Order[]): Order[] {
     .map((x) => x.o);
 }
 
+/**
+ * Total weight to show the owner, or null when it is not fully known
+ * (#510). Product weight defaults to 0 for catalogue items whose pack
+ * weight was never recorded, so summing blindly prints "0 kg" — or a
+ * partial sum dressed as the total — for a load the shop must pack and
+ * hand over. Unknown weight is omitted, never shown as a real number.
+ */
+export function knownOrderWeightKg(order: Pick<Order, 'items'>): number | null {
+  if (order.items.length === 0) return null;
+  let total = 0;
+  for (const item of order.items) {
+    if (!Number.isFinite(item.weightKg) || item.weightKg <= 0) return null;
+    total += item.weightKg * (item.qty || 0);
+  }
+  return total > 0 ? total : null;
+}
+
 export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
   if (filter === 'all') return orders;
   const states = FILTER_STATES[filter];
@@ -189,6 +206,17 @@ export function hourLabel(hour: number): string {
 export const openingHoursText = (open: number, close: number) =>
   `${hourLabel(open)} – ${hourLabel(close)}`;
 
+/**
+ * Claim submit hours (#434): display text AND numeric open/close. Sending
+ * only the text left the backend on its 8-20 default, so the 30-minute
+ * accept deadline used hours the shop never declared.
+ */
+export const claimHours = (openHour: number, closeHour: number) => ({
+  openingHours: openingHoursText(openHour, closeHour),
+  openHour,
+  closeHour,
+});
+
 /** Auto-insert dashes while typing a YYYY-MM-DD date on a number pad. */
 export type ExpiryDateState = 'empty' | 'incomplete' | 'invalid' | 'expired' | 'ok';
 
@@ -238,6 +266,21 @@ export const UPI_PATTERN = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
  */
 export function actionsFirst(todo: readonly unknown[]): boolean {
   return todo.length > 0;
+}
+
+/**
+ * What the open/closed switch does after its PATCH settles (#474):
+ * a server refusal reverts the switch; a queued offline change keeps the
+ * optimistic position but must say it has not reached the server yet —
+ * otherwise the owner believes the shop is open/closed when farmers
+ * still see the old state until the queue flushes.
+ */
+export function openSyncOutcome(result: 'ok' | 'queued' | 'error'): {
+  revert: boolean; messageKey: 'errorGeneric' | 'queuedAction' | null;
+} {
+  if (result === 'error') return { revert: true, messageKey: 'errorGeneric' };
+  if (result === 'queued') return { revert: false, messageKey: 'queuedAction' };
+  return { revert: false, messageKey: null };
 }
 
 export type ShopWaitingState = 'approved' | 'pending' | 'suspended';
