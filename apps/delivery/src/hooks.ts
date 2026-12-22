@@ -18,7 +18,10 @@ export function useLiveTrips(poll = false) {
   const query = useQuery({
     queryKey: ['driver-trips'],
     enabled: loggedIn && !DEMO_MODE,
-    queryFn: async (): Promise<Order[]> => {
+    // myOrdersCount is the newest-page size of the driver's own orders
+    // alone (offers merged into `orders` are not part of that page), so
+    // History can page older trips by offset without skipping any (#388).
+    queryFn: async (): Promise<{ orders: Order[]; myOrdersCount: number }> => {
       // Offers 403 until the driver is approved; assigned trips still load.
       const [offers, mine] = await Promise.all([
         fetchDriverOffers().catch(() => [] as Order[]),
@@ -26,14 +29,14 @@ export function useLiveTrips(poll = false) {
       ]);
       const byId = new Map<string, Order>();
       for (const o of [...mine, ...offers]) byId.set(o.id, o);
-      return [...byId.values()];
+      return { orders: [...byId.values()], myOrdersCount: mine.length };
     },
     refetchInterval: poll ? 20_000 : false,
   });
   useEffect(() => {
     if (!query.data) return;
-    setOrders(query.data);
-    const fresh = countNewOffers(query.data);
+    setOrders(query.data.orders);
+    const fresh = countNewOffers(query.data.orders);
     if (fresh > 0 && useDelivery.getState().isOnline) void ringNewTrips(fresh);
   }, [query.data, setOrders]);
   return query;

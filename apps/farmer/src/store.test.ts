@@ -76,3 +76,47 @@ describe('cart qty capped by shop stock (#428)', () => {
     expect(useFarmer.getState().cart.find((l) => l.productId === 'p2')!.qty).toBe(50);
   });
 });
+
+describe('cart remove undo (#347)', () => {
+  const line = (productId: string) => ({
+    productId, productName: productId, qty: 1, pricePaise: 100, weightKg: 25, subsidised: false,
+  });
+
+  it('restores a removed line at its original position', () => {
+    const s = useFarmer.getState();
+    s.clearCart();
+    s.addToCart('s1', 'Shop 1', line('p1'));
+    useFarmer.getState().addToCart('s1', 'Shop 1', line('p2'));
+    useFarmer.getState().addToCart('s1', 'Shop 1', line('p3'));
+    useFarmer.getState().setQty('p2', 0);
+    expect(useFarmer.getState().cart.map((l) => l.productId)).toEqual(['p1', 'p3']);
+    const ok = useFarmer.getState().restoreCartLine('s1', 'Shop 1', line('p2'), 1);
+    expect(ok).toBe(true);
+    expect(useFarmer.getState().cart.map((l) => l.productId)).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it('restores the shop when the removed line was the last one', () => {
+    const s = useFarmer.getState();
+    s.clearCart();
+    s.addToCart('s1', 'Shop 1', line('p1'));
+    useFarmer.getState().setQty('p1', 0);
+    expect(useFarmer.getState().cartShopId).toBeNull();
+    const ok = useFarmer.getState().restoreCartLine('s1', 'Shop 1', line('p1'), 0);
+    expect(ok).toBe(true);
+    expect(useFarmer.getState().cartShopId).toBe('s1');
+    expect(useFarmer.getState().cartShopName).toBe('Shop 1');
+    expect(useFarmer.getState().cart).toHaveLength(1);
+  });
+
+  it('never clobbers a cart that moved to a different shop', () => {
+    const s = useFarmer.getState();
+    s.clearCart();
+    s.addToCart('s1', 'Shop 1', line('p1'));
+    useFarmer.getState().setQty('p1', 0);
+    useFarmer.getState().addToCart('s2', 'Shop 2', line('p9'));
+    const ok = useFarmer.getState().restoreCartLine('s1', 'Shop 1', line('p1'), 0);
+    expect(ok).toBe(false);
+    expect(useFarmer.getState().cartShopId).toBe('s2');
+    expect(useFarmer.getState().cart.map((l) => l.productId)).toEqual(['p9']);
+  });
+});

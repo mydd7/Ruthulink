@@ -1,7 +1,8 @@
 import type { Order } from '@rythulink/api';
 import {
-  daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
-  openingHoursText, parseOpeningHours, salesByDay, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
+  allOrdersFallbackCount, daysUntil, expiryDateState, filterOrders, formatDateInput, minutesLeft,
+  needsShopAction, nextStepKey, openingHoursText, parseOpeningHours, salesByDay, serverWeekSales,
+  salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -38,6 +39,14 @@ describe('shop order helpers', () => {
     expect(filterOrders(list, 'all')).toHaveLength(3);
   });
 
+  it('offers a way back to All only when a filter hides existing orders (#380)', () => {
+    expect(allOrdersFallbackCount('new', 3, 0)).toBe(3);
+    expect(allOrdersFallbackCount('pack', 1, 0)).toBe(1);
+    expect(allOrdersFallbackCount('all', 0, 0)).toBeNull();
+    expect(allOrdersFallbackCount('new', 0, 0)).toBeNull();
+    expect(allOrdersFallbackCount('new', 3, 2)).toBeNull();
+  });
+
   it('counts minutes and days to deadlines', () => {
     const now = Date.parse('2026-12-18T10:00:00Z');
     expect(minutesLeft('2026-12-18T10:04:30Z', now)).toBe(5);
@@ -64,6 +73,22 @@ describe('shop order helpers', () => {
     expect(parseOpeningHours('')).toEqual([8, 20]);
   });
 
+  it('does not call a half-typed licence expiry expired (#414)', () => {
+    const now = new Date(2026, 11, 21, 12, 0);
+    expect(expiryDateState('', now)).toBe('empty');
+    expect(expiryDateState('2', now)).toBe('incomplete');
+    expect(expiryDateState('2027-12-3', now)).toBe('incomplete');
+    expect(expiryDateState('2027-12-31', now)).toBe('ok');
+    expect(expiryDateState('2026-12-21', now)).toBe('ok'); // expires end of today
+    expect(expiryDateState('2026-12-20', now)).toBe('expired');
+    expect(expiryDateState('2020-01-01', now)).toBe('expired');
+    // Impossible calendar dates are invalid, not expired, and never roll over.
+    expect(expiryDateState('2027-02-30', now)).toBe('invalid');
+    expect(expiryDateState('2027-13-01', now)).toBe('invalid');
+    expect(expiryDateState('2027-00-10', now)).toBe('invalid');
+    expect(expiryDateState('2028-02-29', now)).toBe('ok'); // leap day is real
+  });
+
   it('formats a typed expiry date', () => {
     expect(formatDateInput('20271231')).toBe('2027-12-31');
     expect(formatDateInput('2027-1')).toBe('2027-1');
@@ -87,6 +112,19 @@ describe('shop order helpers', () => {
     expect(days.map((d) => d.paise)).toEqual([10_000, 0, 0, 0, 0, 30_000, 75_000]);
   });
 
+  it('maps server sales days to chart labels without timezone shift (#357)', () => {
+    // 2026-12-15 is a Tuesday; last server day is today.
+    const days = serverWeekSales([
+      { date: '2026-12-15', salesPaise: 10_000 },
+      { date: '2026-12-20', salesPaise: 20_000 },
+      { date: '2026-12-21', salesPaise: 30_000 },
+      { date: 'not-a-date', salesPaise: 99_000 },
+    ]);
+    expect(days.map((d) => d.labelKey)).toEqual(['dayTue', 'daySun', 'todayShort']);
+    expect(days.map((d) => d.paise)).toEqual([10_000, 20_000, 30_000]);
+    expect(serverWeekSales([])).toEqual([]);
+  });
+
   it('flags the chart only when a full page of orders stays inside the week', () => {
     const now = new Date(2026, 11, 19, 15, 0);
     const recent = Array.from({ length: 100 }, (_, i) => order(`r${i}`, 'paid', { createdAt: new Date(2026, 11, 18).toISOString() }));
@@ -102,5 +140,17 @@ describe('actionsFirst (#255)', () => {
     const { actionsFirst } = jest.requireActual('./orders') as typeof import('./orders');
     expect(actionsFirst([])).toBe(false);
     expect(actionsFirst([{}])).toBe(true);
+  });
+});
+
+describe('shopWaitingState (#422)', () => {
+  it('tells a suspended shop it is paused, not waiting for approval', () => {
+    const { shopWaitingState } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(shopWaitingState({ approved: false, status: 'suspended' })).toBe('suspended');
+    expect(shopWaitingState({ approved: false, status: 'pending' })).toBe('pending');
+    expect(shopWaitingState({ approved: false })).toBe('pending');
+    expect(shopWaitingState({ approved: true, status: 'approved' })).toBe('approved');
+    // A stale approved flag must not hide a suspension.
+    expect(shopWaitingState({ approved: true, status: 'suspended' })).toBe('suspended');
   });
 });

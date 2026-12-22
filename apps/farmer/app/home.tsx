@@ -22,7 +22,7 @@ import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
 import { productMatchesQuery } from '../src/productSearch';
 import {
-  buyAgainItems, mostBoughtProducts, popularProducts, topShops,
+  buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   type BuyAgainItem,
 } from '../src/homeRanking';
 
@@ -63,7 +63,7 @@ export default function Home() {
   const ordersQuery = useQuery({
     queryKey: ['farmer-orders'],
     enabled: loggedIn && !DEMO_MODE,
-    queryFn: fetchOrders,
+    queryFn: () => fetchOrders(),
   });
   useEffect(() => {
     if (ordersQuery.data) setOrders(ordersQuery.data);
@@ -120,8 +120,9 @@ export default function Home() {
     setReordering(item.product.id);
     try {
       const offers = await fetchProductShops(item.product.id, farmerPoint(session));
-      const offer = offers.find((o) => o.shop.id === item.shopId && o.stock.qty > 0)
-        ?? offers.find((o) => o.stock.qty > 0);
+      // Never add from a closed / out-of-stock / unpriced shop (#412):
+      // checkout would reject it after the farmer thinks he reordered.
+      const offer = reorderOffer(offers, item.shopId);
       if (!offer) {
         router.push(`/product/${item.product.id}`);
         return;
@@ -190,8 +191,14 @@ export default function Home() {
           <SectionHeader title={t('searchResults')} actionLabel={t('viewAllProducts')}
             onAction={() => router.push(`/products?q=${encodeURIComponent(query.trim())}` as never)} />
           {isLoading ? <SkeletonProductGrid /> : null}
-          {!isLoading && searchResults.length === 0
-            ? <EmptyState title={t('noProductsMatch')} kind="search" /> : null}
+          <SavedCatalogueNotice />
+          {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
+          {!isLoading && !isError && searchResults.length === 0
+            ? (
+              <EmptyState title={t('noProductsMatch')} kind="search"
+                actionLabel={t('clearSearch')} actionIcon="close-circle-outline"
+                onAction={() => setQuery('')} />
+            ) : null}
           <ProductGrid products={searchResults} />
         </View>
       ) : (
