@@ -8,7 +8,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, orderWeightKg, rupees, useSession } from '@rythulink/api';
 import { BatchCard, TripCard } from '../src/components';
-import { MY_DRIVER, offerBatches, orderActiveStops } from '../src/lib';
+import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 import { showStaleTripsNotice } from '../src/trips-load-state';
@@ -51,6 +51,11 @@ export default function Home() {
   const demoFreeKg = DEMO_MODE
     ? Math.max(0, MY_DRIVER.capacityKg - active.reduce((s, o) => s + orderWeightKg(o), 0)) : null;
   const batches = isOnline ? offerBatches(offers, demoFreeKg) : [];
+  // #478: no "No trips right now" claim until offers are actually known.
+  const noOffers = noOffersKnown({
+    demoMode: DEMO_MODE, knownOrders: orders.length, offers: offers.length,
+    isLoading: query.isLoading, isError: query.isError,
+  });
 
   return (
     <Screen
@@ -102,7 +107,7 @@ export default function Home() {
       <SectionHeader title={t('tripOffers')} />
       {!isOnline ? (
         <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck" />
-      ) : offers.length === 0 ? (
+      ) : noOffers ? (
         <EmptyState title={t('noTrips')} kind="truck" />
       ) : null}
       {batches.map((batch, i) => (

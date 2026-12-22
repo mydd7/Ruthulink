@@ -30,3 +30,15 @@ export function shopStatusMap(
   }
   return map;
 }
+
+/**
+ * Warn on All-shops when the live directory refresh failed (#526): every
+ * status badge silently vanishes (unknown = no badge) and the list may be
+ * the stale seeded/cached copy, so it must not look current. Demo mode
+ * never fetches the directory, so it never warns.
+ */
+export function showDirectoryStaleNotice(args: {
+  demoMode: boolean; isError: boolean;
+}): boolean {
+  return !args.demoMode && args.isError;
+}

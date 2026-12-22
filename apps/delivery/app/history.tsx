@@ -9,6 +9,7 @@ import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, type Order } from '@rythulink/api';
 import { TripCard } from '../src/components';
 import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
+import { historyKnown, showHistoryEmpty } from '../src/history-state';
 import { useDelivery } from '../src/store';
 import { useDriverEarnings, useLiveTrips } from '../src/hooks';
 import { earningsDayLabel } from '../src/lib';
@@ -51,6 +52,11 @@ export default function History() {
   // (#44). Demo, or a server that can't answer yet: summed from the trips
   // listed below, labelled as such.
   const earningsQuery = useDriverEarnings();
+  // #490: no "No trips" / ₹0-earned claim until past trips are known.
+  const tripsKnown = historyKnown({
+    demoMode: DEMO_MODE, knownOrders: orders.length,
+    isLoading: query.isLoading, isError: query.isError,
+  });
   const week = earningsQuery.data;
   const weekHasTrips = Boolean(week && week.totals.trips > 0);
   return (
@@ -83,7 +89,7 @@ export default function History() {
               })} />
           </View>
         </FadeInView>
-      ) : !DEMO_MODE && earningsQuery.isLoading ? (
+      ) : !DEMO_MODE && (earningsQuery.isLoading || !tripsKnown) ? (
         <SkeletonCard />
       ) : (
         <FadeInView index={1}>
@@ -124,7 +130,10 @@ export default function History() {
       </Card>
       ) : null}
       <Body muted>{t('deliveryFeeNote')}</Body>
-      {past.length === 0 ? (
+      {showHistoryEmpty({
+        demoMode: DEMO_MODE, knownOrders: orders.length,
+        isLoading: query.isLoading, isError: query.isError, pastCount: past.length,
+      }) ? (
         <EmptyState title={t('noTrips')} kind="truck" />
       ) : past.map((order, i) => (
         <TripCard key={order.id} index={i + 2} order={order}
