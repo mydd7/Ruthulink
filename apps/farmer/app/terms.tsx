@@ -1,13 +1,13 @@
 import React from 'react';
-import { useRouter } from 'expo-router';
 import { Screen, AppHeader, Card, Body, PrimaryButton } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
+import { useGoBack } from '../src/useGoBack';
 
 export default function Page() {
   const { t } = useT();
-  const router = useRouter();
+  const goBack = useGoBack('/profile');
   return (
-    <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={() => router.back()} />}>
+    <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
       <AppHeader title={t('terms')} />
       <Card index={1}><Body>{t('termsBody')}</Body></Card>
     </Screen>
