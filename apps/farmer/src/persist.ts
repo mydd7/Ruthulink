@@ -7,7 +7,7 @@ import {
   useDirectory, hydrateCatalogue, useCatalogue, type KVAdapter,
 } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
-import { useFarmer, type CartLine } from './store';
+import { useFarmer, cartLineMaxQty, type CartLine } from './store';
 
 const LANG_KEY = 'rythulink.lang.v1';
 const CART_KEY = 'rythulink.farmer.cart.v1';
@@ -90,7 +90,7 @@ export async function initAppPersistence(): Promise<void> {
             && Number.isFinite(l.qty) && l.qty > 0,
         ).map((l) => ({
           ...l,
-          qty: Math.min(50, Math.floor(l.qty)),
+          qty: Math.min(cartLineMaxQty(l), Math.floor(l.qty)), // #428
           // #325: only a real string may ride along as the Telugu name.
           productNameTe: typeof l.productNameTe === 'string' ? l.productNameTe : undefined,
         }));
