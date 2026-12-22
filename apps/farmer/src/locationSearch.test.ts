@@ -59,3 +59,48 @@ describe('location picker search (#345)', () => {
     expect(screen).toContain("setVillageQuery('')");
   });
 });
+
+describe('location picker Telugu-script search (#500)', () => {
+  const realMandals = [
+    'Ananthagiri', 'Atmakur (S)', 'Chilkur', 'Chinthalapalem', 'Chivemla',
+    'Garidepally', 'Huzurnagar', 'Jajireddygudem', 'Kodad', 'Maddirala',
+    'Mattampally', 'Mellachervu', 'Mothey', 'Munagala', 'Nadigudem',
+    'Nagaram', 'Nereducherla', 'Nuthanakal', 'Palakeedu', 'Penpahad',
+    'Suryapet', 'Thirumalagiri', 'Thungaturthy',
+  ].map((name) => ({ name }));
+  const find = (q: string) => filterPlaces(realMandals, q, (m) => m.name).map((m) => m.name);
+
+  it('Telugu-script mandal names find their English directory entry', () => {
+    expect(find('కోదాడ')).toContain('Kodad');
+    expect(find('సూర్యాపేట')).toContain('Suryapet');
+    expect(find('హుజూర్‌నగర్')).toContain('Huzurnagar');
+    expect(find('చిలుకూరు')).toContain('Chilkur');
+    expect(find('మునగాల')).toContain('Munagala');
+    expect(find('గరిడేపల్లి')).toContain('Garidepally');
+    expect(find('తుంగతుర్తి')).toContain('Thungaturthy');
+    expect(find('నేరేడుచెర్ల')).toContain('Nereducherla');
+    expect(find('అనంతగిరి')).toContain('Ananthagiri');
+    expect(find('మోతే')).toContain('Mothey');
+    expect(find('నూతనకల్')).toContain('Nuthanakal');
+    expect(find('పాలకీడు')).toContain('Palakeedu');
+    expect(find('చివెంల')).toEqual(['Chivemla']);
+    expect(find('కోదాడ')).toEqual(['Kodad']);
+  });
+
+  it('Telugu-script village names find their English directory entry', () => {
+    const villages = ['Pillalamarri', 'Ramapuram', 'Balemla', 'Kuchipudi'];
+    expect(filterPlaces(villages, 'పిల్లలమర్రి', (v) => v)).toEqual(['Pillalamarri']);
+    expect(filterPlaces(villages, 'రామాపురం', (v) => v)).toEqual(['Ramapuram']);
+  });
+
+  it('a Telugu query for a place that is not listed still matches nothing', () => {
+    expect(find('ఖమ్మం')).toEqual([]);
+    expect(find('హైదరాబాద్')).toEqual([]);
+  });
+
+  it('English search is unchanged by the Telugu path', () => {
+    expect(find('kodad')).toEqual(['Kodad']);
+    expect(find('  SURYA ')).toEqual(['Suryapet']);
+    expect(find('zzzz')).toEqual([]);
+  });
+});

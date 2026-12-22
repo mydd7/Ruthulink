@@ -17,6 +17,18 @@ export interface CartLine {
   // live mode too (#325); optional for carts saved before this field existed.
   productNameTe?: string;
   qty: number; pricePaise: number; weightKg: number; subsidised: boolean;
+  // Shop's stock at add time (#428) so cart/grid steppers cannot raise qty
+  // past the bags available (checkout then rejects as "out of stock").
+  // Optional for carts saved before this field existed; refreshed on re-add.
+  stockQty?: number;
+}
+
+/** Most bags this line may hold: MAX_QTY, or the shop's known stock. */
+export function cartLineMaxQty(line: Pick<CartLine, 'stockQty'>): number {
+  const stock = line.stockQty;
+  return stock !== undefined && Number.isFinite(stock) && stock > 0
+    ? Math.min(MAX_QTY, Math.floor(stock))
+    : MAX_QTY;
 }
 
 /** Name to show for a cart line; `fallbackNameTe` is the catalogue lookup
@@ -49,12 +61,13 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   orders: DEMO_MODE ? demoOrders.filter((o) => o.farmerPhone === '9000000020') : [],
   addToCart: (shopId, shopName, line) => set((s) => {
     if (!shopId || !line.productId || !Number.isFinite(line.pricePaise) || line.pricePaise <= 0) return s;
-    const qty = Math.min(MAX_QTY, Math.max(1, Math.floor(line.qty) || 1));
+    const maxQty = cartLineMaxQty(line);
+    const qty = Math.min(maxQty, Math.max(1, Math.floor(line.qty) || 1));
     const cart = s.cartShopId === shopId ? [...s.cart] : []; // one shop per order
     const i = cart.findIndex((l) => l.productId === line.productId);
     if (i >= 0) {
       // Refresh the price too: a stale cart price must not survive a re-add.
-      cart[i] = { ...line, qty: Math.min(MAX_QTY, cart[i]!.qty + qty) };
+      cart[i] = { ...line, qty: Math.min(maxQty, cart[i]!.qty + qty) };
     } else {
       cart.push({ ...line, qty });
     }
@@ -64,7 +77,7 @@ export const useFarmer = create<FarmerState>((set, get) => ({
     const next = Math.floor(qty);
     const cart = !Number.isFinite(next) || next <= 0
       ? s.cart.filter((l) => l.productId !== productId)
-      : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(MAX_QTY, next) } : l));
+      : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(cartLineMaxQty(l), next) } : l));
     return cart.length ? { cart } : { cart, cartShopId: null, cartShopName: '' };
   }),
   restoreCartLine: (shopId, shopName, line, index) => {
@@ -88,7 +101,37 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   updateOrder: (id, patch) => set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
   setOrders: (orders) => set({ orders }),
 }));
+/**
+ * #452: true when adding from `shopId` would silently drop the current
+ * cart's lines (one shop per order). Callers must confirm with the
+ * farmer first; empty carts and same-shop adds never need it.
+ */
+export function cartSwitchClears(
+  s: { cart: CartLine[]; cartShopId: string | null }, shopId: string,
+): boolean {
+  return s.cart.length > 0 && s.cartShopId !== null && s.cartShopId !== shopId;
+}
 export const cartTotalPaise = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.pricePaise) ? l.pricePaise : 0) * (l.qty || 0), 0);
 export const cartWeightKg = (cart: CartLine[]) =>
   cart.reduce((s, l) => s + (Number.isFinite(l.weightKg) ? l.weightKg : 0) * (l.qty || 0), 0);
+
+/** Line weight for display (#512): pack weight is unknown when the catalogue
+ *  never recorded it (weight_kg defaults to 0), so return null instead of
+ *  letting the cart render a fake "0 kg". */
+export const cartLineWeightKg = (line: Pick<CartLine, 'weightKg' | 'qty'>): number | null =>
+  Number.isFinite(line.weightKg) && line.weightKg > 0 ? line.qty * line.weightKg : null;
+
+/** Cart total weight for display (#512): only when every line's pack weight
+ *  is known — a partial sum presented as the total is a fake number. The
+ *  delivery-fee quote keeps using cartWeightKg (known sum; 0 = no light rule). */
+export const knownCartWeightKg = (cart: CartLine[]): number | null => {
+  if (!cart.length) return null;
+  let total = 0;
+  for (const l of cart) {
+    const w = cartLineWeightKg(l);
+    if (w === null) return null;
+    total += w;
+  }
+  return total;
+};

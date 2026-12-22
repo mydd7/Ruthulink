@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { AddressFlagCard, BatchCard, PriorAddressNotice, TripCard } from './components';
+import { AddressFlagCard, BatchCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
 import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
@@ -132,5 +132,67 @@ describe('hard-to-reach address (#48)', () => {
     await act(async () => { fireEvent.press(screen.getByText('Hard to find')); });
     await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
     expect(onSave).toHaveBeenCalledWith('hard_to_find', '');
+  });
+
+  it('shows the saved reason and note on revisit, so re-saving cannot wipe the note (#484)', async () => {
+    const onSave = jest.fn();
+    const saved = { ...offer, addressFlag: 'narrow_road', addressFlagNote: 'Lane after the temple' };
+    await render(
+      <ThemeProvider accent="delivery">
+        <AddressFlagCard order={saved} onSave={onSave} />
+      </ThemeProvider>,
+    );
+    // The saved note is visible/editable, not a blank field.
+    expect(screen.getByDisplayValue('Lane after the temple')).toBeTruthy();
+    // Save is enabled with the saved reason: a note-only edit needs no re-tap.
+    await act(async () => {
+      fireEvent.changeText(screen.getByDisplayValue('Lane after the temple'), 'Lane after the temple, gate on the left');
+    });
+    await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
+    expect(onSave).toHaveBeenCalledWith('narrow_road', 'Lane after the temple, gate on the left');
+  });
+
+  it('re-saving untouched sends the existing note, and clearing it sends empty (#484)', async () => {
+    const onSave = jest.fn();
+    const saved = { ...offer, addressFlag: 'hard_to_find', addressFlagNote: 'Ask at the tea stall' };
+    await render(
+      <ThemeProvider accent="delivery">
+        <AddressFlagCard order={saved} onSave={onSave} />
+      </ThemeProvider>,
+    );
+    await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
+    expect(onSave).toHaveBeenCalledWith('hard_to_find', 'Ask at the tea stall');
+    await act(async () => { fireEvent.changeText(screen.getByDisplayValue('Ask at the tea stall'), ''); });
+    await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
+    expect(onSave).toHaveBeenLastCalledWith('hard_to_find', '');
+  });
+});
+
+describe('report confirmation (#502)', () => {
+  it('names the problem and sends nothing on Cancel', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <ReportConfirmCard kind="damage" onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Report damage')).toBeTruthy();
+    expect(screen.getByText(/shop and the farmer will be told/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Cancel'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('sends only from the explicit Send report button', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <ReportConfirmCard kind="breakdown" onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('My vehicle broke down')).toBeTruthy();
+    fireEvent.press(screen.getByText('Send report'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });
