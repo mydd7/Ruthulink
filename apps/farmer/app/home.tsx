@@ -63,7 +63,7 @@ export default function Home() {
   const ordersQuery = useQuery({
     queryKey: ['farmer-orders'],
     enabled: loggedIn && !DEMO_MODE,
-    queryFn: fetchOrders,
+    queryFn: () => fetchOrders(),
   });
   useEffect(() => {
     if (ordersQuery.data) setOrders(ordersQuery.data);
@@ -191,8 +191,14 @@ export default function Home() {
           <SectionHeader title={t('searchResults')} actionLabel={t('viewAllProducts')}
             onAction={() => router.push(`/products?q=${encodeURIComponent(query.trim())}` as never)} />
           {isLoading ? <SkeletonProductGrid /> : null}
-          {!isLoading && searchResults.length === 0
-            ? <EmptyState title={t('noProductsMatch')} kind="search" /> : null}
+          <SavedCatalogueNotice />
+          {isError ? <ErrorState message={t('networkError')} onRetry={() => { void refetch(); }} /> : null}
+          {!isLoading && !isError && searchResults.length === 0
+            ? (
+              <EmptyState title={t('noProductsMatch')} kind="search"
+                actionLabel={t('clearSearch')} actionIcon="close-circle-outline"
+                onAction={() => setQuery('')} />
+            ) : null}
           <ProductGrid products={searchResults} />
         </View>
       ) : (
