@@ -1,7 +1,8 @@
 import type { Order } from '@rythulink/api';
 import {
-  allOrdersFallbackCount, daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
-  openingHoursText, parseOpeningHours, salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
+  allOrdersFallbackCount, daysUntil, expiryDateState, filterOrders, formatDateInput, minutesLeft,
+  needsShopAction, nextStepKey, openingHoursText, parseOpeningHours, salesByDay, serverWeekSales,
+  salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -70,6 +71,22 @@ describe('shop order helpers', () => {
     expect(parseOpeningHours(openingHoursText(6, 24))).toEqual([6, 24]);
     expect(parseOpeningHours('8:00 AM – 8:00 PM')).toEqual([8, 20]);
     expect(parseOpeningHours('')).toEqual([8, 20]);
+  });
+
+  it('does not call a half-typed licence expiry expired (#414)', () => {
+    const now = new Date(2026, 11, 21, 12, 0);
+    expect(expiryDateState('', now)).toBe('empty');
+    expect(expiryDateState('2', now)).toBe('incomplete');
+    expect(expiryDateState('2027-12-3', now)).toBe('incomplete');
+    expect(expiryDateState('2027-12-31', now)).toBe('ok');
+    expect(expiryDateState('2026-12-21', now)).toBe('ok'); // expires end of today
+    expect(expiryDateState('2026-12-20', now)).toBe('expired');
+    expect(expiryDateState('2020-01-01', now)).toBe('expired');
+    // Impossible calendar dates are invalid, not expired, and never roll over.
+    expect(expiryDateState('2027-02-30', now)).toBe('invalid');
+    expect(expiryDateState('2027-13-01', now)).toBe('invalid');
+    expect(expiryDateState('2027-00-10', now)).toBe('invalid');
+    expect(expiryDateState('2028-02-29', now)).toBe('ok'); // leap day is real
   });
 
   it('formats a typed expiry date', () => {

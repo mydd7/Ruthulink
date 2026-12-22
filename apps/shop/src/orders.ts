@@ -190,6 +190,26 @@ export const openingHoursText = (open: number, close: number) =>
   `${hourLabel(open)} – ${hourLabel(close)}`;
 
 /** Auto-insert dashes while typing a YYYY-MM-DD date on a number pad. */
+export type ExpiryDateState = 'empty' | 'incomplete' | 'invalid' | 'expired' | 'ok';
+
+/**
+ * Licence expiry as the owner types it (#414): a half-typed date is
+ * 'incomplete' (no error shown), a complete but impossible calendar date
+ * is 'invalid' (never silently rolled over, e.g. 2027-02-30), and only a
+ * real past date is 'expired'. Expiring today is still 'ok'.
+ */
+export function expiryDateState(text: string, now = new Date()): ExpiryDateState {
+  if (!text) return 'empty';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!m) return 'incomplete';
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const end = new Date(year, month - 1, day, 23, 59, 59);
+  if (end.getFullYear() !== year || end.getMonth() !== month - 1 || end.getDate() !== day) {
+    return 'invalid';
+  }
+  return end >= now ? 'ok' : 'expired';
+}
+
 export function formatDateInput(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);
   if (digits.length <= 4) return digits;
