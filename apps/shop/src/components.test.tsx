@@ -18,6 +18,20 @@ describe('shop OrderCard', () => {
     expect(screen.getByText(/Vermicompost/)).toBeTruthy();
   });
 
+  it('pressable card is one labelled button for screen readers (#583)', async () => {
+    const order = demoOrders.find((o) => o.state === 'requested')!;
+    await render(
+      <ThemeProvider accent="shop">
+        <OrderCard order={order} onPress={() => undefined} />
+      </ThemeProvider>,
+    );
+    const button = screen.getByRole('button', { name: /Demo Farmer 2/ });
+    expect(button.props.accessibilityLabel).toContain('Demo Kothapalli');
+    expect(button.props.accessibilityLabel).toContain('Vermicompost 25kg × 4');
+    expect(button.props.accessibilityLabel).toContain('Waiting for shop');
+    expect(button.props.accessibilityLabel).toContain('Next: accept or reject this order');
+  });
+
   it('store accept transition updates local state', () => {
     // Live mode starts empty (orders are fetched); seed explicitly here.
     useShop.getState().setOrders(demoOrders);

@@ -5,6 +5,7 @@ import { useT, localiseTime } from '@rythulink/i18n';
 import { orderBags, orderWeightKg, type Order } from '@rythulink/api';
 import { money, stateKey, stateTone } from './lib';
 import { minutesLeft, needsShopAction, nextStepKey } from './orders';
+import { orderCardA11yLabel } from './order-card-a11y';
 
 /** One order in a list. Pure (no router/native imports) so it is unit-testable.
  *  Layout, top to bottom: who and how much; what they ordered; what the shop
@@ -21,7 +22,8 @@ export function OrderCard({ order, onPress, index }: {
   const urgent = acceptMins !== null && acceptMins <= 10;
   const isDelivery = order.fulfilment === 'delivery';
   return (
-    <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
+    <Card onPress={onPress} accessibilityLabel={orderCardA11yLabel(order, t, acceptMins)}
+      {...(index !== undefined ? { index } : {})}
       style={isNew ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
       <Row>
         <View style={{

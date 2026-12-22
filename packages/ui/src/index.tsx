@@ -245,12 +245,18 @@ export function SecondaryButton({ label, onPress, danger, icon, disabled, fill }
   );
 }
 
-export function Card({ children, onPress, style, index }: {
+export function Card({ children, onPress, style, index, accessibilityLabel }: {
   children: React.ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; index?: number;
+  /** Screen-reader label for the pressable card as one button (#579). */
+  accessibilityLabel?: string;
 }) {
   const inner = <View style={[s.card, tokens.shadowSm, style]}>{children}</View>;
   const wrapped = onPress
-    ? <AnimatedPressable onPress={onPress} scaleTo={0.985}>{inner}</AnimatedPressable>
+    ? (
+      <AnimatedPressable onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel}>
+        {inner}
+      </AnimatedPressable>
+    )
     : inner;
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
