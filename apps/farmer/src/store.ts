@@ -17,6 +17,18 @@ export interface CartLine {
   // live mode too (#325); optional for carts saved before this field existed.
   productNameTe?: string;
   qty: number; pricePaise: number; weightKg: number; subsidised: boolean;
+  // Shop's stock at add time (#428) so cart/grid steppers cannot raise qty
+  // past the bags available (checkout then rejects as "out of stock").
+  // Optional for carts saved before this field existed; refreshed on re-add.
+  stockQty?: number;
+}
+
+/** Most bags this line may hold: MAX_QTY, or the shop's known stock. */
+export function cartLineMaxQty(line: Pick<CartLine, 'stockQty'>): number {
+  const stock = line.stockQty;
+  return stock !== undefined && Number.isFinite(stock) && stock > 0
+    ? Math.min(MAX_QTY, Math.floor(stock))
+    : MAX_QTY;
 }
 
 /** Name to show for a cart line; `fallbackNameTe` is the catalogue lookup
@@ -49,12 +61,13 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   orders: DEMO_MODE ? demoOrders.filter((o) => o.farmerPhone === '9000000020') : [],
   addToCart: (shopId, shopName, line) => set((s) => {
     if (!shopId || !line.productId || !Number.isFinite(line.pricePaise) || line.pricePaise <= 0) return s;
-    const qty = Math.min(MAX_QTY, Math.max(1, Math.floor(line.qty) || 1));
+    const maxQty = cartLineMaxQty(line);
+    const qty = Math.min(maxQty, Math.max(1, Math.floor(line.qty) || 1));
     const cart = s.cartShopId === shopId ? [...s.cart] : []; // one shop per order
     const i = cart.findIndex((l) => l.productId === line.productId);
     if (i >= 0) {
       // Refresh the price too: a stale cart price must not survive a re-add.
-      cart[i] = { ...line, qty: Math.min(MAX_QTY, cart[i]!.qty + qty) };
+      cart[i] = { ...line, qty: Math.min(maxQty, cart[i]!.qty + qty) };
     } else {
       cart.push({ ...line, qty });
     }
@@ -64,7 +77,7 @@ export const useFarmer = create<FarmerState>((set, get) => ({
     const next = Math.floor(qty);
     const cart = !Number.isFinite(next) || next <= 0
       ? s.cart.filter((l) => l.productId !== productId)
-      : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(MAX_QTY, next) } : l));
+      : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(cartLineMaxQty(l), next) } : l));
     return cart.length ? { cart } : { cart, cartShopId: null, cartShopName: '' };
   }),
   restoreCartLine: (shopId, shopName, line, index) => {

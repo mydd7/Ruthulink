@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import {
-  AppHeader, Badge, Body, Card, Notice, PrimaryButton, Screen,
-  SecondaryButton, SearchBar, TextField, Title,
+  AppHeader, Badge, Body, Caption, Card, Notice, PrimaryButton, Row, Screen,
+  SecondaryButton, SearchBar, Stepper, TextField, Title,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -12,6 +13,8 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
+import { claimHours, expiryDateState, formatDateInput, hourLabel } from '../src/orders';
+import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -25,13 +28,17 @@ export default function Claim() {
   const [shops, setShops] = useState<Shop[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(CLAIM_PAGE_SIZE);
   const [selected, setSelected] = useState<Shop | null>(null);
 
   const [authorisationNo, setAuthorisationNo] = useState('');
   const [authorisationExpiry, setAuthorisationExpiry] = useState('');
   const [upiId, setUpiId] = useState('');
   const [phone, setPhone] = useState(session.phone ?? '');
-  const [openingHours, setOpeningHours] = useState('8:00 AM – 8:00 PM');
+  // Steppers, not free text (#434): the numeric hours drive the backend
+  // accept deadline, the text is only what farmers read. Same as Register.
+  const [openHour, setOpenHour] = useState(8);
+  const [closeHour, setCloseHour] = useState(20);
   // Real upload: the server needs a file URL, not just the file name.
   const [photo, setPhoto] = useState<{ name: string; url: string | null } | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -58,15 +65,8 @@ export default function Claim() {
   };
   useEffect(() => { if (!DEMO_MODE) load(); }, []);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = shops ?? [];
-    const filtered = q
-      ? all.filter((s) => [s.name, s.mandal ?? '', s.address ?? '']
-          .some((v) => v.toLowerCase().includes(q)))
-      : all.filter((s) => !s.claimed);
-    return filtered.slice(0, 30);
-  }, [shops, query]);
+  const matches = useMemo(() => claimMatches(shops ?? [], query), [shops, query]);
+  const { visible: results, remaining } = claimPage(matches, limit);
 
   const useGps = async () => {
     if (locating) return;
@@ -92,8 +92,10 @@ export default function Claim() {
     }
   };
 
-  const expiryValid = /^\d{4}-\d{2}-\d{2}$/.test(authorisationExpiry)
-    && new Date(`${authorisationExpiry}T23:59:59`) >= new Date();
+  // Half-typed is not expired (#414): only a real past date earns the
+  // renew message; an impossible date gets the format message.
+  const expiryState = expiryDateState(authorisationExpiry);
+  const expiryValid = expiryState === 'ok';
   const formValid = authorisationNo.trim().length >= 3 && expiryValid
     && /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim());
 
@@ -104,7 +106,7 @@ export default function Claim() {
     try {
       const shop = await claimShop(selected.id, {
         authorisationNo, authorisationExpiry, upiId,
-        openingHours: openingHours.trim() || undefined,
+        ...claimHours(openHour, closeHour),
         phone: phone.trim() || undefined,
         documentUrl: photo?.url ?? undefined,
         lat: pin?.lat, lng: pin?.lng,
@@ -134,8 +136,12 @@ export default function Claim() {
     return (
       <Screen>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
-        <SearchBar value={query} onChangeText={setQuery}
+        <SearchBar value={query}
+          onChangeText={(v) => { setQuery(v); setLimit(CLAIM_PAGE_SIZE); }}
           placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
+        {shops !== null && matches.length > 0 ? (
+          <Caption>{t('shopsCount', { count: matches.length })}</Caption>
+        ) : null}
         {shops === null && !loadError ? <Body muted>{t('loadingShops')}</Body> : null}
         {loadError ? (
           <>
@@ -155,6 +161,12 @@ export default function Claim() {
               : <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />}
           </Card>
         ))}
+        {remaining > 0 ? (
+          <SecondaryButton
+            label={`${t('showMore')} · ${t('shopsCount', { count: remaining })}`}
+            icon="chevron-down"
+            onPress={() => setLimit((n) => n + CLAIM_PAGE_SIZE)} />
+        ) : null}
         <SecondaryButton label={t('shopNotListed')} icon="plus-circle-outline"
           onPress={() => router.replace('/register')} />
       </Screen>
@@ -171,9 +183,11 @@ export default function Claim() {
       <TextField label={t('authorisationNo')} icon="shield-check-outline"
         value={authorisationNo} onChangeText={setAuthorisationNo} />
       <TextField label={t('authorisationExpiry')} icon="calendar-outline"
-        value={authorisationExpiry} onChangeText={setAuthorisationExpiry}
-        placeholder="YYYY-MM-DD"
-        error={authorisationExpiry && !expiryValid ? t('licenceExpired') : undefined} />
+        value={authorisationExpiry}
+        onChangeText={(v) => setAuthorisationExpiry(formatDateInput(v))}
+        placeholder="YYYY-MM-DD" keyboardType="numeric" maxLength={10}
+        error={expiryState === 'expired' ? t('licenceExpired')
+          : expiryState === 'invalid' ? t('expiryInvalid') : undefined} />
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
         label={uploading ? t('uploading') : `${t('documentPhoto')}: ${t('uploadPhoto')}`}
@@ -186,8 +200,23 @@ export default function Claim() {
       <TextField label={t('shopPhone')} icon="cellphone" value={phone}
         onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
         placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13} />
-      <TextField label={t('openingHours')} icon="clock-outline" value={openingHours}
-        onChangeText={setOpeningHours} placeholder="8:00 AM – 8:00 PM" />
+      <Body bold>{t('openingHours')}</Body>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Body>{t('opensAt')}</Body>
+          <Caption>{hourLabel(openHour)}</Caption>
+        </View>
+        <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)}
+          onChange={setOpenHour} compact />
+      </Row>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Body>{t('closesAt')}</Body>
+          <Caption>{hourLabel(closeHour)}</Caption>
+        </View>
+        <Stepper value={closeHour} min={openHour + 1} max={24}
+          onChange={setCloseHour} compact />
+      </Row>
       <Notice tone="info" icon="map-marker-outline">{`${t('gpsPinTitle')}: ${t('gpsPinReason')} ${t('gpsOptional')}`}</Notice>
       {pin
         ? <Notice tone="ok" icon="map-marker-check-outline">{t('locationPinned')}</Notice>

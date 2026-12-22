@@ -1526,6 +1526,24 @@ async def shop_sales(days: int = Query(7, ge=1, le=31), user: User = Depends(SHO
             "days": [by_day[d] for d in sorted(by_day)], "totals": totals}
 
 # ---- Admin ----
+@router.get("/admin/overview")
+async def admin_overview(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session)):
+    """Stat-card counts for the admin panel (#359), counted server-side.
+
+    The panel's list loads are capped (orders/disputes 100, shops/drivers
+    500), so counting the loaded arrays silently undercounted past the
+    cap while labelled live. Counts only, no row data."""
+    async def count(model, *where):
+        return (await session.execute(
+            select(func.count()).select_from(model).where(*where))).scalar_one()
+    return {
+        "shops_pending": await count(Shop, Shop.status == "pending"),
+        "shops_approved": await count(Shop, Shop.status == "approved"),
+        "drivers_approved": await count(Driver, Driver.status == "approved"),
+        "orders": await count(Order),
+        "disputes_open": await count(Dispute, Dispute.status == "open"),
+    }
+
 @router.get("/admin/shops")
 async def admin_shops(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                       status: str = None, limit: int = Query(500, ge=1, le=1000), offset: int = Query(0, ge=0, le=10_000_000)):
