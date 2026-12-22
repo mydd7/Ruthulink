@@ -22,7 +22,7 @@ import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
 import { productMatchesQuery } from '../src/productSearch';
 import {
-  buyAgainItems, mostBoughtProducts, popularProducts, topShops,
+  buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   type BuyAgainItem,
 } from '../src/homeRanking';
 
@@ -120,8 +120,9 @@ export default function Home() {
     setReordering(item.product.id);
     try {
       const offers = await fetchProductShops(item.product.id, farmerPoint(session));
-      const offer = offers.find((o) => o.shop.id === item.shopId && o.stock.qty > 0)
-        ?? offers.find((o) => o.stock.qty > 0);
+      // Never add from a closed / out-of-stock / unpriced shop (#412):
+      // checkout would reject it after the farmer thinks he reordered.
+      const offer = reorderOffer(offers, item.shopId);
       if (!offer) {
         router.push(`/product/${item.product.id}`);
         return;
