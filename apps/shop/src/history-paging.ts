@@ -14,3 +14,16 @@ export function mergeOrderPages(existing: Order[], page: Order[]): Order[] {
 export function hasOlderOrders(lastPageSize: number, pageSize: number): boolean {
   return lastPageSize >= pageSize;
 }
+
+/**
+ * Which empty state History shows (#571). Orders loaded but none past yet
+ * (a first live order, or a full first page of active orders) must not
+ * read as "No orders yet" — those orders are on the Orders tab. Only a
+ * genuinely empty order list keeps the no-orders wording.
+ */
+export function historyEmptyState(
+  totalCount: number, pastCount: number,
+): 'noOrders' | 'noPastOrders' | null {
+  if (pastCount > 0) return null;
+  return totalCount > 0 ? 'noPastOrders' : 'noOrders';
+}

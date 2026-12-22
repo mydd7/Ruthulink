@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { hasOlderOrders, mergeOrderPages } from './history-paging';
+import { hasOlderOrders, historyEmptyState, mergeOrderPages } from './history-paging';
 
 const order = (id: string, state: Order['state'] = 'collected'): Order => ({
   id, farmerName: 'F', farmerPhone: '', shopId: 's1', shopName: 'S', villageId: 'v', villageName: 'V',
@@ -25,5 +25,21 @@ describe('shop history paging (#376)', () => {
     expect(hasOlderOrders(100, 100)).toBe(true);
     expect(hasOlderOrders(99, 100)).toBe(false);
     expect(hasOlderOrders(0, 100)).toBe(false);
+  });
+});
+
+describe('shop history empty state (#571)', () => {
+  it('active orders but none past is not "no orders yet"', () => {
+    expect(historyEmptyState(3, 0)).toBe('noPastOrders');
+    expect(historyEmptyState(100, 0)).toBe('noPastOrders');
+  });
+
+  it('genuinely zero orders keeps the no-orders state', () => {
+    expect(historyEmptyState(0, 0)).toBe('noOrders');
+  });
+
+  it('any past order means no empty state', () => {
+    expect(historyEmptyState(3, 1)).toBeNull();
+    expect(historyEmptyState(1, 1)).toBeNull();
   });
 });
