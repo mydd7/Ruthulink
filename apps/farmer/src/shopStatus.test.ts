@@ -31,7 +31,7 @@ describe('shop status badge (#341)', () => {
   });
 });
 
-describe('home directory stale notice (#532)', () => {
+describe('directory stale notice (#526 All-shops, #532 Home)', () => {
   it('warns when the live directory refresh failed', () => {
     expect(showDirectoryStaleNotice({ demoMode: false, isError: true })).toBe(true);
   });

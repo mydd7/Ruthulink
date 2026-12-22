@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, Body, Notice, PrimaryButton, Screen, SecondaryButton, Banner,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { ApiError, DEMO_MODE, fetchMyDriver, isNetworkError, useSession } from '@rythulink/api';
+import { ApiError, DEMO_MODE, SUPPORT, fetchMyDriver, isNetworkError, useSession } from '@rythulink/api';
+import { driverWaitingState, type DriverWaitingState } from '../src/lib';
 
 export default function Waiting() {
   const { t } = useT();
@@ -12,35 +14,60 @@ export default function Waiting() {
   const session = useSession();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // Pending licence check vs admin suspension (#472): both are
+  // approved=false, so read the profile status on arrival instead of
+  // telling a suspended driver approval is a day away, forever.
+  const [state, setState] = useState<DriverWaitingState>('pending');
+  const checkedOnMount = useRef(false);
 
   // Pending accounts cannot bypass approval into the home screen; the only
   // way through is a live status check (demo mode excepted).
-  const check = async () => {
+  const check = async (quiet = false) => {
     if (busy) return;
-    if (DEMO_MODE) { router.replace('/home'); return; }
+    if (DEMO_MODE) { if (!quiet) router.replace('/home'); return; }
     setBusy(true);
-    setMessage('');
+    if (!quiet) setMessage('');
     try {
       const profile = await fetchMyDriver();
-      if (profile.approved) router.replace('/home');
-      else setMessage(t('notApprovedYet'));
+      const next = driverWaitingState(profile);
+      setState(next);
+      if (next === 'approved') router.replace('/home');
+      else if (!quiet) setMessage(next === 'suspended' ? t('driverSuspendedHint') : t('notApprovedYet'));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) router.replace('/register');
-      else setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+      else if (!quiet) setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
     } finally {
       setBusy(false);
     }
   };
 
+  useEffect(() => {
+    if (checkedOnMount.current) return;
+    checkedOnMount.current = true;
+    void check(true);
+    // Mount-only status read; the button re-checks on demand.
+  }, []);
+
+  const suspended = state === 'suspended';
   return (
     <Screen bottom={(
       <PrimaryButton label={busy ? t('loading') : t('checkApproval')} icon="refresh"
-        disabled={busy} onPress={check} />
+        disabled={busy} onPress={() => { void check(); }} />
     )}>
-      <AppHeader eyebrow={t('welcome')} title={t('waitingApproval')} subtitle={t('promoSub')} />
-      <Banner index={1} icon="card-account-details-outline" title={t('waitingApproval')} subtitle={t('waitingApprovalHint')} />
-      <Notice tone="info" icon="shield-check-outline">{t('waitingApprovalHint')}</Notice>
+      <AppHeader eyebrow={t('welcome')}
+        title={suspended ? t('driverSuspended') : t('waitingApproval')} subtitle={t('promoSub')} />
+      <Banner index={1}
+        icon={suspended ? 'account-off-outline' : 'card-account-details-outline'}
+        title={suspended ? t('driverSuspended') : t('waitingApproval')}
+        subtitle={suspended ? t('driverSuspendedHint') : t('waitingApprovalHint')} />
+      {!suspended ? (
+        <Notice tone="info" icon="shield-check-outline">{t('waitingApprovalHint')}</Notice>
+      ) : null}
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
+      {suspended ? (
+        <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
+          onPress={() => { Linking.openURL(`tel:${SUPPORT.phone}`).catch(() => undefined); }} />
+      ) : null}
       {DEMO_MODE ? <Body muted>{t('demoMode')}</Body> : null}
       <SecondaryButton label={t('logout')} icon="logout"
         onPress={() => { session.logout(); router.replace('/'); }} />
