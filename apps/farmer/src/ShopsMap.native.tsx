@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import MapView, { Marker, UrlTile } from 'react-native-maps';
 import type { ShopWithDistance } from '@rythulink/api';
 import { Caption } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { distanceLabel } from './location';
+import { shouldRecentreMap, type MapCentre } from './mapCentre';
 
 /**
  * Shop map on OpenStreetMap tiles (no Google Maps API key/billing; tiles
@@ -22,10 +23,25 @@ export function ShopsMap({ shops, centre, farmerPoint, onOpenShop }: {
 }) {
   const { t } = useT();
   const shown = shops.slice(0, 50);
+  const mapRef = useRef<MapView>(null);
+  const centredOn = useRef<MapCentre>(centre);
+  // initialRegion is mount-only (#538): when the farmer sets GPS/village
+  // while this map is mounted, follow the new point so the re-sorted
+  // nearest pins are actually in view. Material moves only — a panned
+  // map is never yanked back by a re-render or GPS jitter.
+  useEffect(() => {
+    if (!shouldRecentreMap(centredOn.current, centre)) return;
+    centredOn.current = centre;
+    mapRef.current?.animateToRegion({
+      latitude: centre.lat, longitude: centre.lng,
+      latitudeDelta: 0.35, longitudeDelta: 0.35,
+    }, 600);
+  }, [centre]);
   return (
     <View style={{ gap: 8 }}>
       <View style={{ height: 420, borderRadius: 24, overflow: 'hidden' }}>
         <MapView
+          ref={mapRef}
           style={{ flex: 1 }}
           initialRegion={{
             latitude: centre.lat, longitude: centre.lng,
