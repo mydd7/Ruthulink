@@ -12,6 +12,7 @@ import {
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
+import { unitLabelKeys } from '../../src/unitLabel';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -104,7 +105,7 @@ export default function ShopPage() {
                 <Title>{lang === 'te' ? p.nameTe : p.name}</Title>
                 <Caption>{t('updatedAt', { time: localiseTime(lang, st.updatedAt) })}</Caption>
               </View>
-              <Badge label={out ? t('outOfStock') : t('inStock', { count: st.qty })}
+              <Badge label={out ? t('outOfStock') : t(unitLabelKeys(p.unit).inStock, { count: st.qty })}
                 tone={out ? 'danger' : 'ok'} icon="package-variant-closed" />
             </Row>
             <StockBar qty={out ? 0 : st.qty} label={t('stockLevel')} />
@@ -113,7 +114,7 @@ export default function ShopPage() {
             ) : null}
             <PriceTag price={`₹${rupees(st.pricePaise)}`}
               {...(p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
-              perLabel={t('perBag')} />
+              perLabel={t(unitLabelKeys(p.unit).per)} />
           </Card>
         );
       })}
