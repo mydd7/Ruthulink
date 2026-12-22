@@ -16,6 +16,7 @@ import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
 import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { stockProductMatchesQuery } from '../src/stock-search';
 
 interface DraftRow {
   product: Product;
@@ -112,16 +113,9 @@ export default function Stock() {
   // block saving (previously every demo row was PUT with a price).
   const firstInvalid = changed.find((row) => !priceWithinMrp(pricePaise(row), row.product));
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (q && !r.product.name.toLowerCase().includes(q)
-        && !(r.product.brand ?? '').toLowerCase().includes(q)
-        && !(r.product.grade ?? '').toLowerCase().includes(q)
-        && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
-      return matchesStockFilter(r, filter);
-    });
-  }, [rows, search, filter]);
+  const visible = useMemo(() => rows.filter((r) =>
+    stockProductMatchesQuery(r.product, search) && matchesStockFilter(r, filter)),
+  [rows, search, filter]);
 
   const patch = (productId: string, change: Partial<DraftRow>) => {
     setMessage('');
