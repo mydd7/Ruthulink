@@ -31,7 +31,7 @@ import {
   type Village,
 } from '@rythulink/api';
 import {
-  API_URL, adminPatch, adminPost, feeRuleBody, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
+  ADMIN_AUDIT_PAGE, ADMIN_ORDERS_PAGE, API_URL, adminPatch, adminPost, feeRuleBody, fetchOlderAdminAudit, mergeAdminAudit, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOlderAdminOrders, mergeAdminOrders, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, loginAdminWithGoogle, registerAdmin, resetAdminPassword, setAdminToken,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
@@ -159,10 +159,15 @@ export default function App() {
   const [orders, setOrders] = useState<Order[]>(demoOrders);
   const [disputes, setDisputes] = useState<Dispute[]>(seedDisputes);
   const [audit, setAudit] = useState<AuditEntry[]>(seedAudit);
+  // Server-loaded audit count drives paging offset (#394); locally prepended
+  // entries from this session's actions must not skew it.
+  const [auditServerCount, setAuditServerCount] = useState(0);
+  const [auditExhausted, setAuditExhausted] = useState(false);
+  const [loadingOlderAudit, setLoadingOlderAudit] = useState(false);
+  const [olderAuditError, setOlderAuditError] = useState('');
   // Server-side stat counts (#359); null in demo/offline, where the cards
   // count the loaded rows and stay labelled demo.
   const [overview, setOverview] = useState<AdminOverview | null>(null);
-
   const live = authMode === 'live';
 
   /** Load live collections; anything that fails stays demo and is labelled. */
@@ -184,7 +189,12 @@ export default function App() {
     }
     if (data.orders) { setOrders(data.orders); next.orders = 'live'; }
     if (data.disputes) { setDisputes(data.disputes); next.disputes = 'live'; }
-    if (data.audit) { setAudit(data.audit); next.audit = 'live'; }
+    if (data.audit) {
+      setAudit(data.audit); next.audit = 'live';
+      setAuditServerCount(data.audit.length);
+      setAuditExhausted(data.audit.length < ADMIN_AUDIT_PAGE);
+      setOlderAuditError('');
+    }
     if (data.overview) { setOverview(data.overview); next.overview = 'live'; }
     if (data.feeRule) { setFeeRules(data.feeRule.rules); setFeeRuleId(data.feeRule.id); next.fees = 'live'; }
     setSources(next);
@@ -206,6 +216,19 @@ export default function App() {
       { id: `a-${Date.now()}`, time: nowLabel(), actor: live ? adminLabel || 'admin' : 'admin (demo)', action: actionLabel },
       ...prev,
     ]);
+
+  const loadOlderAudit = async () => {
+    setLoadingOlderAudit(true); setOlderAuditError('');
+    const res = await fetchOlderAdminAudit(auditServerCount);
+    setLoadingOlderAudit(false);
+    if (!res.ok || !res.data) {
+      setOlderAuditError(res.error ?? 'Could not load older entries. The list above is unchanged.');
+      return;
+    }
+    setAuditServerCount((n) => n + (res.data?.length ?? 0));
+    if (res.data.length < ADMIN_AUDIT_PAGE) setAuditExhausted(true);
+    setAudit((prev) => mergeAdminAudit(prev, res.data ?? []));
+  };
 
   /**
    * Run an admin action honestly:
@@ -479,7 +502,8 @@ export default function App() {
         {tab === 'orders' && (
           <Orders
             orders={orders}
-            live={live}
+            live={live && sources.orders === 'live'}
+            onOrdersLoaded={(page) => setOrders((prev) => mergeAdminOrders(prev, page))}
             onReleaseDriver={(order) => {
               void act(
                 `Took order ${order.id} off its driver`,
@@ -536,6 +560,12 @@ export default function App() {
                 </li>
               ))}
             </ul>
+            {olderAuditError && <p className="empty" role="alert">{olderAuditError}</p>}
+            {live && sources.audit === 'live' && !auditExhausted && auditServerCount >= ADMIN_AUDIT_PAGE && (
+              <button type="button" className="secondary" disabled={loadingOlderAudit} onClick={() => void loadOlderAudit()}>
+                {loadingOlderAudit ? 'Loading older entries…' : 'Show older entries'}
+              </button>
+            )}
           </section>
         )}
       </main>
@@ -1916,10 +1946,28 @@ function LiveTrips({ live, onReleaseDriver }: {
   );
 }
 
-function Orders({ orders, onReleaseDriver, live }: {
+function Orders({ orders, onReleaseDriver, live, onOrdersLoaded }: {
   orders: Order[]; onReleaseDriver: (o: Order) => void; live: boolean;
+  onOrdersLoaded: (page: Order[]) => void;
 }) {
   const [filter, setFilter] = useState<'all' | OrderState>('all');
+  const [exhausted, setExhausted] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState('');
+  // A full first page suggests older orders may exist; after that, only a
+  // short page proves the end (dedupe can make the loaded count non-round).
+  const mayHaveOlder = live && !exhausted && orders.length >= ADMIN_ORDERS_PAGE;
+  const loadOlder = async () => {
+    setLoadingOlder(true); setOlderError('');
+    const res = await fetchOlderAdminOrders(orders.length);
+    setLoadingOlder(false);
+    if (!res.ok || !res.data) {
+      setOlderError(res.error ?? 'Could not load older orders. The list above is unchanged.');
+      return;
+    }
+    if (res.data.length < ADMIN_ORDERS_PAGE) setExhausted(true);
+    onOrdersLoaded(res.data);
+  };
   const visible = filter === 'all' ? orders : orders.filter((o) => o.state === filter);
 
   return (
@@ -2003,6 +2051,12 @@ function Orders({ orders, onReleaseDriver, live }: {
             </article>
           ))}
         </div>
+      )}
+      {olderError && <p className="empty" role="alert">{olderError}</p>}
+      {mayHaveOlder && (
+        <button type="button" className="secondary" disabled={loadingOlder} onClick={() => void loadOlder()}>
+          {loadingOlder ? 'Loading older orders…' : 'Show older orders'}
+        </button>
       )}
     </section>
   );

@@ -65,7 +65,13 @@ export default function Shops() {
           onOpenShop={(id) => router.push(`/shop/${id}`)}
         />
       ) : null}
-      {shops.length === 0 ? <EmptyState title={t('noShops')} kind="search" /> : null}
+      {shops.length === 0 ? (
+        <EmptyState title={t('noShops')} kind="search"
+          {...(query !== '' ? {
+            actionLabel: t('clearSearch'), actionIcon: 'close-circle-outline' as const,
+            onAction: () => { setQuery(''); setLimit(60); },
+          } : {})} />
+      ) : null}
       {view === 'list' ? shops.slice(0, limit).map((s) => (
         <Card key={s.id} onPress={() => router.push(`/shop/${s.id}`)}>
           <Row>

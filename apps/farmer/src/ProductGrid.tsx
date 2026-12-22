@@ -7,7 +7,9 @@ import {
   demoShops, demoStock, rupees, shopVisible, DEMO_MODE, type Product,
 } from '@rythulink/api';
 import { useFarmer } from './store';
+import { useCartSwitchConfirm } from './CartSwitchConfirm';
 import { productCardAction } from './productGridAction';
+import { productCardName } from './productCardName';
 import { pastelFor, seedFor } from './visuals';
 
 /** Two-column product grid shared by home sections and the products screen. */
@@ -15,7 +17,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
   const { t, lang } = useT();
   const router = useRouter();
   const cart = useFarmer((s) => s.cart);
-  const addToCart = useFarmer((s) => s.addToCart);
+  const { requestAdd, cartSwitchDialog } = useCartSwitchConfirm();
   const setQty = useFarmer((s) => s.setQty);
 
   const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
@@ -48,7 +50,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
           <View key={p.id} style={{ width: '50%', padding: 4 }}>
             <ProductCard
               index={index}
-              name={lang === 'te' ? p.nameTe : p.name}
+              name={productCardName(lang === 'te' ? p.nameTe : p.name, p.weightKg)}
+              accessibilityLabel={lang === 'te' ? p.nameTe : p.name}
               brand={p.brand} grade={p.grade} weightKg={p.weightKg}
               category={p.category}
               seed={seedFor(p)}
@@ -73,12 +76,13 @@ export function ProductGrid({ products }: { products: Product[] }) {
                   router.push(`/product/${p.id}`);
                   return;
                 }
-                addToCart(offer.shop.id, offer.shop.name, {
+                // #452: confirm before a different shop clears the cart.
+                requestAdd(offer.shop.id, offer.shop.name, {
                   productId: p.id, productName: p.name, productNameTe: p.nameTe, qty: 1,
                   pricePaise: offer.stock.pricePaise, weightKg: p.weightKg,
-                  subsidised: p.subsidised,
-                });
-                showToast(t('addedToCart', { name: lang === 'te' ? p.nameTe : p.name }), 'cart-check');
+                  subsidised: p.subsidised, stockQty: offer.stock.qty,
+                }, () => showToast(
+                  t('addedToCart', { name: lang === 'te' ? p.nameTe : p.name }), 'cart-check'));
               }}
               onQtyChange={(q) => setQty(p.id, q)}
               onPress={() => router.push(`/product/${p.id}`)}
@@ -86,6 +90,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
           </View>
         );
       })}
+      {cartSwitchDialog}
     </View>
   );
 }
