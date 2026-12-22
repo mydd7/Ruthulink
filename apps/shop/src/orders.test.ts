@@ -1,6 +1,6 @@
 import type { Order } from '@rythulink/api';
 import {
-  allOrdersFallbackCount, daysUntil, expiryDateState, filterOrders, formatDateInput, minutesLeft,
+  allOrdersFallbackCount, daysUntil, expiryDateState, filterOrders, formatDateInput, knownOrderWeightKg, minutesLeft,
   needsShopAction, nextStepKey, openingHoursText, parseOpeningHours, salesByDay, serverWeekSales,
   salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
@@ -45,6 +45,17 @@ describe('shop order helpers', () => {
     expect(allOrdersFallbackCount('all', 0, 0)).toBeNull();
     expect(allOrdersFallbackCount('new', 0, 0)).toBeNull();
     expect(allOrdersFallbackCount('new', 3, 2)).toBeNull();
+  });
+
+  it('shows total weight only when every item weight is known (#510)', () => {
+    const item = (weightKg: number, qty = 1) => ({
+      productId: 'p', productName: 'DAP', qty, pricePaise: 100, weightKg,
+    });
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(50, 2), item(25)] }))).toBe(125);
+    // Unknown pack weight (backend default 0): never "0 kg", never a partial total.
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(0, 2)] }))).toBeNull();
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(50), item(0)] }))).toBeNull();
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [] }))).toBeNull();
   });
 
   it('counts minutes and days to deadlines', () => {

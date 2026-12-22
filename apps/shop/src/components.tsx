@@ -2,9 +2,9 @@ import React from 'react';
 import { View } from 'react-native';
 import { Badge, Body, Card, Caption, Icon, PulseDot, Row, Title, tokens, useTheme } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
-import { orderBags, orderWeightKg, type Order } from '@rythulink/api';
+import { orderBags, type Order } from '@rythulink/api';
 import { money, stateKey, stateTone } from './lib';
-import { minutesLeft, needsShopAction, nextStepKey } from './orders';
+import { knownOrderWeightKg, minutesLeft, needsShopAction, nextStepKey } from './orders';
 
 /** One order in a list. Pure (no router/native imports) so it is unit-testable.
  *  Layout, top to bottom: who and how much; what they ordered; what the shop
@@ -20,6 +20,7 @@ export function OrderCard({ order, onPress, index }: {
   const acceptMins = isNew ? minutesLeft(order.shopDeadline) : null;
   const urgent = acceptMins !== null && acceptMins <= 10;
   const isDelivery = order.fulfilment === 'delivery';
+  const weightKg = knownOrderWeightKg(order);
   return (
     <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
       style={isNew ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
@@ -65,7 +66,9 @@ export function OrderCard({ order, onPress, index }: {
         <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={isDelivery ? t('delivery') : t('pickup')} tone="neutral"
           icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
-        <Badge label={`${t('bags', { count: orderBags(order) })} • ${t('weightKg', { kg: orderWeightKg(order) })}`}
+        <Badge label={weightKg === null
+          ? t('bags', { count: orderBags(order) })
+          : `${t('bags', { count: orderBags(order) })} • ${t('weightKg', { kg: weightKg })}`}
           tone="neutral" icon="package-variant-closed" />
       </Row>
     </Card>

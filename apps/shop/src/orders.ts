@@ -55,6 +55,23 @@ export function sortByUrgency(orders: Order[]): Order[] {
     .map((x) => x.o);
 }
 
+/**
+ * Total weight to show the owner, or null when it is not fully known
+ * (#510). Product weight defaults to 0 for catalogue items whose pack
+ * weight was never recorded, so summing blindly prints "0 kg" — or a
+ * partial sum dressed as the total — for a load the shop must pack and
+ * hand over. Unknown weight is omitted, never shown as a real number.
+ */
+export function knownOrderWeightKg(order: Pick<Order, 'items'>): number | null {
+  if (order.items.length === 0) return null;
+  let total = 0;
+  for (const item of order.items) {
+    if (!Number.isFinite(item.weightKg) || item.weightKg <= 0) return null;
+    total += item.weightKg * (item.qty || 0);
+  }
+  return total > 0 ? total : null;
+}
+
 export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
   if (filter === 'all') return orders;
   const states = FILTER_STATES[filter];
