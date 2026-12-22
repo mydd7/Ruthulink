@@ -15,6 +15,7 @@ import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
 import { claimHours, expiryDateState, formatDateInput, hourLabel } from '../src/orders';
 import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
+import { claimPhoneValid, claimSubmitErrorKey } from '../src/claim-validation';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -96,7 +97,8 @@ export default function Claim() {
   // renew message; an impossible date gets the format message.
   const expiryState = expiryDateState(authorisationExpiry);
   const expiryValid = expiryState === 'ok';
-  const formValid = authorisationNo.trim().length >= 3 && expiryValid
+  const phoneValid = claimPhoneValid(phone);
+  const formValid = authorisationNo.trim().length >= 3 && expiryValid && phoneValid
     && /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim());
 
   const submit = async () => {
@@ -114,8 +116,7 @@ export default function Claim() {
       session.set({ name: shop.name, role: 'shop', loggedIn: true });
       router.replace('/waiting');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) setSubmitError(t('claimConflict'));
-      else if (e instanceof ApiError && e.status === 422) setSubmitError(t('licenceExpired'));
+      if (e instanceof ApiError) setSubmitError(t(claimSubmitErrorKey(e.status, e.message)));
       else setSubmitError(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
     } finally {
       setBusy(false);
@@ -199,7 +200,8 @@ export default function Claim() {
         onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none" />
       <TextField label={t('shopPhone')} icon="cellphone" value={phone}
         onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
-        placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13} />
+        placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
+        error={!phoneValid ? t('invalidPhone') : undefined} />
       <Body bold>{t('openingHours')}</Body>
       <Row>
         <View style={{ flex: 1 }}>

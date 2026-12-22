@@ -13,12 +13,20 @@ export type ClaimShopRow = {
   claimed?: boolean;
 };
 
-/** Empty query = unclaimed shops only; a query searches name/mandal/address. */
+/**
+ * Empty query = unclaimed shops only; a query searches name/mandal/address.
+ * Every word must match somewhere across the three fields, any order (#504):
+ * owners type name + place together ("Sai Kodad"), which no single field
+ * contains, and a no-results screen invites a duplicate registration.
+ * Punctuation in the query ("Sri Sai, Kodad") is ignored.
+ */
 export function claimMatches<T extends ClaimShopRow>(shops: T[], query: string): T[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return shops.filter((s) => !s.claimed);
-  return shops.filter((s) => [s.name, s.mandal ?? '', s.address ?? '']
-    .some((v) => v.toLowerCase().includes(q)));
+  const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.length === 0) return shops.filter((s) => !s.claimed);
+  return shops.filter((s) => {
+    const haystack = [s.name, s.mandal ?? '', s.address ?? ''].join(' ').toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
 }
 
 /** The visible slice for a "show more" limit, plus how many are still hidden. */
