@@ -3,12 +3,12 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Body, Caption, Row, Icon, SearchBar, tokens,
-  EmptyState, SecondaryButton, SegmentedControl, Badge,
+  EmptyState, SecondaryButton, SegmentedControl, Badge, Notice,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useDirectory, useSession, refreshDirectory, DEMO_MODE } from '@rythulink/api';
-import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
+import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src/shopStatus';
 import {
   nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
 } from '../src/location';
@@ -25,7 +25,8 @@ export default function Shops() {
   const [view, setView] = useState<'list' | 'map'>('list');
   // Live claimed/approved status, same as home (#341): an unclaimed
   // directory shop must not look orderable in the full list either.
-  // Failure just means no status badge, not fake status.
+  // Failure means no status badge (never fake status) plus a warning
+  // notice with retry (#526), so the stale list does not look current.
   const directoryQuery = useQuery({
     queryKey: ['directory-shops'],
     enabled: !DEMO_MODE,
@@ -48,6 +49,14 @@ export default function Shops() {
         onChangeText={(v) => { setQuery(v); setLimit(60); }}
         placeholder={t('searchShopList')} />
       <LocationBanner />
+      {showDirectoryStaleNotice({ demoMode: DEMO_MODE, isError: directoryQuery.isError }) ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            disabled={directoryQuery.isRefetching}
+            onPress={() => { void directoryQuery.refetch(); }} />
+        </>
+      ) : null}
       <SegmentedControl
         value={view}
         onChange={(v) => setView(v as 'list' | 'map')}
