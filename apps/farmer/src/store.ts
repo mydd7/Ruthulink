@@ -17,6 +17,18 @@ export interface CartLine {
   // live mode too (#325); optional for carts saved before this field existed.
   productNameTe?: string;
   qty: number; pricePaise: number; weightKg: number; subsidised: boolean;
+  // Shop's stock at add time (#428) so cart/grid steppers cannot raise qty
+  // past the bags available (checkout then rejects as "out of stock").
+  // Optional for carts saved before this field existed; refreshed on re-add.
+  stockQty?: number;
+}
+
+/** Most bags this line may hold: MAX_QTY, or the shop's known stock. */
+export function cartLineMaxQty(line: Pick<CartLine, 'stockQty'>): number {
+  const stock = line.stockQty;
+  return stock !== undefined && Number.isFinite(stock) && stock > 0
+    ? Math.min(MAX_QTY, Math.floor(stock))
+    : MAX_QTY;
 }
 
 /** Name to show for a cart line; `fallbackNameTe` is the catalogue lookup
@@ -34,24 +46,28 @@ interface FarmerState {
   fulfilment: Fulfilment; address: string; orders: Order[];
   addToCart: (shopId: string, shopName: string, line: CartLine) => void;
   setQty: (productId: string, qty: number) => void;
+  /** Undo a cart-line removal (#347): restore line + shop, unless the cart
+   *  has since moved to a different shop. Returns whether it restored. */
+  restoreCartLine: (shopId: string, shopName: string, line: CartLine, index: number) => boolean;
   clearCart: () => void;
   setFulfilment: (f: Fulfilment) => void; setAddress: (a: string) => void;
   addOrder: (o: Order) => void; updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
 }
-export const useFarmer = create<FarmerState>((set) => ({
+export const useFarmer = create<FarmerState>((set, get) => ({
   cartShopId: DEMO_MODE ? 's1' : null,
   cartShopName: DEMO_MODE ? 'Demo Sri Sai Fertilisers' : '',
   cart: demoCart, fulfilment: DEMO_MODE ? 'delivery' : 'pickup', address: '',
   orders: DEMO_MODE ? demoOrders.filter((o) => o.farmerPhone === '9000000020') : [],
   addToCart: (shopId, shopName, line) => set((s) => {
     if (!shopId || !line.productId || !Number.isFinite(line.pricePaise) || line.pricePaise <= 0) return s;
-    const qty = Math.min(MAX_QTY, Math.max(1, Math.floor(line.qty) || 1));
+    const maxQty = cartLineMaxQty(line);
+    const qty = Math.min(maxQty, Math.max(1, Math.floor(line.qty) || 1));
     const cart = s.cartShopId === shopId ? [...s.cart] : []; // one shop per order
     const i = cart.findIndex((l) => l.productId === line.productId);
     if (i >= 0) {
       // Refresh the price too: a stale cart price must not survive a re-add.
-      cart[i] = { ...line, qty: Math.min(MAX_QTY, cart[i]!.qty + qty) };
+      cart[i] = { ...line, qty: Math.min(maxQty, cart[i]!.qty + qty) };
     } else {
       cart.push({ ...line, qty });
     }
@@ -61,9 +77,21 @@ export const useFarmer = create<FarmerState>((set) => ({
     const next = Math.floor(qty);
     const cart = !Number.isFinite(next) || next <= 0
       ? s.cart.filter((l) => l.productId !== productId)
-      : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(MAX_QTY, next) } : l));
+      : s.cart.map((l) => (l.productId === productId ? { ...l, qty: Math.min(cartLineMaxQty(l), next) } : l));
     return cart.length ? { cart } : { cart, cartShopId: null, cartShopName: '' };
   }),
+  restoreCartLine: (shopId, shopName, line, index) => {
+    const s = get();
+    if (!shopId || !line.productId) return false;
+    // Cart moved to another shop since the removal: never clobber it.
+    if (s.cart.length && s.cartShopId !== shopId) return false;
+    if (s.cart.some((l) => l.productId === line.productId)) return false;
+    const cart = [...s.cart];
+    cart.splice(Math.max(0, Math.min(index, cart.length)), 0,
+      { ...line, qty: Math.min(MAX_QTY, Math.max(1, Math.floor(line.qty) || 1)) });
+    set({ cart, cartShopId: shopId, cartShopName: shopName });
+    return true;
+  },
   clearCart: () => set({ cart: [], cartShopId: null, cartShopName: '' }),
   setFulfilment: (fulfilment) => set({ fulfilment }),
   setAddress: (address) => set({ address }),

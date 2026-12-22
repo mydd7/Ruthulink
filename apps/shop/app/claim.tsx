@@ -13,7 +13,8 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
-import { claimHours, hourLabel } from '../src/orders';
+import { claimHours, expiryDateState, formatDateInput, hourLabel } from '../src/orders';
+import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -27,6 +28,7 @@ export default function Claim() {
   const [shops, setShops] = useState<Shop[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(CLAIM_PAGE_SIZE);
   const [selected, setSelected] = useState<Shop | null>(null);
 
   const [authorisationNo, setAuthorisationNo] = useState('');
@@ -63,15 +65,8 @@ export default function Claim() {
   };
   useEffect(() => { if (!DEMO_MODE) load(); }, []);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = shops ?? [];
-    const filtered = q
-      ? all.filter((s) => [s.name, s.mandal ?? '', s.address ?? '']
-          .some((v) => v.toLowerCase().includes(q)))
-      : all.filter((s) => !s.claimed);
-    return filtered.slice(0, 30);
-  }, [shops, query]);
+  const matches = useMemo(() => claimMatches(shops ?? [], query), [shops, query]);
+  const { visible: results, remaining } = claimPage(matches, limit);
 
   const useGps = async () => {
     if (locating) return;
@@ -97,8 +92,10 @@ export default function Claim() {
     }
   };
 
-  const expiryValid = /^\d{4}-\d{2}-\d{2}$/.test(authorisationExpiry)
-    && new Date(`${authorisationExpiry}T23:59:59`) >= new Date();
+  // Half-typed is not expired (#414): only a real past date earns the
+  // renew message; an impossible date gets the format message.
+  const expiryState = expiryDateState(authorisationExpiry);
+  const expiryValid = expiryState === 'ok';
   const formValid = authorisationNo.trim().length >= 3 && expiryValid
     && /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim());
 
@@ -139,8 +136,12 @@ export default function Claim() {
     return (
       <Screen>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
-        <SearchBar value={query} onChangeText={setQuery}
+        <SearchBar value={query}
+          onChangeText={(v) => { setQuery(v); setLimit(CLAIM_PAGE_SIZE); }}
           placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
+        {shops !== null && matches.length > 0 ? (
+          <Caption>{t('shopsCount', { count: matches.length })}</Caption>
+        ) : null}
         {shops === null && !loadError ? <Body muted>{t('loadingShops')}</Body> : null}
         {loadError ? (
           <>
@@ -160,6 +161,12 @@ export default function Claim() {
               : <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />}
           </Card>
         ))}
+        {remaining > 0 ? (
+          <SecondaryButton
+            label={`${t('showMore')} · ${t('shopsCount', { count: remaining })}`}
+            icon="chevron-down"
+            onPress={() => setLimit((n) => n + CLAIM_PAGE_SIZE)} />
+        ) : null}
         <SecondaryButton label={t('shopNotListed')} icon="plus-circle-outline"
           onPress={() => router.replace('/register')} />
       </Screen>
@@ -176,9 +183,11 @@ export default function Claim() {
       <TextField label={t('authorisationNo')} icon="shield-check-outline"
         value={authorisationNo} onChangeText={setAuthorisationNo} />
       <TextField label={t('authorisationExpiry')} icon="calendar-outline"
-        value={authorisationExpiry} onChangeText={setAuthorisationExpiry}
-        placeholder="YYYY-MM-DD"
-        error={authorisationExpiry && !expiryValid ? t('licenceExpired') : undefined} />
+        value={authorisationExpiry}
+        onChangeText={(v) => setAuthorisationExpiry(formatDateInput(v))}
+        placeholder="YYYY-MM-DD" keyboardType="numeric" maxLength={10}
+        error={expiryState === 'expired' ? t('licenceExpired')
+          : expiryState === 'invalid' ? t('expiryInvalid') : undefined} />
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
         label={uploading ? t('uploading') : `${t('documentPhoto')}: ${t('uploadPhoto')}`}
