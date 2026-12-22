@@ -384,6 +384,7 @@ export const te: Record<TranslationKey, string> = {
   tripAlertsHint: 'ప్రయాణం మిస్ కాకుండా ఆన్ చేయండి',
   handBackTrip: 'ప్రయాణం వెనక్కి ఇవ్వండి',
   handBackReason: 'ఎందుకు వెనక్కి ఇస్తున్నారు?',
+  handBackConfirmHint: 'ఈ ప్రయాణం మరో డ్రైవర్‌కు వెళ్తుంది. కారణం ఎంచుకుని, మీరు ఈ ప్రయాణం చేయలేకపోతేనే ‘ప్రయాణం వెనక్కి ఇవ్వండి’ నొక్కండి.',
   reasonBreakdown: 'వాహనం పాడైంది',
   reasonTooFar: 'చాలా దూరం',
   reasonShopClosed: 'షాపు మూసి ఉంది',

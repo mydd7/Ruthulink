@@ -15,18 +15,11 @@ import {
   knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
-import { AddressFlagCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
+import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
-const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
-  { key: 'reasonBreakdown', value: 'breakdown' },
-  { key: 'reasonTooFar', value: 'too far' },
-  { key: 'reasonShopClosed', value: 'shop closed' },
-  { key: 'reasonOther', value: 'other' },
-];
-
 const SLOT_LABELS: Record<string, TranslationKey> = {
   asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
 };
@@ -539,16 +532,8 @@ export default function Trip() {
 
       {canRelease ? (
         showRelease ? (
-          <Card index={6}>
-            <SectionTitle>{t('handBackReason')}</SectionTitle>
-            <View style={{ gap: 10 }}>
-              {RELEASE_REASONS.map((r) => (
-                <Chip key={r.value} label={t(r.key)} icon="truck-remove-outline"
-                  disabled={busy} onPress={() => release(r.value)} />
-              ))}
-            </View>
-            <SecondaryButton label={t('cancel')} icon="close" onPress={() => setShowRelease(false)} />
-          </Card>
+          <HandBackCard index={6} busy={busy}
+            onConfirm={release} onCancel={() => setShowRelease(false)} />
         ) : (
           <SecondaryButton label={t('handBackTrip')} icon="truck-remove-outline" danger
             onPress={() => setShowRelease(true)} />
