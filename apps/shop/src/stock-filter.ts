@@ -20,3 +20,17 @@ export const matchesStockFilter = (r: StockFilterRow, f: StockFilter): boolean =
   if (f === 'notListed') return !r.listed;
   return true;
 };
+
+/**
+ * Saving qty 0 forces out_of_stock=true on the server even if the owner
+ * never touched the toggle, so restocking (qty 0 -> >0) must clear the
+ * flag or the shop stays unorderable while the owner thinks they
+ * restocked. A deliberate mark-out at qty > 0 is left untouched.
+ */
+export const qtyPatch = (
+  row: { qty: number; outOfStock: boolean },
+  qty: number,
+): { qty: number; outOfStock: boolean } => ({
+  qty,
+  outOfStock: row.qty === 0 && qty > 0 ? false : row.outOfStock,
+});

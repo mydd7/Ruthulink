@@ -15,7 +15,7 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { matchesStockFilter, type StockFilter } from '../src/stock-filter';
+import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
 
 interface DraftRow {
   product: Product;
@@ -215,7 +215,11 @@ export default function Stock() {
         </>
       ) : null}
       {rows.length > 0 && visible.length === 0 ? (
-        <EmptyState title={t('noProductsMatch')} kind="basket" />
+        <EmptyState title={t('noProductsMatch')} kind="basket"
+          {...(search !== '' || filter !== 'all' ? {
+            actionLabel: t('clearSearch'), actionIcon: 'close-circle-outline' as const,
+            onAction: () => { setSearch(''); setFilter('all'); },
+          } : {})} />
       ) : null}
       {visible.map((row, index) => {
         const aboveMrp = row.priceText !== '' && !priceWithinMrp(pricePaise(row), row.product);
@@ -271,13 +275,13 @@ export default function Stock() {
                       value={String(row.qty)}
                       onChangeText={(text) => {
                         const qty = Math.min(999, Number(text.replace(/\D/g, '')) || 0);
-                        patch(row.product.id, { qty });
+                        patch(row.product.id, qtyPatch(row, qty));
                       }}
                       keyboardType="numeric" maxLength={3}
                     />
                   </View>
                   <Stepper value={row.qty} min={0} max={999}
-                    onChange={(qty) => patch(row.product.id, { qty })} compact />
+                    onChange={(qty) => patch(row.product.id, qtyPatch(row, qty))} compact />
                 </Row>
                 <TextField
                   label={t('pricePerBag')} icon="currency-inr"
