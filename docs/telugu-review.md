@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**703 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**711 strings** · **227 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -181,6 +181,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiOpenAgain` | Other (new strings — please still review) | money |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
+| `driverSuspendedHint` | Other (new strings — please still review) | legal/support |
+| `shopSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `productNotFound` | Home, search, shops & products | error |
 | `shopNotFound` | Home, search, shops & products | error |
 | `orderNotFound` | Orders, tracking, codes & ratings | error |
@@ -872,7 +874,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (144)
+## Other (new strings — please still review) (152)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -880,6 +882,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `perPack` | per pack | ప్యాకెట్టుకు |  |  |
 | `inStockPack` | {count} packs in stock | {count} ప్యాకెట్లు నిల్వ ఉన్నాయి |  |  |
 | `lowStockPack` | Only {count} packs left | కేవలం {count} ప్యాకెట్లే మిగిలాయి |  |  |
+| `replaceCartTitle` | Start a new cart? | కొత్త కార్ట్ మొదలుపెట్టాలా? |  |  |
+| `replaceCartBody` | Your cart has items from {current}. One order is from one shop, so adding from {next} will clear those items. | మీ కార్ట్‌లో {current} నుండి వస్తువులు ఉన్నాయి. ఒక ఆర్డర్ ఒకే దుకాణం నుండి కాబట్టి, {next} నుండి వేస్తే ఆ వస్తువులు తొలగిపోతాయి. |  |  |
+| `replaceCartConfirm` | Clear cart and add | కార్ట్ ఖాళీ చేసి వేయండి |  |  |
+| `keepCart` | Keep my cart | నా కార్ట్ ఉంచండి |  |  |
 | `packs` | {count} packs | {count} ప్యాకెట్లు |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
@@ -928,6 +934,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
+| `driverSuspended` | Your trips are paused | మీ ట్రిప్‌లు ఆపివేయబడ్డాయి |  |  |
+| `driverSuspendedHint` | RythuLink has paused your driver account, so no new trips will come. This is not a licence check — call support to know why and how to restart. | RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి సపోర్ట్‌కు కాల్ చేయండి. | legal/support |  |
+| `shopSuspended` | Your shop is paused | మీ దుకాణం ఆపివేయబడింది |  |  |
+| `shopSuspendedHint` | Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart. | మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి. | legal/support |  |
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
