@@ -9,6 +9,7 @@ import {
 import { useFarmer } from './store';
 import { useCartSwitchConfirm } from './CartSwitchConfirm';
 import { productCardAction } from './productGridAction';
+import { productCardName } from './productCardName';
 import { pastelFor, seedFor } from './visuals';
 
 /** Two-column product grid shared by home sections and the products screen. */
@@ -49,7 +50,8 @@ export function ProductGrid({ products }: { products: Product[] }) {
           <View key={p.id} style={{ width: '50%', padding: 4 }}>
             <ProductCard
               index={index}
-              name={lang === 'te' ? p.nameTe : p.name}
+              name={productCardName(lang === 'te' ? p.nameTe : p.name, p.weightKg)}
+              accessibilityLabel={lang === 'te' ? p.nameTe : p.name}
               brand={p.brand} grade={p.grade} weightKg={p.weightKg}
               category={p.category}
               seed={seedFor(p)}
