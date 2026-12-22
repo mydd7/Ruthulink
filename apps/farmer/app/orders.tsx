@@ -7,16 +7,20 @@ import {
   Row, Caption, Icon, useTheme, SkeletonCard, ErrorState, Notice, SecondaryButton,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, useSession, type Order } from '@rythulink/api';
-import { hasOlderOrders, mergeOrderPages } from '../src/orderHistory';
+import {
+  DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, rupees, useCatalogue, useSession, type Order,
+} from '@rythulink/api';
+import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from '../src/orderHistory';
 import { useFarmer } from '../src/store';
 import { orderStateBadge } from '../src/orderActions';
+import { orderItemDisplayName } from '../src/orderItemName';
 
 export default function Orders() {
   const { t, lang } = useT();
   const theme = useTheme();
   const router = useRouter();
   const orders = useFarmer((s) => s.orders);
+  const catalogue = useCatalogue((s) => s.products);
   const setOrders = useFarmer((s) => s.setOrders);
   const loggedIn = useSession((s) => s.loggedIn);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,6 +86,11 @@ export default function Orders() {
         <EmptyState title={t('noOrders')} kind="basket" actionLabel={t('allProducts')}
           actionIcon="apps" onAction={() => router.push('/products')} />
       ) : (<>
+        {showStaleOrdersNotice({
+          loggedIn, demoMode: DEMO_MODE, isError: query.isError, orderCount: orders.length,
+        }) ? (
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+        ) : null}
         {allOrders.map((o, i) => (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
           <Row>
@@ -96,7 +105,7 @@ export default function Orders() {
               <Title>{o.shopName || t('shop')}</Title>
               <Caption>
                 {[localiseTime(lang, o.createdAt),
-                  o.items.map((it) => `${it.productName} × ${it.qty}`).join(', ')]
+                  o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ')]
                   .filter(Boolean).join(' · ')}
               </Caption>
             </View>

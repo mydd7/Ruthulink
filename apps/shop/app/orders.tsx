@@ -12,6 +12,7 @@ import { useLiveShopOrders } from '../src/hooks';
 import {
   FILTER_LABEL, allOrdersFallbackCount, filterOrders, sortByUrgency, type OrderFilter,
 } from '../src/orders';
+import { showOrderFilterCounts } from '../src/orders-load-state';
 
 const FILTERS: OrderFilter[] = ['all', 'new', 'payment', 'pack', 'handover'];
 
@@ -31,6 +32,12 @@ export default function Orders() {
   }, [params.filter]);
   const orders = filterOrders(active, filter);
   const fallback = allOrdersFallbackCount(filter, active.length, orders.length);
+  // No "(0)" on the chips until the first fetch settles (#516): above
+  // the skeleton/error state a zero count is a guess, not a fact.
+  const showCounts = showOrderFilterCounts({
+    demo: DEMO_MODE, isLoading: query.isLoading,
+    isError: query.isError, count: active.length,
+  });
   return (
     <Screen
       refreshing={refreshing || query.isRefetching}
@@ -46,7 +53,7 @@ export default function Orders() {
           const count = filterOrders(active, f).length;
           return (
             <Chip key={f} selected={filter === f} onPress={() => setFilter(f)}
-              label={`${t(FILTER_LABEL[f])} (${count})`} />
+              label={showCounts ? `${t(FILTER_LABEL[f])} (${count})` : t(FILTER_LABEL[f])} />
           );
         })}
       </ScrollView>
