@@ -7,7 +7,10 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoProducts, rupees, useCatalogue } from '@rythulink/api';
-import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg, type CartLine } from '../src/store';
+import {
+  useFarmer, cartLineDisplayName, cartTotalPaise,
+  cartLineWeightKg, knownCartWeightKg, type CartLine,
+} from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
 
 export default function Cart() {
@@ -67,7 +70,8 @@ export default function Cart() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Title>{cartLineDisplayName(l, lang, product?.nameTe)}</Title>
-                    <Caption>₹{rupees(l.pricePaise)} {t('perBag')} · {t('weightKg', { kg: l.qty * l.weightKg })}</Caption>
+                    <Caption>₹{rupees(l.pricePaise)} {t('perBag')}{cartLineWeightKg(l) !== null
+                      ? ` · ${t('weightKg', { kg: cartLineWeightKg(l)! })}` : ''}</Caption>
                   </View>
                   <Title>₹{rupees(l.pricePaise * l.qty)}</Title>
                 </Row>
@@ -87,7 +91,9 @@ export default function Cart() {
               <View style={{ flex: 1 }}><Title>{t('itemTotal')}</Title></View>
               <Title>₹{rupees(cartTotalPaise(cart))}</Title>
             </Row>
-            <Body muted>{t('totalWeight')}: {t('weightKg', { kg: cartWeightKg(cart) })} · {t('reservedNote')}</Body>
+            <Body muted>{knownCartWeightKg(cart) !== null
+              ? `${t('totalWeight')}: ${t('weightKg', { kg: knownCartWeightKg(cart)! })} · `
+              : ''}{t('reservedNote')}</Body>
           </Card>
           <SecondaryButton label={t('addMore')} icon="plus-circle-outline" onPress={() => router.push('/home')} />
         </>
