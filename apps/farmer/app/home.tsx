@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -53,6 +53,9 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [reordering, setReordering] = useState<string | null>(null);
+  // Synchronous in-flight guard (#488): state alone lands after re-render,
+  // so a fast second tap could still slip through before disabled applies.
+  const reorderingRef = useRef(false);
 
   // Live catalogue only: on failure show error+retry, never demo products
   // with demo prices that checkout would then try to order for real.
@@ -116,10 +119,12 @@ export default function Home() {
    * no longer stocks it, land on the product page to pick another shop.
    */
   const quickReorder = async (item: BuyAgainItem) => {
+    if (reorderingRef.current) return; // double-tap / two-card race guard (#488)
     if (DEMO_MODE || item.product.availabilityOnly) {
       router.push(`/product/${item.product.id}`);
       return;
     }
+    reorderingRef.current = true;
     setReordering(item.product.id);
     try {
       const offers = await fetchProductShops(item.product.id, farmerPoint(session));
@@ -143,6 +148,7 @@ export default function Home() {
     } catch {
       router.push(`/product/${item.product.id}`);
     } finally {
+      reorderingRef.current = false;
       setReordering(null);
     }
   };
@@ -234,16 +240,17 @@ export default function Home() {
                     </AnimatedPressable>
                     <AnimatedPressable
                       accessibilityLabel={`${t('buyAgain')}: ${item.product.name}`}
+                      disabled={reordering !== null}
                       scaleTo={0.97} onPress={() => { void quickReorder(item); }}>
                       <View style={{
                         minHeight: 48, borderRadius: 999, alignItems: 'center',
                         justifyContent: 'center', flexDirection: 'row', gap: 8,
                         backgroundColor: '#0B5D2E',
-                        opacity: reordering === item.product.id ? 0.6 : 1,
+                        opacity: reordering !== null ? 0.6 : 1,
                       }}>
                         <Icon name="repeat" size={20} color="#FFFFFF" />
                         <AppText style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>
-                          {t('buyAgain')}
+                          {reordering === item.product.id ? t('loading') : t('buyAgain')}
                         </AppText>
                       </View>
                     </AnimatedPressable>
