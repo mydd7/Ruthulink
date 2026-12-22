@@ -1,5 +1,5 @@
 import {
-  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, haversineKm, inferMimeType, orderWeightKg, queueAction, rupees, uploadFile,
+  ApiError, api, apiOrQueue, DEMO_MODE, demoDrivers, demoShops, haversineKm, inferMimeType, queueAction, rupees, uploadFile,
   type Order, type OrderState, type RejectedAction,
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
@@ -303,9 +303,29 @@ export function orderActiveStops(active: Order[], stageOf: (o: Order) => string)
   return [...pickups, ...route, ...noPin, ...returning, ...rest];
 }
 
+/**
+ * Total weight to show the driver, or null when it is not fully known
+ * (#514, mirror of shop #510). Product weight defaults to 0 for catalogue
+ * items whose pack weight was never recorded, so summing blindly prints
+ * "0 kg" — or a partial sum dressed as the total — for a load the driver
+ * must judge against their vehicle. Unknown weight is omitted, never
+ * shown as a real number.
+ */
+export function knownOrderWeightKg(order: Pick<Order, 'items'>): number | null {
+  if (!order.items?.length) return null;
+  let total = 0;
+  for (const item of order.items) {
+    if (!Number.isFinite(item.weightKg) || item.weightKg <= 0) return null;
+    total += item.weightKg * (item.qty || 0);
+  }
+  return total > 0 ? total : null;
+}
+
 /** #41: offers from one shop that a single run could carry. */
 export interface OfferBatch {
-  shopId: string; shopName: string; orders: Order[]; weightKg: number;
+  shopId: string; shopName: string; orders: Order[];
+  /** Combined weight, or null when any order's weight is unknown (#514). */
+  weightKg: number | null;
   /** Free capacity the server reported, or null when unknown. */
   freeKg: number | null; fits: boolean;
 }
@@ -322,10 +342,12 @@ export function offerBatches(offers: Order[], fallbackFreeKg: number | null = nu
   const out: OfferBatch[] = [];
   for (const [shopId, orders] of groups) {
     if (orders.length < 2) continue;
-    const weightKg = orders.reduce((s, o) => s + orderWeightKg(o), 0);
+    const knownWeights = orders.map((o) => knownOrderWeightKg(o));
+    const weightKg = knownWeights.every((w): w is number => w !== null)
+      ? knownWeights.reduce((s, w) => s + w, 0) : null;
     const known = orders.map((o) => o.remainingCapacityKg).filter((n): n is number => Number.isFinite(n));
     const freeKg = known.length ? Math.min(...known) : fallbackFreeKg;
-    const fits = freeKg !== null && weightKg > 0 && weightKg <= freeKg
+    const fits = freeKg !== null && weightKg !== null && weightKg > 0 && weightKg <= freeKg
       && orders.every((o) => o.capacityFits !== false);
     out.push({ shopId, shopName: orders[0]!.shopName, orders, weightKg, freeKg, fits });
   }
