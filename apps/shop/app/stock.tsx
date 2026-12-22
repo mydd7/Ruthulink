@@ -16,6 +16,7 @@ import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
 import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { stockLoadState } from '../src/stock-load-state';
 import { stockProductMatchesQuery } from '../src/stock-search';
 import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
 import { inStockLabelKey, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
@@ -110,6 +111,10 @@ export default function Stock() {
     setStock(query.data.myStock);
   }, [query.data, setStock]);
 
+  const stockState = stockLoadState({
+    demo: DEMO_MODE, isLoading: query.isLoading,
+    isError: query.isError, rowCount: rows.length,
+  });
   const pricePaise = (row: DraftRow) => paiseFromPriceText(row.priceText);
   const changed = useMemo(() => rows.filter(isDirty), [rows]);
   // Only changed rows need a valid price; untouched zero rows must not
@@ -197,12 +202,19 @@ export default function Stock() {
           {message}
         </Notice>
       ) : null}
-      {!DEMO_MODE && query.isLoading ? (
+      {stockState === 'loading' ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
         <SkeletonCard /><SkeletonCard /></>
       ) : null}
-      {!DEMO_MODE && query.isError ? (
+      {stockState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
+      {stockState === 'stale' ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('stockStaleNotice')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void query.refetch(); }} />
+        </>
       ) : null}
       {rows.length > 0 ? (
         <>

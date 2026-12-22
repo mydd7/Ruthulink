@@ -251,6 +251,7 @@ export const en = {
   // audit fixes: live-data / network states
   priceAtShop: 'Price at shop', mrpOnBag: 'MRP on bag', mrpOnPack: 'MRP on pack',
   networkError: 'No internet, or the server is waking up. Please try again.',
+  stockStaleNotice: 'Could not refresh. The stock and prices below may be out of date — check before saving.',
   savedCatalogue: 'Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order.',
   serverWaking: 'Loading\u2026 the first load can take up to a minute.',
   orderFailed: 'Could not send the order. Your cart is saved \u2014 please try again.',
