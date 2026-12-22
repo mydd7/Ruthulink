@@ -56,6 +56,30 @@ describe('delivery TripCard', () => {
   });
 });
 
+describe('unknown trip weight (#514)', () => {
+  const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+  const unknown = { ...offer, items: offer.items.map((i) => ({ ...i, weightKg: 0 })) };
+
+  it('TripCard omits the kg badge when weight is unknown, keeps bags', async () => {
+    await render(<ThemeProvider accent="delivery"><TripCard order={unknown} /></ThemeProvider>);
+    expect(screen.queryByText(/^0 kg$/)).toBeNull();
+    expect(screen.getByText(/bags/)).toBeTruthy();
+  });
+
+  it('TripCard still shows known weight', async () => {
+    await render(<ThemeProvider accent="delivery"><TripCard order={offer} /></ThemeProvider>);
+    expect(screen.getByText(/^\d+ kg$/)).toBeTruthy();
+  });
+
+  it('BatchCard omits batch kg and accept-all when weight unknown', async () => {
+    const pair = [{ ...unknown, id: 'u1', remainingCapacityKg: 1000 }, { ...unknown, id: 'u2', remainingCapacityKg: 1000 }];
+    await render(<ThemeProvider accent="delivery"><BatchCard batch={offerBatches(pair)[0]!} onAcceptAll={() => {}} /></ThemeProvider>);
+    expect(screen.queryByText(/0 kg/)).toBeNull();
+    expect(screen.queryByText('Accept all 2')).toBeNull();
+    expect(screen.queryByText(/Too heavy/)).toBeNull();
+  });
+});
+
 describe('delivery BatchCard (#41)', () => {
   const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
   const pair = [{ ...offer, id: 'b1', remainingCapacityKg: 1000 }, { ...offer, id: 'b2', remainingCapacityKg: 1000 }];

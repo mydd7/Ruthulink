@@ -9,10 +9,10 @@ import { AppText,
 import { useQuery } from '@tanstack/react-query';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, fetchOrder, isQueued, orderBags, orderWeightKg, rupees, serverUrl, useSession,
+  DEMO_MODE, fetchOrder, isQueued, orderBags, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, type SyncOutcome,
 } from '../../src/lib';
 import { AddressFlagCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
@@ -112,7 +112,7 @@ export default function Trip() {
   const stage = progress.stage;
   const pendingDelivery = progress.pendingDelivery || isQueued(`/orders/${order.id}/deliver`);
   const bags = orderBags(order);
-  const weight = orderWeightKg(order);
+  const weight = knownOrderWeightKg(order);
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
   const toFarmer = order.state === 'out_for_delivery';
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
@@ -383,7 +383,9 @@ export default function Trip() {
         ))}
         <Row>
           <Badge label={t('bags', { count: bags })} tone="neutral" icon="package-variant-closed" />
-          <Badge label={t('weightKg', { kg: weight })} tone="neutral" icon="weight-kilogram" />
+          {weight !== null ? (
+            <Badge label={t('weightKg', { kg: weight })} tone="neutral" icon="weight-kilogram" />
+          ) : null}
           {order.capacityFits === false ? (
             <Badge label={t('tooHeavyForVehicle')} tone="danger" icon="alert-outline" />
           ) : null}
@@ -468,7 +470,7 @@ export default function Trip() {
           <SectionTitle>{t('safetyTitle')}</SectionTitle>
           <Caption>{`• ${t('safetyBill')}`}</Caption>
           <Caption>{`• ${t('safetyRain')}`}</Caption>
-          {capacityKg > 0 ? <Caption>{`• ${t('safetyLoad', { kg: capacityKg, load: weight })}`}</Caption> : null}
+          {capacityKg > 0 && weight !== null ? <Caption>{`• ${t('safetyLoad', { kg: capacityKg, load: weight })}`}</Caption> : null}
           <Caption>{`• ${t('safetyPesticide')}`}</Caption>
           {isUrl(order.billPhotoUrl) ? (
             <SecondaryButton label={t('viewBill')} icon="file-document-outline"

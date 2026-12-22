@@ -4,8 +4,8 @@ import { AppText,
   Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
-import { minutesUntil, reportLabelKey, stateKey, stateTone, tripDistanceKm, type OfferBatch, type ReportKind } from './lib';
+import { orderBags, rupees, type Order } from '@rythulink/api';
+import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateKey, stateTone, tripDistanceKm, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index }: {
@@ -19,6 +19,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
   const isOffer = order.state === 'awaiting_driver' || order.state === 'requested';
   // After driver_deadline the farmer is offered pickup or cancel, so the offer may go.
   const offerMin = isOffer && order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
+  const weightKg = knownOrderWeightKg(order);
   return (
     <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
       style={onAccept ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
@@ -39,7 +40,9 @@ export function TripCard({ order, onPress, onAccept, index }: {
       <Row>
         <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
-        <Badge label={t('weightKg', { kg: orderWeightKg(order) })} tone="neutral" icon="weight-kilogram" />
+        {weightKg !== null ? (
+          <Badge label={t('weightKg', { kg: weightKg })} tone="neutral" icon="weight-kilogram" />
+        ) : null}
         {offerMin !== null ? (
           <Badge label={offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')}
             tone={offerMin <= 5 ? 'warn' : 'neutral'} icon="timer-sand" />
@@ -81,20 +84,20 @@ export function BatchCard({ batch, onAcceptAll, index }: {
         <Icon name="package-variant" size={28} color={theme.tintInk} />
         <View style={{ flex: 1 }}>
           <Title>{t('batchTitle', { count: batch.orders.length, shop: batch.shopName || t('shop') })}</Title>
-          {batch.freeKg !== null ? (
+          {batch.weightKg !== null && batch.freeKg !== null ? (
             <Caption>{t('batchLoad', { kg: batch.weightKg, free: Math.round(batch.freeKg) })}</Caption>
-          ) : (
+          ) : batch.weightKg !== null ? (
             <Caption>{t('weightKg', { kg: batch.weightKg })}</Caption>
-          )}
+          ) : null}
         </View>
       </Row>
       <Body>{batch.orders.map((o) => o.villageName).filter(Boolean).join(', ')}</Body>
       {batch.fits ? (
         <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
           icon="check-all" onPress={onAcceptAll} />
-      ) : (
+      ) : batch.weightKg !== null ? (
         <Caption>{t('batchTooHeavy')}</Caption>
-      )}
+      ) : null}
     </Card>
   );
 }
