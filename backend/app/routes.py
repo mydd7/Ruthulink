@@ -1231,9 +1231,12 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
     # Location honesty (#183): a real GPS pin is 'exact' (claim parity);
     # no GPS falls back to the village centre labelled 'village' so the
     # shop still reaches the farmer directory; (0,0) is not a point.
+    # A picked mandal centre arrives as lat/lng too (#446): the client
+    # labels it 'mandal' so farmers never see it as an exact pin.
     lat, lng, precision = 0.0, 0.0, "mandal"
     if body.lat is not None and body.lng is not None and (body.lat or body.lng):
-        lat, lng, precision = body.lat, body.lng, "exact"
+        lat, lng = body.lat, body.lng
+        precision = body.location_precision or "exact"
     elif body.village_id:
         village = await session.get(Village, body.village_id)
         if village and (village.lat or village.lng):
@@ -1243,6 +1246,7 @@ async def shop_register(body: ShopRegister, user: User = Depends(SHOP), session:
                 authorisation_expiry=expiry, upi_id=body.upi_id.strip(), phone=phone, claimed=True,
                 opening_hours=body.opening_hours, open_hour=body.open_hour, close_hour=body.close_hour,
                 document_url=body.document_url, lat=lat, lng=lng, location_precision=precision,
+                mandal=body.mandal.strip(),
                 status="pending",
                 rating=0)  # no rating until a farmer gives one (#105)
     session.add(shop); await session.flush()

@@ -323,10 +323,10 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
       (d) => { out.overview = mapAdminOverview(d); });
     load<Row[]>('drivers', '/admin/drivers',
       (d) => { out.drivers = rows(d).map(normaliseDriver).filter((x): x is Driver => x !== null); });
-    load<Row[]>('orders', '/admin/orders?limit=100',
+    load<Row[]>('orders', adminOrdersPath(0),
       (d) => { out.orders = rows(d).map(normaliseOrder).filter((x): x is Order => x !== null); });
     load<Row[]>('disputes', '/admin/disputes', (d) => { out.disputes = rows(d).map(mapDispute); });
-    load<Row[]>('audit log', '/admin/audit-log?limit=100', (d) => { out.audit = rows(d).map(mapAuditEntry); });
+    load<Row[]>('audit log', adminAuditPath(0), (d) => { out.audit = rows(d).map(mapAuditEntry); });
     load<Row[]>('fee rules', '/admin/fee-rules', (d) => {
       const all = rows(d).map(mapFeeRule);
       const active = all.find((r) => r.active) ?? all[0];
@@ -337,9 +337,48 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
   return out;
 }
 
+export const ADMIN_AUDIT_PAGE = 100;
+
+/** Older-audit page path (#394); offset is server entries already loaded. */
+export function adminAuditPath(offset: number): string {
+  if (!Number.isInteger(offset) || offset < 0) throw new Error('offset must be a non-negative integer');
+  return `/admin/audit-log?limit=${ADMIN_AUDIT_PAGE}&offset=${offset}`;
+}
+
+export function mergeAdminAudit(existing: AdminAuditEntry[], page: AdminAuditEntry[]): AdminAuditEntry[] {
+  const seen = new Set(existing.map((e) => e.id));
+  return [...existing, ...page.filter((e) => !seen.has(e.id))];
+}
+
+export async function fetchOlderAdminAudit(offset: number): Promise<AdminResult<AdminAuditEntry[]>> {
+  const res = await adminGet<Row[]>(adminAuditPath(offset));
+  if (!res.ok || res.data === undefined) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: rows(res.data).map(mapAuditEntry) };
+}
+
 // --- Driver verification -----------------------------------------------------
 
 /** Absolute link for a server-relative signed file path ("/api/v1/files/..."). */
+export const ADMIN_ORDERS_PAGE = 100;
+
+/** Older-orders page path (#374); offset is the count already loaded. */
+export function adminOrdersPath(offset: number): string {
+  if (!Number.isInteger(offset) || offset < 0) throw new Error('offset must be a non-negative integer');
+  return `/admin/orders?limit=${ADMIN_ORDERS_PAGE}&offset=${offset}`;
+}
+
+export function mergeAdminOrders(existing: Order[], page: Order[]): Order[] {
+  const seen = new Set(existing.map((o) => o.id));
+  return [...existing, ...page.filter((o) => !seen.has(o.id))];
+}
+
+export async function fetchOlderAdminOrders(offset: number): Promise<AdminResult<Order[]>> {
+  const res = await adminGet<Row[]>(adminOrdersPath(offset));
+  if (!res.ok || res.data === undefined) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status,
+    data: rows(res.data).map(normaliseOrder).filter((x): x is Order => x !== null) };
+}
+
 export function fileLink(path: string | undefined, apiUrl: string = API_URL): string | null {
   if (!path) return null;
   if (/^https?:\/\//.test(path)) return path;
