@@ -79,3 +79,41 @@ async def test_patch_gps_sets_exact_and_zero_zero_never_wipes(ctx):
     r = await c.get("/api/v1/shops/me", headers=h)
     assert r.json()["location_precision"] == "exact"
     assert r.json()["lat"] == 17.1405 and r.json()["lng"] == 79.6225
+
+
+async def test_register_mandal_centre_is_not_exact(ctx):
+    """#446: picking a mandal in the shop app sends the mandal centre
+    coordinates; they must stay labelled 'mandal', never an exact pin,
+    and the mandal name must be stored."""
+    c = ctx["client"]
+    h = await login(c, "9000000186", "shop")
+    r = await c.post("/api/v1/shops/register", headers=h,
+                     json={**BASE, "lat": 17.14, "lng": 79.62,
+                           "mandal": "Suryapet",
+                           "location_precision": "mandal"})
+    assert r.status_code == 201, r.text
+    body = r.json()
+    assert body["location_precision"] == "mandal"
+    assert body["mandal"] == "Suryapet"
+    assert body["lat"] == 17.14 and body["lng"] == 79.62
+
+
+async def test_register_gps_keeps_mandal_name(ctx):
+    c = ctx["client"]
+    h = await login(c, "9000000187", "shop")
+    r = await c.post("/api/v1/shops/register", headers=h,
+                     json={**BASE, "lat": 17.1405, "lng": 79.6225,
+                           "mandal": "Suryapet",
+                           "location_precision": "exact"})
+    assert r.status_code == 201, r.text
+    assert r.json()["location_precision"] == "exact"
+    assert r.json()["mandal"] == "Suryapet"
+
+
+async def test_register_invalid_precision_422(ctx):
+    c = ctx["client"]
+    h = await login(c, "9000000188", "shop")
+    r = await c.post("/api/v1/shops/register", headers=h,
+                     json={**BASE, "lat": 17.14, "lng": 79.62,
+                           "location_precision": "street"})
+    assert r.status_code == 422, r.text

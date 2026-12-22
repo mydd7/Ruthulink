@@ -4,12 +4,13 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Screen, AppHeader, Card, Title, Body, Badge, PrimaryButton, EmptyState,
-  Row, Caption, Icon, useTheme, SkeletonCard, ErrorState, Notice,
+  Row, Caption, Icon, useTheme, SkeletonCard, ErrorState, Notice, SecondaryButton,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, demoProducts, fetchOrders, rupees, useCatalogue, useSession,
+  DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, rupees, useCatalogue, useSession, type Order,
 } from '@rythulink/api';
+import { hasOlderOrders, mergeOrderPages } from '../src/orderHistory';
 import { useFarmer } from '../src/store';
 import { orderStateBadge } from '../src/orderActions';
 import { orderItemDisplayName } from '../src/orderItemName';
@@ -23,16 +24,38 @@ export default function Orders() {
   const setOrders = useFarmer((s) => s.setOrders);
   const loggedIn = useSession((s) => s.loggedIn);
   const [refreshing, setRefreshing] = useState(false);
+  const [older, setOlder] = useState<Order[]>([]);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [lastPageSize, setLastPageSize] = useState<number | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
 
   // Live orders come from the API (demo orders are never seeded in live mode).
   const query = useQuery({
     queryKey: ['farmer-orders'],
     enabled: loggedIn && !DEMO_MODE,
-    queryFn: fetchOrders,
+    queryFn: () => fetchOrders(),
   });
   useEffect(() => {
     if (query.data) setOrders(query.data);
   }, [query.data, setOrders]);
+
+  const allOrders = mergeOrderPages(orders, older);
+  const firstPageSize = query.data?.length ?? 0;
+  const showOlderButton = loggedIn && !DEMO_MODE
+    && hasOlderOrders(lastPageSize ?? firstPageSize, ORDERS_PAGE_SIZE);
+  const loadOlder = async () => {
+    if (loadingOlder) return;
+    setLoadingOlder(true); setOlderError(false);
+    const offset = nextOffset ?? firstPageSize;
+    try {
+      const page = await fetchOrders(offset);
+      setOlder((prev) => mergeOrderPages(prev, page));
+      setNextOffset(offset + page.length);
+      setLastPageSize(page.length);
+    } catch { setOlderError(true); }
+    finally { setLoadingOlder(false); }
+  };
 
   const showLoading = loggedIn && !DEMO_MODE && query.isLoading && orders.length === 0;
   const showError = loggedIn && !DEMO_MODE && query.isError && orders.length === 0;
@@ -59,10 +82,11 @@ export default function Orders() {
         </>
       ) : showError ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
-      ) : orders.length === 0 ? (
+      ) : allOrders.length === 0 ? (
         <EmptyState title={t('noOrders')} kind="basket" actionLabel={t('allProducts')}
           actionIcon="apps" onAction={() => router.push('/products')} />
-      ) : orders.map((o, i) => (
+      ) : (<>
+        {allOrders.map((o, i) => (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
           <Row>
             <View style={{
@@ -89,7 +113,13 @@ export default function Orders() {
           </Row>
           <Body>{t('trackOrder')} →</Body>
         </Card>
-      ))}
+        ))}
+        {olderError ? <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice> : null}
+        {showOlderButton ? (
+          <SecondaryButton label={`${t('showMore')} · ${t('olderOrders')}`} icon="history"
+            disabled={loadingOlder} onPress={() => { void loadOlder(); }} />
+        ) : null}
+      </>)}
     </Screen>
   );
 }
