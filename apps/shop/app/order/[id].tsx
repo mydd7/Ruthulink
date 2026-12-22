@@ -15,6 +15,7 @@ import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
 import { knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { showStaleOrderDetailNotice } from '../../src/orders-load-state';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -232,6 +233,17 @@ export default function OrderDetail() {
             tone="amber" icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
         </Row>
       </AppHeader>
+      {/* Cached order stays on screen after a failed poll (#619), but
+          its payment/handover state must not read as current. */}
+      {showStaleOrderDetailNotice({
+        demo: DEMO_MODE, isError: query.isError, hasOrder: Boolean(order),
+      }) ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void query.refetch(); }} />
+        </>
+      ) : null}
       {message ? (
         <Notice tone={message.tone}
           icon={message.tone === 'warn' ? 'alert-circle-outline' : message.tone === 'info' ? 'cloud-upload-outline' : 'check-circle-outline'}>

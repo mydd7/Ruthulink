@@ -48,3 +48,18 @@ export function showOrderFilterCounts(input: {
 }): boolean {
   return ordersLoadState(input) === 'ready';
 }
+
+/**
+ * Warn on the order detail screen when its 20s refresh failed but a
+ * cached order is on screen (#619): payment/handover state and
+ * deadlines may be old, so the shop must not act on them as current.
+ * No cached order gets the full error state instead; demo never
+ * fetches. Mirrors the Home/Orders stale notice (#524).
+ */
+export function showStaleOrderDetailNotice(input: {
+  demo: boolean;
+  isError: boolean;
+  hasOrder: boolean;
+}): boolean {
+  return !input.demo && input.isError && input.hasOrder;
+}
