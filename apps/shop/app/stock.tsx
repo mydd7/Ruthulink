@@ -15,7 +15,8 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { matchesStockFilter, type StockFilter } from '../src/stock-filter';
+import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { stockProductMatchesQuery } from '../src/stock-search';
 
 interface DraftRow {
   product: Product;
@@ -112,16 +113,9 @@ export default function Stock() {
   // block saving (previously every demo row was PUT with a price).
   const firstInvalid = changed.find((row) => !priceWithinMrp(pricePaise(row), row.product));
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return rows.filter((r) => {
-      if (q && !r.product.name.toLowerCase().includes(q)
-        && !(r.product.brand ?? '').toLowerCase().includes(q)
-        && !(r.product.grade ?? '').toLowerCase().includes(q)
-        && !(r.product.nameTe ?? '').toLowerCase().includes(q)) return false;
-      return matchesStockFilter(r, filter);
-    });
-  }, [rows, search, filter]);
+  const visible = useMemo(() => rows.filter((r) =>
+    stockProductMatchesQuery(r.product, search) && matchesStockFilter(r, filter)),
+  [rows, search, filter]);
 
   const patch = (productId: string, change: Partial<DraftRow>) => {
     setMessage('');
@@ -275,13 +269,13 @@ export default function Stock() {
                       value={String(row.qty)}
                       onChangeText={(text) => {
                         const qty = Math.min(999, Number(text.replace(/\D/g, '')) || 0);
-                        patch(row.product.id, { qty });
+                        patch(row.product.id, qtyPatch(row, qty));
                       }}
                       keyboardType="numeric" maxLength={3}
                     />
                   </View>
                   <Stepper value={row.qty} min={0} max={999}
-                    onChange={(qty) => patch(row.product.id, { qty })} compact />
+                    onChange={(qty) => patch(row.product.id, qtyPatch(row, qty))} compact />
                 </Row>
                 <TextField
                   label={t('pricePerBag')} icon="currency-inr"
