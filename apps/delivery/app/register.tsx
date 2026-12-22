@@ -5,7 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
-  AppHeader, Body, Chip, Notice, PrimaryButton, Screen, SecondaryButton,
+  AppHeader, Body, Chip, EmptyState, Notice, PrimaryButton, Screen, SecondaryButton,
   SectionTitle, TextField, Banner, Caption,
 } from '@rythulink/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -18,6 +18,7 @@ import {
   MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
   VEHICLE_TYPES, type VehicleType,
 } from '../src/lib';
+import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
 
 const VEHICLE_LABEL_KEYS: Record<VehicleType, TranslationKey> = {
   'Tractor trolley': 'vehicleTractor',
@@ -58,13 +59,14 @@ export default function Register() {
     staleTime: 60 * 60_000,
   });
   const villages = DEMO_MODE ? demoVillages : (villagesQuery.data ?? []);
-  const matches = useMemo(() => {
-    const q = villageSearch.trim().toLowerCase();
-    const list = q
-      ? villages.filter((v) => `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(q))
-      : villages;
-    return list.slice(0, 8);
-  }, [villages, villageSearch]);
+  const [villageLimit, setVillageLimit] = useState(VILLAGE_PAGE_SIZE);
+  const allMatches = useMemo(
+    () => villageMatches(villages, villageSearch),
+    [villages, villageSearch],
+  );
+  const { visible: matches, remaining: villagesRemaining } = villagePage(allMatches, villageLimit);
+  const villagesLoading = !DEMO_MODE && villagesQuery.isLoading;
+  const villagesFailed = !DEMO_MODE && villagesQuery.isError;
   const village = villages.find((v) => v.id === villageId);
   // A Google-only account has no mobile on file; farmers need one to call
   // the driver, so ask for a contact number (not a login) (#267).
@@ -182,13 +184,38 @@ export default function Register() {
       )} />
       <SectionTitle>{t('homeVillage')}</SectionTitle>
       {village ? <Body bold>{`${village.name} · ${village.mandal}`}</Body> : null}
-      <TextField label={t('searchVillage')} icon="magnify" value={villageSearch} onChangeText={setVillageSearch} />
+      <TextField label={t('searchVillage')} icon="magnify" value={villageSearch}
+        onChangeText={(v) => { setVillageSearch(v); setVillageLimit(VILLAGE_PAGE_SIZE); }} />
+      {villagesLoading ? <Caption>{t('loading')}</Caption> : null}
+      {villagesFailed ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void villagesQuery.refetch(); }} />
+        </>
+      ) : null}
+      {!villagesLoading && !villagesFailed && allMatches.length === 0 ? (
+        <>
+          <EmptyState title={t('noVillageMatch')} hint={t('locationSearchHint')} kind="search" />
+          <SecondaryButton label={t('clearSearch')} icon="close-circle-outline"
+            onPress={() => { setVillageSearch(''); setVillageLimit(VILLAGE_PAGE_SIZE); }} />
+        </>
+      ) : null}
+      {!villagesLoading && !villagesFailed && allMatches.length > 0 ? (
+        <Caption>{t('villagesCount', { count: allMatches.length })}</Caption>
+      ) : null}
       <View style={{ gap: 10 }}>
         {matches.map((v) => (
           <Chip key={v.id} label={`${v.name} · ${v.mandal}`} icon="home-map-marker"
             selected={v.id === villageId} onPress={() => setVillageId(v.id)} />
         ))}
       </View>
+      {villagesRemaining > 0 ? (
+        <SecondaryButton
+          label={`${t('showMore')} · ${t('villagesCount', { count: villagesRemaining })}`}
+          icon="chevron-down"
+          onPress={() => setVillageLimit((n) => n + VILLAGE_PAGE_SIZE)} />
+      ) : null}
       <Notice tone="info" icon="camera-outline">{t('cameraReason')}</Notice>
       <SecondaryButton
         label={`${t('licencePhoto')}: ${t('uploadPhoto')}`} icon="camera-outline"

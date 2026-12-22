@@ -1,7 +1,7 @@
 // Pure order helpers for the shop app: what needs the shop's attention,
 // list filters, deadlines and server-error messages. No React/native
 // imports so they are unit-testable.
-import type { Order, OrderState } from '@rythulink/api';
+import type { DaySales as ServerDaySales, Order, OrderState } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
 export type OrderFilter = 'all' | 'new' | 'payment' | 'pack' | 'handover';
@@ -59,6 +59,15 @@ export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
   if (filter === 'all') return orders;
   const states = FILTER_STATES[filter];
   return orders.filter((o) => states.includes(o.state));
+}
+
+/** Count for an "All (n)" escape action, or null when none should show:
+ * only when a non-All filter is empty while other active orders exist
+ * (#380 — a deep-linked empty bucket must not be a dead end). */
+export function allOrdersFallbackCount(
+  filter: OrderFilter, activeCount: number, filteredCount: number,
+): number | null {
+  return filter !== 'all' && filteredCount === 0 && activeCount > 0 ? activeCount : null;
 }
 
 /** Whole minutes left until an ISO deadline; null when unknown, 0 when past. */
@@ -122,6 +131,24 @@ export function salesByDay(orders: Order[], now = new Date()): DaySales[] {
     days[index]!.paise += o.itemTotalPaise;
   }
   return days;
+}
+
+/**
+ * Server 7-day sales (#351/#357) as chart bars: weekday labels from the
+ * server's IST date strings, last day labelled today. Dates are parsed as
+ * UTC calendar dates so the device timezone cannot shift a bar to the
+ * neighbouring weekday. Rows without a real date are dropped, never
+ * invented; the caller falls back to salesByDay when this is empty.
+ */
+export function serverWeekSales(days: Pick<ServerDaySales, 'date' | 'salesPaise'>[]): DaySales[] {
+  const valid = days.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date)
+    && Number.isFinite(Date.parse(`${d.date}T00:00:00Z`)));
+  return valid.map((d, i) => ({
+    labelKey: i === valid.length - 1
+      ? 'todayShort'
+      : WEEKDAY_KEYS[new Date(`${d.date}T00:00:00Z`).getUTCDay()]!,
+    paise: Math.max(0, d.salesPaise || 0),
+  }));
 }
 
 /**
