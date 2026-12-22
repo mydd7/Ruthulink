@@ -326,7 +326,7 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
     load<Row[]>('orders', adminOrdersPath(0),
       (d) => { out.orders = rows(d).map(normaliseOrder).filter((x): x is Order => x !== null); });
     load<Row[]>('disputes', '/admin/disputes', (d) => { out.disputes = rows(d).map(mapDispute); });
-    load<Row[]>('audit log', '/admin/audit-log?limit=100', (d) => { out.audit = rows(d).map(mapAuditEntry); });
+    load<Row[]>('audit log', adminAuditPath(0), (d) => { out.audit = rows(d).map(mapAuditEntry); });
     load<Row[]>('fee rules', '/admin/fee-rules', (d) => {
       const all = rows(d).map(mapFeeRule);
       const active = all.find((r) => r.active) ?? all[0];
@@ -335,6 +335,25 @@ export async function fetchLiveData(withAdmin: boolean): Promise<LiveData> {
   }
   await Promise.all(jobs);
   return out;
+}
+
+export const ADMIN_AUDIT_PAGE = 100;
+
+/** Older-audit page path (#394); offset is server entries already loaded. */
+export function adminAuditPath(offset: number): string {
+  if (!Number.isInteger(offset) || offset < 0) throw new Error('offset must be a non-negative integer');
+  return `/admin/audit-log?limit=${ADMIN_AUDIT_PAGE}&offset=${offset}`;
+}
+
+export function mergeAdminAudit(existing: AdminAuditEntry[], page: AdminAuditEntry[]): AdminAuditEntry[] {
+  const seen = new Set(existing.map((e) => e.id));
+  return [...existing, ...page.filter((e) => !seen.has(e.id))];
+}
+
+export async function fetchOlderAdminAudit(offset: number): Promise<AdminResult<AdminAuditEntry[]>> {
+  const res = await adminGet<Row[]>(adminAuditPath(offset));
+  if (!res.ok || res.data === undefined) return { ok: false, status: res.status, error: res.error };
+  return { ok: true, status: res.status, data: rows(res.data).map(mapAuditEntry) };
 }
 
 // --- Driver verification -----------------------------------------------------

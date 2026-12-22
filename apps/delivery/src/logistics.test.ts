@@ -1,6 +1,6 @@
 import type { Order } from '@rythulink/api';
 import {
-  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
+  driverWaitingState, earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
   offerBatches, orderActiveStops, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
@@ -191,5 +191,21 @@ describe('offer batches (#41)', () => {
 
   it('does not fit when the server says one order alone is too heavy', () => {
     expect(offerBatches([a, { ...b, capacityFits: false }])[0]!.fits).toBe(false);
+  });
+});
+
+describe('driverWaitingState (#472)', () => {
+  it('a suspended driver is paused, not waiting for approval', () => {
+    expect(driverWaitingState({ approved: false, status: 'suspended' })).toBe('suspended');
+  });
+
+  it('pending and status-less profiles keep waiting for approval', () => {
+    expect(driverWaitingState({ approved: false, status: 'pending' })).toBe('pending');
+    expect(driverWaitingState({ approved: false })).toBe('pending');
+  });
+
+  it('approved wins, even if a stale status rides along', () => {
+    expect(driverWaitingState({ approved: true, status: 'approved' })).toBe('approved');
+    expect(driverWaitingState({ approved: true })).toBe('approved');
   });
 });
