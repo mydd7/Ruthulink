@@ -72,6 +72,19 @@ describe('delivery BatchCard (#41)', () => {
     expect(onAcceptAll).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the total fee for the batch (#555)', async () => {
+    const priced = [
+      { ...offer, id: 'b1', remainingCapacityKg: 1000, deliveryFeePaise: 15000 },
+      { ...offer, id: 'b2', remainingCapacityKg: 1000, deliveryFeePaise: 20000 },
+    ];
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(priced)[0]!} onAcceptAll={() => {}} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('You earn ₹350')).toBeTruthy();
+  });
+
   it('explains when the orders are too heavy together', async () => {
     const heavy = pair.map((o) => ({ ...o, remainingCapacityKg: 10 }));
     await render(
