@@ -50,6 +50,34 @@ export function distanceLabel(t: T, shop: ShopWithDistance): string {
   return t('kmAway', { km });
 }
 
+/**
+ * Place caption without repeats (#551): 27 bundled shops have
+ * village == mandal, which used to read "Suryapet · Suryapet".
+ */
+export function shopPlaceLabel(shop: { village: string; mandal: string }): string {
+  const village = shop.village.trim();
+  const mandal = shop.mandal.trim();
+  if (village && mandal && village !== mandal) return `${village} · ${mandal}`;
+  return village || mandal;
+}
+
+/**
+ * Place + distance caption, each name once (#551). Mandal-precision
+ * distance already says "in {mandal} area", so the mandal is not
+ * repeated before it; a distinct village still leads. Precision
+ * honesty is unchanged — approximate shops never look precise.
+ */
+export function shopMetaLabel(t: T, shop: ShopWithDistance): string {
+  const distance = distanceLabel(t, shop);
+  if (shop.precision === 'mandal') {
+    const village = shop.village.trim();
+    return village && village !== shop.mandal.trim()
+      ? `${village} · ${distance}` : distance;
+  }
+  const place = shopPlaceLabel(shop);
+  return place ? `${place} · ${distance}` : distance;
+}
+
 export function locationLabel(
   t: T,
   session: { villageName: string; mandal: string; locationSource: string | null },

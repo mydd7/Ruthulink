@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useDirectory, useSession, refreshDirectory, DEMO_MODE } from '@rythulink/api';
 import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
 import {
-  nearbyRealShops, distanceLabel, locationLabel, farmerPoint, hasLocation,
+  nearbyRealShops, locationLabel, farmerPoint, hasLocation, shopMetaLabel,
 } from '../src/location';
 import { LocationBanner } from '../src/LocationBanner';
 import { shopMatchesQuery } from '../src/shopSearch';
@@ -83,7 +83,7 @@ export default function Shops() {
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Body bold>{s.name}</Body>
-              <Caption>{s.village ? `${s.village} · ` : ''}{s.mandal} · {distanceLabel(t, s)}</Caption>
+              <Caption>{shopMetaLabel(t, s)}</Caption>
               {(() => {
                 const badge = shopStatusBadge(shopStatus.get(s.id));
                 return badge ? (
