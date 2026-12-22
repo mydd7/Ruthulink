@@ -15,11 +15,11 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { matchesStockFilter, qtyPatch, stockSummaryKind, type StockFilter } from '../src/stock-filter';
 import { stockLoadState } from '../src/stock-load-state';
 import { stockProductMatchesQuery } from '../src/stock-search';
 import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
-import { inStockLabelKey, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
+import { inStockLabelKey, isPackUnit, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
 
 interface DraftRow {
   product: Product;
@@ -240,10 +240,16 @@ export default function Stock() {
         const missingPrice = row.priceText === '' && isDirty(row);
         const pastel = tokens.pastels[index % tokens.pastels.length]!;
         const open = expanded.has(row.product.id) || aboveMrp || missingPrice;
-        const inStock = row.qty > 0 && !row.outOfStock;
-        const summary = !row.listed && !isDirty(row)
+        // #540: an unlisted draft (qty typed, not saved) reads Not listed
+        // with its draft bags/price — never "bags in stock" before Save.
+        const kind = stockSummaryKind(row);
+        const summary = kind === 'notListed' && !isDirty(row)
           ? t('filterNotListed')
-          : [inStock ? t(inStockLabelKey(row.product.unit), { count: row.qty }) : t('outOfStock'),
+          : [kind === 'notListed'
+              ? [t('filterNotListed'),
+                  row.qty > 0 ? t(isPackUnit(row.product.unit) ? 'packs' : 'bags', { count: row.qty }) : '']
+                .filter(Boolean).join(' · ')
+              : kind === 'inStock' ? t(inStockLabelKey(row.product.unit), { count: row.qty }) : t('outOfStock'),
             row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
         return (
           <Card key={row.product.id} index={Math.min(index, 5)}
