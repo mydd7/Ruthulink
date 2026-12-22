@@ -1,4 +1,4 @@
-import { ordersLoadState, showOrderFilterCounts } from './orders-load-state';
+import { ordersLoadState, showOrderFilterCounts, showStaleOrdersNotice } from './orders-load-state';
 
 describe('ordersLoadState (#410)', () => {
   it('first load pending with nothing cached is loading, not empty', () => {
@@ -23,6 +23,19 @@ describe('ordersLoadState (#410)', () => {
       .toBe('ready');
     expect(ordersLoadState({ demo: false, isLoading: false, isError: false, count: 0 }))
       .toBe('ready');
+  });
+});
+
+describe('showStaleOrdersNotice (#524)', () => {
+  const base = { demo: false, isError: true, count: 3 };
+  it('warns when a refresh failed but earlier orders are on screen', () => {
+    expect(showStaleOrdersNotice(base)).toBe(true);
+  });
+  it('does not warn on success, demo, or when nothing was ever loaded', () => {
+    // count 0 + error is the full error state, not a stale list.
+    expect(showStaleOrdersNotice({ ...base, isError: false })).toBe(false);
+    expect(showStaleOrdersNotice({ ...base, demo: true })).toBe(false);
+    expect(showStaleOrdersNotice({ ...base, count: 0 })).toBe(false);
   });
 });
 

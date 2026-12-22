@@ -12,7 +12,7 @@ import { useLiveShopOrders } from '../src/hooks';
 import {
   FILTER_LABEL, allOrdersFallbackCount, filterOrders, sortByUrgency, type OrderFilter,
 } from '../src/orders';
-import { showOrderFilterCounts } from '../src/orders-load-state';
+import { showOrderFilterCounts, showStaleOrdersNotice } from '../src/orders-load-state';
 
 const FILTERS: OrderFilter[] = ['all', 'new', 'payment', 'pack', 'handover'];
 
@@ -21,6 +21,8 @@ export default function Orders() {
   const router = useRouter();
   const active = sortByUrgency(useShop((s) => s.orders)
     .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state)));
+  // All loaded orders, so a stale "No orders" (none active) still warns.
+  const loadedCount = useShop((s) => s.orders.length);
   const query = useLiveShopOrders(true);
   const [refreshing, setRefreshing] = useState(false);
   const params = useLocalSearchParams<{ filter?: string }>();
@@ -46,6 +48,13 @@ export default function Orders() {
         query.refetch().finally(() => setRefreshing(false));
       } : undefined}>
       <AppHeader title={t('orders')} subtitle={t('shopHomeSub')} />
+      {/* Cached orders stay on screen after a failed poll (#524), but
+          chip counts/list must not read as current. */}
+      {showStaleOrdersNotice({
+        demo: DEMO_MODE, isError: query.isError, count: loadedCount,
+      }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+      ) : null}
       {/* Filter by what the shop has to do: new / waiting payment / pack / hand over. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>

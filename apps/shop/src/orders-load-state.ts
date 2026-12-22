@@ -17,6 +17,22 @@ export function ordersLoadState(input: {
 }
 
 /**
+ * Warn above previously loaded orders when the latest refresh failed
+ * (#524): Home stats / "all caught up" and Orders chip counts may be
+ * stale — a new order inside its 30-minute accept window must not hide
+ * behind a silent network drop. Nothing loaded yet gets the full error
+ * state instead; demo never fetches. `count` is all loaded orders, not
+ * just active ones, so a stale "No orders" is warned about too.
+ */
+export function showStaleOrdersNotice(input: {
+  demo: boolean;
+  isError: boolean;
+  count: number;
+}): boolean {
+  return !input.demo && input.isError && input.count > 0;
+}
+
+/**
  * Whether the Orders filter chips may show their counts (#516). The
  * chips render above the skeleton/error state, so an unconditional
  * count reads "All (0) · New (0) …" before the first fetch settles —
