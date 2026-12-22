@@ -25,6 +25,7 @@ import { ProductGrid } from '../src/ProductGrid';
 import { useCartSwitchConfirm } from '../src/CartSwitchConfirm';
 import { productMatchesQuery } from '../src/productSearch';
 import { unitLabelKeys } from '../src/unitLabel';
+import { buyAgainButtonLabel, buyAgainCardLabel, buyAgainProductName } from '../src/buyAgainLabel';
 import {
   buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   type BuyAgainItem,
@@ -226,21 +227,32 @@ export default function Home() {
                     borderColor: tokens.border, borderRadius: 24, padding: 14, gap: 8,
                   }}>
                     <AnimatedPressable
-                      accessibilityLabel={lang === 'te' ? item.product.nameTe : item.product.name}
+                      accessibilityLabel={buyAgainCardLabel({
+                        name: buyAgainProductName(lang, item.product.name, item.product.nameTe),
+                        fromShop: t('boughtFromShop', { shop: item.shopName }),
+                        priceLabel: `₹${rupees(item.lastPricePaise)}`,
+                        countLabel: t(unitLabelKeys(item.product.unit).count, { count: item.lastQty }),
+                      })}
                       scaleTo={0.98}
                       onPress={() => router.push(`/product/${item.product.id}`)}>
                       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                         <ProductBag brand={item.product.brand} grade={item.product.grade}
                           weightKg={item.product.weightKg} size={64} />
                         <View style={{ flex: 1, gap: 2 }}>
-                          <Body bold>{lang === 'te' ? item.product.nameTe : item.product.name}</Body>
+                          <Body bold>{buyAgainProductName(lang, item.product.name, item.product.nameTe)}</Body>
                           <Caption>{t('boughtFromShop', { shop: item.shopName })}</Caption>
                           <Caption>{`₹${rupees(item.lastPricePaise)} · ${t(unitLabelKeys(item.product.unit).count, { count: item.lastQty })}`}</Caption>
                         </View>
                       </View>
                     </AnimatedPressable>
                     <AnimatedPressable
-                      accessibilityLabel={`${t('buyAgain')}: ${item.product.name}`}
+                      accessibilityLabel={buyAgainButtonLabel({
+                        buyAgain: t('buyAgain'),
+                        name: buyAgainProductName(lang, item.product.name, item.product.nameTe),
+                        fromShop: t('boughtFromShop', { shop: item.shopName }),
+                        priceLabel: `₹${rupees(item.lastPricePaise)}`,
+                        countLabel: t(unitLabelKeys(item.product.unit).count, { count: item.lastQty }),
+                      })}
                       disabled={reordering !== null}
                       scaleTo={0.97} onPress={() => { void quickReorder(item); }}>
                       <View style={{
