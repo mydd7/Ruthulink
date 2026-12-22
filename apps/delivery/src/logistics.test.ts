@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
-  earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  offerBatches, orderActiveStops, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  driverWaitingState, earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
+  noOffersKnown, offerBatches, orderActiveStops, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -191,5 +191,47 @@ describe('offer batches (#41)', () => {
 
   it('does not fit when the server says one order alone is too heavy', () => {
     expect(offerBatches([a, { ...b, capacityFits: false }])[0]!.fits).toBe(false);
+  });
+});
+
+// #478: "No trips right now" is a claim. Before the first live fetch settles
+// (or after it fails) the app does not know whether offers exist, so Home and
+// Trips must not show that empty state next to the skeleton / error+Retry.
+describe('noOffersKnown (#478)', () => {
+  const live = { demoMode: false, knownOrders: 0, offers: 0, isLoading: false, isError: false };
+  it('is false while the first live fetch is loading', () => {
+    expect(noOffersKnown({ ...live, isLoading: true })).toBe(false);
+  });
+  it('is false after the first live fetch errors', () => {
+    expect(noOffersKnown({ ...live, isError: true })).toBe(false);
+  });
+  it('is true once the fetch settled with zero offers', () => {
+    expect(noOffersKnown(live)).toBe(true);
+  });
+  it('is true when orders are already known, even mid-refetch or on error', () => {
+    expect(noOffersKnown({ ...live, knownOrders: 2, isLoading: true })).toBe(true);
+    expect(noOffersKnown({ ...live, knownOrders: 2, isError: true })).toBe(true);
+  });
+  it('is true in demo mode (seeded store, no fetch)', () => {
+    expect(noOffersKnown({ ...live, demoMode: true, isLoading: true })).toBe(true);
+  });
+  it('is false when offers exist', () => {
+    expect(noOffersKnown({ ...live, offers: 1 })).toBe(false);
+  });
+});
+
+describe('driverWaitingState (#472)', () => {
+  it('a suspended driver is paused, not waiting for approval', () => {
+    expect(driverWaitingState({ approved: false, status: 'suspended' })).toBe('suspended');
+  });
+
+  it('pending and status-less profiles keep waiting for approval', () => {
+    expect(driverWaitingState({ approved: false, status: 'pending' })).toBe('pending');
+    expect(driverWaitingState({ approved: false })).toBe('pending');
+  });
+
+  it('approved wins, even if a stale status rides along', () => {
+    expect(driverWaitingState({ approved: true, status: 'approved' })).toBe('approved');
+    expect(driverWaitingState({ approved: true })).toBe('approved');
   });
 });

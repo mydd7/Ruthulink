@@ -1,7 +1,8 @@
 import type { Order } from '@rythulink/api';
 import {
-  allOrdersFallbackCount, daysUntil, filterOrders, formatDateInput, minutesLeft, needsShopAction, nextStepKey,
-  openingHoursText, parseOpeningHours, salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
+  allOrdersFallbackCount, claimHours, daysUntil, expiryDateState, filterOrders, formatDateInput,
+  minutesLeft, needsShopAction, nextStepKey, openingHoursText, parseOpeningHours, salesByDay,
+  serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -72,6 +73,33 @@ describe('shop order helpers', () => {
     expect(parseOpeningHours('')).toEqual([8, 20]);
   });
 
+  it('claim hours payload carries numeric open/close, not just display text (#434)', () => {
+    // Before: claim sent only free-text hours, backend defaulted to 8-20
+    // for the accept deadline whatever the owner typed.
+    expect(claimHours(9, 21)).toEqual({
+      openingHours: '9:00 AM – 9:00 PM', openHour: 9, closeHour: 21,
+    });
+    expect(claimHours(6, 24)).toEqual({
+      openingHours: '6:00 AM – 12:00 AM', openHour: 6, closeHour: 24,
+    });
+  });
+
+  it('does not call a half-typed licence expiry expired (#414)', () => {
+    const now = new Date(2026, 11, 21, 12, 0);
+    expect(expiryDateState('', now)).toBe('empty');
+    expect(expiryDateState('2', now)).toBe('incomplete');
+    expect(expiryDateState('2027-12-3', now)).toBe('incomplete');
+    expect(expiryDateState('2027-12-31', now)).toBe('ok');
+    expect(expiryDateState('2026-12-21', now)).toBe('ok'); // expires end of today
+    expect(expiryDateState('2026-12-20', now)).toBe('expired');
+    expect(expiryDateState('2020-01-01', now)).toBe('expired');
+    // Impossible calendar dates are invalid, not expired, and never roll over.
+    expect(expiryDateState('2027-02-30', now)).toBe('invalid');
+    expect(expiryDateState('2027-13-01', now)).toBe('invalid');
+    expect(expiryDateState('2027-00-10', now)).toBe('invalid');
+    expect(expiryDateState('2028-02-29', now)).toBe('ok'); // leap day is real
+  });
+
   it('formats a typed expiry date', () => {
     expect(formatDateInput('20271231')).toBe('2027-12-31');
     expect(formatDateInput('2027-1')).toBe('2027-1');
@@ -123,5 +151,26 @@ describe('actionsFirst (#255)', () => {
     const { actionsFirst } = jest.requireActual('./orders') as typeof import('./orders');
     expect(actionsFirst([])).toBe(false);
     expect(actionsFirst([{}])).toBe(true);
+  });
+});
+
+describe('openSyncOutcome (#474)', () => {
+  it('queued offline change is announced, not silently treated as applied', () => {
+    const { openSyncOutcome } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(openSyncOutcome('queued')).toEqual({ revert: false, messageKey: 'queuedAction' });
+    expect(openSyncOutcome('error')).toEqual({ revert: true, messageKey: 'errorGeneric' });
+    expect(openSyncOutcome('ok')).toEqual({ revert: false, messageKey: null });
+  });
+});
+
+describe('shopWaitingState (#422)', () => {
+  it('tells a suspended shop it is paused, not waiting for approval', () => {
+    const { shopWaitingState } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(shopWaitingState({ approved: false, status: 'suspended' })).toBe('suspended');
+    expect(shopWaitingState({ approved: false, status: 'pending' })).toBe('pending');
+    expect(shopWaitingState({ approved: false })).toBe('pending');
+    expect(shopWaitingState({ approved: true, status: 'approved' })).toBe('approved');
+    // A stale approved flag must not hide a suspension.
+    expect(shopWaitingState({ approved: true, status: 'suspended' })).toBe('suspended');
   });
 });
