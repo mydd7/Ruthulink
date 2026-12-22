@@ -9,6 +9,7 @@ import { BatchCard, TripCard } from '../src/components';
 import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useLiveTrips } from '../src/hooks';
+import { showStaleTripsNotice } from '../src/trips-load-state';
 import { useOnlineToggle } from '../src/online';
 
 export default function Trips() {
@@ -60,6 +61,11 @@ export default function Trips() {
       ) : null}
       {!DEMO_MODE && query.isError && orders.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
+      {/* #530: a failed poll with orders already loaded must not leave the
+          stale offers / "No trips" looking current. */}
+      {showStaleTripsNotice({ demo: DEMO_MODE, isError: query.isError, orderCount: orders.length }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
       ) : null}
       {active.length > 0 ? (
         <>
