@@ -7,8 +7,9 @@ import { AppText,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, demoProducts, rupees, useCatalogue } from '@rythulink/api';
-import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg, type CartLine } from '../src/store';
+import { useFarmer, cartLineDisplayName, cartLineMaxQty, cartTotalPaise, cartWeightKg, type CartLine } from '../src/store';
 import { pastelFor, seedFor } from '../src/visuals';
+import { unitLabelKeys } from '../src/unitLabel';
 
 export default function Cart() {
   const { t, lang } = useT();
@@ -67,7 +68,7 @@ export default function Cart() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Title>{cartLineDisplayName(l, lang, product?.nameTe)}</Title>
-                    <Caption>₹{rupees(l.pricePaise)} {t('perBag')} · {t('weightKg', { kg: l.qty * l.weightKg })}</Caption>
+                    <Caption>₹{rupees(l.pricePaise)} {t(unitLabelKeys(product?.unit).per)} · {t('weightKg', { kg: l.qty * l.weightKg })}</Caption>
                   </View>
                   <Title>₹{rupees(l.pricePaise * l.qty)}</Title>
                 </Row>
@@ -77,8 +78,11 @@ export default function Cart() {
                 {l.subsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
                 <Row>
                   <Body muted>{t('quantity')}</Body>
-                  <Stepper compact value={l.qty} onChange={(q) => changeQty(l, i, q)} min={0} max={50} />
+                  <Stepper compact value={l.qty} onChange={(q) => changeQty(l, i, q)} min={0} max={cartLineMaxQty(l)} />
                 </Row>
+                {l.stockQty !== undefined && l.qty >= cartLineMaxQty(l) && cartLineMaxQty(l) < 50 ? (
+                  <Caption>{t('lowStock', { count: cartLineMaxQty(l) })}</Caption>
+                ) : null}
               </Card>
             );
           })}
