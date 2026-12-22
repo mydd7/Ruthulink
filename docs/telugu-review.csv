@@ -609,6 +609,8 @@ Other (new strings — please still review),upiNoApp,"No UPI app opened. Pay ₹
 Other (new strings — please still review),upiConfirmHint,"After paying in your UPI app, come back here and tap I have paid.","మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి.",money,
 Other (new strings — please still review),upiMissing,This shop has not added a UPI ID yet. Ask the shop how to pay.,ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి.,money,
 Other (new strings — please still review),upiOpenAgain,Open the UPI app again,UPI యాప్‌ను మళ్ళీ తెరవండి,money,
+Other (new strings — please still review),driverSuspended,Your trips are paused,మీ ట్రిప్‌లు ఆపివేయబడ్డాయి,,
+Other (new strings — please still review),driverSuspendedHint,"RythuLink has paused your driver account, so no new trips will come. This is not a licence check — call support to know why and how to restart.","RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి సపోర్ట్‌కు కాల్ చేయండి.",legal/support,
 Other (new strings — please still review),shopSuspended,Your shop is paused,మీ దుకాణం ఆపివేయబడింది,,
 Other (new strings — please still review),shopSuspendedHint,Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart.,"మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి.",legal/support,
 Other (new strings — please still review),olderOrders,older orders,పాత ఆర్డర్లు,,

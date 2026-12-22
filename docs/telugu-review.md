@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**704 strings** · **225 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**706 strings** · **226 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -180,6 +180,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiOpenAgain` | Other (new strings — please still review) | money |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
+| `driverSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `productNotFound` | Home, search, shops & products | error |
 | `shopNotFound` | Home, search, shops & products | error |
@@ -872,7 +873,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (145)
+## Other (new strings — please still review) (147)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -927,6 +928,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiMissing` | This shop has not added a UPI ID yet. Ask the shop how to pay. | ఈ దుకాణం ఇంకా UPI ID జోడించలేదు. ఎలా చెల్లించాలో దుకాణాన్ని అడగండి. | money |  |
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
+| `driverSuspended` | Your trips are paused | మీ ట్రిప్‌లు ఆపివేయబడ్డాయి |  |  |
+| `driverSuspendedHint` | RythuLink has paused your driver account, so no new trips will come. This is not a licence check — call support to know why and how to restart. | RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి సపోర్ట్‌కు కాల్ చేయండి. | legal/support |  |
 | `shopSuspended` | Your shop is paused | మీ దుకాణం ఆపివేయబడింది |  |  |
 | `shopSuspendedHint` | Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart. | మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి. | legal/support |  |
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |

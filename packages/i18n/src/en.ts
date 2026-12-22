@@ -260,6 +260,8 @@ export const en = {
   paymentDeclaredNote: 'Payment sent. Waiting for the shop to confirm.',
   checkApproval: 'Check approval status',
   notApprovedYet: 'Not approved yet. We will notify you.',
+  driverSuspended: 'Your trips are paused',
+  driverSuspendedHint: 'RythuLink has paused your driver account, so no new trips will come. This is not a licence check — call support to know why and how to restart.',
   shopSuspended: 'Your shop is paused',
   shopSuspendedHint: 'Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart.',
   vehicleTractor: 'Tractor trolley', vehicleMiniTruck: 'Mini truck',
