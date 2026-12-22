@@ -15,4 +15,11 @@ describe('category tile label centring (issue #282)', () => {
   it('tile touch target stays 84x108', () => {
     expect(src).toMatch(/catTile: \{\s*\n?\s*width: 84, height: 108/);
   });
+
+  it('well + gap + label box + padding fit inside the tile (#520)', () => {
+    // 52 + 6 + 36 + 2*6 = 106 <= 108; the old gap 8 / padding 10 totalled
+    // 116dp and relied on overflow into the padding.
+    expect(src).toContain('gap: 6, paddingVertical: 6');
+    expect(52 + 6 + 36 + 2 * 6).toBeLessThanOrEqual(108);
+  });
 });

@@ -1,6 +1,6 @@
 import re
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
-from typing import Optional, List
+from typing import Literal, Optional, List
 
 # Photo URLs a client may attach must be our own signed upload links
 # (POST /uploads -> file_url), never arbitrary URLs shown to other users.
@@ -158,6 +158,10 @@ class ShopRegister(BaseModel):
     # labelled as a real pin (#183).
     lat: Optional[float] = Field(default=None, ge=-90, le=90)
     lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    # How honest the point is (#446): a picked mandal centre must not be
+    # stored as an exact GPS pin. Omitted = GPS point, as before (#183).
+    mandal: str = Field(default="", max_length=80)
+    location_precision: Optional[Literal["exact", "mandal"]] = None
     phone: Optional[str] = Field(default=None, max_length=20)
     @field_validator("document_url")
     @classmethod

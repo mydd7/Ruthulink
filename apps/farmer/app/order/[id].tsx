@@ -10,10 +10,11 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
-  ApiError, DEMO_MODE, api, demoShops, driverMapsUrl, driverTracking, fetchOrder, isNetworkError, rupees,
-  useSession, type Order, type OrderState,
+  ApiError, DEMO_MODE, api, demoProducts, demoShops, driverMapsUrl, driverTracking, fetchOrder,
+  isNetworkError, rupees, useCatalogue, useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
+import { orderItemDisplayName } from '../../src/orderItemName';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canDispute, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
 
@@ -25,6 +26,7 @@ export default function OrderPage() {
   const router = useRouter();
   const theme = useTheme();
   const loggedIn = useSession((s) => s.loggedIn);
+  const catalogue = useCatalogue((s) => s.products);
   const orders = useFarmer((s) => s.orders);
   const updateOrder = useFarmer((s) => s.updateOrder);
   const addOrder = useFarmer((s) => s.addOrder);
@@ -180,7 +182,7 @@ export default function OrderPage() {
         <SectionTitle>{t('items')}</SectionTitle>
         {order.items.map((i, n) => (
           <Row key={`${i.productId}-${n}`}>
-            <View style={{ flex: 1 }}><Body>{i.productName} × {i.qty}</Body></View>
+            <View style={{ flex: 1 }}><Body>{orderItemDisplayName(i, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × {i.qty}</Body></View>
             <Body bold>₹{rupees(i.pricePaise * i.qty)}</Body>
           </Row>
         ))}
