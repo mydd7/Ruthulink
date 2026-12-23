@@ -101,7 +101,8 @@ describe('delivery Waiting screen copy (#585)', () => {
     expect(waiting).not.toContain("t('promoSub')");
   });
   it('suspended state and actions are untouched', () => {
-    expect(waiting).toContain("t('driverSuspendedHint')");
+    expect(waiting).toContain("'driverSuspendedHint'");
+    expect(waiting).toContain("'driverSuspendedHintUnavailable'");
     expect(waiting).toContain("t('checkApproval')");
     expect(waiting).toContain("t('logout')");
   });
