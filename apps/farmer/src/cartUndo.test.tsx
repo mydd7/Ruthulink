@@ -43,10 +43,10 @@ describe('cart remove undo stack (#545)', () => {
     );
     // Step the first two lines (qty 1 each) down to zero, one after another.
     await act(async () => {
-      fireEvent.press(screen.getAllByLabelText('Decrease quantity')[0]!);
+      fireEvent.press(screen.getByLabelText('Decrease quantity · Neem Cake 25kg'));
     });
     await act(async () => {
-      fireEvent.press(screen.getAllByLabelText('Decrease quantity')[0]!);
+      fireEvent.press(screen.getByLabelText('Decrease quantity · Vermicompost 25kg'));
     });
     expect(useFarmer.getState().cart.map((l) => l.productId)).toEqual(['p3']);
     // Both removals are still undoable — the second did not overwrite the first.
