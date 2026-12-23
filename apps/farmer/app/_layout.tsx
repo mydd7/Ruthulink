@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   ThemeProvider, Screen, AppHeader, Body, OfflineBanner, PrimaryButton, SecondaryButton, TabBar, ToastHost, showToast,
@@ -14,6 +14,7 @@ import { translate, useT } from '@rythulink/i18n';
 import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { initAppPersistence } from '../src/persist';
+import { clearPrivateFarmerDataOnLogout } from '../src/logoutCache';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -27,6 +28,26 @@ const queryClient = new QueryClient({
   },
 });
 const TAB_ROUTES = ['/home', '/orders', '/cart', '/profile'];
+
+/**
+ * On any logout (manual, account deletion, 401) drop the previous
+ * farmer's private queries + orders, so the next login on a shared
+ * phone never sees them (#432; shop app has the same watcher). The
+ * guest cart and public catalogue/directory cache are kept.
+ */
+function FarmerWatcher() {
+  const queryClient = useQueryClient();
+  const loggedIn = useSession((s) => s.loggedIn);
+  const wasLoggedIn = useRef(loggedIn);
+  useEffect(() => {
+    clearPrivateFarmerDataOnLogout(
+      wasLoggedIn.current, loggedIn, queryClient,
+      (orders) => useFarmer.getState().setOrders(orders),
+    );
+    wasLoggedIn.current = loggedIn;
+  }, [loggedIn, queryClient]);
+  return null;
+}
 
 function FarmerTabs() {
   const { t } = useT();
@@ -135,6 +156,7 @@ export default function Layout() {
   return (
     <SafeAreaProvider>
     <QueryClientProvider client={queryClient}>
+      <FarmerWatcher />
       <ThemeProvider accent="farmer">
         <StatusBar style="dark" />
         <ForcedUpdateGate>
