@@ -82,3 +82,22 @@ describe('cancel reasons and complaint text (#710)', () => {
     expect(disputeReasonText('en', undefined)).toBe('');
   });
 });
+
+// #748 (slice of #730): the Waiting screen promised "We will notify you",
+// but no approval notification exists — push registration only happens for
+// an approved driver going online, and the backend sends nothing on
+// approval. The copy must point at the manual check instead.
+describe('waiting approval copy (#748)', () => {
+  it('EN makes no notify promise and names the check action', () => {
+    expect(en.waitingApprovalHint).not.toMatch(/notify/i);
+    expect(en.notApprovedYet).not.toMatch(/notify/i);
+    expect(en.waitingApprovalHint).toContain(en.checkApproval);
+    expect(en.notApprovedYet).toContain(en.checkApproval);
+  });
+  it('TE makes no notify promise and names the check action', () => {
+    expect(te.waitingApprovalHint).not.toContain('తెలియజేస్తా');
+    expect(te.notApprovedYet).not.toContain('తెలియజేస్తా');
+    expect(te.waitingApprovalHint).toContain(te.checkApproval);
+    expect(te.notApprovedYet).toContain(te.checkApproval);
+  });
+});
