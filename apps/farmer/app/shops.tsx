@@ -9,6 +9,7 @@ import { useT } from '@rythulink/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useDirectory, useSession, refreshDirectory, DEMO_MODE } from '@rythulink/api';
 import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src/shopStatus';
+import { shopCardA11yLabel } from '../src/shopCardLabel';
 import {
   nearbyRealShops, locationLabel, farmerPoint, hasLocation,
   farmerPointIsApproximate, shopMetaLabel,
@@ -84,7 +85,15 @@ export default function Shops() {
           } : {})} />
       ) : null}
       {view === 'list' ? shops.slice(0, limit).map((s) => (
-        <Card key={s.id} onPress={() => router.push(`/shop/${s.id}`)}>
+        <Card key={s.id} onPress={() => router.push(`/shop/${s.id}`)}
+          accessibilityLabel={shopCardA11yLabel({
+            name: s.name,
+            meta: shopMetaLabel(t, s, farmerPointIsApproximate(session)),
+            statusLabel: (() => {
+              const badge = shopStatusBadge(shopStatus.get(s.id));
+              return badge ? t(badge.labelKey) : undefined;
+            })(),
+          })}>
           <Row>
             <View style={{
               width: 48, height: 48, borderRadius: 16, alignItems: 'center',

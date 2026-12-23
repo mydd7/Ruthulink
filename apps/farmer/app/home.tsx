@@ -17,6 +17,7 @@ import {
   nearbyRealShops, locationLabel, farmerPoint, farmerPointIsApproximate, shopMetaLabel,
 } from '../src/location';
 import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src/shopStatus';
+import { shopCardA11yLabel } from '../src/shopCardLabel';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
@@ -279,6 +280,15 @@ export default function Home() {
               {shopsTop.map(({ shop: s, boughtHere }, i) => (
                 <ShopCard key={s.id} index={i} width={262} name={s.name}
                   meta={shopMetaLabel(t, s, farmerPointIsApproximate(session))}
+                  accessibilityLabel={shopCardA11yLabel({
+                    name: s.name,
+                    meta: shopMetaLabel(t, s, farmerPointIsApproximate(session)),
+                    statusLabel: (() => {
+                      const badge = shopStatusBadge(shopStatus.get(s.id));
+                      return badge ? t(badge.labelKey) : undefined;
+                    })(),
+                    boughtHereLabel: boughtHere ? t('youBoughtHere') : undefined,
+                  })}
                   pills={(
                     <>
                       {/* Status first (#286): orderable honesty must be in

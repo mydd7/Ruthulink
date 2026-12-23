@@ -245,12 +245,18 @@ export function SecondaryButton({ label, onPress, danger, icon, disabled, fill }
   );
 }
 
-export function Card({ children, onPress, style, index }: {
+export function Card({ children, onPress, style, index, accessibilityLabel }: {
   children: React.ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; index?: number;
+  /** Composed label for pressable cards whose children carry the meaning
+   *  (e.g. a shop row: name, place/distance, orderable status, #633). */
+  accessibilityLabel?: string;
 }) {
   const inner = <View style={[s.card, tokens.shadowSm, style]}>{children}</View>;
   const wrapped = onPress
-    ? <AnimatedPressable onPress={onPress} scaleTo={0.985}>{inner}</AnimatedPressable>
+    ? (
+      <AnimatedPressable onPress={onPress} scaleTo={0.985}
+        accessibilityLabel={accessibilityLabel}>{inner}</AnimatedPressable>
+    )
     : inner;
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
@@ -691,9 +697,12 @@ export function ProductCard({ name, accessibilityLabel, emoji, category, seed, p
 }
 
 /** Horizontal shop card for home rails / comparison lists. */
-export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width }: {
+export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width, accessibilityLabel }: {
   name: string; meta: string; pills?: React.ReactNode; priceLabel?: string;
   onPress?: () => void; index?: number; width?: number;
+  /** Composed label (name, meta, status pills) for screen readers (#633);
+   *  defaults to the shop name alone, as before. */
+  accessibilityLabel?: string;
 }) {
   const theme = useTheme();
   const inner = (
@@ -713,7 +722,10 @@ export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width 
     </View>
   );
   const wrapped = onPress
-    ? <AnimatedPressable accessibilityLabel={name} onPress={onPress} scaleTo={0.98}>{inner}</AnimatedPressable>
+    ? (
+      <AnimatedPressable accessibilityLabel={accessibilityLabel ?? name}
+        onPress={onPress} scaleTo={0.98}>{inner}</AnimatedPressable>
+    )
     : inner;
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
