@@ -1,11 +1,21 @@
 # RythuLink live deployment checklist
 
+> **Current production (2026-12-23): Cloudflare Containers is primary**
+> (Worker `ruthulink`, Neon Postgres); Render is fallback only. Workers
+> Builds deploys from `main` only (root `cloudflare`, build `npm run build`,
+> deploy `npx wrangler deploy`); **preview builds are intentionally
+> disabled** after PR-branch preview deploys failed Cloudflare auth
+> (10000/9109) with an invalid preview token. See
+> `cloudflare/README-cloudflare.md`. The Render steps below are the original
+> fallback setup record, not the primary path.
+
 Backend is deployment-ready; demo data is OFF by default. Real seed:
 272 Suryapet shops (unclaimed, `status=pending`, not orderable until claimed +
-licence-verified + admin-approved), 23 mandals, 302 villages, 10-product
-generic catalogue (MRP null = to be confirmed). No demo farmers/drivers/orders.
+licence-verified + admin-approved), 23 mandals, 373 villages, 92-product
+catalogue (only urea/DAP seed MRPs verified; others null = to be confirmed).
+No demo farmers/drivers/orders.
 
-## 1. Host (Render, primary)
+## 1. Host (Render, fallback)
 1. Create a Render account (render.com) — Sathish's account, card may be
    required even for free tier.
 2. New → Blueprint → connect GitHub repo `satishkodidela/Ruthulink`.
