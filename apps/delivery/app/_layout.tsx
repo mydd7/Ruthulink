@@ -17,6 +17,7 @@ import {
 } from '@rythulink/api';
 import { resetSeenOffers, setupForegroundAlerts } from '../src/alerts';
 import { queuedRejectionMessage } from '../src/lib';
+import { offerBadgeCount } from '../src/offer-badge';
 import { isLogoutTransition, useDelivery } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -57,7 +58,8 @@ function AppTabs() {
   const { t } = useT();
   const router = useRouter();
   const pathname = usePathname();
-  const offerCount = useDelivery((s) => s.orders.filter((o) => o.state === 'awaiting_driver' || o.state === 'requested').length);
+  // #567: no badge while offline — stored offers are not actionable then.
+  const offerCount = useDelivery((s) => offerBadgeCount(s.orders, s.isOnline));
   if (!TAB_ROUTES.includes(pathname)) return null;
   return (
     <TabBar
