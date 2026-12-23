@@ -17,6 +17,7 @@ import {
 import { canAccept, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
 import { showStaleOrderDetailNotice } from '../../src/orders-load-state';
+import { openOrderLink } from '../../src/order-link';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -79,6 +80,7 @@ export default function OrderDetail() {
   const [billPhoto, setBillPhoto] = useState<{ name: string; url: string | null } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  const [linkError, setLinkError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showReject, setShowReject] = useState(false);
   const busyRef = useRef(false);
@@ -196,6 +198,15 @@ export default function OrderDetail() {
     setBillPhoto({ name: photo.name, url });
   };
 
+  // Call farmer / Call driver / driver map (#645): a link no app can open
+  // must say so, not look like a dead tap. Cleared on each new attempt.
+  const openLink = (url: string) => {
+    setLinkError(false);
+    void openOrderLink(url, (u) => Linking.openURL(u)).then((opened) => {
+      if (!opened) setLinkError(true);
+    });
+  };
+
   const bottom = (() => {
     switch (order.state) {
       case 'requested':
@@ -270,6 +281,9 @@ export default function OrderDetail() {
           {message.text}
         </Notice>
       ) : null}
+      {linkError ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice>
+      ) : null}
       {order.state === 'requested' && !acceptOpen ? (
         <Notice tone="warn" icon="timer-sand">{t('errAcceptExpired')}</Notice>
       ) : null}
@@ -323,7 +337,7 @@ export default function OrderDetail() {
       {order.farmerPhone ? (
         <SecondaryButton
           label={`${t('callFarmer')}: ${order.farmerPhone}`} icon="phone-outline"
-          onPress={() => { Linking.openURL(`tel:${order.farmerPhone}`).catch(() => undefined); }}
+          onPress={() => openLink(`tel:${order.farmerPhone}`)}
         />
       ) : null}
       {isDelivery && order.driverName ? (
@@ -337,13 +351,13 @@ export default function OrderDetail() {
           </Row>
           {order.driverPhone ? (
             <SecondaryButton label={`${t('callDriver')}: ${order.driverPhone}`} icon="phone-outline"
-              onPress={() => { Linking.openURL(`tel:${order.driverPhone}`).catch(() => undefined); }} />
+              onPress={() => openLink(`tel:${order.driverPhone}`)} />
           ) : null}
         </Card>
       ) : null}
       {shopTracking ? (
         <DriverTrackingCard index={2} tracking={shopTracking} viewer="shop"
-          onOpenMap={() => { Linking.openURL(driverMapsUrl(shopTracking)).catch(() => undefined); }} />
+          onOpenMap={() => openLink(driverMapsUrl(shopTracking))} />
       ) : null}
 
       {order.state === 'requested' && acceptOpen && !showReject ? (
