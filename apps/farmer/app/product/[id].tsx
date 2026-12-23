@@ -163,7 +163,15 @@ export default function ProductPage() {
         </View>
       </FadeInView>
 
-      {product.availabilityOnly ? <Notice icon="information-outline">{t('ureaAvailabilityOnly')}</Notice> : null}
+      {product.availabilityOnly ? (
+        <>
+          <Notice icon="information-outline">{t('ureaAvailabilityOnly')}</Notice>
+          {/* #740: urea stays availability-only (no offers/cart), but the page
+              must not dead-end — nearby shops directory has call actions. */}
+          <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
+            onPress={() => router.push('/shops')} />
+        </>
+      ) : null}
       {product.subsidised && !product.availabilityOnly ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
 
       {!product.availabilityOnly ? (
