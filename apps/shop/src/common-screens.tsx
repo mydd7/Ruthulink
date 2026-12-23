@@ -6,8 +6,7 @@ import {
   SecondaryButton, SectionTitle, Row, Caption, Icon, Title, useTheme, type IconName, GoogleAccountSection,
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
-import { SUPPORT, useGoogleLink, useSession } from '@rythulink/api';
-import { syncAction } from './lib';
+import { ApiError, DEMO_MODE, SUPPORT, api, useGoogleLink, useSession } from '@rythulink/api';
 
 function useGoBack(fallback: string) {
   const router = useRouter();
@@ -120,12 +119,28 @@ export function DeleteAccountScreen() {
           if (busy) return;
           setBusy(true);
           setError('');
-          void syncAction('/me', 'DELETE').then((result) => {
-            setBusy(false);
-            if (result === 'error') { setError(t('errorGeneric')); return; }
+          // Never queue deletion (#454, same rule as the farmer app): the
+          // offline queue returned 'queued', the screen still said
+          // "deleted" and logged out, and the replay then had no token —
+          // the account stayed live on the server. Only the server's
+          // deleted:true counts; any failure stays logged in and says
+          // the account was not deleted.
+          void (async () => {
+            if (!DEMO_MODE) {
+              try {
+                const res = await api<{ deleted?: boolean }>('/me', { method: 'DELETE' });
+                if (!res?.deleted) { setError(t('deleteFailed')); setBusy(false); return; }
+              } catch (e) {
+                if (e instanceof ApiError && e.status === 409) setError(t('deleteBlockedLiveOrders'));
+                else if (e instanceof ApiError) setError(t('deleteFailed'));
+                else setError(t('deleteOffline'));
+                setBusy(false); return;
+              }
+            }
             session.logout();
+            setBusy(false);
             setDeleted(true);
-          });
+          })();
         }}
       />
     </Screen>
