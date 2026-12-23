@@ -1356,6 +1356,8 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     shop = await my_shop(session, user)
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
+    if product.availability_only:
+        raise HTTPException(422, "Urea is availability-only; use Telangana Fertilizer Booking App or MeeSeva")
     if product.mrp_paise is not None and body.price_paise > product.mrp_paise:
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,
@@ -1379,6 +1381,31 @@ async def shop_detail(shop_id: str, user: User = Depends(optional_user), session
     # not defeat the suspension (or an owner account deletion) either.
     if shop.status == "suspended": raise HTTPException(404, "Shop not found")
     return shop_out_public(shop)
+
+@router.get("/shops/{shop_id}/stock")
+async def shop_public_stock(shop_id: str, session: AsyncSession = Depends(get_session),
+                            limit: int = Query(200, ge=1, le=500),
+                            offset: int = Query(0, ge=0, le=10_000_000)):
+    """A shop's live stock for its farmer shop page (#416). Same visibility
+    gate as product offers: only approved + licence-valid shops expose
+    stock, so an unclaimed/pending/expired/suspended listing never looks
+    orderable. Availability-only products (urea) are excluded — they are
+    never orderable here. Public payload: product + stock only, no
+    owner/UPI/PII fields."""
+    shop = await session.get(Shop, shop_id)
+    if not shop: raise HTTPException(404, "Shop not found")
+    if not shop_visible(shop): return []
+    rows = (await session.execute(
+        select(ShopStock, Product).join(Product, Product.id == ShopStock.product_id)
+        .where(ShopStock.shop_id == shop_id, Product.availability_only == False)  # noqa: E712
+        # In-stock first, then branded shelf products, then name — the order
+        # a farmer scans a shop's shelf in. SQL ordering before limit (#175).
+        .order_by(case((ShopStock.out_of_stock == False, 0), else_=1),  # noqa: E712
+                  case((ShopStock.qty > 0, 0), else_=1),
+                  case((Product.brand != "", 0), else_=1),
+                  Product.category, Product.name, Product.id)
+        .limit(limit).offset(offset))).all()
+    return [{"product": product_out(p), "stock": stock_out(st)} for st, p in rows]
 
 # ---- Driver ----
 @router.post("/drivers/register", status_code=201)

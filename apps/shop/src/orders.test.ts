@@ -1,6 +1,6 @@
 import type { Order } from '@rythulink/api';
 import {
-  allOrdersFallbackCount, claimHours, daysUntil, expiryDateState, filterOrders, formatDateInput,
+  allOrdersFallbackCount, canAccept, claimHours, daysUntil, expiryDateError, expiryDateState, filterOrders, formatDateInput,
   knownOrderWeightKg, minutesLeft, needsShopAction, nextStepKey, openingHoursText, parseOpeningHours,
   salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
@@ -67,6 +67,16 @@ describe('shop order helpers', () => {
     expect(daysUntil('2026-12-20', new Date('2026-12-18T12:00:00'))).toBe(2);
   });
 
+  it('stops offering Accept/Reject once the accept deadline passes (#442)', () => {
+    const now = Date.parse('2026-12-18T10:00:00Z');
+    expect(canAccept(order('a', 'requested', { shopDeadline: '2026-12-18T10:30:00Z' }), now)).toBe(true);
+    expect(canAccept(order('a', 'requested', { shopDeadline: '2026-12-18T09:59:00Z' }), now)).toBe(false);
+    expect(canAccept(order('a', 'requested', { shopDeadline: '2026-12-18T10:00:00Z' }), now)).toBe(false);
+    expect(canAccept(order('a', 'requested'), now)).toBe(true);
+    expect(canAccept(order('a', 'requested', { shopDeadline: 'not a date' }), now)).toBe(true);
+    expect(canAccept(order('a', 'paid', { shopDeadline: '2026-12-18T10:30:00Z' }), now)).toBe(false);
+  });
+
   it('maps server rejections to clear messages', () => {
     expect(syncErrorKey(409, 'Insufficient stock to reserve')).toBe('errStockShort');
     expect(syncErrorKey(409, 'Farmer has not declared payment yet')).toBe('errNotPaidYet');
@@ -109,6 +119,23 @@ describe('shop order helpers', () => {
     expect(expiryDateState('2027-13-01', now)).toBe('invalid');
     expect(expiryDateState('2027-00-10', now)).toBe('invalid');
     expect(expiryDateState('2028-02-29', now)).toBe('ok'); // leap day is real
+  });
+
+  it('rejects impossible licence expiry dates instead of rolling them over (#438)', () => {
+    const now = new Date('2026-12-21T12:00:00');
+    // JS Date rolls these into March/April, so the old refine passed them
+    // and the backend 422'd with only a generic error shown.
+    expect(expiryDateError('2027-02-30', now)).toBe('expiryInvalid');
+    expect(expiryDateError('2027-02-29', now)).toBe('expiryInvalid'); // 2027 not a leap year
+    expect(expiryDateError('2027-04-31', now)).toBe('expiryInvalid');
+    expect(expiryDateError('2027-13-01', now)).toBe('expiryInvalid');
+    expect(expiryDateError('2027-2-3', now)).toBe('expiryInvalid');
+    expect(expiryDateError('', now)).toBe('expiryInvalid');
+    // Real dates: past is expired (not a format error), today/future pass.
+    expect(expiryDateError('2026-12-20', now)).toBe('licenceExpired');
+    expect(expiryDateError('2026-12-21', now)).toBeNull();
+    expect(expiryDateError('2028-02-29', now)).toBeNull(); // leap day
+    expect(expiryDateError('2027-12-31', now)).toBeNull();
   });
 
   it('formats a typed expiry date', () => {
@@ -183,5 +210,15 @@ describe('shopWaitingState (#422)', () => {
     expect(shopWaitingState({ approved: true, status: 'approved' })).toBe('approved');
     // A stale approved flag must not hide a suspension.
     expect(shopWaitingState({ approved: true, status: 'suspended' })).toBe('suspended');
+  });
+});
+
+describe('waitingCheckErrorKey (#635)', () => {
+  it('a failed arrival check is announced, not silent pending', () => {
+    const { waitingCheckErrorKey } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(waitingCheckErrorKey({ network: true })).toBe('networkError');
+    expect(waitingCheckErrorKey({ network: false, status: 500 })).toBe('errorGeneric');
+    // No shop yet routes to claim instead of an error notice.
+    expect(waitingCheckErrorKey({ network: false, status: 404 })).toBeNull();
   });
 });

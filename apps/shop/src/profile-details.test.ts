@@ -1,4 +1,4 @@
-import { profileDetailsState } from './profile-details';
+import { profileDetailsState, showStaleProfileNotice } from './profile-details';
 
 const base = { demoMode: false, hasShop: false, isLoading: false, isError: false };
 
@@ -27,5 +27,20 @@ describe('profileDetailsState (#406)', () => {
 
   it('hides the section when live, no profile, and the query is idle (e.g. logged out)', () => {
     expect(profileDetailsState(base)).toBe('hidden');
+  });
+});
+
+describe('showStaleProfileNotice (#625)', () => {
+  const stale = { demoMode: false, hasShop: true, isLoading: false, isError: true };
+
+  it('warns when a cached profile is shown after a failed live refetch', () => {
+    expect(showStaleProfileNotice(stale)).toBe(true);
+  });
+
+  it('does not warn in demo mode, while loading, after success, or with no profile', () => {
+    expect(showStaleProfileNotice({ ...stale, demoMode: true })).toBe(false);
+    expect(showStaleProfileNotice({ ...stale, isLoading: true })).toBe(false);
+    expect(showStaleProfileNotice({ ...stale, isError: false })).toBe(false);
+    expect(showStaleProfileNotice({ ...stale, hasShop: false })).toBe(false);
   });
 });

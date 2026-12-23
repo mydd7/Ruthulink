@@ -15,8 +15,8 @@ import {
 } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 import {
-  isFutureDate, MY_DRIVER, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER, TWO_WHEELER_MAX_KG,
-  VEHICLE_TYPES, type VehicleType,
+  isFutureDate, MY_DRIVER, nextLicencePhoto, pickAndUploadPhoto, syncActionDetailed, TWO_WHEELER,
+  TWO_WHEELER_MAX_KG, VEHICLE_TYPES, type VehicleType,
 } from '../src/lib';
 import { VILLAGE_PAGE_SIZE, villageMatches, villagePage } from '../src/villageSearch';
 
@@ -217,10 +217,11 @@ export default function Register() {
         disabled={photoState === 'uploading'}
         onPress={() => {
           setPhotoState('uploading');
-          void pickAndUploadPhoto().then(({ url, cancelled }) => {
-            if (cancelled) { setPhotoState(''); return; }
-            setPhoto(url);
-            setPhotoState(url ? '' : 'failed');
+          void pickAndUploadPhoto().then((result) => {
+            // #573: a failed replacement keeps the photo already uploaded.
+            const next = nextLicencePhoto(photo, result);
+            setPhoto(next.photo);
+            setPhotoState(next.state);
           });
         }}
       />

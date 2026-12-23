@@ -13,9 +13,11 @@ const reorder = home.slice(
   home.indexOf('const quickReorder'),
   home.indexOf('const statusBadge'),
 );
+// Anchor updated for #593: the button label is now composed by
+// buyAgainButtonLabel (shop/price/qty included), same button element.
 const buyAgainButton = home.slice(
-  home.indexOf("accessibilityLabel={`${t('buyAgain')}:"),
-  home.indexOf('</AnimatedPressable>', home.indexOf("accessibilityLabel={`${t('buyAgain')}:"),
+  home.indexOf('accessibilityLabel={buyAgainButtonLabel({'),
+  home.indexOf('</AnimatedPressable>', home.indexOf('accessibilityLabel={buyAgainButtonLabel({'),
   ),
 );
 

@@ -12,6 +12,7 @@ import {
   loginWithPassword, registerWithPassword, loginWithGoogle, type AuthResult,
   resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
+import { loginVillageId } from '../src/villageId';
 
 export default function Login() {
   const { t } = useT();
@@ -32,7 +33,8 @@ export default function Login() {
       phone: r.user.phone ?? '', email: r.user.email ?? '',
       contactPhone: r.user.contact_phone ?? r.user.contactPhone ?? '',
       name: r.user.name || session.name, role: 'farmer', loggedIn: true,
-      villageId: r.user.village_id ?? r.user.villageId ?? session.villageId,
+      // A guest location pick wins over the account village (#420).
+      villageId: loginVillageId(session, r.user.village_id ?? r.user.villageId),
     });
     // Internal paths only (reject protocol-relative '//evil' style values).
     const dest = typeof next === 'string' && /^\/(?!\/)/.test(next) ? next : '/home';
@@ -74,7 +76,7 @@ export default function Login() {
       // Cold-start/network failure is not "wrong password".
       if (isNetworkError(e)) setError(t('networkError'));
       else if (e instanceof ApiError && e.status >= 500) setError(t('networkError'));
-      else if (mode === 'reset' && e instanceof ApiError) setError(e.status === 429 ? t('tooManyTries') : t('resetCodeInvalid'));
+      else if (mode === 'reset' && e instanceof ApiError) setError(e.status === 429 ? t('tooManyTries') : t(SUPPORT.phone?.trim() ? 'resetCodeInvalid' : 'resetCodeInvalidUnavailable'));
       else setError(mode === 'register' ? t('registerFailed') : t('loginFailed'));
     } finally {
       busyRef.current = false;
@@ -105,9 +107,13 @@ export default function Login() {
           testID="phone" />
         {mode === 'reset' ? (
           <>
-            <Notice tone="info" icon="lock-reset">{t('resetHelp')}</Notice>
-            <SecondaryButton label={`${t('call')} ${SUPPORT.phone}`} icon="phone-outline"
-              onPress={() => { Linking.openURL(`tel:${SUPPORT.phone}`).catch(() => undefined); }} />
+            {/* #628: no fake support number — call action only once a real
+                phone is configured in SUPPORT (#4); honest copy until then. */}
+            <Notice tone="info" icon="lock-reset">{t(SUPPORT.phone?.trim() ? 'resetHelp' : 'resetHelpUnavailable')}</Notice>
+            {SUPPORT.phone?.trim() ? (
+              <SecondaryButton label={`${t('call')} ${SUPPORT.phone.trim()}`} icon="phone-outline"
+                onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
+            ) : null}
             <TextField label={t('resetCodeLabel')} icon="numeric" value={code}
               onChangeText={(v) => setCode(v.replace(/[^0-9 ]/g, '').slice(0, 10))}
               placeholder={t('resetCodePlaceholder')} keyboardType="numeric" maxLength={10}

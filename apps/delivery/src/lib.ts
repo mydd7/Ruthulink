@@ -211,6 +211,22 @@ export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancel
   return { url: await uploadFile(photo), cancelled: false };
 }
 
+/**
+ * Licence-photo state after a pick/upload attempt on Register (#573).
+ * A failed replacement upload (url null, not cancelled) keeps the photo
+ * already uploaded — clearing it blocked Submit with "licence photo
+ * required" until the driver uploaded again from scratch. Cancelling
+ * likewise keeps the current photo.
+ */
+export function nextLicencePhoto(
+  current: string | null,
+  result: { url: string | null; cancelled: boolean },
+): { photo: string | null; state: '' | 'failed' } {
+  if (result.cancelled) return { photo: current, state: '' };
+  if (result.url) return { photo: result.url, state: '' };
+  return { photo: current, state: 'failed' };
+}
+
 /** Photo pick returning the local uri and type, for upload. */
 export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
   try {
@@ -257,6 +273,15 @@ export function returnWaitLeftMin(
   return Math.max(0, Math.ceil((until - now) / 60_000));
 }
 
+/**
+ * Handover code entry (#536): the farmer's delivery code is 4 digits, the
+ * one-time support code 6. Keep digits only (a pasted code with spaces must
+ * not reach the server) and never submit another length — every mismatch
+ * the server sees counts toward its 5-attempt / 15-minute lockout.
+ */
+export const cleanHandoverCode = (v: string): string => v.replace(/[^0-9]/g, '').slice(0, 6);
+export const isHandoverCode = (v: string): boolean => /^\d{4}$/.test(v) || /^\d{6}$/.test(v);
+
 /** Whole minutes from now until an ISO time (rounded up, never below 0); null when missing or unreadable. */
 export function minutesUntil(iso: string | undefined, now = Date.now()): number | null {
   if (!iso) return null;
@@ -274,6 +299,24 @@ export function earningsDayLabel(date: string, isLast: boolean): TranslationKey 
   if (!m) return 'todayShort';
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return WEEKDAY_KEYS[d.getUTCDay()]!;
+}
+
+/**
+ * Was this trip delivered today (local day)? Home's fallback "trips/earned
+ * today" sum (#647) must follow the delivery day — the server summary counts
+ * that way (#44) — not the day the farmer ordered: a trip ordered yesterday
+ * and delivered this morning is today's work and fee. Demo orders carry no
+ * deliveredAt, only a "today …" / "yesterday …" createdAt label, so those
+ * (and any unreadable deliveredAt) keep the createdAt behaviour.
+ */
+export function deliveredToday(
+  order: Pick<Order, 'createdAt' | 'deliveredAt'>, now = new Date(),
+): boolean {
+  const at = order.deliveredAt ? new Date(order.deliveredAt) : null;
+  if (at && Number.isFinite(at.getTime())) return at.toDateString() === now.toDateString();
+  if (order.createdAt.startsWith('today')) return true;
+  const created = new Date(order.createdAt);
+  return Number.isFinite(created.getTime()) && created.toDateString() === now.toDateString();
 }
 
 /** Problems a driver can report on a trip (server REPORT_KINDS, #45). */
@@ -401,6 +444,43 @@ export function noOffersKnown(opts: {
 }): boolean {
   if (opts.offers > 0) return false;
   return opts.demoMode || opts.knownOrders > 0 || (!opts.isLoading && !opts.isError);
+}
+
+/** #561: which Home stat cards may show a figure yet. Offers are known in
+ *  demo mode (seeded store), once orders are already loaded, or once the
+ *  first live trips fetch has settled (a settled zero is a real zero).
+ *  Today's trips/earnings are known only from the server's earnings bucket
+ *  for today (counted on the day delivered, #44) or the demo seed — never
+ *  from a local sum over known orders, which counts creation day and only
+ *  the loaded page, so it understates a real day. Unknown shows "—". */
+export function homeStatsKnown(opts: {
+  demoMode: boolean; knownOrders: number; tripsSettled: boolean; hasTodayEarnings: boolean;
+}): { offers: boolean; today: boolean } {
+  return {
+    offers: opts.demoMode || opts.knownOrders > 0 || opts.tripsSettled,
+    today: opts.demoMode || opts.hasTodayEarnings,
+  };
+}
+
+/** Demo-only fallback for today's Home figures (no earnings endpoint in
+ *  demo mode): delivered trips created today in the seeded store. Live
+ *  mode must not use this — see homeStatsKnown. */
+export function localTodayStats(orders: Order[]): { trips: number; earnedPaise: number } {
+  // Delivery day, not order day (#647).
+  const delivered = orders.filter((o) => o.state === 'delivered' && deliveredToday(o));
+  return {
+    trips: delivered.length,
+    earnedPaise: delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0),
+  };
+}
+
+/** #591: offers the driver can act on right now, for the Home Offers stat.
+ *  Offline, stored offers stay in the store but the list below is replaced
+ *  by the go-online empty state — counting them advertised trips the driver
+ *  cannot see or accept, contradicting that state (and the #567 tab badge).
+ *  Online, the stat matches the offers list under it. */
+export function visibleOfferCount(isOnline: boolean, offers: number): number {
+  return isOnline ? offers : 0;
 }
 
 /** Licence expiry must be a real calendar date in the future (YYYY-MM-DD). */

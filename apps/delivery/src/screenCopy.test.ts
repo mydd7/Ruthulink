@@ -5,6 +5,7 @@ import { join } from 'path';
 // AppHeader and the section header below it, though the screen also lists
 // the active trip. Header uses the tab label; the section keeps tripOffers.
 const trips = readFileSync(join(__dirname, '..', 'app', 'trips.tsx'), 'utf8');
+const trip = readFileSync(join(__dirname, '..', 'app', 'trip', '[id].tsx'), 'utf8');
 
 describe('delivery screen copy (audit defect 12)', () => {
   it('Trips header is the tab label, section header keeps tripOffers once', () => {
@@ -26,6 +27,18 @@ describe('delivery Trips offline empty state (#378)', () => {
   });
 });
 
+// #615: Privacy/Terms/Support headers showed farmer promo copy
+// ("You pay the shop directly") to the driver. They use deliveryHomeSub,
+// like Home/Trips/History/Register.
+describe('delivery info-screen header copy (#615)', () => {
+  const common = readFileSync(join(__dirname, 'common-screens.tsx'), 'utf8');
+  it('Privacy/Terms and Support headers use deliveryHomeSub, never promoSub', () => {
+    expect(common).not.toContain("t('promoSub')");
+    expect(common).toContain("<AppHeader title={t(kind)} subtitle={t('deliveryHomeSub')} />");
+    expect(common).toContain("<AppHeader title={t('support')} subtitle={t('deliveryHomeSub')} />");
+  });
+});
+
 // #478: the online zero-offers empty state on Home and Trips is gated on the
 // offers actually being known; the offline go-online state is not gated.
 describe('delivery no-trips empty state gating (#478)', () => {
@@ -38,5 +51,76 @@ describe('delivery no-trips empty state gating (#478)', () => {
     expect(trips).toContain('noOffersKnown({');
     expect(trips).toContain(') : noOffers ? (');
     expect(trips).toContain('onAction={() => change(true)}');
+  });
+});
+
+// #508: bag-check confirm could send /loaded before the loading photo
+// finished uploading (slow 3G), silently dropping the proof photo; the
+// loading-photo button also allowed a competing second pick/upload.
+// Handover and farmer-unavailable already wait for the upload.
+describe('delivery bag-check photo upload wait (#508)', () => {
+  it('confirm-bags is disabled while the loading photo uploads', () => {
+    expect(trip).toContain(
+      "disabled={busy || !allChecked || !paid || photoState === 'uploading'} onPress={confirmBags}",
+    );
+  });
+  it('loading-photo button is disabled while an upload is in flight', () => {
+    expect(trip).toContain(
+      "<SecondaryButton label={t('loadingPhoto')} icon=\"camera-outline\"\n            disabled={photoState === 'uploading'} onPress={pickPhoto} />",
+    );
+  });
+});
+
+// #561: Home stat cards must not claim 0 offers / 0 trips / ₹0 before the
+// trips and earnings fetches are known; unknown shows a placeholder, and
+// today's figures never fall back to a creation-day local sum.
+describe('delivery Home stat cards unknown state (#561)', () => {
+  const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+  it('gates all three stat values on homeStatsKnown with a placeholder', () => {
+    expect(home).toContain('homeStatsKnown({');
+    expect(home).toContain("statsKnown.today ? String(tripsToday) : '—'");
+    expect(home).toContain("statsKnown.offers ? String(visibleOfferCount(isOnline, offers.length)) : '—'");
+    expect(home).toContain("statsKnown.today ? `₹${rupees(earnedPaise)}` : '—'");
+  });
+  it('does not fall back to summing locally-known delivered orders', () => {
+    expect(home).not.toContain('delivered.reduce');
+    expect(home).not.toContain('delivered.length');
+  });
+});
+
+// #585: the Waiting screen repeated the approval hint verbatim (Banner
+// subtitle + identical Notice below it) and used farmer promo copy
+// ("You pay the shop directly") as the header subtitle on a driver screen.
+describe('delivery Waiting screen copy (#585)', () => {
+  const waiting = readFileSync(join(__dirname, '..', 'app', 'waiting.tsx'), 'utf8');
+  it('shows the approval hint exactly once', () => {
+    expect(waiting.match(/t\('waitingApprovalHint'\)/g)).toHaveLength(1);
+  });
+  it('header subtitle is the delivery subtitle, not farmer promo copy', () => {
+    expect(waiting).toContain("subtitle={t('deliveryHomeSub')}");
+    expect(waiting).not.toContain("t('promoSub')");
+  });
+  it('suspended state and actions are untouched', () => {
+    expect(waiting).toContain("'driverSuspendedHint'");
+    expect(waiting).toContain("'driverSuspendedHintUnavailable'");
+    expect(waiting).toContain("t('checkApproval')");
+    expect(waiting).toContain("t('logout')");
+  });
+});
+
+// #609: the expanded report cards had no way back — an accidental tap on
+// "Report another problem" / "Farmer not available" could only be escaped by
+// submitting a report or leaving the trip. Both must offer Cancel that
+// collapses the card and sends nothing.
+describe('delivery trip report cards can be cancelled (#609)', () => {
+  const trip = readFileSync(join(__dirname, '..', 'app', 'trip', '[id].tsx'), 'utf8');
+  it('other-problem card cancels back to the collapsed button', () => {
+    expect(trip).toContain('onPress={() => setShowOther(false)}');
+  });
+  it('farmer-unavailable card cancels back to the collapsed button', () => {
+    expect(trip).toContain('onPress={() => setShowUnavailable(false)}');
+  });
+  it('both cancels use the existing translated cancel label', () => {
+    expect(trip.match(/label=\{t\('cancel'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { canCancel, canDispute, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from './orderActions';
+import { canCancel, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from './orderActions';
 
 const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
 
@@ -30,6 +30,18 @@ describe('farmer order actions match the server', () => {
     expect(payMinutesLeft({ paymentDeadline: '2026-12-20T09:59:00Z' }, now)).toBe(0);
     expect(payMinutesLeft({}, now)).toBeNull();
     expect(payMinutesLeft({ paymentDeadline: 'not a date' }, now)).toBeNull();
+  });
+
+
+  it('no payment actions once the payment window has expired (#436)', () => {
+    const now = Date.parse('2026-12-21T15:00:00Z');
+    const base = { state: 'awaiting_payment' as const, paymentDeclared: false };
+    expect(canPay({ ...base, paymentDeadline: '2026-12-21T15:30:00Z' }, now)).toBe(true);
+    expect(canPay({ ...base, paymentDeadline: '2026-12-21T14:59:00Z' }, now)).toBe(false);
+    expect(canPay({ ...base, paymentDeadline: '2026-12-21T15:00:00Z' }, now)).toBe(false);
+    expect(canPay(base, now)).toBe(true);
+    expect(canPay({ ...base, paymentDeclared: true, paymentDeadline: '2026-12-21T15:30:00Z' }, now)).toBe(false);
+    expect(canPay({ state: 'paid', paymentDeclared: true }, now)).toBe(false);
   });
 
   it('stops polling a returned order', () => {
@@ -69,6 +81,20 @@ describe('farmer order state badge (#337)', () => {
     expect(orderStateBadge('out_for_delivery').icon).toBe('truck-delivery-outline');
     expect(orderStateBadge('ready').icon).toBe('storefront-outline');
     expect(orderStateBadge('requested').icon).toBe('clock-outline');
+  });
+
+  it('cancel needs two taps: first tap only asks, never cancels (#424)', () => {
+    // First tap on Cancel order: confirm step opens, order untouched.
+    expect(nextCancelStep('idle', 'tap-cancel')).toEqual({ step: 'confirming', cancel: false });
+    // Tapping Cancel again while confirming still does not cancel.
+    expect(nextCancelStep('confirming', 'tap-cancel')).toEqual({ step: 'confirming', cancel: false });
+    // Keep my order: back to idle, order untouched.
+    expect(nextCancelStep('confirming', 'keep')).toEqual({ step: 'idle', cancel: false });
+    // Only the explicit Yes inside the confirm step cancels.
+    expect(nextCancelStep('confirming', 'confirm')).toEqual({ step: 'idle', cancel: true });
+    // A stale confirm/keep without the confirm step open cannot cancel.
+    expect(nextCancelStep('idle', 'confirm')).toEqual({ step: 'idle', cancel: false });
+    expect(nextCancelStep('idle', 'keep')).toEqual({ step: 'idle', cancel: false });
   });
 });
 

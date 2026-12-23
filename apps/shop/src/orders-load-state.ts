@@ -18,9 +18,10 @@ export function ordersLoadState(input: {
 
 /**
  * Warn above previously loaded orders when the latest refresh failed
- * (#524): Home stats / "all caught up" and Orders chip counts may be
- * stale — a new order inside its 30-minute accept window must not hide
- * behind a silent network drop. Nothing loaded yet gets the full error
+ * (#524, History #607): Home stats / "all caught up", Orders chip
+ * counts and History past orders / 7-day sales may be stale — a new
+ * order inside its 30-minute accept window must not hide behind a
+ * silent network drop. Nothing loaded yet gets the full error
  * state instead; demo never fetches. `count` is all loaded orders, not
  * just active ones, so a stale "No orders" is warned about too.
  */
@@ -47,4 +48,19 @@ export function showOrderFilterCounts(input: {
   count: number;
 }): boolean {
   return ordersLoadState(input) === 'ready';
+}
+
+/**
+ * Warn on the order detail screen when its 20s refresh failed but a
+ * cached order is on screen (#619): payment/handover state and
+ * deadlines may be old, so the shop must not act on them as current.
+ * No cached order gets the full error state instead; demo never
+ * fetches. Mirrors the Home/Orders stale notice (#524).
+ */
+export function showStaleOrderDetailNotice(input: {
+  demo: boolean;
+  isError: boolean;
+  hasOrder: boolean;
+}): boolean {
+  return !input.demo && input.isError && input.hasOrder;
 }

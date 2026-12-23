@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   driverWaitingState, earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  knownOrderWeightKg, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  homeStatsKnown, knownOrderWeightKg, localTodayStats, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm, visibleOfferCount,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -250,6 +250,32 @@ describe('noOffersKnown (#478)', () => {
   });
 });
 
+describe('homeStatsKnown (#561)', () => {
+  const live = { demoMode: false, knownOrders: 0, tripsSettled: false, hasTodayEarnings: false };
+  it('offers and today are unknown while the first live fetches run', () => {
+    expect(homeStatsKnown(live)).toEqual({ offers: false, today: false });
+  });
+  it('offers are known once the trips fetch settled, even with zero orders', () => {
+    expect(homeStatsKnown({ ...live, tripsSettled: true })).toEqual({ offers: true, today: false });
+  });
+  it('offers stay known from already-loaded orders during a refetch/error', () => {
+    expect(homeStatsKnown({ ...live, knownOrders: 3 }).offers).toBe(true);
+  });
+  it('today is known only with the server earnings bucket for today', () => {
+    expect(homeStatsKnown({ ...live, tripsSettled: true, knownOrders: 3 }).today).toBe(false);
+    expect(homeStatsKnown({ ...live, hasTodayEarnings: true }).today).toBe(true);
+  });
+  it('demo mode knows both from the seeded store', () => {
+    expect(homeStatsKnown({ ...live, demoMode: true })).toEqual({ offers: true, today: true });
+  });
+  it('localTodayStats sums only delivered trips created today (demo fallback)', () => {
+    const done = { ...base, state: 'delivered' as const, createdAt: 'today 7:30 AM' };
+    const yesterday = { ...done, id: 'o2', createdAt: 'yesterday 4:45 PM', deliveryFeePaise: 99900 };
+    const open = { ...base, id: 'o3', createdAt: 'today 9:00 AM' };
+    expect(localTodayStats([done, yesterday, open])).toEqual({ trips: 1, earnedPaise: 15000 });
+  });
+});
+
 describe('driverWaitingState (#472)', () => {
   it('a suspended driver is paused, not waiting for approval', () => {
     expect(driverWaitingState({ approved: false, status: 'suspended' })).toBe('suspended');
@@ -263,5 +289,25 @@ describe('driverWaitingState (#472)', () => {
   it('approved wins, even if a stale status rides along', () => {
     expect(driverWaitingState({ approved: true, status: 'approved' })).toBe('approved');
     expect(driverWaitingState({ approved: true })).toBe('approved');
+  });
+});
+
+// #591: the Home Offers stat counted stored offers while offline, above the
+// go-online empty state that hides them. Offline means no actionable offers.
+describe('visibleOfferCount (#591)', () => {
+  it('counts offers while online, matching the list below the stat', () => {
+    expect(visibleOfferCount(true, 3)).toBe(3);
+    expect(visibleOfferCount(true, 0)).toBe(0);
+  });
+  it('shows 0 while offline, even with offers still in the store', () => {
+    expect(visibleOfferCount(false, 3)).toBe(0);
+    expect(visibleOfferCount(false, 0)).toBe(0);
+  });
+  it('Home stat is wired through visibleOfferCount with the online state', () => {
+    const { readFileSync } = require('fs') as typeof import('fs');
+    const { join } = require('path') as typeof import('path');
+    const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+    expect(home).toContain('visibleOfferCount(isOnline, offers.length)');
+    expect(home).not.toContain('value={String(offers.length)}');
   });
 });

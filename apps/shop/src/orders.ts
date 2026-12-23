@@ -87,6 +87,19 @@ export function allOrdersFallbackCount(
   return filter !== 'all' && filteredCount === 0 && activeCount > 0 ? activeCount : null;
 }
 
+/**
+ * True while the shop may still accept/reject a new order (#442). Past
+ * shopDeadline the backend rejects accept ('accept window expired') and the
+ * worker expires the order, so the actions must not be offered. Unknown or
+ * unparseable deadline keeps today's behaviour (server decides).
+ */
+export function canAccept(o: Order, now = Date.now()): boolean {
+  if (o.state !== 'requested' && o.state !== 'accepted') return false;
+  if (!o.shopDeadline) return true;
+  const at = new Date(o.shopDeadline).getTime();
+  return !Number.isFinite(at) || at > now;
+}
+
 /** Whole minutes left until an ISO deadline; null when unknown, 0 when past. */
 export function minutesLeft(deadline: string | undefined, now = Date.now()): number | null {
   if (!deadline) return null;
@@ -217,6 +230,28 @@ export const claimHours = (openHour: number, closeHour: number) => ({
   closeHour,
 });
 
+/**
+ * Licence-expiry validation for Register (#438): the error key to show, or
+ * null when the date is usable. JS Date rolls impossible dates over
+ * (2027-02-30 -> Mar 2), so round-trip the parts instead of trusting it —
+ * otherwise the form accepts the typo and the backend 422s generically.
+ * A real past date is 'licenceExpired', not a format error; expires-today
+ * is still valid.
+ */
+export function expiryDateError(
+  value: string, now = new Date(),
+): 'expiryInvalid' | 'licenceExpired' | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return 'expiryInvalid';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(y, mo - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d) {
+    return 'expiryInvalid';
+  }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return date < today ? 'licenceExpired' : null;
+}
+
 /** Auto-insert dashes while typing a YYYY-MM-DD date on a number pad. */
 export type ExpiryDateState = 'empty' | 'incomplete' | 'invalid' | 'expired' | 'ok';
 
@@ -294,4 +329,20 @@ export type ShopWaitingState = 'approved' | 'pending' | 'suspended';
 export function shopWaitingState(profile: { approved: boolean; status?: string }): ShopWaitingState {
   if (profile.status === 'suspended') return 'suspended';
   return profile.approved || profile.status === 'approved' ? 'approved' : 'pending';
+}
+
+/**
+ * Error notice for a failed Waiting-screen approval check (#635). The
+ * arrival check used to be quiet, so a network/server failure left the
+ * default "pending approval" copy standing as if confirmed — a suspended
+ * shop was told to keep waiting and nobody knew a re-check was needed.
+ * Every failure is announced now, manual or arrival; 404 (no shop yet)
+ * returns null because the caller routes to claim instead.
+ */
+export function waitingCheckErrorKey(input: {
+  network: boolean;
+  status?: number;
+}): 'networkError' | 'errorGeneric' | null {
+  if (input.status === 404) return null;
+  return input.network ? 'networkError' : 'errorGeneric';
 }

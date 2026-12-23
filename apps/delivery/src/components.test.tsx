@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { AddressFlagCard, BatchCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
+import { AddressFlagCard, BatchCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
 import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
@@ -56,6 +56,22 @@ describe('delivery TripCard', () => {
     expect(screen.getByText('Delivery fee ₹150')).toBeTruthy();
   });
 
+  it('announces shop, village, state, bags and fee as one labelled button (#579)', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    const onPress = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={offer} onPress={onPress} />
+      </ThemeProvider>,
+    );
+    const card = screen.getByRole('button', {
+      name: `${offer.shopName}, Village: ${offer.villageName}, Finding a driver, `
+        + `${offer.items.reduce((n, i) => n + i.qty, 0)} bags, You earn ₹150`,
+    });
+    fireEvent.press(card);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('says an offer is closing once its deadline has passed', async () => {
     const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
     await render(
@@ -105,6 +121,19 @@ describe('delivery BatchCard (#41)', () => {
     expect(screen.getByText(`2 orders from ${offer.shopName}`)).toBeTruthy();
     fireEvent.press(screen.getByText('Accept all 2'));
     expect(onAcceptAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the total fee for the batch (#555)', async () => {
+    const priced = [
+      { ...offer, id: 'b1', remainingCapacityKg: 1000, deliveryFeePaise: 15000 },
+      { ...offer, id: 'b2', remainingCapacityKg: 1000, deliveryFeePaise: 20000 },
+    ];
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(priced)[0]!} onAcceptAll={() => {}} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('You earn ₹350')).toBeTruthy();
   });
 
   it('explains when the orders are too heavy together', async () => {
@@ -189,7 +218,7 @@ describe('report confirmation (#502)', () => {
     );
     expect(screen.getByText('Report damage')).toBeTruthy();
     expect(screen.getByText(/shop and the farmer will be told/)).toBeTruthy();
-    fireEvent.press(screen.getByText('Cancel'));
+    await act(async () => { fireEvent.press(screen.getByText('Cancel')); });
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -205,5 +234,41 @@ describe('report confirmation (#502)', () => {
     fireEvent.press(screen.getByText('Send report'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('hand-back confirmation (#597)', () => {
+  it('a reason chip only selects — nothing is sent until confirm', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <HandBackCard onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText(/trip will go to another driver/)).toBeTruthy();
+    // Confirm is disabled before a reason is picked.
+    await act(async () => { fireEvent.press(screen.getByText('Hand back trip')); });
+    expect(onConfirm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Vehicle broke down')); });
+    expect(onConfirm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Hand back trip')); });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith('breakdown');
+  });
+
+  it('changing the selected reason sends the last pick, Cancel sends nothing', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <HandBackCard onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    await act(async () => { fireEvent.press(screen.getByText('Too far')); });
+    await act(async () => { fireEvent.press(screen.getByText('Shop closed')); });
+    await act(async () => { fireEvent.press(screen.getByText('Cancel')); });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Hand back trip')); });
+    expect(onConfirm).toHaveBeenCalledWith('shop closed');
   });
 });

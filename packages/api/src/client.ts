@@ -8,7 +8,7 @@
 // timeout (default 75s) instead of hanging forever on a spinner; callers
 // show skeletons meanwhile and an error+retry when this fires.
 import type {
-  Driver, DriverEarnings, EarningsBucket, Order, OrderState, Product, ProductShopOffer, SalesBucket, Shop, ShopSales, ShopStock,
+  Driver, DriverEarnings, EarningsBucket, Order, OrderState, Product, ProductShopOffer, SalesBucket, Shop, ShopSales, ShopStock, ShopStockRow,
 } from './types';
 
 declare const process: { env?: Record<string, string | undefined> } | undefined;
@@ -553,6 +553,25 @@ export async function fetchProductShops(
     || rank(a) - rank(b)
     || a.distanceKm - b.distanceKm
     || a.stock.pricePaise - b.stock.pricePaise);
+}
+
+/**
+ * A shop's public live stock for its farmer shop page (#416). The backend
+ * returns rows only for approved + licence-valid shops (empty otherwise,
+ * urea excluded), in-stock/branded first. Throws on failure so the page
+ * shows error+retry, never a false "no stock".
+ */
+export async function fetchShopStock(shopId: string): Promise<ShopStockRow[]> {
+  const rows = await api<unknown>(`/shops/${encodeURIComponent(shopId)}/stock`);
+  if (!Array.isArray(rows)) throw new Error('Unexpected shop stock response');
+  const out: ShopStockRow[] = [];
+  for (const raw of rows) {
+    const r = asRow(raw);
+    const product = normaliseProduct(r.product);
+    if (!product || product.availabilityOnly) continue;
+    out.push({ product, stock: normaliseStock(r.stock) });
+  }
+  return out;
 }
 
 export interface DeliveryFeeQuote { feePaise: number; distanceKm: number; }

@@ -20,6 +20,21 @@ export function shopStatusBadge(status: ShopStatus | undefined): ShopStatusBadge
   return { labelKey: 'notYetOnRythuLink', tone: 'neutral', icon: 'phone-outline' };
 }
 
+/**
+ * Licence line for the shop page (#416). An approved shop (or one with
+ * live stock rows, which the backend only serves for approved +
+ * licence-valid shops) must never read "licence verification pending".
+ * Unknown status shows nothing — never a guessed licence state.
+ */
+export function shopLicenceLineKey(
+  status: ShopStatus | undefined,
+  liveStockCount: number,
+): 'licencePending' | 'orderHere' | null {
+  if (status?.approved || liveStockCount > 0) return 'orderHere';
+  if (status) return 'licencePending';
+  return null;
+}
+
 /** Live directory rows -> claimed/approved by shop id. */
 export function shopStatusMap(
   rows: { id: string; claimed?: boolean; approved: boolean }[] | undefined,

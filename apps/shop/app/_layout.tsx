@@ -7,15 +7,17 @@ import * as SplashScreen from 'expo-splash-screen';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
-  AppHeader, Body, OfflineBanner, PrimaryButton, SecondaryButton, Screen, ThemeProvider,
+  AppHeader, Body, Notice, OfflineBanner, PrimaryButton, SecondaryButton, Screen, ThemeProvider,
   TabBar, ToastHost, showToast, useAppFonts, tokens,
 } from '@rythulink/ui';
 import { translate, useT } from '@rythulink/i18n';
-import { api, ApiError, DEMO_MODE, flushQueue, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
+import { api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
 import { useShop } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 import { useLiveShopOrders, useLiveShopProfile } from '../src/hooks';
 import { resetSeenOrders, setupForegroundAlerts } from '../src/alerts';
+import { appendRejected, queuedRejectionMessage } from '../src/queuedAction';
+import { SHOP_TABS, TAB_ROUTES } from '../src/tabs';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 const queryClient = new QueryClient({
@@ -27,7 +29,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-const TAB_ROUTES = ['/home', '/orders', '/stock', '/profile', '/history'];
 
 /**
  * App-wide background work, mounted once:
@@ -65,12 +66,12 @@ function AppTabs() {
     <TabBar
       active={pathname}
       onPress={(key) => { if (key !== pathname) router.replace(key as never); }}
-      tabs={[
-        { key: '/home', label: t('home'), icon: 'home-outline' },
-        { key: '/orders', label: t('orders'), icon: 'receipt-text-outline', badge: newCount },
-        { key: '/stock', label: t('stock'), icon: 'package-variant-closed' },
-        { key: '/profile', label: t('profile'), icon: 'account-outline' },
-      ]}
+      tabs={SHOP_TABS.map((tab) => ({
+        key: tab.key,
+        label: t(tab.labelKey),
+        icon: tab.icon,
+        ...(tab.key === '/orders' ? { badge: newCount } : {}),
+      }))}
     />
   );
 }
@@ -80,6 +81,26 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [blocked, setBlocked] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [rejected, setRejected] = useState<string[]>([]);
+
+  // An action saved offline that the server later refuses (accept window
+  // expired, stock short, price above MRP) used to vanish silently, and
+  // queued actions only retried at launch (#468). Now the owner is told,
+  // and the queue retries every 20s while the app is open. Declared before
+  // the launch-flush effect below so a refusal during that flush is heard.
+  useEffect(() => {
+    if (DEMO_MODE) return undefined;
+    const off = onQueuedActionRejected((r) => {
+      setRejected((list) => appendRejected(list, queuedRejectionMessage(r, (k, params) => translate(lang, k, params))));
+      // Optimistic state may now be wrong; pull fresh orders/profile/stock.
+      void queryClient.invalidateQueries({ queryKey: ['shop-orders'] });
+      void queryClient.invalidateQueries({ queryKey: ['shop-profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['shop-stock'] });
+    });
+    const timer = setInterval(() => { void flushQueue().catch(() => undefined); }, 20_000);
+    return () => { off(); clearInterval(timer); };
+    // Keyed on lang, not the per-render t closure, so the timer is stable.
+  }, [lang]);
   // Expired/invalid session (401 on a token-bearing request, issue #25):
   // log out cleanly, tell the user, and route to the sign-in screen (index)
   // instead of leaving every screen erroring while half logged in.
@@ -117,11 +138,14 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       };
       const update = () => setOffline(g.navigator?.onLine === false);
       update();
+      const flush = () => { void flushQueue().catch(() => undefined); };
       g.addEventListener?.('online', update);
+      g.addEventListener?.('online', flush);
       g.addEventListener?.('offline', update);
       checkVersion();
       return () => {
         g.removeEventListener?.('online', update);
+        g.removeEventListener?.('online', flush);
         g.removeEventListener?.('offline', update);
       };
     } catch {
@@ -145,8 +169,14 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   }
   return (
     <View style={{ flex: 1, backgroundColor: tokens.bg }}>
-      <View style={{ paddingHorizontal: 14, paddingTop: offline ? 10 : 0 }}>
+      <View style={{ paddingHorizontal: 14, paddingTop: offline || rejected.length > 0 ? 10 : 0 }}>
         <OfflineBanner offline={offline} />
+        {rejected.map((msg, i) => (
+          <Notice key={`${i}-${msg}`} tone="warn" icon="alert-circle-outline">{msg}</Notice>
+        ))}
+        {rejected.length > 0 ? (
+          <PrimaryButton label={t('continue')} icon="check" onPress={() => setRejected([])} />
+        ) : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
       <AppTabs />

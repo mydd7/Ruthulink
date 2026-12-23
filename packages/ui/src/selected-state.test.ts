@@ -25,6 +25,6 @@ describe('selected state reaches screen readers (#569)', () => {
   });
 
   it('AnimatedPressable still exposes selected via accessibilityState', () => {
-    expect(ui).toContain('accessibilityState={{ disabled: !!disabled, selected }}');
+    expect(ui).toContain('accessibilityState={{ disabled: !!disabled, selected, expanded }}');
   });
 });

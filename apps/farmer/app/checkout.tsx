@@ -18,6 +18,7 @@ import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
 import { checkoutActionDisabled } from '../src/checkoutAction';
 import { unitLabelKeys } from '../src/unitLabel';
+import { villageIdToSend } from '../src/villageId';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -44,8 +45,9 @@ export default function Checkout() {
   // hard-coded client rule cannot know.
   const estimatedFee = effectiveFulfilment === 'delivery'
     ? deliveryFeePaise(realShop ? realShop.distanceKm : demoShop?.distanceKm ?? 3) : 0;
-  const quoteVillageId = /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId)
-    ? session.villageId : undefined;
+  // Live village IDs are `v-<mandal>-<village>` slugs, not UUIDs (#420);
+  // demo/empty ids are dropped. Quote and order send the same ID.
+  const quoteVillageId = villageIdToSend(session.villageId);
   const quoteWeightKg = cartWeightKg(cart);
   const quoteKey = `${shopId}|${quoteVillageId ?? ''}|${quoteWeightKg}`;
   const [serverFee, setServerFee] = useState<{ key: string; feePaise: number } | null>(null);
@@ -102,7 +104,7 @@ export default function Checkout() {
       id: `o-${Date.now()}`,
       farmerName: session.name || (DEMO_MODE ? 'Demo Farmer 1' : ''),
       farmerPhone: (askContact ? contactToSend : callNumber) || (DEMO_MODE ? '9000000020' : ''), shopId, shopName,
-      villageId: session.villageId, villageName,
+      villageId: quoteVillageId ?? '', villageName,
       fulfilment: effectiveFulfilment, state: 'requested',
       ...(effectiveFulfilment === 'delivery' ? { deliverySlot: slot } : {}),
       items: cart.map((l) => ({ productId: l.productId, productName: l.productName, qty: l.qty, pricePaise: l.pricePaise, weightKg: l.weightKg })),
@@ -118,12 +120,13 @@ export default function Checkout() {
       try {
         // Backend OrderCreate is snake_case: items must be
         // [{product_id, qty}] — sending the camelCase OrderItem shape 422s.
-        // village_id must be a real village UUID; the demo default 'v1'
-        // would FK-fail, so omit it and let the backend fall back.
+        // Same village ID as the fee quote (#420): live slug IDs
+        // (v-<mandal>-<village>) are real; demo 'v1' is dropped by
+        // villageIdToSend so the backend falls back instead of FK-failing.
         const res = await apiOrQueue<Record<string, unknown>>('/orders', {
           shop_id: shopId,
           fulfilment: effectiveFulfilment,
-          village_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId) ? session.villageId : undefined,
+          village_id: quoteVillageId,
           address: fullAddress || undefined,
           ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
           ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),

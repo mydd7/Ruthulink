@@ -11,19 +11,24 @@ import {
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, SURYAPET_MANDALS, nearestMandal, useSession,
+  ApiError, DEMO_MODE, SURYAPET_MANDALS, api, isNetworkError, nearestMandal, useSession,
 } from '@rythulink/api';
-import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
+import { MY_SHOP, pickPhoto, uploadPhoto } from '../src/lib';
 import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
-import { formatDateInput, hourLabel, openingHoursText } from '../src/orders';
+import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 import { registerLocationPayload, type ShopLocation } from '../src/register-location';
 import { MANDAL_PAGE_SIZE, mandalMatches, mandalPage } from '../src/mandalSearch';
 
 const schema = z.object({
   shopName: z.string().trim().min(2),
   authorisationNo: z.string().trim().min(3),
-  authorisationExpiry: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-    .refine((d) => new Date(`${d}T23:59:59`) >= new Date()),
+  // expiryDateError rejects impossible dates JS Date would roll over
+  // (2027-02-30); its return value rides as the zod message so the field
+  // can show format-vs-expired correctly (#438).
+  authorisationExpiry: z.string().superRefine((d, ctx) => {
+    const error = expiryDateError(d);
+    if (error) ctx.addIssue({ code: 'custom', message: error });
+  }),
   upiId: z.string().trim().regex(/^[\w.\-]{2,}@[a-zA-Z]{2,}$/),
 });
 type Values = z.infer<typeof schema>;
@@ -92,7 +97,12 @@ export default function Register() {
       shopName: '', authorisationNo: '', authorisationExpiry: '', upiId: '',
     },
   });
-  const err = (name: keyof Values) => (formState.errors[name] ? t(ERROR_KEY[name]) : undefined);
+  const err = (name: keyof Values) => {
+    const issue = formState.errors[name];
+    if (!issue) return undefined;
+    // Expiry carries its specific key as the message (format vs expired).
+    return t(issue.message === 'licenceExpired' ? 'licenceExpired' : ERROR_KEY[name]);
+  };
   const [mandalLimit, setMandalLimit] = useState(MANDAL_PAGE_SIZE);
   const allMandalMatches = useMemo(
     () => mandalMatches(SURYAPET_MANDALS, mandalQuery),
@@ -143,25 +153,38 @@ export default function Register() {
     if (!location) { setLocationError(t('shopLocationRequired')); return; }
     setBusy(true);
     setSubmitError('');
-    const outcome = await syncActionDetailed('/shops/register', 'POST', {
-      name: values.shopName.trim(),
-      authorisation_no: values.authorisationNo.trim(),
-      authorisation_expiry: values.authorisationExpiry,
-      upi_id: values.upiId.trim(),
-      opening_hours: openingHoursText(openHour, closeHour),
-      open_hour: openHour,
-      close_hour: closeHour,
-      // Mandal pick = mandal centre, labelled as such (#446); GPS = exact.
-      ...registerLocationPayload(location),
-      phone: session.phone || undefined,
-      document_url: photo?.url ?? undefined,
-    });
-    setBusy(false);
-    if (outcome.result === 'error') {
-      if (outcome.status === 409) { router.replace('/waiting'); return; } // already registered
-      setSubmitError(t('errorGeneric'));
-      return; // stay on the form; do not pretend registration succeeded
+    // Never queue registration (#462, same rule as claim and #454): the
+    // offline queue returned 'queued', the owner was still sent to
+    // /waiting, and the server had never received the registration — from
+    // there "Check approval" 404s back to /claim, and a refused replay was
+    // silent. Only a real server answer moves on; a network failure stays
+    // on the form with the values intact so the owner can retry.
+    if (!DEMO_MODE) {
+      try {
+        await api('/shops/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: values.shopName.trim(),
+            authorisation_no: values.authorisationNo.trim(),
+            authorisation_expiry: values.authorisationExpiry,
+            upi_id: values.upiId.trim(),
+            opening_hours: openingHoursText(openHour, closeHour),
+            open_hour: openHour,
+            close_hour: closeHour,
+            // Mandal pick = mandal centre, labelled as such (#446); GPS = exact.
+            ...registerLocationPayload(location),
+            phone: session.phone || undefined,
+            document_url: photo?.url ?? undefined,
+          }),
+        });
+      } catch (e) {
+        setBusy(false);
+        if (e instanceof ApiError && e.status === 409) { router.replace('/waiting'); return; } // already registered
+        setSubmitError(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+        return; // stay on the form; do not pretend registration succeeded
+      }
     }
+    setBusy(false);
     session.set({ name: values.shopName.trim(), role: 'shop', loggedIn: true });
     router.replace('/waiting');
   };
@@ -203,14 +226,20 @@ export default function Register() {
             <Body bold>{t('opensAt')}</Body>
             <Caption>{hourLabel(openHour)}</Caption>
           </View>
-          <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)} onChange={setOpenHour} compact />
+          <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)} onChange={setOpenHour} compact
+            decreaseLabel={`${t('opensAt')}: ${t('decreaseHour')}`}
+            increaseLabel={`${t('opensAt')}: ${t('increaseHour')}`}
+            valueLabel={`${t('opensAt')}: ${hourLabel(openHour)}`} />
         </Row>
         <Row>
           <View style={{ flex: 1 }}>
             <Body bold>{t('closesAt')}</Body>
             <Caption>{hourLabel(closeHour)}</Caption>
           </View>
-          <Stepper value={closeHour} min={openHour + 1} max={24} onChange={setCloseHour} compact />
+          <Stepper value={closeHour} min={openHour + 1} max={24} onChange={setCloseHour} compact
+            decreaseLabel={`${t('closesAt')}: ${t('decreaseHour')}`}
+            increaseLabel={`${t('closesAt')}: ${t('increaseHour')}`}
+            valueLabel={`${t('closesAt')}: ${hourLabel(closeHour)}`} />
         </Row>
       </Card>
 

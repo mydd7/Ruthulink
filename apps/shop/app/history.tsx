@@ -11,7 +11,7 @@ import { OrderCard } from '../src/components';
 import { hasOlderOrders, historyEmptyState, mergeOrderPages } from '../src/history-paging';
 import { PAST_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
-import { ordersLoadState } from '../src/orders-load-state';
+import { ordersLoadState, showStaleOrdersNotice } from '../src/orders-load-state';
 
 export default function History() {
   const { t } = useT();
@@ -72,6 +72,14 @@ export default function History() {
       ) : null}
       {loadState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
+      {/* Cached orders stay on screen after a failed refresh (#607, like
+          Home/Orders #524), but past orders / 7-day sales must not read
+          as current. Count covers older pages already loaded too. */}
+      {showStaleOrdersNotice({
+        demo: DEMO_MODE, isError: query.isError, count: allOrders.length,
+      }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
       ) : null}
       {!DEMO_MODE && week ? (
         <FadeInView index={1}>

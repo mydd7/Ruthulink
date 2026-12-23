@@ -90,13 +90,15 @@ export function FadeInView({ index = 0, children, style }: {
 }
 
 /** Pressable with spring scale feedback + light haptic. */
-export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill, selected }: {
+export function AnimatedPressable({ children, onPress, disabled, style, accessibilityLabel, testID, scaleTo = 0.97, fill, selected, expanded }: {
   children: React.ReactNode; onPress?: () => void; disabled?: boolean;
   style?: StyleProp<ViewStyle>; accessibilityLabel?: string; testID?: string; scaleTo?: number;
   /** Stretch to the parent row height (paired buttons of equal height). */
   fill?: boolean;
   /** For toggle-like choices (e.g. language cards): exposed to screen readers. */
   selected?: boolean;
+  /** For expand/collapse rows (e.g. shop Stock editors): exposed to screen readers. */
+  expanded?: boolean;
 }) {
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
@@ -105,7 +107,8 @@ export function AnimatedPressable({ children, onPress, disabled, style, accessib
     <Animated.View style={[anim, fill && { flex: 1 }, style]}>
       <Pressable style={fill ? { flex: 1 } : undefined}
         testID={testID} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ disabled: !!disabled, selected }} disabled={disabled}
+        accessibilityState={{ disabled: !!disabled, selected, expanded }}
+        aria-expanded={expanded} disabled={disabled}
         onPressIn={() => { if (!reduced) scale.value = withSpring(scaleTo, SPRING); }}
         onPressOut={() => { scale.value = withSpring(1, SPRING); }}
         onPress={() => { haptic(); onPress?.(); }}
@@ -245,12 +248,19 @@ export function SecondaryButton({ label, onPress, danger, icon, disabled, fill }
   );
 }
 
-export function Card({ children, onPress, style, index }: {
+export function Card({ children, onPress, style, index, accessibilityLabel }: {
   children: React.ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; index?: number;
+  /** Composed label for pressable cards whose children carry the meaning
+   *  (e.g. a shop row: name, place/distance, orderable status, #633). */
+  accessibilityLabel?: string;
 }) {
   const inner = <View style={[s.card, tokens.shadowSm, style]}>{children}</View>;
   const wrapped = onPress
-    ? <AnimatedPressable onPress={onPress} scaleTo={0.985}>{inner}</AnimatedPressable>
+    ? (
+      <AnimatedPressable onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel}>
+        {inner}
+      </AnimatedPressable>
+    )
     : inner;
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
@@ -556,9 +566,15 @@ export function Banner({ title, subtitle, icon, emoji: _emoji, onPress, index }:
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
 
-/** Number stepper with bounce on change. Buttons are 48dp circles. */
-export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
+/** Number stepper with bounce on change. Buttons are 48dp circles.
+ *  Defaults announce a quantity; pass decrease/increase/value labels when
+ *  the number is something else (e.g. an opening hour, #601) or when
+ *  several steppers share a screen (e.g. cart lines, #640) so screen
+ *  readers hear what is actually being changed. */
+export function Stepper({ value, onChange, min = 0, max = 999, compact,
+  decreaseLabel, increaseLabel, valueLabel }: {
   value: number; onChange: (v: number) => void; min?: number; max?: number; compact?: boolean;
+  decreaseLabel?: string; increaseLabel?: string; valueLabel?: string;
 }) {
   const { t } = useT();
   const theme = useTheme();
@@ -580,13 +596,13 @@ export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
   };
   return (
     <View style={[s.stepper, { backgroundColor: theme.tint }]}>
-      {btn(-1, 'minus', t('decreaseQty'))}
+      {btn(-1, 'minus', decreaseLabel ?? t('decreaseQty'))}
       <Animated.View key={value} entering={reduced ? undefined : ZoomIn.springify().damping(13).stiffness(320)}>
-        <AppText style={[compact ? s.stepValueSm : s.stepValue, { color: theme.tintInk }]} accessibilityLabel={String(value)}>
+        <AppText style={[compact ? s.stepValueSm : s.stepValue, { color: theme.tintInk }]} accessibilityLabel={valueLabel ?? String(value)}>
           {value}
         </AppText>
       </Animated.View>
-      {btn(1, 'plus', t('increaseQty'))}
+      {btn(1, 'plus', increaseLabel ?? t('increaseQty'))}
     </View>
   );
 }
@@ -691,9 +707,12 @@ export function ProductCard({ name, accessibilityLabel, emoji, category, seed, p
 }
 
 /** Horizontal shop card for home rails / comparison lists. */
-export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width }: {
+export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width, accessibilityLabel }: {
   name: string; meta: string; pills?: React.ReactNode; priceLabel?: string;
   onPress?: () => void; index?: number; width?: number;
+  /** Composed label (name, meta, status pills) for screen readers (#633);
+   *  defaults to the shop name alone, as before. */
+  accessibilityLabel?: string;
 }) {
   const theme = useTheme();
   const inner = (
@@ -713,7 +732,10 @@ export function ShopCard({ name, meta, pills, priceLabel, onPress, index, width 
     </View>
   );
   const wrapped = onPress
-    ? <AnimatedPressable accessibilityLabel={name} onPress={onPress} scaleTo={0.98}>{inner}</AnimatedPressable>
+    ? (
+      <AnimatedPressable accessibilityLabel={accessibilityLabel ?? name}
+        onPress={onPress} scaleTo={0.98}>{inner}</AnimatedPressable>
+    )
     : inner;
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
@@ -1501,7 +1523,9 @@ const s = StyleSheet.create({
   error: { color: tokens.danger, fontSize: 15, lineHeight: 21, marginTop: 5, fontWeight: '600' },
   otpRow: { flexDirection: 'row', gap: 8, position: 'relative' },
   otpBox: {
-    flex: 1, height: 62, borderRadius: 16, borderWidth: 1.5, borderColor: tokens.border,
+    // minWidth 0: web inputs otherwise refuse to shrink below their
+    // default size and the row overflows the card (seen in #486 shots).
+    flex: 1, minWidth: 0, height: 62, borderRadius: 16, borderWidth: 1.5, borderColor: tokens.border,
     backgroundColor: tokens.surface, alignItems: 'center', justifyContent: 'center',
   },
   otpDigit: { fontSize: 26, fontWeight: '800', color: tokens.ink, textAlign: 'center', padding: 0 },

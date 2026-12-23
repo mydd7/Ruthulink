@@ -7,13 +7,23 @@ import {
   EmptyState,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { SURYAPET_MANDALS, useSession, type MandalInfo } from '@rythulink/api';
+import { useQuery } from '@tanstack/react-query';
+import {
+  DEMO_MODE, SURYAPET_MANDALS, fetchVillages, useSession, type MandalInfo,
+} from '@rythulink/api';
 import { useGps } from '../src/useGps';
+import { useGoBack } from '../src/useGoBack';
 import { filterPlaces, visibleMandals } from '../src/locationSearch';
+import { resolveVillageId } from '../src/villageId';
 
 export default function LocationPicker() {
   const { t } = useT();
   const router = useRouter();
+  // #617: no visible Back here — tab bar is hidden on /location and the
+  // only exits (GPS / pick a village) change the saved location. Guarded
+  // go-back like Help (#605); /home fallback, never a dead tap, and
+  // leaving this way keeps the current location untouched.
+  const goBack = useGoBack('/home');
   const session = useSession();
   const [mandalQuery, setMandalQuery] = useState('');
   const [villageQuery, setVillageQuery] = useState('');
@@ -31,10 +41,20 @@ export default function LocationPicker() {
   };
   const { locating, gpsError, locate } = useGps(done);
 
+  // Backend village list so the pick carries its real ID into checkout
+  // (#420); unresolved (offline/not loaded) stores '' — never a stale ID.
+  const villagesQuery = useQuery({
+    queryKey: ['villages'],
+    enabled: !DEMO_MODE,
+    queryFn: fetchVillages,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+
   const pickVillage = (village: string) => {
     if (!mandal) return;
     session.set({
       district: 'Suryapet', mandal: mandal.name, villageName: village,
+      villageId: resolveVillageId(villagesQuery.data ?? [], mandal.name, village),
       latitude: mandal.lat, longitude: mandal.lng, locationSource: 'manual',
     });
     done();
@@ -48,7 +68,7 @@ export default function LocationPicker() {
     [mandal, villageQuery]);
 
   return (
-    <Screen>
+    <Screen bottom={<SecondaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
       <AppHeader eyebrow={t('deliveringTo')} title={t('locationTitle')} subtitle={t('locationSub')} />
 
       <Card index={1}>

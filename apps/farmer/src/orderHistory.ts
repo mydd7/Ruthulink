@@ -21,3 +21,13 @@ export function showStaleOrdersNotice(args: {
 }): boolean {
   return args.loggedIn && !args.demoMode && args.isError && args.orderCount > 0;
 }
+
+/** Warn on the order detail screen when the latest poll/refresh failed
+ * but a cached order is on screen (#623): its state may be stale and
+ * must not look live/current. No cached order gets the full error state
+ * instead; guest/demo never fetch. */
+export function showStaleOrderNotice(args: {
+  loggedIn: boolean; demoMode: boolean; isError: boolean; hasOrder: boolean;
+}): boolean {
+  return args.loggedIn && !args.demoMode && args.isError && args.hasOrder;
+}

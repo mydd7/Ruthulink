@@ -1,3 +1,14 @@
+import type { Order } from '@rythulink/api';
+
+/** #621: finished trips for History. `returned` (bags carried back to the
+ *  shop) is done work, same as `delivered` in serverStage — omitting it made
+ *  returned trips vanish from History. Earnings still count only
+ *  `delivered`; the return-fee policy is a separate open decision. */
+export function pastTrips(orders: Order[]): Order[] {
+  return orders.filter((o) => o.state === 'delivered' || o.state === 'returned'
+    || o.state === 'cancelled' || o.state === 'disputed');
+}
+
 /** #490: are the driver's past trips actually known yet? Demo mode (seeded
  *  store), orders already loaded, or the first live fetch has settled.
  *  While that fetch is loading or has errored with nothing known, History

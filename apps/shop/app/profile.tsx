@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
-  Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SkeletonCard, Stepper,
-  TextField, Title, ToggleRow,
+  Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SecondaryButton, SkeletonCard,
+  Stepper, TextField, Title, ToggleRow,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useSession } from '@rythulink/api';
@@ -11,11 +11,12 @@ import { ProfileScreen } from '../src/common-screens';
 import { MY_SHOP } from '../src/lib';
 import { useShop } from '../src/store';
 import { useLiveShopProfile } from '../src/hooks';
-import { profileDetailsState } from '../src/profile-details';
+import { profileDetailsState, showStaleProfileNotice } from '../src/profile-details';
 import {
   daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
 import { shopPhoneDraft } from '../src/profile-phone';
+import { profileDraftChangedDuringSave, type ProfileDraft } from '../src/profile-save';
 
 export default function Profile() {
   const { t } = useT();
@@ -57,6 +58,11 @@ export default function Profile() {
     setOpenHour(o); setCloseHour(c);
   }, [shop?.upiId, shop?.phone, shop?.openingHours, touched]);
 
+  // Latest draft, readable from the async save completion (#565): fields
+  // stay editable while saving, so completion compares against this.
+  const draftRef = useRef<ProfileDraft>({ phone, upi, openHour, closeHour });
+  draftRef.current = { phone, upi, openHour, closeHour };
+
   const hoursText = openingHoursText(openHour, closeHour);
   const phoneDraft = shopPhoneDraft(shop?.phone, phone);
   const dirty = !!shop && (upi.trim() !== shop.upiId || hoursText !== shop.openingHours
@@ -67,6 +73,7 @@ export default function Profile() {
   const saveDetails = async () => {
     if (!shop || upiBad || !upi.trim() || phoneDraft.blocksSave) return;
     setSaving(true); setSaveMsg(null);
+    const submitted: ProfileDraft = { phone, upi, openHour, closeHour };
     const body = {
       upi_id: upi.trim(), opening_hours: hoursText, open_hour: openHour, close_hour: closeHour,
       // Only send the phone when the owner changed it (#450); an untouched
@@ -83,6 +90,15 @@ export default function Profile() {
       ...shop, upiId: upi.trim(), openingHours: hoursText,
       phone: phoneDraft.dirty ? phoneDraft.normalised : shop.phone,
     });
+    // Edits made while saving (#565) were not sent: keep them (stay
+    // touched so the sync effect cannot overwrite them with the submitted
+    // snapshot) and leave them dirty under a "Not saved" notice, instead
+    // of clearing touched and reporting "Saved" over lost edits.
+    if (profileDraftChangedDuringSave(submitted, draftRef.current)) {
+      setTouched(true);
+      setSaveMsg({ text: t('unsaved'), tone: 'warn' });
+      return;
+    }
     setTouched(false);
     setSaveMsg(out.result === 'queued'
       ? { text: t('queuedAction'), tone: 'info' }
@@ -135,6 +151,18 @@ export default function Profile() {
       {detailsState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void profileQuery.refetch(); }} />
       ) : null}
+      {/* Cached details stay after a failed refetch (#406) but must not
+          read as current (#625). */}
+      {showStaleProfileNotice({
+        demoMode: DEMO_MODE, hasShop: !!shop,
+        isLoading: profileQuery.isLoading, isError: profileQuery.isError,
+      }) ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void profileQuery.refetch(); }} />
+        </>
+      ) : null}
 
       {shop ? (
         <Card index={3}>
@@ -180,7 +208,10 @@ export default function Profile() {
               <Caption>{hourLabel(openHour)}</Caption>
             </View>
             <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)}
-              onChange={(v) => { setOpenHour(v); setTouched(true); setSaveMsg(null); }} compact />
+              onChange={(v) => { setOpenHour(v); setTouched(true); setSaveMsg(null); }} compact
+              decreaseLabel={`${t('opensAt')}: ${t('decreaseHour')}`}
+          increaseLabel={`${t('opensAt')}: ${t('increaseHour')}`}
+          valueLabel={`${t('opensAt')}: ${hourLabel(openHour)}`} />
           </Row>
           <Row>
             <View style={{ flex: 1 }}>
@@ -188,7 +219,10 @@ export default function Profile() {
               <Caption>{hourLabel(closeHour)}</Caption>
             </View>
             <Stepper value={closeHour} min={openHour + 1} max={24}
-              onChange={(v) => { setCloseHour(v); setTouched(true); setSaveMsg(null); }} compact />
+              onChange={(v) => { setCloseHour(v); setTouched(true); setSaveMsg(null); }} compact
+              decreaseLabel={`${t('closesAt')}: ${t('decreaseHour')}`}
+          increaseLabel={`${t('closesAt')}: ${t('increaseHour')}`}
+          valueLabel={`${t('closesAt')}: ${hourLabel(closeHour)}`} />
           </Row>
 
           {saveMsg ? (

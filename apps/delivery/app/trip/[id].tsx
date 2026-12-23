@@ -12,21 +12,14 @@ import {
   DEMO_MODE, fetchOrder, isQueued, orderBags, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
-import { AddressFlagCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
+import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
-const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
-  { key: 'reasonBreakdown', value: 'breakdown' },
-  { key: 'reasonTooFar', value: 'too far' },
-  { key: 'reasonShopClosed', value: 'shop closed' },
-  { key: 'reasonOther', value: 'other' },
-];
-
 const SLOT_LABELS: Record<string, TranslationKey> = {
   asap: 'slotAsap', morning: 'slotMorning', evening: 'slotEvening',
 };
@@ -51,6 +44,7 @@ export default function Trip() {
   const [otpError, setOtpError] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [linkFailed, setLinkFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showRelease, setShowRelease] = useState(false);
   const [showUnavailable, setShowUnavailable] = useState(false);
@@ -113,7 +107,13 @@ export default function Trip() {
   const pendingDelivery = progress.pendingDelivery || isQueued(`/orders/${order.id}/deliver`);
   const bags = orderBags(order);
   const weight = knownOrderWeightKg(order);
-  const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
+  // #637: a failed maps/tel:/bill open (no maps or dialer app) used to be
+  // swallowed, so Navigate / Call farmer / emergency taps looked dead
+  // mid-trip. Surface the existing generic error; a new attempt clears it.
+  const open = (url: string) => {
+    setLinkFailed(false);
+    Linking.openURL(url).catch(() => setLinkFailed(true));
+  };
   const toFarmer = order.state === 'out_for_delivery';
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
   const paid = order.state === 'paid' || order.state === 'ready';
@@ -196,7 +196,13 @@ export default function Trip() {
     // only shows delivered once the server says so; a handover saved offline
     // waits as "delivery waiting to sync" and is never shown as delivered.
     const entered = otp.trim();
-    if (!entered || (DEMO_MODE && entered !== order.deliveryOtp)) {
+    // #536: a partial/wrong-length code never reaches the server — every
+    // mismatch it sees counts toward the 5-attempt lockout.
+    if (!isHandoverCode(entered)) {
+      setOtpError(t('handoverCodeFormat'));
+      return;
+    }
+    if (DEMO_MODE && entered !== order.deliveryOtp) {
       setOtpError(t('wrongOtp'));
       return;
     }
@@ -313,7 +319,7 @@ export default function Trip() {
           : (
             <PrimaryButton
               label={busy ? t('loading') : t('confirmBagsChecked', { count: bags })} icon="package-variant-closed-check"
-              disabled={busy || !allChecked || !paid} onPress={confirmBags}
+              disabled={busy || !allChecked || !paid || photoState === 'uploading'} onPress={confirmBags}
             />
           );
       case 'handover':
@@ -357,6 +363,7 @@ export default function Trip() {
       </AppHeader>
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+      {linkFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       {pendingDelivery ? <Notice tone="info" icon="cloud-upload-outline">{t('deliveryPendingSync')}</Notice> : null}
       {location.active ? (
         location.sharing ? (
@@ -450,7 +457,8 @@ export default function Trip() {
               value={!!checked[n]}
               onChange={(v) => setChecked((c) => ({ ...c, [n]: v }))} />
           ))}
-          <SecondaryButton label={t('loadingPhoto')} icon="camera-outline" onPress={pickPhoto} />
+          <SecondaryButton label={t('loadingPhoto')} icon="camera-outline"
+            disabled={photoState === 'uploading'} onPress={pickPhoto} />
           {photoLine ? <Caption>{photoLine}</Caption> : null}
           <SecondaryButton label={t('bagsMismatch')} icon="alert-circle-outline" danger
             disabled={busy} onPress={() => setConfirmReport('bag_mismatch')} />
@@ -488,7 +496,7 @@ export default function Trip() {
           <TextField
             label={t('enterFarmerOtp')} icon="key-outline"
             value={otp}
-            onChangeText={setOtp}
+            onChangeText={(v) => setOtp(cleanHandoverCode(v))}
             placeholder={t('otpPlaceholder')}
             keyboardType="numeric"
             maxLength={6}
@@ -539,16 +547,8 @@ export default function Trip() {
 
       {canRelease ? (
         showRelease ? (
-          <Card index={6}>
-            <SectionTitle>{t('handBackReason')}</SectionTitle>
-            <View style={{ gap: 10 }}>
-              {RELEASE_REASONS.map((r) => (
-                <Chip key={r.value} label={t(r.key)} icon="truck-remove-outline"
-                  disabled={busy} onPress={() => release(r.value)} />
-              ))}
-            </View>
-            <SecondaryButton label={t('cancel')} icon="close" onPress={() => setShowRelease(false)} />
-          </Card>
+          <HandBackCard index={6} busy={busy}
+            onConfirm={release} onCancel={() => setShowRelease(false)} />
         ) : (
           <SecondaryButton label={t('handBackTrip')} icon="truck-remove-outline" danger
             onPress={() => setShowRelease(true)} />
@@ -575,6 +575,10 @@ export default function Trip() {
                       disabled={busy} onPress={() => setConfirmReport(kind)} />
                   ))}
                 </View>
+                {/* #609: an accidental tap must be undoable without sending
+                    a report — same Cancel the hand-back card already has. */}
+                <SecondaryButton label={t('cancel')} icon="close"
+                  onPress={() => setShowOther(false)} />
               </Card>
             ) : (
               <SecondaryButton label={t('reportOtherProblem')} icon="alert-outline"
@@ -597,6 +601,9 @@ export default function Trip() {
             {photoLine ? <Caption>{photoLine}</Caption> : null}
             <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
               disabled={busy || photoState === 'uploading'} onPress={() => report('farmer_unavailable')} />
+            {/* #609: collapse without reporting if tapped by accident. */}
+            <SecondaryButton label={t('cancel')} icon="close" disabled={busy}
+              onPress={() => setShowUnavailable(false)} />
           </Card>
         ) : (
           <SecondaryButton

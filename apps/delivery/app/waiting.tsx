@@ -32,7 +32,7 @@ export default function Waiting() {
       const next = driverWaitingState(profile);
       setState(next);
       if (next === 'approved') router.replace('/home');
-      else if (!quiet) setMessage(next === 'suspended' ? t('driverSuspendedHint') : t('notApprovedYet'));
+      else if (!quiet) setMessage(next === 'suspended' ? t(SUPPORT.phone?.trim() ? 'driverSuspendedHint' : 'driverSuspendedHintUnavailable') : t('notApprovedYet'));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) router.replace('/register');
       else if (!quiet) setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
@@ -55,18 +55,19 @@ export default function Waiting() {
         disabled={busy} onPress={() => { void check(); }} />
     )}>
       <AppHeader eyebrow={t('welcome')}
-        title={suspended ? t('driverSuspended') : t('waitingApproval')} subtitle={t('promoSub')} />
+        title={suspended ? t('driverSuspended') : t('waitingApproval')} subtitle={t('deliveryHomeSub')} />
+      {/* #585: the Banner subtitle already carries the approval hint; a
+          Notice below it repeated the same string verbatim. */}
       <Banner index={1}
         icon={suspended ? 'account-off-outline' : 'card-account-details-outline'}
         title={suspended ? t('driverSuspended') : t('waitingApproval')}
-        subtitle={suspended ? t('driverSuspendedHint') : t('waitingApprovalHint')} />
-      {!suspended ? (
-        <Notice tone="info" icon="shield-check-outline">{t('waitingApprovalHint')}</Notice>
-      ) : null}
+        subtitle={suspended ? t(SUPPORT.phone?.trim() ? 'driverSuspendedHint' : 'driverSuspendedHintUnavailable') : t('waitingApprovalHint')} />
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
-      {suspended ? (
-        <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
-          onPress={() => { Linking.openURL(`tel:${SUPPORT.phone}`).catch(() => undefined); }} />
+      {/* #628: call action only for a configured real phone (#4); otherwise
+          say support details are being set up instead of a fake number. */}
+      {suspended && SUPPORT.phone?.trim() ? (
+        <SecondaryButton label={`${t('call')}: ${SUPPORT.phone.trim()}`} icon="phone-outline"
+          onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
       ) : null}
       {DEMO_MODE ? <Body muted>{t('demoMode')}</Body> : null}
       <SecondaryButton label={t('logout')} icon="logout"

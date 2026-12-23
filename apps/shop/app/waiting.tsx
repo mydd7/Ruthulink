@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, Body, Notice, PrimaryButton, Screen, SecondaryButton, Banner,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { ApiError, DEMO_MODE, fetchMyShop, isNetworkError, useSession } from '@rythulink/api';
-import { shopWaitingState, type ShopWaitingState } from '../src/orders';
+import { ApiError, DEMO_MODE, SUPPORT, fetchMyShop, isNetworkError, useSession } from '@rythulink/api';
+import { shopWaitingState, waitingCheckErrorKey, type ShopWaitingState } from '../src/orders';
 
 export default function Waiting() {
   const { t } = useT();
@@ -31,10 +32,17 @@ export default function Waiting() {
       const next = shopWaitingState(profile);
       setState(next);
       if (next === 'approved') router.replace('/home');
-      else if (!quiet) setMessage(next === 'suspended' ? t('shopSuspendedHint') : t('notApprovedYet'));
+      else if (!quiet) setMessage(next === 'suspended' ? t(SUPPORT.phone?.trim() ? 'shopSuspendedHint' : 'shopSuspendedHintUnavailable') : t('notApprovedYet'));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) router.replace('/claim');
-      else if (!quiet) setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+      const status = e instanceof ApiError ? e.status : undefined;
+      if (status === 404) router.replace('/claim');
+      else {
+        // Even the quiet arrival check announces failure (#635): the
+        // default pending copy must not read as confirmed when the
+        // check never completed.
+        const key = waitingCheckErrorKey({ network: isNetworkError(e), status });
+        if (key) setMessage(t(key));
+      }
     } finally {
       setBusy(false);
     }
@@ -53,13 +61,22 @@ export default function Waiting() {
       <PrimaryButton label={busy ? t('loading') : t('checkApproval')} icon="refresh"
         disabled={busy} onPress={() => { void check(); }} />
     )}>
+      {/* Header names the app; the Banner below carries the state + hint
+          once. promoSub is farmer copy ("You pay the shop directly") and
+          must not be shown to the shop owner (#595). */}
       <AppHeader eyebrow={t('welcome')}
-        title={suspended ? t('shopSuspended') : t('waitingApproval')} subtitle={t('promoSub')} />
+        title={t('appShop')} subtitle={t('shopHomeSub')} />
       <Banner index={1}
         icon={suspended ? 'store-off-outline' : 'card-account-details-outline'}
         title={suspended ? t('shopSuspended') : t('waitingApproval')}
-        subtitle={suspended ? t('shopSuspendedHint') : t('waitingApprovalHint')} />
+        subtitle={suspended ? t(SUPPORT.phone?.trim() ? 'shopSuspendedHint' : 'shopSuspendedHintUnavailable') : t('waitingApprovalHint')} />
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
+      {/* #628: call action only for a configured real phone (#4); otherwise
+          say support details are being set up instead of a fake number. */}
+      {suspended && SUPPORT.phone?.trim() ? (
+        <SecondaryButton label={`${t('call')}: ${SUPPORT.phone.trim()}`} icon="phone-outline"
+          onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
+      ) : null}
       {DEMO_MODE ? <Body muted>{t('demoMode')}</Body> : null}
       <SecondaryButton label={t('logout')} icon="logout"
         onPress={() => { session.logout(); router.replace('/'); }} />

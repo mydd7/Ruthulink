@@ -20,8 +20,23 @@ export function TripCard({ order, onPress, onAccept, index }: {
   // After driver_deadline the farmer is offered pickup or cancel, so the offer may go.
   const offerMin = isOffer && order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
   const weightKg = knownOrderWeightKg(order);
+  // #579: the card is one button; announce the decision info already shown
+  // on it (existing EN/TE strings only). Weight stays out: it can be
+  // unknown/partial (#514) and must not be announced as fact.
+  const a11yLabel = [
+    order.shopName || t('shop'),
+    `${t('village')}: ${order.villageName}`,
+    t(stateKey[order.state]),
+    t('bags', { count: orderBags(order) }),
+    offerMin !== null
+      ? (offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')) : null,
+    tripDistanceKm(order) > 0 ? t('kmAway', { km: tripDistanceKm(order).toFixed(1) }) : null,
+    onAccept && order.capacityFits === false ? t('tooHeavyForVehicle') : null,
+    t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) }),
+  ].filter(Boolean).join(', ');
   return (
-    <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
+    <Card onPress={onPress} accessibilityLabel={a11yLabel}
+      {...(index !== undefined ? { index } : {})}
       style={onAccept ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
       <Row>
         <View style={{
@@ -92,6 +107,14 @@ export function BatchCard({ batch, onAcceptAll, index }: {
         </View>
       </Row>
       <Body>{batch.orders.map((o) => o.villageName).filter(Boolean).join(', ')}</Body>
+      {/* The fee is what the driver decides on (#555): show the batch total
+          here, not just on each offer card below. */}
+      <View>
+        <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
+          {t('tripFee', { fee: rupees(batch.orders.reduce((sum, o) => sum + o.deliveryFeePaise, 0)) })}
+        </AppText>
+        <Caption>{t('deliveryFeeNote')}</Caption>
+      </View>
       {batch.fits ? (
         <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
           icon="check-all" onPress={onAcceptAll} />
@@ -182,6 +205,46 @@ export function ReportConfirmCard({ kind, busy, onConfirm, onCancel, index }: {
       <Caption>{t('reportConfirmHint')}</Caption>
       <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
         disabled={busy} onPress={onConfirm} />
+      <SecondaryButton label={t('cancel')} icon="close" disabled={busy} onPress={onCancel} />
+    </Card>
+  );
+}
+
+/** Hand-back reasons; values are what driver-release has always received. */
+export const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
+  { key: 'reasonBreakdown', value: 'breakdown' },
+  { key: 'reasonTooFar', value: 'too far' },
+  { key: 'reasonShopClosed', value: 'shop closed' },
+  { key: 'reasonOther', value: 'other' },
+];
+
+/**
+ * #597: a reason chip used to send driver-release on the tap itself, so one
+ * mis-tap lost the trip with no undo. Chips now only select (as they do for
+ * the address flag); nothing is sent until the explicit confirm button.
+ */
+export function HandBackCard({ busy, onConfirm, onCancel, index }: {
+  busy?: boolean;
+  onConfirm: (reason: string) => void;
+  onCancel: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  const [reason, setReason] = useState<string | null>(null);
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t('handBackReason')}</SectionTitle>
+      <Caption>{t('handBackConfirmHint')}</Caption>
+      <View style={{ gap: 10, alignItems: 'flex-start' }}>
+        {RELEASE_REASONS.map((r) => (
+          <Chip key={r.value} label={t(r.key)} icon="truck-remove-outline"
+            selected={reason === r.value} disabled={busy}
+            onPress={() => setReason(r.value)} />
+        ))}
+      </View>
+      <PrimaryButton label={busy ? t('loading') : t('handBackTrip')} icon="truck-remove-outline"
+        disabled={busy || !reason}
+        onPress={() => { if (reason) onConfirm(reason); }} />
       <SecondaryButton label={t('cancel')} icon="close" disabled={busy} onPress={onCancel} />
     </Card>
   );

@@ -14,7 +14,10 @@ import {
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
-import { knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { canAccept, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
+import { showStaleOrderDetailNotice } from '../../src/orders-load-state';
+import { openOrderLink } from '../../src/order-link';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -77,9 +80,17 @@ export default function OrderDetail() {
   const [billPhoto, setBillPhoto] = useState<{ name: string; url: string | null } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  const [linkError, setLinkError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showReject, setShowReject] = useState(false);
   const busyRef = useRef(false);
+  // Re-render every 30s so Accept/Reject disappear when the accept deadline
+  // passes on screen, not only on the next refetch (#442).
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (!order) {
     if (isServerOrder && query.isLoading) {
@@ -103,6 +114,7 @@ export default function OrderDetail() {
   const isDelivery = order.fulfilment === 'delivery';
   const shopTracking = isDelivery ? driverTracking(order) : null;
   const acceptMins = order.state === 'requested' ? minutesLeft(order.shopDeadline) : null;
+  const acceptOpen = canAccept(order);
   const payMins = order.state === 'awaiting_payment' ? minutesLeft(order.paymentDeadline) : null;
   const step = nextStepKey(order);
   const weightKg = knownOrderWeightKg(order);
@@ -156,7 +168,14 @@ export default function OrderDetail() {
     // mode the server /collect response is the only code check. Demo
     // orders carry the code locally.
     const entered = code.trim();
-    if (!entered || (DEMO_MODE && entered !== order.pickupCode)) {
+    // A partial code can never be right, and every wrong code sent counts
+    // toward the server's 5-in-15-minutes lockout (#486): stop it here
+    // with a clear message instead of burning an attempt.
+    if (!isCompletePickupCode(entered)) {
+      setCodeError(t('codeIncomplete'));
+      return;
+    }
+    if (DEMO_MODE && entered !== order.pickupCode) {
       setCodeError(t('wrongOtp'));
       return;
     }
@@ -179,11 +198,24 @@ export default function OrderDetail() {
     setBillPhoto({ name: photo.name, url });
   };
 
+  // Call farmer / Call driver / driver map (#645): a link no app can open
+  // must say so, not look like a dead tap. Cleared on each new attempt.
+  const openLink = (url: string) => {
+    setLinkError(false);
+    void openOrderLink(url, (u) => Linking.openURL(u)).then((opened) => {
+      if (!opened) setLinkError(true);
+    });
+  };
+
   const bottom = (() => {
     switch (order.state) {
       case 'requested':
       case 'accepted':
-        return <PrimaryButton label={busy ? t('loading') : t('acceptOrder')} icon="check-circle-outline" disabled={busy} onPress={accept} />;
+        return acceptOpen ? (
+          <PrimaryButton label={busy ? t('loading') : t('acceptOrder')} icon="check-circle-outline" disabled={busy} onPress={accept} />
+        ) : (
+          <PrimaryButton label={t('timeUp')} icon="timer-sand" disabled />
+        );
       case 'awaiting_payment':
         // The server refuses confirmation until the farmer declares payment;
         // say so up front instead of failing after the tap.
@@ -205,7 +237,7 @@ export default function OrderDetail() {
           />
         );
       case 'ready':
-        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy} onPress={confirmHandover} />;
+        return <PrimaryButton label={busy ? t('loading') : t('confirmHandover')} icon="handshake-outline" disabled={busy || !isCompletePickupCode(code)} onPress={confirmHandover} />;
       case 'returning':
         // Failed delivery: the driver is bringing the bags back.
         return (
@@ -232,13 +264,30 @@ export default function OrderDetail() {
             tone="amber" icon={isDelivery ? 'truck-delivery-outline' : 'storefront-outline'} />
         </Row>
       </AppHeader>
+      {/* Cached order stays on screen after a failed poll (#619), but
+          its payment/handover state must not read as current. */}
+      {showStaleOrderDetailNotice({
+        demo: DEMO_MODE, isError: query.isError, hasOrder: Boolean(order),
+      }) ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void query.refetch(); }} />
+        </>
+      ) : null}
       {message ? (
         <Notice tone={message.tone}
           icon={message.tone === 'warn' ? 'alert-circle-outline' : message.tone === 'info' ? 'cloud-upload-outline' : 'check-circle-outline'}>
           {message.text}
         </Notice>
       ) : null}
-      {step ? (
+      {linkError ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice>
+      ) : null}
+      {order.state === 'requested' && !acceptOpen ? (
+        <Notice tone="warn" icon="timer-sand">{t('errAcceptExpired')}</Notice>
+      ) : null}
+      {step && !(order.state === 'requested' && !acceptOpen) ? (
         <Notice tone="info" icon="arrow-right-circle">
           {acceptMins !== null
             ? `${t(step)} · ${acceptMins > 0 ? t('minutesLeft', { minutes: acceptMins }) : t('timeUp')}`
@@ -288,7 +337,7 @@ export default function OrderDetail() {
       {order.farmerPhone ? (
         <SecondaryButton
           label={`${t('callFarmer')}: ${order.farmerPhone}`} icon="phone-outline"
-          onPress={() => { Linking.openURL(`tel:${order.farmerPhone}`).catch(() => undefined); }}
+          onPress={() => openLink(`tel:${order.farmerPhone}`)}
         />
       ) : null}
       {isDelivery && order.driverName ? (
@@ -302,22 +351,22 @@ export default function OrderDetail() {
           </Row>
           {order.driverPhone ? (
             <SecondaryButton label={`${t('callDriver')}: ${order.driverPhone}`} icon="phone-outline"
-              onPress={() => { Linking.openURL(`tel:${order.driverPhone}`).catch(() => undefined); }} />
+              onPress={() => openLink(`tel:${order.driverPhone}`)} />
           ) : null}
         </Card>
       ) : null}
       {shopTracking ? (
         <DriverTrackingCard index={2} tracking={shopTracking} viewer="shop"
-          onOpenMap={() => { Linking.openURL(driverMapsUrl(shopTracking)).catch(() => undefined); }} />
+          onOpenMap={() => openLink(driverMapsUrl(shopTracking))} />
       ) : null}
 
-      {order.state === 'requested' && !showReject ? (
+      {order.state === 'requested' && acceptOpen && !showReject ? (
         <SecondaryButton label={t('rejectOrder')} icon="close" danger disabled={busy}
           onPress={() => setShowReject(true)} />
       ) : null}
       {/* Reject is a deliberate second step so it can't be tapped by
           mistake next to Accept. */}
-      {order.state === 'requested' && showReject ? (
+      {order.state === 'requested' && acceptOpen && showReject ? (
         <Card index={2}>
           <Body bold>{t('rejectReason')}</Body>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -381,7 +430,7 @@ export default function OrderDetail() {
           <Body muted>{isDelivery ? t('driverCodeHint') : t('farmerCodeHint')}</Body>
           <OtpInput
             label={isDelivery ? t('enterDriverCode') : t('enterFarmerCode')}
-            value={code} length={4}
+            value={code} length={PICKUP_CODE_LENGTH}
             onChangeText={(v) => { setCode(v); setCodeError(''); }}
             error={codeError || undefined}
           />
