@@ -47,7 +47,7 @@ export const en = {
   allProducts: 'All products', catFertiliser: 'Fertilisers', catPesticide: 'Pesticides',
   catStraight: 'Straight', catComplex: 'Complex NPK', catWaterSoluble: 'Water soluble', catMicronutrient: 'Micro-nutrients', catBiofertiliser: 'Bio-fertilisers', catSeed: 'Seeds', catOrganic: 'Organic', catTools: 'Tools',
   perBag: 'per bag', inStock: '{count} bags in stock', packsInStock: '{count} packs in stock', outOfStock: 'Out of stock',
-  lowStock: 'Only {count} bags left', updatedAt: 'Updated {time}', kmAway: '{km} km away',
+  lowStock: 'Only {count} bags left', updatedAt: 'Updated {time}', kmAway: '{km} km away', shopToVillageKm: 'Shop to village: {km} km',
   perPack: 'per pack', inStockPack: '{count} packs in stock', lowStockPack: 'Only {count} packs left',
   mrp: 'MRP ₹{price}', licenceNo: 'Licence no. {no}', openNow: 'Open now', closedNow: 'Closed',
   hours: 'Hours: {hours}', callShop: 'Call shop', viewShop: 'View shop',

@@ -30,7 +30,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
     t('bags', { count: orderBags(order) }),
     offerMin !== null
       ? (offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')) : null,
-    tripDistanceKm(order) > 0 ? t('kmAway', { km: tripDistanceKm(order).toFixed(1) }) : null,
+    tripDistanceKm(order) > 0 ? t('shopToVillageKm', { km: tripDistanceKm(order).toFixed(1) }) : null,
     onAccept && order.capacityFits === false ? t('tooHeavyForVehicle') : null,
     t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) }),
   ].filter(Boolean).join(', ');
@@ -63,7 +63,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
             tone={offerMin <= 5 ? 'warn' : 'neutral'} icon="timer-sand" />
         ) : null}
         {tripDistanceKm(order) > 0 ? (
-          <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
+          <Badge label={t('shopToVillageKm', { km: tripDistanceKm(order).toFixed(1) })} tone="neutral" icon="map-marker-distance" />
         ) : null}
       </Row>
       <Row>
