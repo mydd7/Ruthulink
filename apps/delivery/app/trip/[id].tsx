@@ -44,6 +44,7 @@ export default function Trip() {
   const [otpError, setOtpError] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [linkFailed, setLinkFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showRelease, setShowRelease] = useState(false);
   const [showUnavailable, setShowUnavailable] = useState(false);
@@ -106,7 +107,13 @@ export default function Trip() {
   const pendingDelivery = progress.pendingDelivery || isQueued(`/orders/${order.id}/deliver`);
   const bags = orderBags(order);
   const weight = knownOrderWeightKg(order);
-  const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
+  // #637: a failed maps/tel:/bill open (no maps or dialer app) used to be
+  // swallowed, so Navigate / Call farmer / emergency taps looked dead
+  // mid-trip. Surface the existing generic error; a new attempt clears it.
+  const open = (url: string) => {
+    setLinkFailed(false);
+    Linking.openURL(url).catch(() => setLinkFailed(true));
+  };
   const toFarmer = order.state === 'out_for_delivery';
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
   const paid = order.state === 'paid' || order.state === 'ready';
@@ -356,6 +363,7 @@ export default function Trip() {
       </AppHeader>
       {message ? <Notice tone="ok" icon="check-circle-outline">{message}</Notice> : null}
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
+      {linkFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       {pendingDelivery ? <Notice tone="info" icon="cloud-upload-outline">{t('deliveryPendingSync')}</Notice> : null}
       {location.active ? (
         location.sharing ? (
