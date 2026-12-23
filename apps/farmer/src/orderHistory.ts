@@ -12,3 +12,12 @@ export function mergeOrderPages(existing: Order[], page: Order[]): Order[] {
 export function hasOlderOrders(lastPageSize: number, pageSize: number): boolean {
   return lastPageSize >= pageSize;
 }
+
+/** Warn above a previously loaded list when the latest refresh failed
+ * (#518): the states on screen may be stale and must not look current.
+ * Empty list gets the full error state instead; guest/demo never fetch. */
+export function showStaleOrdersNotice(args: {
+  loggedIn: boolean; demoMode: boolean; isError: boolean; orderCount: number;
+}): boolean {
+  return args.loggedIn && !args.demoMode && args.isError && args.orderCount > 0;
+}

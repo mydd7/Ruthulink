@@ -9,13 +9,13 @@ import { AppText,
 import { useQuery } from '@tanstack/react-query';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, fetchOrder, isQueued, orderBags, orderWeightKg, rupees, serverUrl, useSession,
+  DEMO_MODE, fetchOrder, isQueued, orderBags, rupees, serverUrl, useSession,
 } from '@rythulink/api';
 import {
-  mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
-  syncActionDetailed, tripDistanceKm, type SyncOutcome,
+  knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
+  syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
-import { AddressFlagCard, PriorAddressNotice, type AddressFlag } from '../../src/components';
+import { AddressFlagCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
@@ -56,6 +56,8 @@ export default function Trip() {
   const [showUnavailable, setShowUnavailable] = useState(false);
   const [arrivingSent, setArrivingSent] = useState(false);
   const [showOther, setShowOther] = useState(false);
+  // #502: choosing a problem only asks; nothing is sent until confirmed.
+  const [confirmReport, setConfirmReport] = useState<ReportKind | null>(null);
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoState, setPhotoState] = useState<'' | 'uploading' | 'failed' | 'done'>('');
@@ -110,7 +112,7 @@ export default function Trip() {
   const stage = progress.stage;
   const pendingDelivery = progress.pendingDelivery || isQueued(`/orders/${order.id}/deliver`);
   const bags = orderBags(order);
-  const weight = orderWeightKg(order);
+  const weight = knownOrderWeightKg(order);
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
   const toFarmer = order.state === 'out_for_delivery';
   const canRelease = ['awaiting_payment', 'paid', 'ready'].includes(order.state) && stage !== 'offer';
@@ -236,11 +238,14 @@ export default function Trip() {
   };
   const flagAddress = (kind: AddressFlag, note: string) => {
     // Needs the network: a note saved later from a stale screen helps no one.
-    runSync(`/orders/${order.id}/address-flag`, { kind, ...(note ? { note } : {}) }, {
+    // Send the note exactly as shown (#484): the server clears a missing
+    // note, so omitting an empty one hid a deliberate clear locally while
+    // wiping it remotely.
+    runSync(`/orders/${order.id}/address-flag`, { kind, note }, {
       queue: false,
       onDone: (o) => {
         if (o.result !== 'ok') return;
-        updateOrder(order.id, { addressFlag: kind, ...(note ? { addressFlagNote: note } : {}) });
+        updateOrder(order.id, { addressFlag: kind, addressFlagNote: note || undefined });
         setMessage(t('addressFlagSaved'));
       },
     });
@@ -265,6 +270,7 @@ export default function Trip() {
         setMessage(t('disputeSent'));
         setShowUnavailable(false);
         setShowOther(false);
+        setConfirmReport(null);
         if (kind === 'farmer_unavailable') {
           updateOrder(order.id, { reportKind: kind, reportAt: new Date().toISOString() });
         }
@@ -377,7 +383,9 @@ export default function Trip() {
         ))}
         <Row>
           <Badge label={t('bags', { count: bags })} tone="neutral" icon="package-variant-closed" />
-          <Badge label={t('weightKg', { kg: weight })} tone="neutral" icon="weight-kilogram" />
+          {weight !== null ? (
+            <Badge label={t('weightKg', { kg: weight })} tone="neutral" icon="weight-kilogram" />
+          ) : null}
           {order.capacityFits === false ? (
             <Badge label={t('tooHeavyForVehicle')} tone="danger" icon="alert-outline" />
           ) : null}
@@ -391,7 +399,7 @@ export default function Trip() {
         ) : null}
         <View>
           <AppText style={{ fontSize: 27, fontWeight: '800', color: theme.accent, lineHeight: 35 }}>
-            {t('tripFee', { fee: rupees(order.deliveryFeePaise) })}
+            {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
           <Caption>{`${t('total')}: ${money(order.itemTotalPaise)} · ${t('deliveryFeeNote')}`}</Caption>
         </View>
@@ -445,11 +453,16 @@ export default function Trip() {
           <SecondaryButton label={t('loadingPhoto')} icon="camera-outline" onPress={pickPhoto} />
           {photoLine ? <Caption>{photoLine}</Caption> : null}
           <SecondaryButton label={t('bagsMismatch')} icon="alert-circle-outline" danger
-            disabled={busy} onPress={() => report('bag_mismatch')} />
+            disabled={busy} onPress={() => setConfirmReport('bag_mismatch')} />
         </Card>
       ) : null}
       {stage === 'bags' && order.loadedAt ? (
         <Notice tone="ok" icon="check-circle-outline">{t('bagsChecked')}</Notice>
+      ) : null}
+      {confirmReport === 'bag_mismatch' ? (
+        <ReportConfirmCard index={3} kind={confirmReport} busy={busy}
+          onConfirm={() => report(confirmReport)}
+          onCancel={() => setConfirmReport(null)} />
       ) : null}
 
       {stage === 'bags' || stage === 'handover' ? (
@@ -457,7 +470,7 @@ export default function Trip() {
           <SectionTitle>{t('safetyTitle')}</SectionTitle>
           <Caption>{`• ${t('safetyBill')}`}</Caption>
           <Caption>{`• ${t('safetyRain')}`}</Caption>
-          {capacityKg > 0 ? <Caption>{`• ${t('safetyLoad', { kg: capacityKg, load: weight })}`}</Caption> : null}
+          {capacityKg > 0 && weight !== null ? <Caption>{`• ${t('safetyLoad', { kg: capacityKg, load: weight })}`}</Caption> : null}
           <Caption>{`• ${t('safetyPesticide')}`}</Caption>
           {isUrl(order.billPhotoUrl) ? (
             <SecondaryButton label={t('viewBill')} icon="file-document-outline"
@@ -542,26 +555,34 @@ export default function Trip() {
         )
       ) : null}
 
-      {stage === 'handover' || stage === 'bags' ? (
-        <SecondaryButton label={t('reportDamage')} icon="alert-circle-outline" danger
-          disabled={busy} onPress={() => report('damage')} />
-      ) : null}
-      {otherProblems(stage).length > 0 ? (
-        showOther ? (
-          <Card index={6}>
-            <SectionTitle>{t('reportOtherProblem')}</SectionTitle>
-            <View style={{ gap: 10 }}>
-              {otherProblems(stage).map((kind) => (
-                <SecondaryButton key={kind} label={t(`problem_${kind}` as TranslationKey)} icon="alert-outline"
-                  disabled={busy} onPress={() => report(kind)} />
-              ))}
-            </View>
-          </Card>
-        ) : (
-          <SecondaryButton label={t('reportOtherProblem')} icon="alert-outline"
-            onPress={() => setShowOther(true)} />
-        )
-      ) : null}
+      {confirmReport && confirmReport !== 'bag_mismatch' ? (
+        <ReportConfirmCard index={6} kind={confirmReport} busy={busy}
+          onConfirm={() => report(confirmReport)}
+          onCancel={() => setConfirmReport(null)} />
+      ) : (
+        <>
+          {stage === 'handover' || stage === 'bags' ? (
+            <SecondaryButton label={t('reportDamage')} icon="alert-circle-outline" danger
+              disabled={busy} onPress={() => setConfirmReport('damage')} />
+          ) : null}
+          {otherProblems(stage).length > 0 ? (
+            showOther ? (
+              <Card index={6}>
+                <SectionTitle>{t('reportOtherProblem')}</SectionTitle>
+                <View style={{ gap: 10 }}>
+                  {otherProblems(stage).map((kind) => (
+                    <SecondaryButton key={kind} label={t(`problem_${kind}` as TranslationKey)} icon="alert-outline"
+                      disabled={busy} onPress={() => setConfirmReport(kind)} />
+                  ))}
+                </View>
+              </Card>
+            ) : (
+              <SecondaryButton label={t('reportOtherProblem')} icon="alert-outline"
+                onPress={() => setShowOther(true)} />
+            )
+          ) : null}
+        </>
+      )}
       {showEmergency(stage) ? (
         <Card index={7}>
           <SecondaryButton label={t('emergencyCall')} icon="phone-alert" danger onPress={emergency} />

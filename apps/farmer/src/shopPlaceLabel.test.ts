@@ -42,6 +42,11 @@ describe('shop place/meta labels (#551)', () => {
     expect(shopMetaLabel(t as never, s)).toBe('Khanapuram · in Ananthagiri area');
   });
 
+  it('approximate farmer point keeps the ~ on exact-pin distance (#476)', () => {
+    const s = shop({ village: 'Suryapet', mandal: 'Suryapet' });
+    expect(shopMetaLabel(t as never, s, true)).toBe('Suryapet · ~2.0 km away');
+  });
+
   it('empty village and mandal fall back to distance only', () => {
     const s = shop({ village: '', mandal: '' });
     expect(shopPlaceLabel(s)).toBe('');
