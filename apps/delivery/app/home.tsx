@@ -8,7 +8,9 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, orderWeightKg, rupees, useSession } from '@rythulink/api';
 import { BatchCard, TripCard } from '../src/components';
-import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
+import {
+  MY_DRIVER, homeStatsKnown, localTodayStats, noOffersKnown, offerBatches, orderActiveStops,
+} from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 import { showStaleTripsNotice } from '../src/trips-load-state';
@@ -35,16 +37,17 @@ export default function Home() {
     const stage = progressFor(progress, o).stage;
     return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
   }), (o) => progressFor(progress, o).stage);
-  const isToday = (createdAt: string) => {
-    if (createdAt.startsWith('today')) return true;
-    const d = new Date(createdAt);
-    return Number.isFinite(d.getTime()) && d.toDateString() === new Date().toDateString();
-  };
-  const delivered = orders.filter((o) => o.state === 'delivered' && isToday(o.createdAt));
   // Live: today's figures from the server (counted on the day delivered, #44).
+  // #561: until that bucket is known the cards show "—", not 0/₹0 and not a
+  // local creation-day sum. Demo has no earnings endpoint: seeded-store sum.
   const today = useDriverEarnings().data?.days.at(-1);
-  const earnedPaise = today ? today.earnedPaise : delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
-  const tripsToday = today ? today.trips : delivered.length;
+  const demoToday = DEMO_MODE ? localTodayStats(orders) : null;
+  const earnedPaise = today ? today.earnedPaise : demoToday?.earnedPaise ?? 0;
+  const tripsToday = today ? today.trips : demoToday?.trips ?? 0;
+  const statsKnown = homeStatsKnown({
+    demoMode: DEMO_MODE, knownOrders: orders.length,
+    tripsSettled: query.data !== undefined, hasTodayEarnings: today !== undefined,
+  });
 
   const { accept, acceptBatch, acceptError } = useAcceptTrip(() => query.refetch());
   // Demo mode has no server-side free capacity: use the demo vehicle less active loads.
@@ -97,13 +100,13 @@ export default function Home() {
       <FadeInView index={1}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <StatCard index={1} icon="truck-check-outline" pastel={0}
-            value={String(tripsToday)} label={t('statTripsToday')} />
+            value={statsKnown.today ? String(tripsToday) : '—'} label={t('statTripsToday')} />
           <StatCard index={2} icon="bell-ring-outline" pastel={1}
-            value={String(offers.length)} label={t('statOffers')} />
+            value={statsKnown.offers ? String(offers.length) : '—'} label={t('statOffers')} />
         </View>
       </FadeInView>
       <StatCard index={3} icon="cash-multiple" pastel={2}
-        value={`₹${rupees(earnedPaise)}`} label={t('statEarnedToday')} />
+        value={statsKnown.today ? `₹${rupees(earnedPaise)}` : '—'} label={t('statEarnedToday')} />
       <SectionHeader title={t('tripOffers')} />
       {!isOnline ? (
         <EmptyState title={t('noTrips')} hint={t('goOnlineHint')} kind="truck" />

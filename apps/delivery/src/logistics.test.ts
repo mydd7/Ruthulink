@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   driverWaitingState, earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  knownOrderWeightKg, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  homeStatsKnown, knownOrderWeightKg, localTodayStats, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -247,6 +247,32 @@ describe('noOffersKnown (#478)', () => {
   });
   it('is false when offers exist', () => {
     expect(noOffersKnown({ ...live, offers: 1 })).toBe(false);
+  });
+});
+
+describe('homeStatsKnown (#561)', () => {
+  const live = { demoMode: false, knownOrders: 0, tripsSettled: false, hasTodayEarnings: false };
+  it('offers and today are unknown while the first live fetches run', () => {
+    expect(homeStatsKnown(live)).toEqual({ offers: false, today: false });
+  });
+  it('offers are known once the trips fetch settled, even with zero orders', () => {
+    expect(homeStatsKnown({ ...live, tripsSettled: true })).toEqual({ offers: true, today: false });
+  });
+  it('offers stay known from already-loaded orders during a refetch/error', () => {
+    expect(homeStatsKnown({ ...live, knownOrders: 3 }).offers).toBe(true);
+  });
+  it('today is known only with the server earnings bucket for today', () => {
+    expect(homeStatsKnown({ ...live, tripsSettled: true, knownOrders: 3 }).today).toBe(false);
+    expect(homeStatsKnown({ ...live, hasTodayEarnings: true }).today).toBe(true);
+  });
+  it('demo mode knows both from the seeded store', () => {
+    expect(homeStatsKnown({ ...live, demoMode: true })).toEqual({ offers: true, today: true });
+  });
+  it('localTodayStats sums only delivered trips created today (demo fallback)', () => {
+    const done = { ...base, state: 'delivered' as const, createdAt: 'today 7:30 AM' };
+    const yesterday = { ...done, id: 'o2', createdAt: 'yesterday 4:45 PM', deliveryFeePaise: 99900 };
+    const open = { ...base, id: 'o3', createdAt: 'today 9:00 AM' };
+    expect(localTodayStats([done, yesterday, open])).toEqual({ trips: 1, earnedPaise: 15000 });
   });
 });
 
