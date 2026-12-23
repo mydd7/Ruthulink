@@ -13,6 +13,7 @@ const read = (name: string) =>
 const privacy = read('privacy.tsx');
 const terms = read('terms.tsx');
 const support = read('support.tsx');
+const help = read('help.tsx');
 
 describe('goBackOr (#470)', () => {
   it('goes back when history exists', () => {
@@ -49,6 +50,18 @@ describe('farmer info screens wiring (#470)', () => {
   ])('%s Back uses the guarded go-back with /profile fallback', (_name, src) => {
     expect(src).toContain("useGoBack('/profile')");
     expect(src).not.toContain('onPress={() => router.back()}');
+  });
+
+  // Issue #605: Help was the only info screen with no in-app Back at
+  // all — tab bar hidden on /help, no hardware back on iPhone.
+  it('help offers a guarded Back beside the Support action', () => {
+    expect(help).toContain("useGoBack('/profile')");
+    expect(help).toContain("label={t('back')}");
+    expect(help).toContain('icon="arrow-left"');
+    expect(help).not.toContain('onPress={() => router.back()}');
+    // Existing Support primary action stays.
+    expect(help).toContain("label={t('support')}");
+    expect(help).toContain("router.push('/support')");
   });
 
   it('support offers a tappable email action beside Call', () => {
