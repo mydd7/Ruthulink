@@ -67,7 +67,7 @@ describe('delivery Home stat cards unknown state (#561)', () => {
   it('gates all three stat values on homeStatsKnown with a placeholder', () => {
     expect(home).toContain('homeStatsKnown({');
     expect(home).toContain("statsKnown.today ? String(tripsToday) : '—'");
-    expect(home).toContain("statsKnown.offers ? String(offers.length) : '—'");
+    expect(home).toContain("statsKnown.offers ? String(visibleOfferCount(isOnline, offers.length)) : '—'");
     expect(home).toContain("statsKnown.today ? `₹${rupees(earnedPaise)}` : '—'");
   });
   it('does not fall back to summing locally-known delivered orders', () => {
