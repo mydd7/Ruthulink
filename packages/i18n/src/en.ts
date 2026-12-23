@@ -220,6 +220,7 @@ export const en = {
   promo3Sub: 'Every shop price is capped at MRP. Compare before you order.',
   orderQueuedTitle: 'Order saved on your phone',
   orderQueuedSub: 'There is no internet right now. We will send it to the shop when the internet returns. Check Orders to see when the shop has it.',
+  queuedOrderRejected: 'Your saved order could not be sent to the shop. Please order again.',
   orderPlacedTitle: 'Order request sent!',
   orderPlacedSub: 'The shop will accept shortly. For delivery, a driver is confirmed before you pay.',
   trackMyOrder: 'Track my order', ratingLabel: '{rating} star rating',

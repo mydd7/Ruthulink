@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**718 strings** · **228 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**720 strings** · **230 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -148,6 +148,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `promo3Title` | Home, search, shops & products | money |
 | `promo3Sub` | Home, search, shops & products | money |
 | `orderQueuedSub` | Orders, tracking, codes & ratings | error |
+| `queuedOrderRejected` | Other (new strings — please still review) | error |
 | `orderPlacedSub` | Orders, tracking, codes & ratings | money |
 | `googleNotConfigured` | Login, account & guest browsing | code/OTP |
 | `passwordLabel` | Login, account & guest browsing | code/OTP |
@@ -174,6 +175,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `mrpOnBag` | Home, search, shops & products | money |
 | `mrpOnPack` | Other (new strings — please still review) | money |
 | `networkError` | App, language & common actions | error |
+| `stockStaleNotice` | Other (new strings — please still review) | money; error |
 | `savedCatalogue` | Other (new strings — please still review) | money |
 | `orderFailed` | Cart, checkout & payment | error |
 | `upiNoApp` | Other (new strings — please still review) | money |
@@ -876,7 +878,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (158)
+## Other (new strings — please still review) (160)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -896,11 +898,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `slotEvening` | Evening | సాయంత్రం |  |  |
 | `deliverySlotNote` | Your preferred time. The shop and driver will try for this. | మీకు కావలసిన సమయం. దుకాణం, డ్రైవర్ దీనికోసం ప్రయత్నిస్తారు. |  |  |
 | `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
-| `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
 | `cancelConfirmTitle` | Cancel this order? | ఈ ఆర్డర్ రద్దు చేయాలా? |  |  |
 | `cancelConfirmHint` | The shop will stop preparing it and you will have to order again. | దుకాణం దీన్ని సిద్ధం చేయడం ఆపేస్తుంది, మీరు మళ్ళీ ఆర్డర్ చేయాలి. |  |  |
 | `yesCancelOrder` | Yes, cancel order | అవును, ఆర్డర్ రద్దు చేయండి |  |  |
 | `keepOrder` | Keep my order | నా ఆర్డర్ ఉంచండి |  |  |
+| `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
@@ -920,6 +922,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statOrders7Days` | Orders \· last 7 days | ఆర్డర్లు \· గత 7 రోజులు |  |  |
 | `salesOnOrdersBelow` | Sales on the orders below | కింది ఆర్డర్లపై అమ్మకాలు | money |  |
 | `salesChartRecentOnly` | Shows your latest 100 orders only, so older days may be missing. | మీ చివరి 100 ఆర్డర్లు మాత్రమే చూపుతుంది, కాబట్టి పాత రోజులు కనిపించకపోవచ్చు. |  |  |
+| `queuedOrderRejected` | Your saved order could not be sent to the shop. Please order again. | మీరు సేవ్ చేసిన ఆర్డర్ దుకాణానికి పంపలేకపోయాం. దయచేసి మళ్ళీ ఆర్డర్ చేయండి. | error |  |
 | `showPassword` | Show password | పాస్‌వర్డ్ చూపించండి | code/OTP |  |
 | `hidePassword` | Hide password | పాస్‌వర్డ్ దాచండి | code/OTP |  |
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
@@ -937,6 +940,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `unlinkGoogle` | Unlink Google account | Google ఖాతా లింక్ తీసివేయండి |  |  |
 | `driverContactPhoneLabel` | Mobile number farmers can call | రైతులు కాల్ చేయగల మొబైల్ నంబర్ |  |  |
 | `mrpOnPack` | MRP on pack | ప్యాకెట్టుపై MRP | money |  |
+| `stockStaleNotice` | Could not refresh. The stock and prices below may be out of date — check before saving. | రిఫ్రెష్ చేయలేకపోయాం. కింద ఉన్న నిల్వ, ధరలు పాతవి కావచ్చు — సేవ్ చేసే ముందు చూడండి. | money; error |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
 | `upiNoApp` | No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid. | UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |
