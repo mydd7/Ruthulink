@@ -67,7 +67,7 @@ export function InfoScreen({ kind }: { kind: 'privacy' | 'terms' }) {
   const goBack = useGoBack('/profile');
   return (
     <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
-      <AppHeader title={t(kind)} subtitle={t('promoSub')} />
+      <AppHeader title={t(kind)} subtitle={t('deliveryHomeSub')} />
       <Card index={1}><Body>{kind === 'privacy' ? t('privacyBody') : t('termsBody')}</Body></Card>
     </Screen>
   );
@@ -85,7 +85,7 @@ export function SupportScreen() {
   };
   return (
     <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
-      <AppHeader title={t('support')} subtitle={t('promoSub')} />
+      <AppHeader title={t('support')} subtitle={t('deliveryHomeSub')} />
       <Card index={1}>
         <Body>{t('supportBody', { phone: SUPPORT.phone, officer: SUPPORT.officer, email: SUPPORT.email })}</Body>
       </Card>
