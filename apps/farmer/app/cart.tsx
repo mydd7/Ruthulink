@@ -96,7 +96,7 @@ export default function Cart() {
                   <Stepper compact value={l.qty} onChange={(q) => changeQty(l, i, q)} min={0} max={cartLineMaxQty(l)} />
                 </Row>
                 {l.stockQty !== undefined && l.qty >= cartLineMaxQty(l) && cartLineMaxQty(l) < 50 ? (
-                  <Caption>{t('lowStock', { count: cartLineMaxQty(l) })}</Caption>
+                  <Caption>{t(unitLabelKeys(product?.unit).lowStock, { count: cartLineMaxQty(l) })}</Caption>
                 ) : null}
               </Card>
             );
