@@ -11,9 +11,9 @@ import {
 } from '@rythulink/ui';
 import { useT, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, SURYAPET_MANDALS, nearestMandal, useSession,
+  ApiError, DEMO_MODE, SURYAPET_MANDALS, api, isNetworkError, nearestMandal, useSession,
 } from '@rythulink/api';
-import { MY_SHOP, pickPhoto, syncActionDetailed, uploadPhoto } from '../src/lib';
+import { MY_SHOP, pickPhoto, uploadPhoto } from '../src/lib';
 import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 import { registerLocationPayload, type ShopLocation } from '../src/register-location';
 import { MANDAL_PAGE_SIZE, mandalMatches, mandalPage } from '../src/mandalSearch';
@@ -148,25 +148,38 @@ export default function Register() {
     if (!location) { setLocationError(t('shopLocationRequired')); return; }
     setBusy(true);
     setSubmitError('');
-    const outcome = await syncActionDetailed('/shops/register', 'POST', {
-      name: values.shopName.trim(),
-      authorisation_no: values.authorisationNo.trim(),
-      authorisation_expiry: values.authorisationExpiry,
-      upi_id: values.upiId.trim(),
-      opening_hours: openingHoursText(openHour, closeHour),
-      open_hour: openHour,
-      close_hour: closeHour,
-      // Mandal pick = mandal centre, labelled as such (#446); GPS = exact.
-      ...registerLocationPayload(location),
-      phone: session.phone || undefined,
-      document_url: photo?.url ?? undefined,
-    });
-    setBusy(false);
-    if (outcome.result === 'error') {
-      if (outcome.status === 409) { router.replace('/waiting'); return; } // already registered
-      setSubmitError(t('errorGeneric'));
-      return; // stay on the form; do not pretend registration succeeded
+    // Never queue registration (#462, same rule as claim and #454): the
+    // offline queue returned 'queued', the owner was still sent to
+    // /waiting, and the server had never received the registration — from
+    // there "Check approval" 404s back to /claim, and a refused replay was
+    // silent. Only a real server answer moves on; a network failure stays
+    // on the form with the values intact so the owner can retry.
+    if (!DEMO_MODE) {
+      try {
+        await api('/shops/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: values.shopName.trim(),
+            authorisation_no: values.authorisationNo.trim(),
+            authorisation_expiry: values.authorisationExpiry,
+            upi_id: values.upiId.trim(),
+            opening_hours: openingHoursText(openHour, closeHour),
+            open_hour: openHour,
+            close_hour: closeHour,
+            // Mandal pick = mandal centre, labelled as such (#446); GPS = exact.
+            ...registerLocationPayload(location),
+            phone: session.phone || undefined,
+            document_url: photo?.url ?? undefined,
+          }),
+        });
+      } catch (e) {
+        setBusy(false);
+        if (e instanceof ApiError && e.status === 409) { router.replace('/waiting'); return; } // already registered
+        setSubmitError(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+        return; // stay on the form; do not pretend registration succeeded
+      }
     }
+    setBusy(false);
     session.set({ name: values.shopName.trim(), role: 'shop', loggedIn: true });
     router.replace('/waiting');
   };
