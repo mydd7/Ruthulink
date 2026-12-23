@@ -21,6 +21,8 @@ class User(Base):
     # number only: never used to log in, not unique, not verified by OTP.
     contact_phone: Mapped[str|None] = mapped_column(String, nullable=True)
     push_token: Mapped[str|None] = mapped_column(String, nullable=True)
+    # Language chosen in the app, for alerts (#711). Older apps never send it.
+    lang: Mapped[str|None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Bumped on password reset; tokens carrying an older value are rejected
     # (security.current_user), which signs out every other device.
@@ -204,6 +206,8 @@ class Order(Base):
     # Shop said the declared payment has not come. Kept so the farmer can
     # still complain after the order ends.
     payment_refused_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When the "few minutes left to pay" alert went out (#711).
+    pay_reminded_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     items = relationship("OrderItem", cascade="all, delete-orphan", lazy="selectin")
 
 class OrderItem(Base):

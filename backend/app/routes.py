@@ -14,6 +14,7 @@ from .google_auth import verify_google_id_token, GoogleAuthError, configured_cli
 from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, normalize_vehicle_type, VEHICLE_TYPES, ist_today, driver_licence_expired, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
+from .farmer_alerts import alert_for_change, farmer_note
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
@@ -199,8 +200,11 @@ async def transition(session, o, state, actor, detail="", event_type=None):
         # driver's last position in the order row (#39 follow-up).
         o.driver_lat = None; o.driver_lng = None; o.driver_location_at = None
     await audit(session, actor, f"order.{state}", "order", o.id, detail or f"{old}->{state}")
-    notes = [note(o.farmer_id, "Order update", f"Order {state}", o.id)]
     shop = await session.get(Shop, o.shop_id)
+    # Farmer alerts are plain words in the farmer's language (#711), and
+    # never about something the farmer just did.
+    alert = None if actor is not None and actor.id == o.farmer_id else alert_for_change(o, old, state, event_type)
+    notes = [farmer_note(o, alert, shop)] if alert else []
     if shop and shop.owner_id and shop.owner_id != o.farmer_id:
         notes.append(note(shop.owner_id, "Order update", f"Order {state}", o.id))
     if o.driver_id:
@@ -507,6 +511,10 @@ async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(g
 
 @router.post("/me/push-token")
 async def push_token(body: PushToken, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+    if body.lang: user.lang = body.lang
+    if body.off or body.token is None:
+        if body.off: user.push_token = None
+        await session.commit(); return {"ok": True}
     token = body.token.strip()
     if not token: raise HTTPException(422, "Push token is blank")
     # A token identifies one app installation: registering it here means the
@@ -515,6 +523,17 @@ async def push_token(body: PushToken, user: User = Depends(ANY), session: AsyncS
     await session.execute(update(User).where(User.push_token == token, User.id != user.id)
                           .values(push_token=None))
     user.push_token = token; await session.commit(); return {"ok": True}
+
+@router.get("/me/alerts")
+async def my_alerts(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+                    limit: int = Query(20, ge=1, le=50)):
+    """Newest alerts of this account (#711). The farmer app rings from this
+    list while it is open, so alerts work before push is set up. `pushed`
+    says that the phone was also sent a push."""
+    rows = (await session.execute(select(Notification).where(Notification.user_id == user.id)
+                                  .order_by(Notification.created_at.desc(), Notification.id).limit(limit))).scalars().all()
+    return [{"id": n.id, "title": n.title, "body": n.body, "order_id": n.order_id,
+             "pushed": n.channel == "expo", "created_at": iso(n.created_at)} for n in rows]
 
 @router.get("/app/version")
 async def app_version():
@@ -1017,9 +1036,7 @@ async def payment_not_received(order_id: str, user: User = Depends(SHOP), sessio
     o.payment_declared = False; o.payment_refused_at = now()
     o.payment_deadline = now() + timedelta(minutes=60)
     await audit(session, user, "order.payment_refused", "order", o.id, o.payment_method or "")
-    await emit_order(session, o, "order.payment_refused.v1", notifications=[note(
-        o.farmer_id, "Payment not found",
-        "The shop says your money has not come. Please check, then pay, cancel or report it.", o.id)])
+    await emit_order(session, o, "order.payment_refused.v1", notifications=[farmer_note(o, "payment_refused", shop)])
     await session.commit(); return await enrich(session, o, viewer="shop")
 
 async def claim_refund(session, o, from_statuses, status, method=None):
@@ -1040,8 +1057,8 @@ async def refund_given(order_id: str, body: RefundGivenIn, user: User = Depends(
     if o.refund_status not in REFUND_OPEN: raise HTTPException(409, "No refund is waiting on this order")
     await claim_refund(session, o, REFUND_OPEN, "given", body.method)
     await audit(session, user, "order.refund_given", "order", o.id, body.method)
-    await emit_order(session, o, "order.refund_given.v1", method=body.method, notifications=[note(
-        o.farmer_id, "Money given back", "The shop says it gave your money back. Please check and confirm.", o.id)])
+    await emit_order(session, o, "order.refund_given.v1", method=body.method,
+                     notifications=[farmer_note(o, "refund_given", shop)])
     await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/refund-received")
@@ -1220,7 +1237,8 @@ async def report_order(order_id: str, body: ReportIn, user: User = Depends(DRIVE
     label = REPORT_KINDS[body.kind]
     shop = await session.get(Shop, o.shop_id)
     if shop and shop.owner_id: await notify(session, shop.owner_id, "Driver report", label, o.id)
-    await notify(session, o.farmer_id, "Driver report", label, o.id)
+    alert = farmer_note(o, "driver_waiting" if body.kind == "farmer_unavailable" else "driver_report", shop)
+    await notify(session, **alert)
     if body.kind in URGENT_REPORT_KINDS:
         admins = (await session.execute(select(User.id).where(
             User.role == "admin", User.is_active == True))).scalars().all()  # noqa: E712
@@ -1346,8 +1364,7 @@ async def driver_arriving(order_id: str, user: User = Depends(DRIVER), session: 
         AuditLog.action == "order.arriving", AuditLog.entity_id == o.id))).scalar()
     if already: return {"sent": False, "already_sent": True}
     await audit(session, user, "order.arriving", "order", o.id, "about 10 minutes away")
-    await notify(session, o.farmer_id, "Driver is close",
-                 "Your driver is about 10 minutes away. Please be at the drop point with your code.", o.id)
+    await notify(session, **farmer_note(o, "driver_close"))
     await session.commit()
     return {"sent": True, "already_sent": False}
 

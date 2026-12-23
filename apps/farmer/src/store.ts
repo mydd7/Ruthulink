@@ -61,6 +61,10 @@ interface FarmerState {
   addOrder: (o: Order) => void; updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
   /** Key of the order being sent (#709); kept until the order is in. */
+  /** Order alerts (#711). Both are settings of this phone: kept in persist.ts
+   *  and through logout. The prompt starts hidden until its value loads. */
+  alertsOn: boolean; setAlertsOn: (on: boolean) => void;
+  alertPromptDismissed: boolean; setAlertPromptDismissed: (dismissed: boolean) => void;
   orderAttempt: OrderAttempt | null; setOrderAttempt: (a: OrderAttempt | null) => void;
 }
 export const useFarmer = create<FarmerState>((set, get) => ({
@@ -112,6 +116,8 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   })),
   updateOrder: (id, patch) => set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
   setOrders: (orders) => set({ orders }),
+  alertsOn: false, setAlertsOn: (alertsOn) => set({ alertsOn }),
+  alertPromptDismissed: true, setAlertPromptDismissed: (alertPromptDismissed) => set({ alertPromptDismissed }),
   orderAttempt: null,
   setOrderAttempt: (orderAttempt) => set({ orderAttempt }),
 }));

@@ -44,7 +44,11 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
 - POST /auth/otp/request {phone} -> {sent, mock_otp? (dev only)} (SMS parked
   on DLT registration; production returns an error until a provider is set)
 - POST /auth/otp/verify {phone, code, role} -> {access_token, user}
-- GET /me ; DELETE /me (account deletion) ; POST /me/push-token {token}
+- GET /me ; DELETE /me (account deletion) ; POST /me/push-token
+  {token?, lang?: en|te, off?: bool}: token registers this phone, lang picks
+  the language of farmer alerts (may come alone), off stops pushes.
+- GET /me/alerts?limit= -> newest first [{id, title, body, order_id, pushed,
+  created_at}]. The farmer app rings from it while it is open.
 - GET /app/version -> {min_version, latest_version} (forced update)
 
 ## Catalogue (farmer)

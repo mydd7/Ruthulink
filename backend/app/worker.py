@@ -9,6 +9,7 @@ from .db import SessionLocal, init_db
 from .models import Dispute, Order, Shop
 from .services import release_stock, audit, aware
 from .events import emit_order, note, relay_once
+from .farmer_alerts import farmer_note
 
 log = logging.getLogger("rythulink.worker")
 
@@ -31,11 +32,14 @@ async def _claim(session, o, *conditions, **values):
 # A UPI payment the shop has neither confirmed nor refused this long after the
 # deadline goes to an admin (#710). Cash is paid at the counter, so it waits.
 UNCHECKED_PAYMENT_HOURS = 24
+# The last call to pay, this long before the time runs out (#711).
+PAY_REMINDER_MINUTES = 15
 
 async def run_timeouts(session, now=None):
     """Testable: apply all timeouts as of `now`. Commits. Returns counts."""
     now = aware(now) or datetime.now(timezone.utc)
-    counts = {"shop_expired": 0, "driver_timeout": 0, "payment_expired": 0, "payment_unchecked": 0}
+    counts = {"shop_expired": 0, "driver_timeout": 0, "payment_expired": 0, "payment_unchecked": 0,
+              "pay_reminded": 0}
     orders = (await session.execute(select(Order).where(
         Order.state.in_(["requested", "awaiting_driver", "awaiting_payment"])))).scalars().all()
     t = Order.__table__
@@ -47,7 +51,7 @@ async def run_timeouts(session, now=None):
             await release_stock(session, o)
             await audit(session, None, "order.expired", "order", o.id, "shop accept timeout")
             await emit_order(session, o, "order.expired.v1", reason="shop_accept_timeout",
-                             notifications=[note(o.farmer_id, "Order expired", "Shop did not accept in time", o.id)])
+                             notifications=[farmer_note(o, "expired_shop")])
             counts["shop_expired"] += 1
         elif o.state == "awaiting_driver" and o.driver_deadline and aware(o.driver_deadline) <= now:
             if o.driver_timeout_offer and o.payment_declared:
@@ -62,7 +66,7 @@ async def run_timeouts(session, now=None):
                 await release_stock(session, o)
                 await audit(session, None, "order.expired", "order", o.id, "driver timeout, no farmer choice")
                 await emit_order(session, o, "order.expired.v1", reason="driver_timeout_no_choice",
-                                 notifications=[note(o.farmer_id, "Order expired", "No driver found", o.id)])
+                                 notifications=[farmer_note(o, "expired_driver")])
                 counts["driver_timeout"] += 1
             elif not o.driver_timeout_offer:
                 if not await _claim(session, o, t.c.state == "awaiting_driver",
@@ -71,7 +75,7 @@ async def run_timeouts(session, now=None):
                     continue  # driver accepted / farmer switched or cancelled first
                 await audit(session, None, "order.driver_timeout", "order", o.id, "offer pickup/cancel")
                 await emit_order(session, o, "order.driver_timeout.v1",
-                                 notifications=[note(o.farmer_id, "No driver yet", "Choose pickup or cancel", o.id)])
+                                 notifications=[farmer_note(o, "no_driver")])
                 counts["driver_timeout"] += 1
         elif o.state == "awaiting_payment" and o.payment_deadline and aware(o.payment_deadline) <= now \
                 and not o.payment_declared:
@@ -87,7 +91,7 @@ async def run_timeouts(session, now=None):
             await release_stock(session, o)
             await audit(session, None, "order.expired", "order", o.id, "UPI payment timeout")
             await emit_order(session, o, "order.expired.v1", reason="payment_timeout",
-                             notifications=[note(o.farmer_id, "Order expired", "Payment not completed in 60 minutes", o.id)])
+                             notifications=[farmer_note(o, "expired_payment")])
             counts["payment_expired"] += 1
         elif o.state == "awaiting_payment" and o.payment_declared and o.payment_method == "upi" \
                 and o.payment_deadline \
@@ -102,9 +106,25 @@ async def run_timeouts(session, now=None):
             await audit(session, None, "order.disputed", "order", o.id, "shop did not check the payment")
             shop = await session.get(Shop, o.shop_id)
             await emit_order(session, o, "order.disputed.v1", reason="payment_not_checked", notifications=[
-                note(o.farmer_id, "Payment being checked", "The shop has not answered about your payment. The RUTHU team will look at it.", o.id),
+                farmer_note(o, "payment_unchecked"),
                 note(shop.owner_id if shop else None, "Payment not checked", "You have not answered about a farmer's payment. The RUTHU team will look at it.", o.id)])
             counts["payment_unchecked"] += 1
+        elif o.state == "awaiting_payment" and not o.payment_declared and o.payment_deadline \
+                and aware(o.payment_deadline) - timedelta(minutes=PAY_REMINDER_MINUTES) <= now \
+                and (o.pay_reminded_at is None
+                     or aware(o.pay_reminded_at) < aware(o.payment_deadline) - timedelta(minutes=PAY_REMINDER_MINUTES)):
+            # Once per window: a fresh window has a later deadline, so an
+            # older reminder does not count.
+            # Not _claim: writing through the ORM row would move updated_at,
+            # which the admin board reads as "time in this state".
+            res = await session.execute(
+                update(t).where(t.c.id == o.id, t.c.state == "awaiting_payment",
+                                t.c.payment_declared == False)  # noqa: E712
+                .values(pay_reminded_at=now, updated_at=t.c.updated_at)
+                .execution_options(synchronize_session=False))
+            if res.rowcount != 1: continue
+            await emit_order(session, o, "order.pay_reminder.v1", notifications=[farmer_note(o, "pay_soon")])
+            counts["pay_reminded"] += 1
     await session.commit()
     return counts
 

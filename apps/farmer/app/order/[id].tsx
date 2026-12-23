@@ -20,6 +20,7 @@ import { openDriverMap } from '../../src/driverMap';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canCancelNotPaid, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, stopPolling, type CancelStep } from '../../src/orderActions';
 import { RefundCard } from '../../src/RefundCard';
+import { AlertPrompt } from '../../src/AlertPrompt';
 import { openCallShop } from '../../src/callShop';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
@@ -213,6 +214,8 @@ export default function OrderPage() {
       ) : null}
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
+
+      {isServerOrder && !stopPolling(order) ? <AlertPrompt /> : null}
 
       {order.state === 'rejected' && order.rejectReason ? (
         <Notice tone="warn" icon="store-remove-outline">

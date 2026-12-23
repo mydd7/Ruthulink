@@ -42,7 +42,18 @@ class OtpVerify(BaseModel):
     role: str = Field(default="farmer", max_length=16)
     name: Optional[str] = Field(default=None, max_length=120)
     village_id: Optional[str] = Field(default=None, max_length=80)
-class PushToken(BaseModel): token: str = Field(min_length=1, max_length=512)
+class PushToken(BaseModel):
+    """token registers this phone. lang (farmer app, #711) picks the language
+    of the alerts and may come alone, when the phone has no token yet. off
+    stops pushes to this account."""
+    token: Optional[str] = Field(default=None, min_length=1, max_length=512)
+    lang: Optional[Literal["en", "te"]] = None
+    off: bool = False
+    @model_validator(mode="after")
+    def _something(self):
+        if self.token is None and self.lang is None and not self.off:
+            raise ValueError("token is required")
+        return self
 class RegisterIn(BaseModel):
     name: str = Field(min_length=1, max_length=120); phone: str = Field(max_length=20)
     password: str = Field(min_length=6, max_length=128)

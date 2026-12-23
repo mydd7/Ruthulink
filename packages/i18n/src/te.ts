@@ -574,4 +574,12 @@ export const te: Record<TranslationKey, string> = {
   refundBadgeFarmer: 'డబ్బు తిరిగి రావాలి',
   paidButExpiredHint: 'సమయం ముగిసే ముందు చెల్లించారా? ఇక్కడ రాయండి.',
   disputePaymentNotChecked: 'చెల్లింపు గురించి దుకాణం ఒక రోజు వరకు స్పందించలేదు.',
+  // Farmer order alerts (#711); the alert words are in backend/app/farmer_alerts.py
+  farmerAlertTitle: 'చెల్లించే సమయం తెలుసుకోండి',
+  farmerAlertBody: 'దుకాణం అంగీకరించిన తర్వాత చెల్లించడానికి 60 నిమిషాలు ఉంటాయి. మీరు మర్చిపోకుండా మీ ఫోన్ మోగిస్తాం.',
+  farmerAlertOn: 'అలర్ట్‌లు ఆన్ చేయండి',
+  farmerAlertDenied: 'ఈ యాప్‌కు అలర్ట్‌లు ఆపివేయబడ్డాయి. ఫోన్ సెట్టింగ్స్‌లో నోటిఫికేషన్లు ఆన్ చేయండి.',
+  farmerAlertSwitch: 'ఆర్డర్ అలర్ట్‌లు',
+  farmerAlertSwitchOn: 'దుకాణం అంగీకరించినప్పుడు, చెల్లించే సమయంలో, ఆర్డర్ సిద్ధమైనప్పుడు మీ ఫోన్ మోగుతుంది.',
+  farmerAlertSwitchOff: 'చెల్లించే సమయం దాటిపోకుండా ఆన్ చేయండి.',
 };

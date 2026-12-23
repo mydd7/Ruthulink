@@ -574,5 +574,13 @@ export const en = {
   refundBadgeFarmer: 'Money to come back',
   paidButExpiredHint: 'Did you pay just as the time ran out? Write it here.',
   disputePaymentNotChecked: 'The shop did not answer about the payment for a day.',
+  // Farmer order alerts (#711); the alert words are in backend/app/farmer_alerts.py
+  farmerAlertTitle: 'Know when it is time to pay',
+  farmerAlertBody: 'After the shop accepts, you have 60 minutes to pay. We can ring your phone so you do not miss it.',
+  farmerAlertOn: 'Turn on alerts',
+  farmerAlertDenied: 'Alerts are blocked for this app. Turn on notifications in your phone settings.',
+  farmerAlertSwitch: 'Order alerts',
+  farmerAlertSwitchOn: 'Your phone rings when the shop accepts, when it is time to pay and when your order is ready.',
+  farmerAlertSwitchOff: 'Turn on so you do not miss the time to pay.',
 } as const;
 export type TranslationKey = keyof typeof en;
