@@ -94,3 +94,20 @@ describe('delivery Waiting screen copy (#585)', () => {
     expect(waiting).toContain("t('logout')");
   });
 });
+
+// #609: the expanded report cards had no way back — an accidental tap on
+// "Report another problem" / "Farmer not available" could only be escaped by
+// submitting a report or leaving the trip. Both must offer Cancel that
+// collapses the card and sends nothing.
+describe('delivery trip report cards can be cancelled (#609)', () => {
+  const trip = readFileSync(join(__dirname, '..', 'app', 'trip', '[id].tsx'), 'utf8');
+  it('other-problem card cancels back to the collapsed button', () => {
+    expect(trip).toContain('onPress={() => setShowOther(false)}');
+  });
+  it('farmer-unavailable card cancels back to the collapsed button', () => {
+    expect(trip).toContain('onPress={() => setShowUnavailable(false)}');
+  });
+  it('both cancels use the existing translated cancel label', () => {
+    expect(trip.match(/label=\{t\('cancel'\)\}/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+});
