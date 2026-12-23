@@ -1,13 +1,32 @@
 # RythuLink API on Cloudflare Containers
 
-Why: Render free tier sleeps after ~15 min idle and takes 30–60s to wake.
-Cloudflare Containers runs the **same FastAPI Docker image** (`backend/Dockerfile`,
-unchanged) behind a thin Worker proxy (`src/index.ts`). The Neon Postgres
-database does not move. Render stays up as fallback until Cloudflare is proven.
+Production runs on **Cloudflare Containers** (since 2026-12-18): the FastAPI
+backend (`backend/Dockerfile`) behind a thin Worker proxy (`src/index.ts`),
+with Neon Postgres. Render remains only as a fallback sharing the same
+database; it is not the primary host.
+
+## Workers Builds: production `main` only — previews disabled
+
+- Production Workers Builds settings: production branch **`main`**, root
+  directory **`cloudflare`**, build command **`npm run build`**, deploy
+  command **`npx wrangler deploy`**. Pushes to `main` deploy production.
+- **Preview builds are intentionally disabled** (`previews_enabled: false`,
+  set 2026-12-23). They were failing on every PR branch: the preview deploy
+  command `npx wrangler preview` used a separate invalid/insufficient build
+  token and root directory, and failed with Cloudflare Authentication error
+  code 10000 / Invalid access token 9109, while `main` builds were green.
+  PR backend previews are not needed, so the red check was pure noise.
+- Pull requests still run the GitHub JS test/typecheck/lint and backend
+  pytest checks. Older PR heads keep their historical red Workers Builds
+  check until they receive a new commit; that does not mean the PR code is
+  broken.
+- Do **not** re-enable previews without first creating a valid Cloudflare
+  build token with the right permissions and reviewing the preview root
+  directory/build/deploy commands end to end on a throwaway branch.
 
 ## How it fits together
 
-- `wrangler.jsonc` — Worker `rythulink-api` + one Container application
+- `wrangler.jsonc` — Worker `ruthulink` + one Container application
   (`RythuLinkContainer`, default scheduling policy, `basic` instance =
   1/4 vCPU / 1 GiB, `max_instances: 1`, APAC region constraint).
 - The image is built by **GitHub Actions**
@@ -60,12 +79,14 @@ You are on: **Workers & Pages → Create → Select a repository**.
 
 1. Select the **`Ruthulink`** repository → **Next**.
 2. On the build settings screen:
-   - **Project / Worker name:** `rythulink-api` (must match `name` in
+   - **Project / Worker name:** `ruthulink` (must match `name` in
      `wrangler.jsonc`).
    - **Root directory:** `cloudflare`
-   - **Build command:** `npm install`
+   - **Build command:** `npm run build`
    - **Deploy command:** `npx wrangler deploy`
    - Production branch: `main`.
+   - **Preview builds: disabled** (see above — do not enable without a
+     valid build token and a reviewed preview configuration).
 3. Before the first deploy succeeds end-to-end, add the secrets (below).
    The Worker will deploy without them, but the container will refuse to
    start in production mode until `DATABASE_URL`, `JWT_SECRET` and
@@ -105,7 +126,7 @@ Your URL will look like `https://rythulink-api.<your-subdomain>.workers.dev`.
 1. Open `https://rythulink-api.<your-subdomain>.workers.dev/health`
    → expect `{"status":"ok"}` (first hit may take a few seconds while the
    container starts and seeds).
-2. Open `.../api/v1/products` → expect the 57-product list.
+2. Open `.../api/v1/products` → expect the 92-product catalogue.
 3. Open `.../api/v1/shops/directory` → expect the 272 Suryapet shops.
 4. Compare response time with Render after 20+ min idle on both.
 
