@@ -649,6 +649,7 @@ Other (new strings — please still review),olderOrders,older orders,పాత �
 Other (new strings — please still review),decreaseHour,Decrease hour,గంట తగ్గించండి,,
 Other (new strings — please still review),increaseHour,Increase hour,గంట పెంచండి,,
 Other (new strings — please still review),farmerRejectReason,The shop could not take this order: {reason},దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason},error,
+Other (new strings — please still review),photoPickFailed,"Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again.","కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి.",error,
 Other (new strings — please still review),noMandalMatch,No mandal matches,సరిపోయే మండలం లేదు,,
 Other (new strings — please still review),noVillageMatch,No village matches,సరిపోయే ఊరు లేదు,,
 Other (new strings — please still review),navigateToShop,Navigate to shop,షాపుకు దారి చూపించు,,
