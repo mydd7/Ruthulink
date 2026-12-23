@@ -306,8 +306,11 @@ export function PriceTag({ price, mrp, perLabel, large }: {
   );
 }
 
-export function Chip({ label, selected, onPress, icon, disabled }: {
+export function Chip({ label, selected, onPress, icon, disabled, accessibilityLabel }: {
   label: string; selected?: boolean; onPress?: () => void; icon?: IconName; disabled?: boolean;
+  /** Distinct screen-reader label when the visible text alone is
+   *  ambiguous (e.g. shop vs driver "3 ★" rating chips, #663). */
+  accessibilityLabel?: string;
 }) {
   const theme = useTheme();
   // A chip that does nothing (coming-soon district, current selection) must
@@ -315,7 +318,7 @@ export function Chip({ label, selected, onPress, icon, disabled }: {
   if (!onPress || disabled) {
     return (
       <View
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: true, selected: !!selected }}
         style={[
           s.chip,
@@ -330,7 +333,7 @@ export function Chip({ label, selected, onPress, icon, disabled }: {
     );
   }
   return (
-    <AnimatedPressable accessibilityLabel={label} selected={selected} onPress={onPress} scaleTo={0.95}>
+    <AnimatedPressable accessibilityLabel={accessibilityLabel ?? label} selected={selected} onPress={onPress} scaleTo={0.95}>
       <View style={[
         s.chip, tokens.shadowSm,
         selected

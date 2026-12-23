@@ -328,6 +328,8 @@ Location & map,locationSearchHint,"Check the spelling, or clear the search to se
 "Orders, tracking, codes & ratings",reportOtherProblem,Report another problem,మరో సమస్య తెలపండి,,
 "Orders, tracking, codes & ratings",rateDriverTitle,"How was the driver, {name}?",డ్రైవర్ {name} ఎలా చేశారు?,,
 "Orders, tracking, codes & ratings",rateDriverSubmit,Rate the driver,డ్రైవర్‌కు రేటింగ్ ఇవ్వండి,,
+"Orders, tracking, codes & ratings",rateShopStars,"Rate the shop, {count} out of 5 stars",దుకాణానికి 5లో {count} స్టార్లు ఇవ్వండి,,
+"Orders, tracking, codes & ratings",rateDriverStars,"Rate the driver, {count} out of 5 stars",డ్రైవర్‌కు 5లో {count} స్టార్లు ఇవ్వండి,,
 "Help, legal & support",help,Help,సహాయం,,
 "Help, legal & support",privacy,Privacy policy,గోప్యతా విధానం,legal/support,
 "Help, legal & support",terms,Terms of use,వినియోగ నిబంధనలు,legal/support,

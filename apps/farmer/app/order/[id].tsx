@@ -338,7 +338,8 @@ export default function OrderPage() {
         <Card index={4}>
           <SectionTitle>{t('rateTitle')}</SectionTitle>
           <Row>{[1, 2, 3, 4, 5].map((n) => (
-            <Chip key={n} label={`${n} ★`} selected={shopRating.selected === n} onPress={() => setStars(n)} />
+            <Chip key={n} label={`${n} ★`} selected={shopRating.selected === n} onPress={() => setStars(n)}
+              accessibilityLabel={t('rateShopStars', { count: n })} />
           ))}</Row>
           <PrimaryButton label={t('rateSubmit')} icon="star-outline"
             disabled={busy || shopRating.unchanged}
@@ -352,7 +353,8 @@ export default function OrderPage() {
           <SectionTitle>{t('rateDriverTitle', { name: order.driverName })}</SectionTitle>
           <Row>{[1, 2, 3, 4, 5].map((n) => (
             <Chip key={n} label={`${n} ★`} selected={driverRating.selected === n}
-              onPress={() => setDriverStars(n)} />
+              onPress={() => setDriverStars(n)}
+              accessibilityLabel={t('rateDriverStars', { count: n })} />
           ))}</Row>
           <PrimaryButton label={t('rateDriverSubmit')} icon="truck-check-outline"
             disabled={busy || driverRating.unchanged}
