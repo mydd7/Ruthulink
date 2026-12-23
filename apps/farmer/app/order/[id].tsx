@@ -15,6 +15,7 @@ import {
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 import { orderItemDisplayName } from '../../src/orderItemName';
+import { showStaleOrderNotice } from '../../src/orderHistory';
 import { isUpiId, upiPayUrl } from '../../src/upi';
 import { canCancel, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES, type CancelStep } from '../../src/orderActions';
 
@@ -179,6 +180,15 @@ export default function OrderPage() {
         </Row>
       </AppHeader>
 
+      {showStaleOrderNotice({
+        loggedIn, demoMode: DEMO_MODE, isError: query.isError, hasOrder: Boolean(order),
+      }) ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void query.refetch(); }} />
+        </>
+      ) : null}
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 

@@ -1,4 +1,6 @@
-import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from './orderHistory';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { hasOlderOrders, mergeOrderPages, showStaleOrderNotice, showStaleOrdersNotice } from './orderHistory';
 
 const o = (id: string) => ({ id }) as never;
 
@@ -25,5 +27,24 @@ describe('stale orders notice (#518)', () => {
     expect(showStaleOrdersNotice({ ...base, orderCount: 0 })).toBe(false);
     expect(showStaleOrdersNotice({ ...base, loggedIn: false })).toBe(false);
     expect(showStaleOrdersNotice({ ...base, demoMode: true })).toBe(false);
+  });
+});
+
+describe('stale order detail notice (#623)', () => {
+  const base = { loggedIn: true, demoMode: false, isError: true, hasOrder: true };
+  it('warns when a refresh failed but a cached order is on screen', () => {
+    expect(showStaleOrderNotice(base)).toBe(true);
+  });
+  it('does not warn on success, no cached order (full error state), guest or demo', () => {
+    expect(showStaleOrderNotice({ ...base, isError: false })).toBe(false);
+    expect(showStaleOrderNotice({ ...base, hasOrder: false })).toBe(false);
+    expect(showStaleOrderNotice({ ...base, loggedIn: false })).toBe(false);
+    expect(showStaleOrderNotice({ ...base, demoMode: true })).toBe(false);
+  });
+  it('order detail screen wires the notice with retry', () => {
+    const screen = readFileSync(join(__dirname, '..', 'app', 'order', '[id].tsx'), 'utf8');
+    expect(screen).toContain('showStaleOrderNotice({');
+    expect(screen).toContain("t('networkError')");
+    expect(screen).toContain("label={t('retry')}");
   });
 });
