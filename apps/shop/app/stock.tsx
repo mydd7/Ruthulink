@@ -267,6 +267,7 @@ export default function Stock() {
           <Card key={row.product.id} index={Math.min(index, 5)}
             style={isDirty(row) ? { borderColor: tokens.amber, borderWidth: 2 } : undefined}>
             <AnimatedPressable onPress={() => toggleRow(row.product.id)} scaleTo={0.99}
+              expanded={open}
               accessibilityLabel={`${productName(row.product)}: ${summary}`}>
               <Row>
                 <View style={{
