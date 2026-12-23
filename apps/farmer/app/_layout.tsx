@@ -13,6 +13,7 @@ import {
 import { translate, useT } from '@rythulink/i18n';
 import { api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStoreListing, registerOnUnauthorized, updateRequired, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
+import { AlertsWatcher } from '../src/AlertsWatcher';
 import { initAppPersistence } from '../src/persist';
 import { clearPrivateFarmerDataOnLogout } from '../src/logoutCache';
 import { appendRejectionNotice, queuedRejectionMessage } from '../src/queuedOrder';
@@ -199,6 +200,7 @@ export default function Layout() {
               <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 260 }} />
             </View>
             <FarmerTabs />
+            <AlertsWatcher />
             <ToastHost />
           </View>
         </ForcedUpdateGate>

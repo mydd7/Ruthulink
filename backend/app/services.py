@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone, date
 import httpx
 from sqlalchemy import event, select, update
 from sqlalchemy.orm import Session
+from . import farmer_alerts
 from .config import settings
 from .models import AuditLog, Driver, Notification, Order, ShopStock, User, Village
 from .security import norm_phone
@@ -134,9 +135,12 @@ EXPO_BATCH = 100  # Expo accepts up to 100 messages per request
 # for apps known to create it: the shop app creates "orders" at startup
 # (apps/shop/src/alerts.ts). Other roles get Expo's default channel unless
 # the caller names one their app creates (driver new-trip alerts pass
-# "trips", created in apps/delivery/src/alerts.ts). priority "high" lets FCM
+# "trips", created in apps/delivery/src/alerts.ts). The farmer app creates
+# "order_updates" at startup (apps/farmer/src/alerts.ts) and is the only one
+# that sends its language, so a language marks an app that has it. priority "high" lets FCM
 # wake a dozing phone for an alert instead of batching it.
 ROLE_DEFAULT_CHANNEL = {"shop": "orders"}
+FARMER_CHANNEL = "order_updates"
 
 def expo_push_message(token, title, body="", order_id=None, *, sound=False, channel_id=None, kind=None):
     msg = {"to": token, "title": title, "body": body,
@@ -147,7 +151,8 @@ def expo_push_message(token, title, body="", order_id=None, *, sound=False, chan
         msg["channelId"] = channel_id
     return msg
 
-async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None):
+async def notify(session, user_id, title, body="", order_id=None, sound=None, channel_id=None, kind=None,
+                 msg=None, params=None):
     """Record a notification and queue its push. Order state-change
     notifications go through the outbox consumer (#80) and new-trip
     alerts through the driver-offers consumer (#82); a few direct
@@ -156,13 +161,17 @@ async def notify(session, user_id, title, body="", order_id=None, sound=None, ch
     role (shop alerts ring on "orders"). Pushes are sent only after the
     session commits (see _after_commit), in batches and off the request
     path: a slow Expo call can't hold the caller's transaction open, and a
-    rolled-back change never sends a phantom alert."""
+    rolled-back change never sends a phantom alert. msg/params name a farmer
+    alert (farmer_alerts.TEXT), shown in the language chosen in the app."""
     if not user_id: return
     user = await session.get(User, user_id)
+    if msg in farmer_alerts.TEXT:
+        title, body = farmer_alerts.render(msg, user.lang if user else None, params)
     channel = "mock"
     if user and user.push_token:
         channel = "expo"
         role_channel = ROLE_DEFAULT_CHANNEL.get(user.role)
+        if user.role == "farmer" and user.lang: role_channel = FARMER_CHANNEL
         if channel_id is None: channel_id = role_channel
         if sound is None: sound = role_channel is not None
         session.info.setdefault(PENDING_PUSH_KEY, []).append(

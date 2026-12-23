@@ -33,6 +33,7 @@ export const API_PATHS = [
   "/api/v1/mandals",
   "/api/v1/me",
   "/api/v1/me/google",
+  "/api/v1/me/alerts",
   "/api/v1/me/push-token",
   "/api/v1/orders",
   "/api/v1/orders/{order_id}",

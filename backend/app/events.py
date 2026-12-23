@@ -26,6 +26,7 @@ are documented in docs/ARCHITECTURE.md.
 import asyncio, json, logging, os, re
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, exists, and_, or_, delete
+from .farmer_alerts import PAY_ALERTS
 from .models import Order, OutboxEvent, ProcessedEvent, Shop
 from .services import alert_drivers, notify, order_weight, aware
 
@@ -135,9 +136,15 @@ async def notifications_consumer(session, event, payload):
     """Phase-1 consumer: Expo push + Notification row per instruction.
     Runs in the relay, never in a request or a state-change transaction."""
     for n in payload.get("notifications", []):
+        if n.get("msg") in PAY_ALERTS:
+            # The relay catches up after a sleep: "pay by 5:40" must not
+            # arrive once the farmer has paid or the order moved on (#711).
+            order = await session.get(Order, n.get("order_id"))
+            if order is None or order.state != "awaiting_payment" or order.payment_declared: continue
         await notify(session, n["user_id"], n["title"], n.get("body", ""),
                      n.get("order_id"), sound=n.get("sound"),
-                     channel_id=n.get("channel_id"), kind=n.get("kind"))
+                     channel_id=n.get("channel_id"), kind=n.get("kind"),
+                     msg=n.get("msg"), params=n.get("params"))
 
 
 async def driver_offers_consumer(session, event, payload):

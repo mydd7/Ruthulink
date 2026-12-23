@@ -12,6 +12,8 @@ import { savedAttempt } from './placeOrder';
 
 const LANG_KEY = 'rythulink.lang.v1';
 const CART_KEY = 'rythulink.farmer.cart.v1';
+const ALERTS_KEY = 'rythulink.farmer.alerts.v1';
+const ALERT_PROMPT_KEY = 'rythulink.farmer.alertprompt.v1';
 // Live shop-directory overlay (#16): only what differs from the bundled list.
 const DIRECTORY_KEY = 'rythulink.farmer.directory.v1';
 // Last product list that loaded live (#14), for offline / slow network.
@@ -52,6 +54,16 @@ export async function initAppPersistence(): Promise<void> {
   await initPersistence(kv);
 
   try { hydrateLang(await kv.get(LANG_KEY)); } catch { /* ignore */ }
+
+  // Order alerts (#711): on/off, and whether the one-time prompt was answered.
+  try { useFarmer.getState().setAlertsOn((await kv.get(ALERTS_KEY)) === '1'); } catch { /* ignore */ }
+  try { useFarmer.getState().setAlertPromptDismissed((await kv.get(ALERT_PROMPT_KEY)) === '1'); } catch { /* ignore */ }
+  useFarmer.subscribe((s, prev) => {
+    if (s.alertsOn !== prev.alertsOn) void kv.set(ALERTS_KEY, s.alertsOn ? '1' : '0').catch(() => undefined);
+    if (s.alertPromptDismissed !== prev.alertPromptDismissed) {
+      void kv.set(ALERT_PROMPT_KEY, s.alertPromptDismissed ? '1' : '0').catch(() => undefined);
+    }
+  });
 
   // Last live directory, so pins/phones/new shops survive a restart offline.
   // A newer live fetch this launch wins (setDirectoryOverlay checks fetchedAt).

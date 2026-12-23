@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**782 strings** · **272 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**789 strings** · **277 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -309,6 +309,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `refundBadgeFarmer` | Other (new strings — please still review) | money |
 | `paidButExpiredHint` | Other (new strings — please still review) | money |
 | `disputePaymentNotChecked` | Other (new strings — please still review) | money |
+| `farmerAlertTitle` | Other (new strings — please still review) | money |
+| `farmerAlertBody` | Other (new strings — please still review) | money |
+| `farmerAlertDenied` | Other (new strings — please still review) | error |
+| `farmerAlertSwitchOn` | Other (new strings — please still review) | money |
+| `farmerAlertSwitchOff` | Other (new strings — please still review) | money |
 
 ## App, language & common actions (45)
 
@@ -932,7 +937,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (210)
+## Other (new strings — please still review) (217)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1146,3 +1151,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `refundBadgeFarmer` | Money to come back | డబ్బు తిరిగి రావాలి | money |  |
 | `paidButExpiredHint` | Did you pay just as the time ran out? Write it here. | సమయం ముగిసే ముందు చెల్లించారా? ఇక్కడ రాయండి. | money |  |
 | `disputePaymentNotChecked` | The shop did not answer about the payment for a day. | చెల్లింపు గురించి దుకాణం ఒక రోజు వరకు స్పందించలేదు. | money |  |
+| `farmerAlertTitle` | Know when it is time to pay | చెల్లించే సమయం తెలుసుకోండి | money |  |
+| `farmerAlertBody` | After the shop accepts, you have 60 minutes to pay. We can ring your phone so you do not miss it. | దుకాణం అంగీకరించిన తర్వాత చెల్లించడానికి 60 నిమిషాలు ఉంటాయి. మీరు మర్చిపోకుండా మీ ఫోన్ మోగిస్తాం. | money |  |
+| `farmerAlertOn` | Turn on alerts | అలర్ట్‌లు ఆన్ చేయండి |  |  |
+| `farmerAlertDenied` | Alerts are blocked for this app. Turn on notifications in your phone settings. | ఈ యాప్‌కు అలర్ట్‌లు ఆపివేయబడ్డాయి. ఫోన్ సెట్టింగ్స్‌లో నోటిఫికేషన్లు ఆన్ చేయండి. | error |  |
+| `farmerAlertSwitch` | Order alerts | ఆర్డర్ అలర్ట్‌లు |  |  |
+| `farmerAlertSwitchOn` | Your phone rings when the shop accepts, when it is time to pay and when your order is ready. | దుకాణం అంగీకరించినప్పుడు, చెల్లించే సమయంలో, ఆర్డర్ సిద్ధమైనప్పుడు మీ ఫోన్ మోగుతుంది. | money |  |
+| `farmerAlertSwitchOff` | Turn on so you do not miss the time to pay. | చెల్లించే సమయం దాటిపోకుండా ఆన్ చేయండి. | money |  |
