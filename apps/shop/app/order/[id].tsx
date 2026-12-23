@@ -18,6 +18,7 @@ import { canAccept, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey }
 import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
 import { showStaleOrderDetailNotice } from '../../src/orders-load-state';
 import { openOrderLink } from '../../src/order-link';
+import { nextDocumentPhoto, type DocumentPhoto } from '../../src/document-photo';
 import { useShop } from '../../src/store';
 
 const REJECT_REASONS: TranslationKey[] = [
@@ -77,7 +78,8 @@ export default function OrderDetail() {
   const [rejectError, setRejectError] = useState('');
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
-  const [billPhoto, setBillPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [billPhoto, setBillPhoto] = useState<DocumentPhoto | null>(null);
+  const [billUploadFailed, setBillUploadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [linkError, setLinkError] = useState(false);
@@ -195,7 +197,12 @@ export default function OrderDetail() {
     setUploading(true);
     const url = await uploadPhoto(photo);
     setUploading(false);
-    setBillPhoto({ name: photo.name, url });
+    // #659: a failed retake keeps the bill already on the server (same
+    // rule as the licence document, #653) — Mark ready must still send
+    // its URL, with the failure shown separately.
+    const next = nextDocumentPhoto(billPhoto, photo.name, url);
+    setBillPhoto(next.photo);
+    setBillUploadFailed(next.failed);
   };
 
   // Call farmer / Call driver / driver map (#645): a link no app can open
@@ -419,7 +426,7 @@ export default function OrderDetail() {
             onPress={() => { void addBill(); }}
           />
           {billPhoto?.url ? <Body muted>{`${t('billPhoto')}: ${billPhoto.name} ✓`}</Body> : null}
-          {billPhoto && !billPhoto.url ? (
+          {billUploadFailed ? (
             <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice>
           ) : null}
         </Card>
