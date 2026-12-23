@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select, update
 from .config import settings
 from .db import SessionLocal, init_db
-from .models import Order
+from .models import Dispute, Order, Shop
 from .services import release_stock, audit, aware
 from .events import emit_order, note, relay_once
 
@@ -28,10 +28,14 @@ async def _claim(session, o, *conditions, **values):
         setattr(o, k, v)
     return True
 
+# A UPI payment the shop has neither confirmed nor refused this long after the
+# deadline goes to an admin (#710). Cash is paid at the counter, so it waits.
+UNCHECKED_PAYMENT_HOURS = 24
+
 async def run_timeouts(session, now=None):
     """Testable: apply all timeouts as of `now`. Commits. Returns counts."""
     now = aware(now) or datetime.now(timezone.utc)
-    counts = {"shop_expired": 0, "driver_timeout": 0, "payment_expired": 0}
+    counts = {"shop_expired": 0, "driver_timeout": 0, "payment_expired": 0, "payment_unchecked": 0}
     orders = (await session.execute(select(Order).where(
         Order.state.in_(["requested", "awaiting_driver", "awaiting_payment"])))).scalars().all()
     t = Order.__table__
@@ -85,6 +89,22 @@ async def run_timeouts(session, now=None):
             await emit_order(session, o, "order.expired.v1", reason="payment_timeout",
                              notifications=[note(o.farmer_id, "Order expired", "Payment not completed in 60 minutes", o.id)])
             counts["payment_expired"] += 1
+        elif o.state == "awaiting_payment" and o.payment_declared and o.payment_method == "upi" \
+                and o.payment_deadline \
+                and aware(o.payment_deadline) + timedelta(hours=UNCHECKED_PAYMENT_HOURS) <= now:
+            # Nobody answered: an admin decides, the app never guesses about money.
+            if not await _claim(session, o, t.c.state == "awaiting_payment",
+                                t.c.payment_declared == True,  # noqa: E712
+                                state="disputed", previous_state="awaiting_payment",
+                                dispute_reason="payment_not_checked", updated_at=now):
+                continue
+            session.add(Dispute(order_id=o.id, reason="payment_not_checked"))
+            await audit(session, None, "order.disputed", "order", o.id, "shop did not check the payment")
+            shop = await session.get(Shop, o.shop_id)
+            await emit_order(session, o, "order.disputed.v1", reason="payment_not_checked", notifications=[
+                note(o.farmer_id, "Payment being checked", "The shop has not answered about your payment. The RUTHU team will look at it.", o.id),
+                note(shop.owner_id if shop else None, "Payment not checked", "You have not answered about a farmer's payment. The RUTHU team will look at it.", o.id)])
+            counts["payment_unchecked"] += 1
     await session.commit()
     return counts
 

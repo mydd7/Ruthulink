@@ -59,12 +59,29 @@ normalise via `normaliseShop/normaliseProduct/normaliseOrder/normaliseDriver` in
 
 ## Orders
 - POST /orders {shop_id, fulfilment: pickup|delivery, village_id, address?,
-  items:[{product_id, qty}]} -> order (state requested)
+  items:[{product_id, qty}], client_key?} -> 201 order (state requested).
+  client_key (8-64 of A-Z a-z 0-9 _ -): one per checkout attempt. The same
+  farmer sending the same key again gets 200 and the order that exists; the
+  same key with another shop or other items is 409.
 - GET /orders (own, by role) ; GET /orders/{id}
 - POST /orders/{id}/accept (shop; reserves stock atomically)
 - POST /orders/{id}/reject {reason} (shop)
-- POST /orders/{id}/cancel (farmer; also pickup-instead after driver timeout:
-  POST /orders/{id}/switch-to-pickup)
+- POST /orders/{id}/cancel {not_paid?: bool} (farmer; also pickup-instead
+  after driver timeout: POST /orders/{id}/switch-to-pickup). After the farmer
+  declared payment it needs not_paid: true ("no money was sent"), and it is
+  refused once the shop confirmed the money.
+- POST /orders/{id}/shop-cancel {reason, payment_received?: bool} (shop;
+  accepted, awaiting_driver, awaiting_payment, paid, ready). payment_received
+  is required when the farmer declared a payment the shop has not confirmed.
+  If the money came, refund_status becomes due. Reasons out_of_stock and
+  damaged do not put the bags back on sale; every other reason does.
+- POST /orders/{id}/payment-not-received (shop): the declared payment has not
+  come. The farmer gets a fresh 60 minutes; then the order expires.
+- POST /orders/{id}/refund-given {method: upi|cash} (shop) ;
+  POST /orders/{id}/refund-received {received: bool} (farmer).
+  refund_status: due -> given -> received | not_received (-> given again).
+  The platform never moves the money, it only records it. refund_paise is the
+  item total; the delivery fee is between farmer and driver.
 - GET /driver/offers ; POST /orders/{id}/driver-accept (driver; capacity check)
 - POST /orders/{id}/driver-location {lat, lng} (assigned driver; only while paid/ready/out_for_delivery/returning; keeps the latest point only). Orders show `driver_location {lat, lng, at}` to that farmer, shop, driver and admin during those states, else null.
 - POST /orders/{id}/arriving (assigned driver, out_for_delivery) -> {sent, already_sent}: pushes "Driver is close" to the farmer once per trip.
@@ -81,7 +98,9 @@ State machine: requested -(shop accept)-> accepted -(delivery)-> awaiting_driver
 -(driver accept)-> awaiting_payment; pickup: accepted -> awaiting_payment.
 awaiting_payment -(farmer pay + shop confirm)-> paid -> ready ->
 collected | out_for_delivery -> delivered. rejected/cancelled/expired/
-disputed as side states. Timeouts: shop 30 min (opening hours), driver 30 min
+disputed as side states. returned after payment sets refund_status due.
+A UPI payment the shop has neither confirmed nor refused 24 hours after the
+deadline opens a complaint (reason payment_not_checked) for an admin. Timeouts: shop 30 min (opening hours), driver 30 min
 (then farmer offered pickup/cancel), UPI payment 60 min. Every timeout/expiry/
 cancel/reject releases reserved stock. Reservation is a conditional atomic
 update: stock never goes negative, two orders never take the same stock.
@@ -115,8 +134,12 @@ update: stock never goes negative, two orders never take the same stock.
   active}] ; POST /admin/fee-rules (create) ; PATCH /admin/fee-rules/{id} ;
   DELETE /admin/fee-rules/{id}. There is NO PUT /admin/fee-rules.
 - GET /admin/orders?limit=&offset= ; GET /admin/disputes ->
-  [{id, order_id, reason, status, resolution, created_at}] (no farmer/shop
-  names) ; POST /admin/disputes/{id}/resolve {resolution}
+  [{id, order_id, reason, status, resolution, created_at,
+  order_state_before}] (no farmer/shop names) ;
+  POST /admin/disputes/{id}/resolve {resolution, outcome?: continue|refund|
+  no_refund}. continue (default) puts the order back where it was. refund and
+  no_refund stop it: bags still in the shop go back to stock, bags with the
+  driver go to returning first. no_refund is refused for a paid order.
 - POST /admin/users/password-reset {phone, role} -> 201 {code, expires_at,
   user:{id,name,phone,role}}. Only after confirming the caller is the account
   owner (e.g. call back the registered number). Code: 8 digits, valid 30 min,

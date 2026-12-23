@@ -77,6 +77,8 @@ ORDER_EVENTS = {
     "returning": "order.returning.v1",
     "returned": "order.returned.v1",
 }
+# Also emitted without a state change (#710): order.payment_refused.v1,
+# order.refund_given.v1, order.refund_received.v1, order.refund_not_received.v1.
 
 
 def note(user_id, title, body="", order_id=None, **kw):
