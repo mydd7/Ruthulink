@@ -12,6 +12,7 @@ import {
   useSession, type Shop,
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
+import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { ClaimSteps } from '../src/claim-steps';
 import { ClaimPin } from '../src/claim-pin';
 import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } from '../src/orders';
@@ -43,15 +44,19 @@ export default function Claim() {
   const [openHour, setOpenHour] = useState(8);
   const [closeHour, setCloseHour] = useState(20);
   // Real upload: the server needs a file URL, not just the file name.
-  const [photo, setPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadFailed, setUploadFailed] = useState(false);
   const addDocument = async () => {
     const picked = await pickPhoto();
     if (!picked) return;
     setUploading(true);
     const url = await uploadPhoto(picked);
     setUploading(false);
-    setPhoto({ name: picked.name, url });
+    // #653: a failed re-upload keeps the document already on the server.
+    const next = nextDocumentPhoto(photo, picked.name, url);
+    setPhoto(next.photo);
+    setUploadFailed(next.failed);
   };
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
@@ -201,7 +206,7 @@ export default function Claim() {
         icon="camera-outline" disabled={uploading}
         onPress={() => { void addDocument(); }} />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
-      {photo && !photo.url ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
+      {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
         onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none"
         keyboardType="email-address"
