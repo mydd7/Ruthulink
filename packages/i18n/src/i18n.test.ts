@@ -1,6 +1,6 @@
 import { en } from './en';
 import { te } from './te';
-import { rejectReasonCode, rejectReasonText, supportCopy, translate } from './index';
+import { disputeReasonText, rejectReasonCode, rejectReasonText, supportCopy, translate } from './index';
 
 describe('i18n', () => {
   it('telugu covers every english key', () => {
@@ -67,5 +67,18 @@ describe('supportCopy (#628)', () => {
       expect(copy).toContain('help@example.org');
       expect(copy).not.toMatch(/\{\w+\}/);
     }
+  });
+});
+
+describe('cancel reasons and complaint text (#710)', () => {
+  it('a preset cancel reason reads in the reader\'s language', () => {
+    expect(rejectReasonCode(te.rejectReasonDamaged)).toBe('damaged');
+    expect(rejectReasonText('te', 'farmer_asked')).toBe(te.rejectReasonFarmerAsked);
+    expect(rejectReasonText('en', 'payment_not_received')).toBe(en.rejectReasonNoPayment);
+  });
+  it('the complaint the server opens is translated, the farmer\'s own words are not', () => {
+    expect(disputeReasonText('te', 'payment_not_checked')).toBe(te.disputePaymentNotChecked);
+    expect(disputeReasonText('en', ' bags torn ')).toBe('bags torn');
+    expect(disputeReasonText('en', undefined)).toBe('');
   });
 });

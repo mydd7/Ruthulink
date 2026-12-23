@@ -44,6 +44,10 @@ export const REJECT_REASON_KEYS = {
   out_of_stock: 'rejectReasonOutOfStock',
   shop_closed: 'rejectReasonClosed',
   not_in_time: 'rejectReasonNotInTime',
+  // Cancelling after accepting (#710).
+  damaged: 'rejectReasonDamaged',
+  farmer_asked: 'rejectReasonFarmerAsked',
+  payment_not_received: 'rejectReasonNoPayment',
 } as const satisfies Record<string, TranslationKey>;
 export type RejectReasonCode = keyof typeof REJECT_REASON_KEYS;
 
@@ -63,6 +67,12 @@ export function rejectReasonText(lang: Lang, reason: string | null | undefined):
   if (!reason) return '';
   const code = rejectReasonCode(reason);
   return code ? translate(lang, REJECT_REASON_KEYS[code]) : reason.trim();
+}
+
+/** A complaint as the reader should see it: the one the server opens by
+ *  itself is a code (#710), anything else is the farmer's own words. */
+export function disputeReasonText(lang: Lang, reason: string | null | undefined): string {
+  return reason === 'payment_not_checked' ? translate(lang, 'disputePaymentNotChecked') : (reason ?? '').trim();
 }
 
 /**

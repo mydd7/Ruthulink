@@ -192,6 +192,18 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
     client_key: Mapped[str|None] = mapped_column(String, nullable=True)
+    # Cancelled after the shop accepted, or money to give back (#710). RUTHU
+    # never holds money: the shop gives it back and both sides record it.
+    cancel_reason: Mapped[str|None] = mapped_column(Text, nullable=True)
+    cancelled_by: Mapped[str|None] = mapped_column(String, nullable=True)  # farmer|shop|admin
+    # due -> given (shop) -> received | not_received (farmer). not_due: an
+    # admin closed a complaint without a refund. NULL: nothing to give back.
+    refund_status: Mapped[str|None] = mapped_column(String, nullable=True, index=True)
+    refund_method: Mapped[str|None] = mapped_column(String, nullable=True)  # upi|cash
+    refund_updated_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Shop said the declared payment has not come. Kept so the farmer can
+    # still complain after the order ends.
+    payment_refused_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     items = relationship("OrderItem", cascade="all, delete-orphan", lazy="selectin")
 
 class OrderItem(Base):
