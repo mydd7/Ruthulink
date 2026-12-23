@@ -71,6 +71,7 @@ export default function Cart() {
             const product = catalogue?.find((p) => p.id === l.productId)
               ?? (DEMO_MODE ? demoProducts.find((p) => p.id === l.productId) : undefined);
             const pastel = tokens.pastels[pastelFor(l.productId)]!;
+            const displayName = cartLineDisplayName(l, lang, product?.nameTe);
             return (
               <Card key={l.productId} index={i + 1}>
                 <Row>
@@ -81,7 +82,7 @@ export default function Cart() {
                     <ProductArt category={product?.category ?? 'fertiliser'} seed={product ? seedFor(product) : 0} size={56} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Title>{cartLineDisplayName(l, lang, product?.nameTe)}</Title>
+                    <Title>{displayName}</Title>
                     <Caption>₹{rupees(l.pricePaise)} {t(unitLabelKeys(product?.unit).per)}{cartLineWeightKg(l) !== null
                       ? ` · ${t('weightKg', { kg: cartLineWeightKg(l)! })}` : ''}</Caption>
                   </View>
@@ -93,7 +94,12 @@ export default function Cart() {
                 {l.subsidised ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
                 <Row>
                   <Body muted>{t('quantity')}</Body>
-                  <Stepper compact value={l.qty} onChange={(q) => changeQty(l, i, q)} min={0} max={cartLineMaxQty(l)} />
+                  {/* #640: name the product — identical generic stepper
+                      buttons per line are indistinguishable by screen reader. */}
+                  <Stepper compact value={l.qty} onChange={(q) => changeQty(l, i, q)} min={0} max={cartLineMaxQty(l)}
+                    decreaseLabel={`${t('decreaseQty')} · ${displayName}`}
+                    increaseLabel={`${t('increaseQty')} · ${displayName}`}
+                    valueLabel={`${t('quantity')} · ${displayName}: ${l.qty}`} />
                 </Row>
                 {l.stockQty !== undefined && l.qty >= cartLineMaxQty(l) && cartLineMaxQty(l) < 50 ? (
                   <Caption>{t(unitLabelKeys(product?.unit).lowStock, { count: cartLineMaxQty(l) })}</Caption>

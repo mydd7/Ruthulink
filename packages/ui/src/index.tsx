@@ -568,7 +568,8 @@ export function Banner({ title, subtitle, icon, emoji: _emoji, onPress, index }:
 
 /** Number stepper with bounce on change. Buttons are 48dp circles.
  *  Defaults announce a quantity; pass decrease/increase/value labels when
- *  the number is something else (e.g. an opening hour, #601) so screen
+ *  the number is something else (e.g. an opening hour, #601) or when
+ *  several steppers share a screen (e.g. cart lines, #640) so screen
  *  readers hear what is actually being changed. */
 export function Stepper({ value, onChange, min = 0, max = 999, compact,
   decreaseLabel, increaseLabel, valueLabel }: {
