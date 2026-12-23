@@ -14,6 +14,7 @@ import {
   ApiError, DEMO_MODE, SURYAPET_MANDALS, api, isNetworkError, nearestMandal, useSession,
 } from '@rythulink/api';
 import { MY_SHOP, pickPhoto, uploadPhoto } from '../src/lib';
+import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 import { registerLocationPayload, type ShopLocation } from '../src/register-location';
 import { MANDAL_PAGE_SIZE, mandalMatches, mandalPage } from '../src/mandalSearch';
@@ -70,8 +71,9 @@ export default function Register() {
   const { t } = useT();
   const router = useRouter();
   const session = useSession();
-  const [photo, setPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadFailed, setUploadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [openHour, setOpenHour] = useState(8);
@@ -140,7 +142,10 @@ export default function Register() {
     setUploading(true);
     const url = await uploadPhoto(picked);
     setUploading(false);
-    setPhoto({ name: picked.name, url });
+    // #653: a failed re-upload keeps the document already on the server.
+    const next = nextDocumentPhoto(photo, picked.name, url);
+    setPhoto(next.photo);
+    setUploadFailed(next.failed);
   };
 
   const submit = async (values: Values) => {
@@ -210,7 +215,7 @@ export default function Register() {
         onPress={() => { void addDocument(); }}
       />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
-      {photo && !photo.url ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
+      {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check"
         autoCapitalize="none" keyboardType="email-address" error={err('upiId')} />
 
