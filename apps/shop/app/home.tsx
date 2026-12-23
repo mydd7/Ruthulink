@@ -14,9 +14,9 @@ import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
 import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
-import { ordersLoadState } from '../src/orders-load-state';
+import { ordersLoadState, showStaleOrdersNotice } from '../src/orders-load-state';
 import {
-  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
+  SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
 
 export default function Home() {
@@ -64,7 +64,10 @@ export default function Home() {
     setOpen(true);
     void syncAction('/shops/me', 'PATCH', { is_open: true }).then((result) => {
       setOpening(false);
-      if (result === 'error') { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      const outcome = openSyncOutcome(result);
+      if (outcome.revert) { setOpen(false); showToast(t('errorGeneric'), 'alert-circle-outline'); }
+      // Queued offline (#474): not open on the server yet — say so.
+      else if (outcome.messageKey) showToast(t(outcome.messageKey), 'cloud-upload-outline');
       else showToast(t('shopOpen'), 'storefront-outline');
     });
   };
@@ -147,6 +150,13 @@ export default function Home() {
       ) : null}
       {loadState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void ordersQuery.refetch(); }} />
+      ) : null}
+      {/* Cached orders stay on screen after a failed poll (#524), but
+          must not read as current — stats/"all caught up" may be old. */}
+      {showStaleOrdersNotice({
+        demo: DEMO_MODE, isError: ordersQuery.isError, count: orders.length,
+      }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
       ) : null}
 
       {profile && !isOpen ? (

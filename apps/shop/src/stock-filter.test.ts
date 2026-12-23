@@ -1,4 +1,4 @@
-import { LOW_STOCK_MAX, markSaved, matchesStockFilter, qtyPatch } from './stock-filter';
+import { LOW_STOCK_MAX, markSaved, matchesStockFilter, qtyPatch, stockSummaryKind } from './stock-filter';
 
 const row = (qty: number, listed = true, outOfStock = false) => ({ qty, listed, outOfStock });
 
@@ -33,6 +33,48 @@ describe('matchesStockFilter lowStock (#335)', () => {
     expect(matchesStockFilter(row(0, false), 'outOfStock')).toBe(false);
     expect(matchesStockFilter(row(0, false), 'notListed')).toBe(true);
     expect(matchesStockFilter(row(3), 'notListed')).toBe(false);
+  });
+});
+
+describe('matchesStockFilter unlisted draft (#540)', () => {
+  it('an unlisted row with a draft quantity is not In stock until saved', () => {
+    // Owner typed 3 bags on a not-listed product but has not saved:
+    // farmers cannot order it yet, so only All + Not listed may claim it.
+    expect(matchesStockFilter(row(3, false), 'inStock')).toBe(false);
+    expect(matchesStockFilter(row(50, false), 'inStock')).toBe(false);
+    expect(matchesStockFilter(row(3, false), 'notListed')).toBe(true);
+    expect(matchesStockFilter(row(3, false), 'all')).toBe(true);
+  });
+
+  it('buckets partition every row: exactly one of in/low/out/not-listed, low subset of in', () => {
+    for (const listed of [true, false]) {
+      for (const qty of [0, 1, 5, 6, 50]) {
+        for (const outOfStock of [false, true]) {
+          const r = row(qty, listed, outOfStock);
+          const inStock = matchesStockFilter(r, 'inStock');
+          const low = matchesStockFilter(r, 'lowStock');
+          const out = matchesStockFilter(r, 'outOfStock');
+          const notListed = matchesStockFilter(r, 'notListed');
+          if (low) expect(inStock).toBe(true);
+          // In stock and Out of stock never overlap; Not listed stands alone.
+          expect(inStock && out).toBe(false);
+          expect(notListed && (inStock || low || out)).toBe(false);
+          expect(inStock || out || notListed).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe('stockSummaryKind (#540)', () => {
+  it('unlisted rows read Not listed even with a draft quantity', () => {
+    expect(stockSummaryKind(row(3, false))).toBe('notListed');
+    expect(stockSummaryKind(row(0, false))).toBe('notListed');
+  });
+  it('listed rows read In stock / Out of stock as before', () => {
+    expect(stockSummaryKind(row(3))).toBe('inStock');
+    expect(stockSummaryKind(row(0))).toBe('outOfStock');
+    expect(stockSummaryKind(row(3, true, true))).toBe('outOfStock');
   });
 });
 
