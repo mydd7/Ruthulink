@@ -98,12 +98,15 @@ describe('unknown trip weight (#514)', () => {
     expect(screen.getByText(/^\d+ kg$/)).toBeTruthy();
   });
 
-  it('BatchCard omits batch kg and accept-all when weight unknown', async () => {
+  it('BatchCard omits batch kg and accept-all when weight unknown, and says why (#661)', async () => {
     const pair = [{ ...unknown, id: 'u1', remainingCapacityKg: 1000 }, { ...unknown, id: 'u2', remainingCapacityKg: 1000 }];
     await render(<ThemeProvider accent="delivery"><BatchCard batch={offerBatches(pair)[0]!} onAcceptAll={() => {}} /></ThemeProvider>);
     expect(screen.queryByText(/0 kg/)).toBeNull();
     expect(screen.queryByText('Accept all 2')).toBeNull();
     expect(screen.queryByText(/Too heavy/)).toBeNull();
+    // #661: no silent dead end — explain and point at one-by-one accept.
+    expect(screen.getByText(/Weight is not known yet/)).toBeTruthy();
+    expect(screen.getByText(/accept them one at a time/)).toBeTruthy();
   });
 });
 
@@ -134,6 +137,21 @@ describe('delivery BatchCard (#41)', () => {
       </ThemeProvider>,
     );
     expect(screen.getByText('You earn ₹350')).toBeTruthy();
+  });
+
+  it('does not claim too heavy when free vehicle space is unknown (#661)', async () => {
+    // Weight known, but the server sent no remainingCapacityKg and there is
+    // no demo fallback: space is unknown, not established as too small.
+    const noSpace = [{ ...offer, id: 'b1', remainingCapacityKg: undefined }, { ...offer, id: 'b2', remainingCapacityKg: undefined }];
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(noSpace)[0]!} onAcceptAll={() => {}} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText('Accept all 2')).toBeNull();
+    expect(screen.queryByText(/Too heavy/)).toBeNull();
+    expect(screen.getByText(/Vehicle space is not known yet/)).toBeTruthy();
+    expect(screen.getByText(/accept them one at a time/)).toBeTruthy();
   });
 
   it('explains when the orders are too heavy together', async () => {
