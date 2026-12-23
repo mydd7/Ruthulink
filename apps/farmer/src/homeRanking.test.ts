@@ -70,6 +70,40 @@ describe('topShops', () => {
     const orders = [order({ shopId: 'unknown', items: [item('dap')] })];
     expect(topShops(shops, orders, 2).map((r) => r.shop.id)).toEqual(['near', 'mid']);
   });
+  // #744 (slice of #723): most directory shops are unclaimed, so pure
+  // nearest can fill the top-10 with shops he cannot order from while an
+  // approved shop sits below the cut.
+  it('orderable shops surface ahead of nearer non-orderable shops', () => {
+    const many = [
+      ...Array.from({ length: 10 }, (_, i) => shop(`unclaimed-${i}`, i + 1)),
+      shop('approved-far', 25),
+    ];
+    const result = topShops(many, [], 10, new Set(['approved-far']));
+    expect(result.map((r) => r.shop.id)).toEqual([
+      'approved-far',
+      ...Array.from({ length: 9 }, (_, i) => `unclaimed-${i}`),
+    ]);
+    expect(result[0]!.orderable).toBe(true);
+    expect(result[1]!.orderable).toBe(false);
+  });
+  it('bought-here orderable leads; bought non-orderable yields to orderable', () => {
+    const orders = [
+      order({ shopId: 'near', createdAt: '2026-12-10T00:00:00Z', items: [item('dap')] }),
+      order({ shopId: 'trusted', createdAt: '2026-12-01T00:00:00Z', items: [item('dap')] }),
+    ];
+    // 'near' was bought from but is no longer approved; 'trusted' is both.
+    const result = topShops(shops, orders, 10, new Set(['trusted', 'far']));
+    expect(result.map((r) => r.shop.id)).toEqual(['trusted', 'far', 'near', 'mid']);
+  });
+  it('unknown status (no live directory) keeps bought-then-nearest order', () => {
+    const orders = [
+      order({ shopId: 'trusted', createdAt: '2026-12-10T00:00:00Z', items: [item('dap')] }),
+    ];
+    expect(topShops(shops, orders, 10, undefined).map((r) => r.shop.id))
+      .toEqual(['trusted', 'near', 'mid', 'far']);
+    expect(topShops(shops, orders, 10, new Set()).map((r) => r.shop.id))
+      .toEqual(['trusted', 'near', 'mid', 'far']);
+  });
 });
 
 describe('popularProducts', () => {
