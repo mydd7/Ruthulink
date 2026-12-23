@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Screen, AppHeader, Card, Title, Body, SectionHeader, Badge, PrimaryButton,
   Row, Caption, Icon, PriceTag, ProductArt, SavingsBadge, StockBar, tokens,
-  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton,
+  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton, Notice,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import {
@@ -13,6 +13,7 @@ import {
 import { nearbyRealShops, distanceLabel, farmerPointIsApproximate, shopPlaceLabel } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
+import { openCallShop } from '../../src/callShop';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -20,6 +21,7 @@ export default function ShopPage() {
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
+  const [callFailed, setCallFailed] = useState(false);
   const real = nearbyRealShops(session).find((s) => s.id === id);
   const demoShop = DEMO_MODE ? demoShops.find((s) => s.id === id) : undefined;
   const shop = demoShop ?? demoShops[0]!;
@@ -49,7 +51,11 @@ export default function ShopPage() {
   }
   return (
     <Screen bottom={phone ? <PrimaryButton label={t('callShop')} icon="phone-outline"
-      onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
+      onPress={() => {
+        setCallFailed(false);
+        void openCallShop(phone, (u) => Linking.openURL(u))
+          .then((ok) => { if (!ok) setCallFailed(true); });
+      }} /> : undefined}>
       <AppHeader
         eyebrow={real
           ? shopPlaceLabel(real)
@@ -63,6 +69,7 @@ export default function ShopPage() {
           {!real && shop.rating ? <Badge label={`★ ${shop.rating}`} tone="amber" icon="star" /> : null}
         </Row>
       </AppHeader>
+      {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       <Card index={1}>
         {real ? (
           <>
