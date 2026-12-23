@@ -276,6 +276,24 @@ export function earningsDayLabel(date: string, isLast: boolean): TranslationKey 
   return WEEKDAY_KEYS[d.getUTCDay()]!;
 }
 
+/**
+ * Was this trip delivered today (local day)? Home's fallback "trips/earned
+ * today" sum (#647) must follow the delivery day — the server summary counts
+ * that way (#44) — not the day the farmer ordered: a trip ordered yesterday
+ * and delivered this morning is today's work and fee. Demo orders carry no
+ * deliveredAt, only a "today …" / "yesterday …" createdAt label, so those
+ * (and any unreadable deliveredAt) keep the createdAt behaviour.
+ */
+export function deliveredToday(
+  order: Pick<Order, 'createdAt' | 'deliveredAt'>, now = new Date(),
+): boolean {
+  const at = order.deliveredAt ? new Date(order.deliveredAt) : null;
+  if (at && Number.isFinite(at.getTime())) return at.toDateString() === now.toDateString();
+  if (order.createdAt.startsWith('today')) return true;
+  const created = new Date(order.createdAt);
+  return Number.isFinite(created.getTime()) && created.toDateString() === now.toDateString();
+}
+
 /** Problems a driver can report on a trip (server REPORT_KINDS, #45). */
 export type ReportKind =
   | 'damage' | 'farmer_unavailable' | 'bag_mismatch'

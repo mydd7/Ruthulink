@@ -8,7 +8,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, orderWeightKg, rupees, useSession } from '@rythulink/api';
 import { BatchCard, TripCard } from '../src/components';
-import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
+import { deliveredToday, MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
 import { showStaleTripsNotice } from '../src/trips-load-state';
@@ -35,12 +35,9 @@ export default function Home() {
     const stage = progressFor(progress, o).stage;
     return stage === 'toShop' || stage === 'bags' || stage === 'handover' || stage === 'returning';
   }), (o) => progressFor(progress, o).stage);
-  const isToday = (createdAt: string) => {
-    if (createdAt.startsWith('today')) return true;
-    const d = new Date(createdAt);
-    return Number.isFinite(d.getTime()) && d.toDateString() === new Date().toDateString();
-  };
-  const delivered = orders.filter((o) => o.state === 'delivered' && isToday(o.createdAt));
+  // Fallback only (server summary below wins): count by delivery day, not
+  // order day (#647), so it agrees with the server once that loads.
+  const delivered = orders.filter((o) => o.state === 'delivered' && deliveredToday(o));
   // Live: today's figures from the server (counted on the day delivered, #44).
   const today = useDriverEarnings().data?.days.at(-1);
   const earnedPaise = today ? today.earnedPaise : delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0);
