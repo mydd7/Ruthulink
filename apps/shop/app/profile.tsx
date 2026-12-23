@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
-  Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SkeletonCard, Stepper,
-  TextField, Title, ToggleRow,
+  Body, Caption, Card, ErrorState, Notice, PrimaryButton, Row, SecondaryButton, SkeletonCard,
+  Stepper, TextField, Title, ToggleRow,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useSession } from '@rythulink/api';
@@ -11,7 +11,7 @@ import { ProfileScreen } from '../src/common-screens';
 import { MY_SHOP } from '../src/lib';
 import { useShop } from '../src/store';
 import { useLiveShopProfile } from '../src/hooks';
-import { profileDetailsState } from '../src/profile-details';
+import { profileDetailsState, showStaleProfileNotice } from '../src/profile-details';
 import {
   daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
@@ -134,6 +134,18 @@ export default function Profile() {
       ) : null}
       {detailsState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void profileQuery.refetch(); }} />
+      ) : null}
+      {/* Cached details stay after a failed refetch (#406) but must not
+          read as current (#625). */}
+      {showStaleProfileNotice({
+        demoMode: DEMO_MODE, hasShop: !!shop,
+        isLoading: profileQuery.isLoading, isError: profileQuery.isError,
+      }) ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void profileQuery.refetch(); }} />
+        </>
       ) : null}
 
       {shop ? (
