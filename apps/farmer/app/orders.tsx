@@ -14,6 +14,7 @@ import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from '../src/o
 import { useFarmer } from '../src/store';
 import { orderStateBadge } from '../src/orderActions';
 import { orderItemDisplayName } from '../src/orderItemName';
+import { orderCardLabel } from '../src/orderCardLabel';
 
 export default function Orders() {
   const { t, lang } = useT();
@@ -91,8 +92,17 @@ export default function Orders() {
         }) ? (
           <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
         ) : null}
-        {allOrders.map((o, i) => (
-        <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}>
+        {allOrders.map((o, i) => {
+          const shop = o.shopName || t('shop');
+          const date = localiseTime(lang, o.createdAt);
+          const items = o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ');
+          const state = t(`state_${o.state}` as TranslationKey);
+          const total = `₹${rupees(o.itemTotalPaise)}`;
+          return (
+        <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}
+          accessibilityLabel={orderCardLabel({
+            shop, date, items, state, total, track: t('trackOrder'),
+          })}>
           <Row>
             <View style={{
               width: 50, height: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
@@ -102,23 +112,22 @@ export default function Orders() {
                 size={26} color={theme.tintInk} />
             </View>
             <View style={{ flex: 1 }}>
-              <Title>{o.shopName || t('shop')}</Title>
+              <Title>{shop}</Title>
               <Caption>
-                {[localiseTime(lang, o.createdAt),
-                  o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ')]
-                  .filter(Boolean).join(' · ')}
+                {[date, items].filter(Boolean).join(' · ')}
               </Caption>
             </View>
             <Icon name="chevron-right" size={24} color={theme.accent} />
           </Row>
           <Row>
-            <Badge label={t(`state_${o.state}` as TranslationKey)} {...orderStateBadge(o.state)} />
+            <Badge label={state} {...orderStateBadge(o.state)} />
             <View style={{ flex: 1 }} />
-            <Body bold>₹{rupees(o.itemTotalPaise)}</Body>
+            <Body bold>{total}</Body>
           </Row>
           <Body>{t('trackOrder')} →</Body>
         </Card>
-        ))}
+          );
+        })}
         {olderError ? <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice> : null}
         {showOlderButton ? (
           <SecondaryButton label={`${t('showMore')} · ${t('olderOrders')}`} icon="history"
