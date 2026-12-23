@@ -501,6 +501,8 @@ export const en = {
   batchLoad: '{kg} kg together, {free} kg free on your vehicle',
   acceptTogether: 'Accept all {count}',
   batchTooHeavy: 'Too heavy to carry together. You can still accept them one at a time.',
+  batchWeightUnknown: 'Weight is not known yet, so these cannot be accepted together. You can still accept them one at a time.',
+  batchSpaceUnknown: 'Vehicle space is not known yet, so these cannot be accepted together. You can still accept them one at a time.',
   batchPartial: 'Accepted {done} of {count}. The rest are still on offer.',
   handoverPhoto: 'Add a handover photo (optional)',
   handoverPhotoHint: 'A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it.',

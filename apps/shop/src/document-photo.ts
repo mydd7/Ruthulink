@@ -1,4 +1,5 @@
-// Licence-document photo state for claim/register (#653).
+// Uploaded-photo state for claim/register licence document (#653) and
+// the paid order's bill photo (#659).
 //
 // A failed re-upload must not discard a document that already uploaded
 // successfully: submit sends `photo?.url`, so replacing a good document

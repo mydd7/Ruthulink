@@ -118,9 +118,16 @@ export function BatchCard({ batch, onAcceptAll, index }: {
       {batch.fits ? (
         <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
           icon="check-all" onPress={onAcceptAll} />
-      ) : batch.weightKg !== null ? (
+      ) : batch.weightKg === null ? (
+        // #661: unknown weight used to render nothing here — no button and
+        // no reason. Say what is unknown; one-by-one accept still works.
+        <Caption>{t('batchWeightUnknown')}</Caption>
+      ) : batch.freeKg === null ? (
+        // #661: unknown vehicle space is not "too heavy" — don't claim it.
+        <Caption>{t('batchSpaceUnknown')}</Caption>
+      ) : (
         <Caption>{t('batchTooHeavy')}</Caption>
-      ) : null}
+      )}
     </Card>
   );
 }

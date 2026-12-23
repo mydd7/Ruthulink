@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**735 strings** · **238 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**737 strings** · **240 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -273,6 +273,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errLicenceNumber` | Shop app — orders, stock & sales | error; legal/support |
 | `errLicencePhoto` | Shop app — orders, stock & sales | error; legal/support |
 | `errLicenceExpired` | Shop app — orders, stock & sales | error; legal/support |
+| `batchWeightUnknown` | Other (new strings — please still review) | error |
+| `batchSpaceUnknown` | Other (new strings — please still review) | error |
 | `addressFlag_no_vehicle_access` | Cart, checkout & payment | error |
 | `payTimeUpFarmer` | Cart, checkout & payment | money |
 
@@ -892,7 +894,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (169)
+## Other (new strings — please still review) (171)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1053,6 +1055,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `batchLoad` | {kg} kg together, {free} kg free on your vehicle | మొత్తం {kg} కిలోలు, మీ వాహనంలో {free} కిలోల ఖాళీ ఉంది |  |  |
 | `acceptTogether` | Accept all {count} | మొత్తం {count} అంగీకరించండి |  |  |
 | `batchTooHeavy` | Too heavy to carry together. You can still accept them one at a time. | అన్నీ కలిపి తీసుకెళ్లడానికి బరువు ఎక్కువ. ఒక్కొక్కటిగా అంగీకరించవచ్చు. |  |  |
+| `batchWeightUnknown` | Weight is not known yet, so these cannot be accepted together. You can still accept them one at a time. | బరువు ఇంకా తెలియదు, కాబట్టి అన్నీ కలిపి అంగీకరించలేరు. ఒక్కొక్కటిగా అంగీకరించవచ్చు. | error |  |
+| `batchSpaceUnknown` | Vehicle space is not known yet, so these cannot be accepted together. You can still accept them one at a time. | వాహనంలో ఖాళీ ఇంకా తెలియదు, కాబట్టి అన్నీ కలిపి అంగీకరించలేరు. ఒక్కొక్కటిగా అంగీకరించవచ్చు. | error |  |
 | `batchPartial` | Accepted {done} of {count}. The rest are still on offer. | {count} లో {done} అంగీకరించారు. మిగిలినవి ఇంకా అందుబాటులో ఉన్నాయి. |  |  |
 | `handoverPhoto` | Add a handover photo (optional) | అప్పగింత ఫోటో జోడించండి (ఐచ్ఛికం) |  |  |
 | `handoverPhotoHint` | A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it. | రైతు దగ్గర బస్తాల ఫోటో తర్వాత ఏదైనా ప్రశ్న వస్తే ఉపయోగపడుతుంది. మీరు ఇప్పటికే అనుమతిస్తే మాత్రమే మీ లొకేషన్ డెలివరీతో సేవ్ అవుతుంది. |  |  |
