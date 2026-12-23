@@ -55,14 +55,13 @@ export default function Waiting() {
         disabled={busy} onPress={() => { void check(); }} />
     )}>
       <AppHeader eyebrow={t('welcome')}
-        title={suspended ? t('driverSuspended') : t('waitingApproval')} subtitle={t('promoSub')} />
+        title={suspended ? t('driverSuspended') : t('waitingApproval')} subtitle={t('deliveryHomeSub')} />
+      {/* #585: the Banner subtitle already carries the approval hint; a
+          Notice below it repeated the same string verbatim. */}
       <Banner index={1}
         icon={suspended ? 'account-off-outline' : 'card-account-details-outline'}
         title={suspended ? t('driverSuspended') : t('waitingApproval')}
         subtitle={suspended ? t('driverSuspendedHint') : t('waitingApprovalHint')} />
-      {!suspended ? (
-        <Notice tone="info" icon="shield-check-outline">{t('waitingApprovalHint')}</Notice>
-      ) : null}
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
       {suspended ? (
         <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
