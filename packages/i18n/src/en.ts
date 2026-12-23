@@ -11,6 +11,7 @@ export const en = {
   otpPlaceholder: '6-digit code', verify: 'Verify and continue',
   mockOtpNote: 'Demo mode: your code is {code}',
   wrongOtp: 'Wrong code. Please check and try again.',
+  codeIncomplete: 'Enter the full 4-digit code.',
   profileTitle: 'Your details', yourName: 'Your name', namePlaceholder: 'e.g. Ramesh Kumar',
   yourVillage: 'Your village', pickVillage: 'Pick your village',
   useLocation: 'Use my location', locationReason: 'Location helps find shops near you. It is used only for this.',

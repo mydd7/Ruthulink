@@ -12,6 +12,7 @@ export const te: Record<TranslationKey, string> = {
   otpPlaceholder: '6 అంకెల కోడ్', verify: 'నిర్ధారించి కొనసాగించండి',
   mockOtpNote: 'డెమో: మీ కోడ్ {code}',
   wrongOtp: 'తప్పు కోడ్. దయచేసి సరిచూసి మళ్ళీ ప్రయత్నించండి.',
+  codeIncomplete: 'పూర్తి 4 అంకెల కోడ్ ఇవ్వండి.',
   profileTitle: 'మీ వివరాలు', yourName: 'మీ పేరు', namePlaceholder: 'ఉదా: రమేష్ కుమార్',
   yourVillage: 'మీ ఊరు', pickVillage: 'మీ ఊరిని ఎంచుకోండి',
   useLocation: 'నా స్థానాన్ని వాడండి', locationReason: 'దగ్గరలోని దుకాణాలను కనుగొనడానికి స్థానం సహాయపడుతుంది. దీనికే వాడతాము.',
