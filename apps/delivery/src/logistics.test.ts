@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   driverWaitingState, earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  homeStatsKnown, knownOrderWeightKg, localTodayStats, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  homeStatsKnown, knownOrderWeightKg, localTodayStats, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm, visibleOfferCount,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -289,5 +289,25 @@ describe('driverWaitingState (#472)', () => {
   it('approved wins, even if a stale status rides along', () => {
     expect(driverWaitingState({ approved: true, status: 'approved' })).toBe('approved');
     expect(driverWaitingState({ approved: true })).toBe('approved');
+  });
+});
+
+// #591: the Home Offers stat counted stored offers while offline, above the
+// go-online empty state that hides them. Offline means no actionable offers.
+describe('visibleOfferCount (#591)', () => {
+  it('counts offers while online, matching the list below the stat', () => {
+    expect(visibleOfferCount(true, 3)).toBe(3);
+    expect(visibleOfferCount(true, 0)).toBe(0);
+  });
+  it('shows 0 while offline, even with offers still in the store', () => {
+    expect(visibleOfferCount(false, 3)).toBe(0);
+    expect(visibleOfferCount(false, 0)).toBe(0);
+  });
+  it('Home stat is wired through visibleOfferCount with the online state', () => {
+    const { readFileSync } = require('fs') as typeof import('fs');
+    const { join } = require('path') as typeof import('path');
+    const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+    expect(home).toContain('visibleOfferCount(isOnline, offers.length)');
+    expect(home).not.toContain('value={String(offers.length)}');
   });
 });
