@@ -32,7 +32,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
       ? (offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')) : null,
     tripDistanceKm(order) > 0 ? t('kmAway', { km: tripDistanceKm(order).toFixed(1) }) : null,
     onAccept && order.capacityFits === false ? t('tooHeavyForVehicle') : null,
-    t('tripFee', { fee: rupees(order.deliveryFeePaise) }),
+    t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) }),
   ].filter(Boolean).join(', ');
   return (
     <Card onPress={onPress} accessibilityLabel={a11yLabel}

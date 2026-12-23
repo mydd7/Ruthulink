@@ -120,12 +120,13 @@ export default function Checkout() {
       try {
         // Backend OrderCreate is snake_case: items must be
         // [{product_id, qty}] — sending the camelCase OrderItem shape 422s.
-        // village_id must be a real village UUID; the demo default 'v1'
-        // would FK-fail, so omit it and let the backend fall back.
+        // Same village ID as the fee quote (#420): live slug IDs
+        // (v-<mandal>-<village>) are real; demo 'v1' is dropped by
+        // villageIdToSend so the backend falls back instead of FK-failing.
         const res = await apiOrQueue<Record<string, unknown>>('/orders', {
           shop_id: shopId,
           fulfilment: effectiveFulfilment,
-          village_id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(session.villageId) ? session.villageId : undefined,
+          village_id: quoteVillageId,
           address: fullAddress || undefined,
           ...(effectiveFulfilment === 'delivery' ? dropPointFields(drop.point) : {}),
           ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),
