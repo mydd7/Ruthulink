@@ -1,5 +1,8 @@
 import { create } from 'zustand';
-import { DEMO_MODE, demoOrders, demoStock, type Order, type Shop, type ShopStock } from '@rythulink/api';
+import {
+  DEMO_MODE, demoOrders, demoStock,
+  type Order, type OrderState, type Shop, type ShopStock,
+} from '@rythulink/api';
 import { MY_SHOP } from './lib';
 
 // Demo seed: this shop's orders from demoOrders, plus derived demo orders
@@ -32,6 +35,17 @@ const derived: Order[] = [
     ...pickupSeed, id: 'o8', shopId: MY_SHOP.id, shopName: MY_SHOP.name,
     farmerName: 'Demo Farmer 7', farmerPhone: '9000000026',
     state: 'collected', createdAt: 'yesterday 3:30 PM',
+  },
+  {
+    // Failed delivery: driver bringing the bags back, shop confirms (#426).
+    ...deliverySeed, id: 'o9', shopId: MY_SHOP.id, shopName: MY_SHOP.name,
+    farmerName: 'Demo Farmer 8', farmerPhone: '9000000027',
+    state: 'returning', paymentMethod: 'upi', createdAt: 'today 7:10 AM',
+  },
+  {
+    ...deliverySeed, id: 'o10', shopId: MY_SHOP.id, shopName: MY_SHOP.name,
+    farmerName: 'Demo Farmer 9', farmerPhone: '9000000028',
+    state: 'returned', paymentMethod: 'upi', createdAt: 'yesterday 1:15 PM',
   },
 ];
 
@@ -86,7 +100,14 @@ export const useShop = create<ShopState>((set) => ({
   reset: () => set(initial()),
 }));
 
-export const ACTIVE_STATES = [
-  'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery',
-] as const;
-export const PAST_STATES = ['collected', 'delivered', 'rejected', 'cancelled', 'expired', 'disputed'] as const;
+// Every OrderState belongs to exactly one list (store.test.ts guards this):
+// a state in neither vanishes from Orders, Home counts and History.
+// 'returning' is active — the driver is bringing the bags back and the shop
+// must confirm them; 'returned' is past once confirmed.
+export const ACTIVE_STATES: readonly OrderState[] = [
+  'requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready',
+  'out_for_delivery', 'returning',
+];
+export const PAST_STATES: readonly OrderState[] = [
+  'collected', 'delivered', 'rejected', 'cancelled', 'expired', 'disputed', 'returned',
+];
