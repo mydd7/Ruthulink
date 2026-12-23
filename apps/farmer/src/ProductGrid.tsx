@@ -9,6 +9,7 @@ import {
 import { useFarmer } from './store';
 import { useCartSwitchConfirm } from './CartSwitchConfirm';
 import { productCardAction } from './productGridAction';
+import { liveBestOffer } from './liveBestOffer';
 import { productCardName } from './productCardName';
 import { productCardA11yLabel } from './productCardA11y';
 import { pastelFor, seedFor } from './visuals';
@@ -23,22 +24,29 @@ export function ProductGrid({ products }: { products: Product[] }) {
   const setQty = useFarmer((s) => s.setQty);
 
   const visibleShops = demoShops.filter((s) => shopVisible(s.authorisationExpiry, s.approved));
-  const bestOffer = (productId: string) => {
-    if (!DEMO_MODE) return null;
+  // #750: live cards use the server's best orderable-shop offer on the
+  // product itself; demo cards keep the demoStock computation. Either way
+  // the shape is the same and unknown stays null (MRP/'Price at shop').
+  const bestOffer = (p: Product) => {
+    if (!DEMO_MODE) return liveBestOffer(p);
     const offers = demoStock
-      .filter((st) => st.productId === productId && !st.outOfStock && st.qty > 0 &&
+      .filter((st) => st.productId === p.id && !st.outOfStock && st.qty > 0 &&
         visibleShops.some((s) => s.id === st.shopId))
       .sort((a, b) => a.pricePaise - b.pricePaise);
     if (!offers.length) return null;
     const stock = offers[0]!;
-    return { stock, shop: visibleShops.find((s) => s.id === stock.shopId)! };
+    const shop = visibleShops.find((s) => s.id === stock.shopId)!;
+    return {
+      pricePaise: stock.pricePaise, shopId: shop.id,
+      shopName: shop.name, stockQty: stock.qty,
+    };
   };
 
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 }}>
       {products.map((p, index) => {
-        const offer = bestOffer(p.id);
-        const price = offer?.stock.pricePaise ?? null;
+        const offer = bestOffer(p);
+        const price = offer?.pricePaise ?? null;
         const cartQty = cart.find((l) => l.productId === p.id)?.qty ?? 0;
         const action = productCardAction({
           availabilityOnly: p.availabilityOnly, hasPrice: price !== null, cartQty,
@@ -89,10 +97,10 @@ export function ProductGrid({ products }: { products: Product[] }) {
                   return;
                 }
                 // #452: confirm before a different shop clears the cart.
-                requestAdd(offer.shop.id, offer.shop.name, {
+                requestAdd(offer.shopId, offer.shopName, {
                   productId: p.id, productName: p.name, productNameTe: p.nameTe, qty: 1,
-                  pricePaise: offer.stock.pricePaise, weightKg: p.weightKg,
-                  subsidised: p.subsidised, stockQty: offer.stock.qty,
+                  pricePaise: offer.pricePaise, weightKg: p.weightKg,
+                  subsidised: p.subsidised, stockQty: offer.stockQty,
                 }, () => showToast(
                   t('addedToCart', { name: lang === 'te' ? p.nameTe : p.name }), 'cart-check'));
               }}
