@@ -28,7 +28,7 @@ export default function Checkout() {
   const router = useRouter();
   const session = useSession();
   const catalogue = useCatalogue((s) => s.products);
-  const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, addOrder, clearCart } = useFarmer();
+  const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, landmark, setLandmark, deliverySlot: slot, setDeliverySlot: setSlot, addOrder, clearCart } = useFarmer();
   const realShop = nearbyRealShops(session).find((s) => s.id === cartShopId);
   const demoShop = demoShops.find((s) => s.id === cartShopId);
   // Live orders must go to the cart's real shop id; falling back to a demo
@@ -68,8 +68,9 @@ export default function Checkout() {
   const [placedId, setPlacedId] = useState<string | null>(null);
   const [queuedOrder, setQueuedOrder] = useState(false);
   const [sendError, setSendError] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [slot, setSlot] = useState<DeliverySlot>('asap');
+  // Landmark + slot come from the store (#557): screen-local state was
+  // lost on the guest login redirect / leaving checkout, silently
+  // resetting the slot to ASAP and blanking the landmark.
   const drop = useDropPoint();
   const fullAddress = orderAddress(address, landmark);
   const [sending, setSending] = useState(false);
