@@ -1356,6 +1356,8 @@ async def shop_stock_put(product_id: str, body: StockPut, user: User = Depends(S
     shop = await my_shop(session, user)
     product = await session.get(Product, product_id)
     if not product: raise HTTPException(404, "Product not found")
+    if product.availability_only:
+        raise HTTPException(422, "Urea is availability-only; use Telangana Fertilizer Booking App or MeeSeva")
     if product.mrp_paise is not None and body.price_paise > product.mrp_paise:
         raise HTTPException(422, f"Price above MRP ({product.mrp_paise} paise)")
     st = (await session.execute(select(ShopStock).where(ShopStock.shop_id == shop.id,

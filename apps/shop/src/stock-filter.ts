@@ -10,9 +10,14 @@ export interface StockFilterRow {
   qty: number;
   listed: boolean;
   outOfStock: boolean;
+  /** Urea: availability-only, never stocked or sold here (#430). */
+  availabilityOnly?: boolean;
 }
 
 export const matchesStockFilter = (r: StockFilterRow, f: StockFilter): boolean => {
+  // Availability-only rows are not stock: All only, never counted as
+  // in/low/out/not-listed (#430).
+  if (r.availabilityOnly) return f === 'all';
   // Listed required, like low/out below (#540): an unlisted row with a
   // draft quantity is not orderable until saved, so it belongs only to
   // All + Not listed — never double-counted as In stock too.
