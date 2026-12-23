@@ -53,8 +53,11 @@ export default function Waiting() {
       <PrimaryButton label={busy ? t('loading') : t('checkApproval')} icon="refresh"
         disabled={busy} onPress={() => { void check(); }} />
     )}>
+      {/* Header names the app; the Banner below carries the state + hint
+          once. promoSub is farmer copy ("You pay the shop directly") and
+          must not be shown to the shop owner (#595). */}
       <AppHeader eyebrow={t('welcome')}
-        title={suspended ? t('shopSuspended') : t('waitingApproval')} subtitle={t('promoSub')} />
+        title={t('appShop')} subtitle={t('shopHomeSub')} />
       <Banner index={1}
         icon={suspended ? 'store-off-outline' : 'card-account-details-outline'}
         title={suspended ? t('shopSuspended') : t('waitingApproval')}
