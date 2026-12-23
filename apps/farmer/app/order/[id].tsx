@@ -16,7 +16,7 @@ import {
 import { useFarmer } from '../../src/store';
 import { orderItemDisplayName } from '../../src/orderItemName';
 import { isUpiId, upiPayUrl } from '../../src/upi';
-import { canCancel, canDispute, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from '../../src/orderActions';
+import { canCancel, canDispute, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES, type CancelStep } from '../../src/orderActions';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 
@@ -41,6 +41,8 @@ export default function OrderPage() {
   const [upiOpened, setUpiOpened] = useState(false);
   const [upiNoApp, setUpiNoApp] = useState(false);
   const [error, setError] = useState('');
+  // #424: cancel is two-step; first tap only opens the confirm card.
+  const [cancelStep, setCancelStep] = useState<CancelStep>('idle');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
@@ -135,6 +137,29 @@ export default function OrderPage() {
   // Farmers don't need the driver's position on the way back to the shop.
   const tracking = order.fulfilment === 'delivery' && order.state !== 'returning' ? driverTracking(order) : null;
 
+  // #424: shared by both cancel locations (awaiting-driver card and below
+  // the pay card). First tap asks; only the explicit Yes cancels.
+  const onCancelEvent = (event: 'tap-cancel' | 'keep' | 'confirm') => {
+    const next = nextCancelStep(cancelStep, event);
+    setCancelStep(next.step);
+    if (next.cancel) {
+      void act(`/orders/${order.id}/cancel`, undefined, { state: 'cancelled' });
+    }
+  };
+  const cancelControl = cancelStep === 'confirming' ? (
+    <>
+      <Title>{t('cancelConfirmTitle')}</Title>
+      <Body muted>{t('cancelConfirmHint')}</Body>
+      <PrimaryButton label={t('keepOrder')} icon="check-circle-outline" disabled={busy}
+        onPress={() => onCancelEvent('keep')} />
+      <SecondaryButton label={t('yesCancelOrder')} icon="close-circle-outline" danger disabled={busy}
+        onPress={() => onCancelEvent('confirm')} />
+    </>
+  ) : (
+    <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger disabled={busy}
+      onPress={() => onCancelEvent('tap-cancel')} />
+  );
+
   return (
     <Screen bottom={<PrimaryButton label={t('orders')} icon="receipt-text-outline" onPress={() => router.replace('/orders')} />}>
       <AppHeader
@@ -205,8 +230,7 @@ export default function OrderPage() {
           <SecondaryButton label={t('switchToPickup')} icon="storefront-outline" disabled={busy}
             onPress={() => void act(`/orders/${order.id}/switch-to-pickup`, undefined,
               { fulfilment: 'pickup', state: 'awaiting_payment', deliveryFeePaise: 0 })} />
-          <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger disabled={busy}
-            onPress={() => void act(`/orders/${order.id}/cancel`, undefined, { state: 'cancelled' })} />
+          {cancelControl}
         </Card>
       ) : null}
 
@@ -312,8 +336,7 @@ export default function OrderPage() {
       ) : null}
 
       {showCancel ? (
-        <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger disabled={busy}
-          onPress={() => void act(`/orders/${order.id}/cancel`, undefined, { state: 'cancelled' })} />
+        cancelStep === 'confirming' ? <Card index={6}>{cancelControl}</Card> : cancelControl
       ) : null}
 
       {showDispute ? (
