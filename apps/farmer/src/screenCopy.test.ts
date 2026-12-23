@@ -13,7 +13,8 @@ const checkout = readFileSync(join(__dirname, '..', 'app', 'checkout.tsx'), 'utf
 describe('farmer screen copy (audit defect 12)', () => {
   it('guest Profile says guestTitle once (card), not again in the header', () => {
     expect(profile.match(/t\('guestTitle'\)/g)).toHaveLength(1);
-    expect(profile).toContain("guest ? t('profileTitle')");
+    // #563: nameless logged-in farmers also get the plain title.
+    expect(profile).toContain("guest || !greetingName ? t('profileTitle')");
   });
 
   it('Orders header does not carry home subtitle copy', () => {
