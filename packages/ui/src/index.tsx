@@ -320,7 +320,7 @@ export function Chip({ label, selected, onPress, icon, disabled }: {
     );
   }
   return (
-    <AnimatedPressable accessibilityLabel={label} onPress={onPress} scaleTo={0.95}>
+    <AnimatedPressable accessibilityLabel={label} selected={selected} onPress={onPress} scaleTo={0.95}>
       <View style={[
         s.chip, tokens.shadowSm,
         selected
@@ -341,7 +341,7 @@ export function CategoryTile({ label, icon, pastel = 0, selected, onPress }: {
   const theme = useTheme();
   const p = tokens.pastels[pastel % tokens.pastels.length]!;
   return (
-    <AnimatedPressable accessibilityLabel={label} onPress={onPress} scaleTo={0.93}>
+    <AnimatedPressable accessibilityLabel={label} selected={selected} onPress={onPress} scaleTo={0.93}>
       <View style={[s.catTile, tokens.shadowSm, selected && { borderColor: '#123524', backgroundColor: '#123524' }]}>
         <View style={[s.catWell, { backgroundColor: p.bg }]}>
           <Icon name={icon} size={28} color={p.ink} />

@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { AddressFlagCard, BatchCard, PriorAddressNotice, TripCard } from './components';
+import { AddressFlagCard, BatchCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
 import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
@@ -45,6 +45,17 @@ describe('delivery TripCard', () => {
     expect(screen.getByText('Open for 12 more min')).toBeTruthy();
   });
 
+  it('does not claim earnings on a cancelled trip (#542)', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={{ ...offer, state: 'cancelled' }} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText(/You earn/)).toBeNull();
+    expect(screen.getByText('Delivery fee ₹150')).toBeTruthy();
+  });
+
   it('says an offer is closing once its deadline has passed', async () => {
     const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
     await render(
@@ -53,6 +64,30 @@ describe('delivery TripCard', () => {
       </ThemeProvider>,
     );
     expect(screen.getByText('Closing now')).toBeTruthy();
+  });
+});
+
+describe('unknown trip weight (#514)', () => {
+  const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+  const unknown = { ...offer, items: offer.items.map((i) => ({ ...i, weightKg: 0 })) };
+
+  it('TripCard omits the kg badge when weight is unknown, keeps bags', async () => {
+    await render(<ThemeProvider accent="delivery"><TripCard order={unknown} /></ThemeProvider>);
+    expect(screen.queryByText(/^0 kg$/)).toBeNull();
+    expect(screen.getByText(/bags/)).toBeTruthy();
+  });
+
+  it('TripCard still shows known weight', async () => {
+    await render(<ThemeProvider accent="delivery"><TripCard order={offer} /></ThemeProvider>);
+    expect(screen.getByText(/^\d+ kg$/)).toBeTruthy();
+  });
+
+  it('BatchCard omits batch kg and accept-all when weight unknown', async () => {
+    const pair = [{ ...unknown, id: 'u1', remainingCapacityKg: 1000 }, { ...unknown, id: 'u2', remainingCapacityKg: 1000 }];
+    await render(<ThemeProvider accent="delivery"><BatchCard batch={offerBatches(pair)[0]!} onAcceptAll={() => {}} /></ThemeProvider>);
+    expect(screen.queryByText(/0 kg/)).toBeNull();
+    expect(screen.queryByText('Accept all 2')).toBeNull();
+    expect(screen.queryByText(/Too heavy/)).toBeNull();
   });
 });
 
@@ -141,5 +176,34 @@ describe('hard-to-reach address (#48)', () => {
     await act(async () => { fireEvent.changeText(screen.getByDisplayValue('Ask at the tea stall'), ''); });
     await act(async () => { fireEvent.press(screen.getByText('Save for the next driver')); });
     expect(onSave).toHaveBeenLastCalledWith('hard_to_find', '');
+  });
+});
+
+describe('report confirmation (#502)', () => {
+  it('names the problem and sends nothing on Cancel', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <ReportConfirmCard kind="damage" onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Report damage')).toBeTruthy();
+    expect(screen.getByText(/shop and the farmer will be told/)).toBeTruthy();
+    fireEvent.press(screen.getByText('Cancel'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('sends only from the explicit Send report button', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <ReportConfirmCard kind="breakdown" onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('My vehicle broke down')).toBeTruthy();
+    fireEvent.press(screen.getByText('Send report'));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

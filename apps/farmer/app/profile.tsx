@@ -10,6 +10,7 @@ import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useGoogleLink, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { locationLabel } from '../src/location';
+import { profileGreetingName } from '../src/profileGreeting';
 
 export default function Profile() {
   const { t } = useT();
@@ -18,6 +19,11 @@ export default function Profile() {
   const session = useSession();
   const setOrders = useFarmer((s) => s.setOrders);
   const name = session.name || (DEMO_MODE ? 'Demo Farmer 1' : t('profile'));
+  // #563: greet with the full name as entered — never a guessed token
+  // (last word = surname, or "1" for the demo farmer). No stored name
+  // means no personalised greeting, not "Namaste, Profile".
+  const greetingName = profileGreetingName(
+    session.name || (DEMO_MODE ? 'Demo Farmer 1' : ''));
   const guest = !session.loggedIn;
   const google = useGoogleLink(session.loggedIn);
   const menu: { label: string; icon: IconName; go: () => void; danger?: boolean }[] = [
@@ -37,7 +43,7 @@ export default function Profile() {
   return (
     <Screen>
       <AppHeader eyebrow={t('profile')}
-        title={guest ? t('profileTitle') : `${t('greeting')}, ${name.split(' ').slice(-1)[0] ?? name}`}
+        title={guest || !greetingName ? t('profileTitle') : `${t('greeting')}, ${greetingName}`}
         subtitle={`${t('deliveringTo')} · ${locationLabel(t, session)}`} />
       <Card index={1}>
         <Row>

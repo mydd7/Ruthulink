@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**706 strings** · **226 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**714 strings** · **228 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -95,6 +95,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `waitingApprovalHint` | Shop app — registration & claim | legal/support |
 | `stockReminder` | Shop app — orders, stock & sales | money |
 | `pricePerBag` | Shop app — orders, stock & sales | money |
+| `pricePerPack` | Other (new strings — please still review) | money |
 | `priceAboveMrp` | Shop app — orders, stock & sales | money; error |
 | `confirmPayment` | Shop app — orders, stock & sales | money |
 | `uploadBill` | Shop app — orders, stock & sales | money |
@@ -171,6 +172,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `googleUnlinkDone` | Login, account & guest browsing | code/OTP |
 | `priceAtShop` | Home, search, shops & products | money |
 | `mrpOnBag` | Home, search, shops & products | money |
+| `mrpOnPack` | Other (new strings — please still review) | money |
 | `networkError` | App, language & common actions | error |
 | `savedCatalogue` | Other (new strings — please still review) | money |
 | `orderFailed` | Cart, checkout & payment | error |
@@ -557,7 +559,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `addressFlagSaved` | Saved. The next driver for this farmer will see it. | సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు. |  |  |
 | `payTimeUpFarmer` | The time to pay is up. This order will close soon if the shop doesn’t get your payment. | చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది. | money |  |
 
-## Orders, tracking, codes & ratings (60)
+## Orders, tracking, codes & ratings (61)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -573,6 +575,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reportProblem` | Report a problem | సమస్యను తెలియజేయండి |  |  |
 | `reportHint` | Tell us what went wrong. The shop refunds directly; we track it here. | ఏమి తప్పు జరిగిందో చెప్పండి. దుకాణం నేరుగా వాపసు ఇస్తుంది; మేము ఇక్కడ గమనిస్తాము. | money; error |  |
 | `reportSubmit` | Send report | నివేదిక పంపండి |  |  |
+| `reportConfirmHint` | The shop and the farmer will be told about this. Send only if it really happened. | దీని గురించి దుకాణానికి, రైతుకు తెలియజేస్తాము. నిజంగా జరిగితేనే పంపండి. |  |  |
 | `disputeSent` | Report sent. We will follow up. | నివేదిక పంపాము. మేము ఫాలో అప్ చేస్తాము. |  |  |
 | `orders` | Orders | ఆర్డర్లు |  |  |
 | `orderHistory` | Order history | ఆర్డర్ల చరిత్ర |  |  |
@@ -873,21 +876,27 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (147)
+## Other (new strings — please still review) (154)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
 | `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
+| `packsInStock` | {count} packs in stock | {count} ప్యాక్‌లు నిల్వ ఉన్నాయి |  |  |
+| `perPack` | per pack | ప్యాకెట్టుకు |  |  |
+| `inStockPack` | {count} packs in stock | {count} ప్యాకెట్లు నిల్వ ఉన్నాయి |  |  |
+| `lowStockPack` | Only {count} packs left | కేవలం {count} ప్యాకెట్లే మిగిలాయి |  |  |
 | `replaceCartTitle` | Start a new cart? | కొత్త కార్ట్ మొదలుపెట్టాలా? |  |  |
 | `replaceCartBody` | Your cart has items from {current}. One order is from one shop, so adding from {next} will clear those items. | మీ కార్ట్‌లో {current} నుండి వస్తువులు ఉన్నాయి. ఒక ఆర్డర్ ఒకే దుకాణం నుండి కాబట్టి, {next} నుండి వేస్తే ఆ వస్తువులు తొలగిపోతాయి. |  |  |
 | `replaceCartConfirm` | Clear cart and add | కార్ట్ ఖాళీ చేసి వేయండి |  |  |
 | `keepCart` | Keep my cart | నా కార్ట్ ఉంచండి |  |  |
+| `packs` | {count} packs | {count} ప్యాకెట్లు |  |  |
 | `deliverySlot` | When should it arrive? | ఎప్పుడు చేరాలి? |  |  |
 | `slotAsap` | As soon as possible | వీలైనంత త్వరగా |  |  |
 | `slotMorning` | Morning | ఉదయం |  |  |
 | `slotEvening` | Evening | సాయంత్రం |  |  |
 | `deliverySlotNote` | Your preferred time. The shop and driver will try for this. | మీకు కావలసిన సమయం. దుకాణం, డ్రైవర్ దీనికోసం ప్రయత్నిస్తారు. |  |  |
 | `deliverySlotChosen` | Preferred time: {slot} | కావలసిన సమయం: {slot} |  |  |
+| `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
@@ -923,6 +932,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `linkGoogle` | Link Google account | Google ఖాతాను లింక్ చేయండి |  |  |
 | `unlinkGoogle` | Unlink Google account | Google ఖాతా లింక్ తీసివేయండి |  |  |
 | `driverContactPhoneLabel` | Mobile number farmers can call | రైతులు కాల్ చేయగల మొబైల్ నంబర్ |  |  |
+| `mrpOnPack` | MRP on pack | ప్యాకెట్టుపై MRP | money |  |
 | `savedCatalogue` | Showing the product list saved at {date}, because the internet or the server is slow. Shop prices are checked again before you order. | ఇంటర్నెట్ లేదా సర్వర్ నెమ్మదిగా ఉన్నందున {date} కి సేవ్ చేసిన ఉత్పత్తుల జాబితా చూపిస్తున్నాం. ఆర్డర్ చేసే ముందు షాప్ ధరలు మళ్లీ చూస్తాం. | money |  |
 | `upiNoApp` | No UPI app opened. Pay ₹{amount} to {upi} from any UPI app, then tap I have paid. | UPI యాప్ తెరుచుకోలేదు. ఏదైనా UPI యాప్ నుండి {upi} కి ₹{amount} చెల్లించి, తర్వాత నేను చెల్లించాను నొక్కండి. | money |  |
 | `upiConfirmHint` | After paying in your UPI app, come back here and tap I have paid. | మీ UPI యాప్‌లో చెల్లించిన తర్వాత, ఇక్కడికి తిరిగి వచ్చి నేను చెల్లించాను నొక్కండి. | money |  |

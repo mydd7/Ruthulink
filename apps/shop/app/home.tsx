@@ -14,7 +14,7 @@ import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
 import { enableOrderAlerts } from '../src/alerts';
 import { AlertPrompt, shouldShowAlertPrompt } from '../src/AlertPrompt';
-import { ordersLoadState } from '../src/orders-load-state';
+import { ordersLoadState, showStaleOrdersNotice } from '../src/orders-load-state';
 import {
   SALE_STATES, actionsFirst, daysUntil, isToday, needsShopAction, openSyncOutcome, salesByDay, salesWindowMayBeShort, serverWeekSales, sortByUrgency,
 } from '../src/orders';
@@ -150,6 +150,13 @@ export default function Home() {
       ) : null}
       {loadState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void ordersQuery.refetch(); }} />
+      ) : null}
+      {/* Cached orders stay on screen after a failed poll (#524), but
+          must not read as current — stats/"all caught up" may be old. */}
+      {showStaleOrdersNotice({
+        demo: DEMO_MODE, isError: ordersQuery.isError, count: orders.length,
+      }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
       ) : null}
 
       {profile && !isOpen ? (
