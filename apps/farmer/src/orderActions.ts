@@ -1,13 +1,20 @@
 // What a farmer can do on an order, matching the server's rules
 // (backend/app/routes.py cancel_order and dispute_order). Pure so it is
 // unit-tested; the order screen only reads these.
-import type { Order, OrderState } from '@rythulink/api';
+import { refundOpen, type Order, type OrderState } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
 /** States the order screen stops polling in (nothing more will change). */
 export const TERMINAL_STATES: OrderState[] = [
   'delivered', 'collected', 'rejected', 'cancelled', 'expired', 'disputed', 'returned',
 ];
+
+/** Keep checking the order while something on it can still change: money to
+ *  come back, a refund to confirm, or a complaint being looked at (#710). */
+export function stopPolling(order: Pick<Order, 'state' | 'refundStatus'>): boolean {
+  if (order.state === 'disputed' || refundOpen(order) || order.refundStatus === 'given') return false;
+  return TERMINAL_STATES.includes(order.state);
+}
 
 const CANCELLABLE: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment'];
 const DISPUTABLE: OrderState[] = [
@@ -19,9 +26,23 @@ export function canCancel(order: Pick<Order, 'state' | 'paymentDeclared'>): bool
   return CANCELLABLE.includes(order.state) && !order.paymentDeclared;
 }
 
-/** #135: a farmer who paid but whose shop never confirmed must have a remedy. */
-export function canDispute(order: Pick<Order, 'state' | 'paymentDeclared'>): boolean {
-  if (order.state === 'awaiting_payment') return Boolean(order.paymentDeclared);
+/** #710: "I have paid" tapped by mistake. The farmer can take it back and
+ *  cancel, as long as the shop has not confirmed the money. */
+export function canCancelNotPaid(order: Pick<Order, 'state' | 'paymentDeclared'>): boolean {
+  return order.state === 'awaiting_payment' && Boolean(order.paymentDeclared);
+}
+
+/** #135: a farmer who paid but whose shop never confirmed must have a remedy.
+ *  #710: also when the shop says no money came, when the time ran out while
+ *  paying, and while money still has to come back. */
+export function canDispute(
+  order: Pick<Order, 'state' | 'paymentDeclared' | 'paymentRefused' | 'paymentDeadline' | 'refundStatus'>,
+): boolean {
+  if (order.state === 'awaiting_payment') return Boolean(order.paymentDeclared || order.paymentRefused);
+  if (order.state === 'expired') return Boolean(order.paymentDeadline);
+  if (order.state === 'cancelled') {
+    return Boolean(order.paymentRefused) || refundOpen(order) || order.refundStatus === 'given';
+  }
   return DISPUTABLE.includes(order.state);
 }
 

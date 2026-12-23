@@ -8,7 +8,7 @@ import {
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
 import {
-  DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, rupees, useCatalogue, useSession, type Order,
+  DEMO_MODE, ORDERS_PAGE_SIZE, demoProducts, fetchOrders, refundOpen, rupees, useCatalogue, useSession, type Order,
 } from '@rythulink/api';
 import { hasOlderOrders, mergeOrderPages, showStaleOrdersNotice } from '../src/orderHistory';
 import { useFarmer } from '../src/store';
@@ -97,11 +97,12 @@ export default function Orders() {
           const date = localiseTime(lang, o.createdAt);
           const items = o.items.map((it) => `${orderItemDisplayName(it, lang, catalogue, DEMO_MODE ? demoProducts : undefined)} × ${it.qty}`).join(', ');
           const state = t(`state_${o.state}` as TranslationKey);
+          const spokenState = refundOpen(o) ? `${state}, ${t('refundBadgeFarmer')}` : state;
           const total = `₹${rupees(o.itemTotalPaise)}`;
           return (
         <Card key={o.id} index={i + 1} onPress={() => router.push(`/order/${o.id}`)}
           accessibilityLabel={orderCardLabel({
-            shop, date, items, state, total, track: t('trackOrder'),
+            shop, date, items, state: spokenState, total, track: t('trackOrder'),
           })}>
           <Row>
             <View style={{
@@ -121,6 +122,7 @@ export default function Orders() {
           </Row>
           <Row>
             <Badge label={state} {...orderStateBadge(o.state)} />
+            {refundOpen(o) ? <Badge label={t('refundBadgeFarmer')} tone="warn" icon="cash-refund" /> : null}
             <View style={{ flex: 1 }} />
             <Body bold>{total}</Body>
           </Row>

@@ -10,6 +10,7 @@ import type { Order } from '@rythulink/api';
 export const PRIVATE_FARMER_QUERY_KEYS: readonly (readonly string[])[] = [
   ['farmer-orders'],
   ['order'],
+  ['farmer-alerts'],
 ];
 
 /**

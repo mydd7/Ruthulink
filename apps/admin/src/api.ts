@@ -215,6 +215,17 @@ export function issueResetError(status: number, fallback?: string): string {
 export interface AdminDispute {
   id: string; orderId: string; farmerName: string; shopName: string;
   reason: string; status: 'open' | 'resolved'; raisedAt: string;
+  /** The state the order was in when the farmer complained (open ones only). */
+  stateBefore: string;
+}
+export type DisputeOutcome = 'continue' | 'refund' | 'no_refund';
+/** Outcomes the server accepts for a complaint (#710). A paid order is never
+ *  stopped without giving the money back, so "no refund" is not offered. */
+export function disputeOutcomes(stateBefore: string): DisputeOutcome[] {
+  if (['paid', 'ready', 'out_for_delivery', 'returning'].includes(stateBefore)) return ['continue', 'refund'];
+  if (stateBefore === 'awaiting_payment') return ['continue', 'refund', 'no_refund'];
+  if (!stateBefore) return ['continue'];
+  return ['refund', 'no_refund'];
 }
 export interface AdminAuditEntry { id: string; time: string; actor: string; action: string }
 
@@ -227,7 +238,7 @@ export function mapDispute(r: Row): AdminDispute {
     id: str(r.id), orderId: str(r.order_id ?? r.orderId),
     farmerName: str(r.farmerName ?? r.farmer_name), shopName: str(r.shopName ?? r.shop_name),
     reason: str(r.reason), status: str(r.status) === 'resolved' ? 'resolved' : 'open',
-    raisedAt: str(r.created_at ?? r.raisedAt),
+    raisedAt: str(r.created_at ?? r.raisedAt), stateBefore: str(r.order_state_before),
   };
 }
 export function mapAuditEntry(r: Row): AdminAuditEntry {
