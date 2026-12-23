@@ -7,9 +7,14 @@ import {
   EmptyState,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { SURYAPET_MANDALS, useSession, type MandalInfo } from '@rythulink/api';
+import { useQuery } from '@tanstack/react-query';
+import {
+  DEMO_MODE, SURYAPET_MANDALS, fetchVillages, useSession, type MandalInfo,
+} from '@rythulink/api';
 import { useGps } from '../src/useGps';
 import { filterPlaces, visibleMandals } from '../src/locationSearch';
+import { filterPlaces } from '../src/locationSearch';
+import { resolveVillageId } from '../src/villageId';
 
 export default function LocationPicker() {
   const { t } = useT();
@@ -31,10 +36,20 @@ export default function LocationPicker() {
   };
   const { locating, gpsError, locate } = useGps(done);
 
+  // Backend village list so the pick carries its real ID into checkout
+  // (#420); unresolved (offline/not loaded) stores '' — never a stale ID.
+  const villagesQuery = useQuery({
+    queryKey: ['villages'],
+    enabled: !DEMO_MODE,
+    queryFn: fetchVillages,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+
   const pickVillage = (village: string) => {
     if (!mandal) return;
     session.set({
       district: 'Suryapet', mandal: mandal.name, villageName: village,
+      villageId: resolveVillageId(villagesQuery.data ?? [], mandal.name, village),
       latitude: mandal.lat, longitude: mandal.lng, locationSource: 'manual',
     });
     done();

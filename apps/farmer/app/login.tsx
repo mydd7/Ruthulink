@@ -12,6 +12,7 @@ import {
   loginWithPassword, registerWithPassword, loginWithGoogle, type AuthResult,
   resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
+import { loginVillageId } from '../src/villageId';
 
 export default function Login() {
   const { t } = useT();
@@ -32,7 +33,8 @@ export default function Login() {
       phone: r.user.phone ?? '', email: r.user.email ?? '',
       contactPhone: r.user.contact_phone ?? r.user.contactPhone ?? '',
       name: r.user.name || session.name, role: 'farmer', loggedIn: true,
-      villageId: r.user.village_id ?? r.user.villageId ?? session.villageId,
+      // A guest location pick wins over the account village (#420).
+      villageId: loginVillageId(session, r.user.village_id ?? r.user.villageId),
     });
     // Internal paths only (reject protocol-relative '//evil' style values).
     const dest = typeof next === 'string' && /^\/(?!\/)/.test(next) ? next : '/home';
