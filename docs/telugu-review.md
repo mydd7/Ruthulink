@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**735 strings** · **240 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**737 strings** · **240 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -571,7 +571,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `addressFlagSaved` | Saved. The next driver for this farmer will see it. | సేవ్ అయింది. ఈ రైతుకు తదుపరి డ్రైవర్ దీన్ని చూస్తారు. |  |  |
 | `payTimeUpFarmer` | The time to pay is up. This order will close soon if the shop doesn’t get your payment. | చెల్లించే సమయం ముగిసింది. దుకాణానికి మీ చెల్లింపు అందకపోతే ఈ ఆర్డర్ త్వరలో మూసివేయబడుతుంది. | money |  |
 
-## Orders, tracking, codes & ratings (61)
+## Orders, tracking, codes & ratings (63)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -636,6 +636,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `reportOtherProblem` | Report another problem | మరో సమస్య తెలపండి |  |  |
 | `rateDriverTitle` | How was the driver, {name}? | డ్రైవర్ {name} ఎలా చేశారు? |  |  |
 | `rateDriverSubmit` | Rate the driver | డ్రైవర్‌కు రేటింగ్ ఇవ్వండి |  |  |
+| `rateShopStars` | Rate the shop, {count} out of 5 stars | దుకాణానికి 5లో {count} స్టార్లు ఇవ్వండి |  |  |
+| `rateDriverStars` | Rate the driver, {count} out of 5 stars | డ్రైవర్‌కు 5లో {count} స్టార్లు ఇవ్వండి |  |  |
 
 ## Help, legal & support (21)
 

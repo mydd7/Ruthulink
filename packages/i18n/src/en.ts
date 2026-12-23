@@ -508,6 +508,8 @@ export const en = {
   handoverPhotoHint: 'A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it.',
   rateDriverTitle: 'How was the driver, {name}?',
   rateDriverSubmit: 'Rate the driver',
+  rateShopStars: 'Rate the shop, {count} out of 5 stars',
+  rateDriverStars: 'Rate the driver, {count} out of 5 stars',
   driverRatingLine: 'Farmers rate you {stars} ★ ({count} ratings)',
   driverNoRatings: 'No ratings from farmers yet',
   addressFlagTitle: 'Was the drop point hard to reach?',

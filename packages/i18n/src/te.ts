@@ -508,6 +508,8 @@ export const te: Record<TranslationKey, string> = {
   handoverPhotoHint: 'రైతు దగ్గర బస్తాల ఫోటో తర్వాత ఏదైనా ప్రశ్న వస్తే ఉపయోగపడుతుంది. మీరు ఇప్పటికే అనుమతిస్తే మాత్రమే మీ లొకేషన్ డెలివరీతో సేవ్ అవుతుంది.',
   rateDriverTitle: 'డ్రైవర్ {name} ఎలా చేశారు?',
   rateDriverSubmit: 'డ్రైవర్‌కు రేటింగ్ ఇవ్వండి',
+  rateShopStars: 'దుకాణానికి 5లో {count} స్టార్లు ఇవ్వండి',
+  rateDriverStars: 'డ్రైవర్‌కు 5లో {count} స్టార్లు ఇవ్వండి',
   driverRatingLine: 'రైతులు మీకు {stars} ★ ఇచ్చారు ({count} రేటింగ్‌లు)',
   driverNoRatings: 'రైతుల నుండి ఇంకా రేటింగ్‌లు లేవు',
   addressFlagTitle: 'డెలివరీ ప్రదేశానికి చేరుకోవడం కష్టమైందా?',
