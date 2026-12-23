@@ -3,7 +3,7 @@ driver could receive offers and accept trips forever on an expired licence."""
 from datetime import date, timedelta
 import pytest
 from app.models import Driver, Order
-from app.services import driver_licence_expired
+from app.services import driver_licence_expired, ist_today
 
 pytestmark = pytest.mark.asyncio
 API = "/api/v1"
@@ -17,7 +17,9 @@ async def set_expiry(ctx, expiry):
 
 
 async def test_licence_expired_helper():
-    today = date.today()
+    # The helper compares against India's date (#191); date.today() on a UTC
+    # runner is a day behind between 00:00 and 05:29 IST, so use the same clock.
+    today = ist_today()
     class D: licence_expiry = None
     assert driver_licence_expired(D()) is False  # legacy/demo row, no expiry stored
     D.licence_expiry = today
