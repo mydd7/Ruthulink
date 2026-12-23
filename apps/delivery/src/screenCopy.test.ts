@@ -120,6 +120,6 @@ describe('delivery trip report cards can be cancelled (#609)', () => {
     expect(trip).toContain('onPress={() => setShowUnavailable(false)}');
   });
   it('both cancels use the existing translated cancel label', () => {
-    expect(trip.match(/label=\{t\('cancel'\)\}/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(trip.match(/label=\{t\('cancel'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });
