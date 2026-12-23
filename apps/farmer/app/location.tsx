@@ -13,7 +13,6 @@ import {
 } from '@rythulink/api';
 import { useGps } from '../src/useGps';
 import { filterPlaces, visibleMandals } from '../src/locationSearch';
-import { filterPlaces } from '../src/locationSearch';
 import { resolveVillageId } from '../src/villageId';
 
 export default function LocationPicker() {
