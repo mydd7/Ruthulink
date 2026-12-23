@@ -391,6 +391,7 @@ export const en = {
   tripAlertsHint: 'Turn on so you don\'t miss a trip',
   handBackTrip: 'Hand back trip',
   handBackReason: 'Why are you handing it back?',
+  handBackConfirmHint: 'The trip will go to another driver. Pick a reason, then tap Hand back trip only if you cannot do this trip.',
   reasonBreakdown: 'Vehicle broke down',
   reasonTooFar: 'Too far',
   reasonShopClosed: 'Shop closed',

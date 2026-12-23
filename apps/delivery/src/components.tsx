@@ -209,3 +209,43 @@ export function ReportConfirmCard({ kind, busy, onConfirm, onCancel, index }: {
     </Card>
   );
 }
+
+/** Hand-back reasons; values are what driver-release has always received. */
+export const RELEASE_REASONS: { key: TranslationKey; value: string }[] = [
+  { key: 'reasonBreakdown', value: 'breakdown' },
+  { key: 'reasonTooFar', value: 'too far' },
+  { key: 'reasonShopClosed', value: 'shop closed' },
+  { key: 'reasonOther', value: 'other' },
+];
+
+/**
+ * #597: a reason chip used to send driver-release on the tap itself, so one
+ * mis-tap lost the trip with no undo. Chips now only select (as they do for
+ * the address flag); nothing is sent until the explicit confirm button.
+ */
+export function HandBackCard({ busy, onConfirm, onCancel, index }: {
+  busy?: boolean;
+  onConfirm: (reason: string) => void;
+  onCancel: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  const [reason, setReason] = useState<string | null>(null);
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t('handBackReason')}</SectionTitle>
+      <Caption>{t('handBackConfirmHint')}</Caption>
+      <View style={{ gap: 10, alignItems: 'flex-start' }}>
+        {RELEASE_REASONS.map((r) => (
+          <Chip key={r.value} label={t(r.key)} icon="truck-remove-outline"
+            selected={reason === r.value} disabled={busy}
+            onPress={() => setReason(r.value)} />
+        ))}
+      </View>
+      <PrimaryButton label={busy ? t('loading') : t('handBackTrip')} icon="truck-remove-outline"
+        disabled={busy || !reason}
+        onPress={() => { if (reason) onConfirm(reason); }} />
+      <SecondaryButton label={t('cancel')} icon="close" disabled={busy} onPress={onCancel} />
+    </Card>
+  );
+}

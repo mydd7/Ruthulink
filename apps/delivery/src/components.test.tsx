@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '@rythulink/ui';
 import { demoOrders } from '@rythulink/api';
-import { AddressFlagCard, BatchCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
+import { AddressFlagCard, BatchCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, TripCard } from './components';
 import { offerBatches } from './lib';
 import { useDelivery } from './store';
 
@@ -218,7 +218,7 @@ describe('report confirmation (#502)', () => {
     );
     expect(screen.getByText('Report damage')).toBeTruthy();
     expect(screen.getByText(/shop and the farmer will be told/)).toBeTruthy();
-    fireEvent.press(screen.getByText('Cancel'));
+    await act(async () => { fireEvent.press(screen.getByText('Cancel')); });
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -234,5 +234,41 @@ describe('report confirmation (#502)', () => {
     fireEvent.press(screen.getByText('Send report'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe('hand-back confirmation (#597)', () => {
+  it('a reason chip only selects — nothing is sent until confirm', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <HandBackCard onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText(/trip will go to another driver/)).toBeTruthy();
+    // Confirm is disabled before a reason is picked.
+    await act(async () => { fireEvent.press(screen.getByText('Hand back trip')); });
+    expect(onConfirm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Vehicle broke down')); });
+    expect(onConfirm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Hand back trip')); });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith('breakdown');
+  });
+
+  it('changing the selected reason sends the last pick, Cancel sends nothing', async () => {
+    const onConfirm = jest.fn(); const onCancel = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <HandBackCard onConfirm={onConfirm} onCancel={onCancel} />
+      </ThemeProvider>,
+    );
+    await act(async () => { fireEvent.press(screen.getByText('Too far')); });
+    await act(async () => { fireEvent.press(screen.getByText('Shop closed')); });
+    await act(async () => { fireEvent.press(screen.getByText('Cancel')); });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText('Hand back trip')); });
+    expect(onConfirm).toHaveBeenCalledWith('shop closed');
   });
 });
