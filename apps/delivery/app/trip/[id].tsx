@@ -17,6 +17,7 @@ import {
 } from '../../src/lib';
 import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
+import { canCallShop } from '../../src/call-shop';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
 const STAGES = ['offer', 'toShop', 'bags', 'handover', 'done'] as const;
@@ -422,6 +423,15 @@ export default function Trip() {
         <SecondaryButton
           label={`${t('call')}: ${order.farmerPhone}`} icon="phone-outline"
           onPress={() => open(`tel:${order.farmerPhone}`)}
+        />
+      ) : null}
+      {/* #742: shop closed / bags not ready / returning bags — the driver
+          needs the shop too, not only the farmer. Same open() as above, so
+          a failed dialler tap surfaces the generic error (#637). */}
+      {canCallShop(order.shopPhone, stage) ? (
+        <SecondaryButton
+          label={`${t('callShop')}: ${order.shopPhone}`} icon="phone-outline"
+          onPress={() => open(`tel:${order.shopPhone}`)}
         />
       ) : null}
 
