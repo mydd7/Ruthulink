@@ -720,6 +720,8 @@ Other (new strings — please still review),batchTitle,{count} orders from {shop
 Other (new strings — please still review),batchLoad,"{kg} kg together, {free} kg free on your vehicle","మొత్తం {kg} కిలోలు, మీ వాహనంలో {free} కిలోల ఖాళీ ఉంది",,
 Other (new strings — please still review),acceptTogether,Accept all {count},మొత్తం {count} అంగీకరించండి,,
 Other (new strings — please still review),batchTooHeavy,Too heavy to carry together. You can still accept them one at a time.,అన్నీ కలిపి తీసుకెళ్లడానికి బరువు ఎక్కువ. ఒక్కొక్కటిగా అంగీకరించవచ్చు.,,
+Other (new strings — please still review),batchWeightUnknown,"Weight is not known yet, so these cannot be accepted together. You can still accept them one at a time.","బరువు ఇంకా తెలియదు, కాబట్టి అన్నీ కలిపి అంగీకరించలేరు. ఒక్కొక్కటిగా అంగీకరించవచ్చు.",error,
+Other (new strings — please still review),batchSpaceUnknown,"Vehicle space is not known yet, so these cannot be accepted together. You can still accept them one at a time.","వాహనంలో ఖాళీ ఇంకా తెలియదు, కాబట్టి అన్నీ కలిపి అంగీకరించలేరు. ఒక్కొక్కటిగా అంగీకరించవచ్చు.",error,
 Other (new strings — please still review),batchPartial,Accepted {done} of {count}. The rest are still on offer.,{count} లో {done} అంగీకరించారు. మిగిలినవి ఇంకా అందుబాటులో ఉన్నాయి.,,
 Other (new strings — please still review),handoverPhoto,Add a handover photo (optional),అప్పగింత ఫోటో జోడించండి (ఐచ్ఛికం),,
 Other (new strings — please still review),handoverPhotoHint,A photo of the bags with the farmer helps if there is a question later. Your location is saved with the delivery only if you already allowed it.,రైతు దగ్గర బస్తాల ఫోటో తర్వాత ఏదైనా ప్రశ్న వస్తే ఉపయోగపడుతుంది. మీరు ఇప్పటికే అనుమతిస్తే మాత్రమే మీ లొకేషన్ డెలివరీతో సేవ్ అవుతుంది.,,
