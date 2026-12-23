@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select, func, delete, update, or_, case
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
 from .db import get_session
@@ -624,8 +625,29 @@ async def fee_quote(body: FeeQuote, user: User = Depends(optional_user),
     return {"fee_paise": fee, "feePaise": fee, "distance_km": dist}
 
 # ---- Orders ----
+async def order_for_client_key(session, farmer_id: str, body: OrderCreate):
+    """The order this farmer already placed with this checkout key, or None (#709)."""
+    if not body.client_key: return None
+    o = (await session.execute(select(Order).where(
+        Order.farmer_id == farmer_id, Order.client_key == body.client_key))).scalars().first()
+    if o is None: return None
+    asked: dict[str, int] = {}
+    for it in body.items: asked[it.product_id] = asked.get(it.product_id, 0) + it.qty
+    # The farmer may since have switched to pickup, so only shop and items
+    # decide whether it is the same order.
+    if o.shop_id != body.shop_id or asked != {i.product_id: i.qty for i in o.items}:
+        raise HTTPException(409, "This order key was already used for a different order")
+    return o
+
 @router.post("/orders", status_code=201)
-async def create_order(body: OrderCreate, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+async def create_order(body: OrderCreate, response: Response, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+    # A repeat comes first: the shop may have closed or sold out since, but
+    # this order is already in (#709).
+    farmer_id = user.id
+    existing = await order_for_client_key(session, farmer_id, body)
+    if existing:
+        response.status_code = 200
+        return await enrich(session, existing, viewer="farmer")
     if body.fulfilment not in ("pickup", "delivery"): raise HTTPException(422, "fulfilment must be pickup or delivery")
     if body.delivery_slot is not None and body.delivery_slot not in ("asap", "morning", "evening"):
         raise HTTPException(422, "delivery_slot must be asap, morning or evening")
@@ -700,12 +722,21 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
                   state="requested", address=body.address, item_total_paise=total, delivery_fee_paise=fee,
                   pickup_code=f"{secrets.randbelow(9000)+1000}",
                   delivery_otp=f"{secrets.randbelow(9000)+1000}",
-                  shop_deadline=shop_deadline(created, shop.open_hour, shop.close_hour), created_at=created)
+                  shop_deadline=shop_deadline(created, shop.open_hour, shop.close_hour), created_at=created,
+                  client_key=body.client_key)
     if order.delivery_otp == order.pickup_code:
         order.delivery_otp = f"{(int(order.delivery_otp) + 1) % 9000 + 1000}"
     order.items = items
     if contact_phone: user.contact_phone = contact_phone
-    session.add(order); await session.flush()
+    session.add(order)
+    try: await session.flush()
+    except IntegrityError:
+        # Two copies arrived together and the other one won.
+        await session.rollback()
+        existing = await order_for_client_key(session, farmer_id, body)
+        if existing is None: raise
+        response.status_code = 200
+        return await enrich(session, existing, viewer="farmer")
     await audit(session, user, "order.requested", "order", order.id)
     await emit_order(session, order, ORDER_EVENTS["requested"],
                      notifications=[note(shop.owner_id, "New order", "New order request", order.id)]

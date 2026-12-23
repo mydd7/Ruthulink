@@ -125,6 +125,9 @@ class Driver(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    # One order per checkout attempt of a farmer (#709). NULL keys (older
+    # apps) never clash.
+    __table_args__ = (Index("uq_orders_farmer_client_key", "farmer_id", "client_key", unique=True),)
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     farmer_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
     shop_id: Mapped[str] = mapped_column(String, ForeignKey("shops.id"), index=True)
@@ -188,6 +191,7 @@ class Order(Base):
     payment_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    client_key: Mapped[str|None] = mapped_column(String, nullable=True)
     items = relationship("OrderItem", cascade="all, delete-orphan", lazy="selectin")
 
 class OrderItem(Base):

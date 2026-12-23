@@ -8,6 +8,7 @@ import {
 } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
 import { useFarmer, cartLineMaxQty, savedCheckoutDraft, type CartLine } from './store';
+import { savedAttempt } from './placeOrder';
 
 const LANG_KEY = 'rythulink.lang.v1';
 const CART_KEY = 'rythulink.farmer.cart.v1';
@@ -39,6 +40,8 @@ interface SavedCart {
   fulfilment: 'pickup' | 'delivery'; address: string;
   // Checkout draft (#557); optional so pre-#557 payloads still load.
   landmark?: string; deliverySlot?: string;
+  // Key of an order that was being sent (#709).
+  orderAttempt?: unknown;
 }
 
 let started = false;
@@ -103,6 +106,7 @@ export async function initAppPersistence(): Promise<void> {
           fulfilment: saved.fulfilment === 'delivery' ? 'delivery' : 'pickup',
           address: saved.address ?? '',
           ...savedCheckoutDraft(saved),
+          orderAttempt: savedAttempt(saved.orderAttempt),
         });
       }
     }
@@ -116,6 +120,7 @@ export async function initAppPersistence(): Promise<void> {
         cartShopId: s.cartShopId, cartShopName: s.cartShopName, cart: s.cart,
         fulfilment: s.fulfilment, address: s.address,
         landmark: s.landmark, deliverySlot: s.deliverySlot,
+        orderAttempt: s.orderAttempt,
       };
       void kvSetChunked(kv, CART_KEY, JSON.stringify(payload)).catch(() => undefined);
     }, 250);

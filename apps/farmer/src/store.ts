@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { DEMO_MODE, demoOrders, type DeliverySlot, type Fulfilment, type Order } from '@rythulink/api';
+import type { OrderAttempt } from './placeOrder';
 
 // Demo mode starts with a small cart from the demo shop so cart/checkout
 // show real items and totals (screenshots, phone preview). Live mode starts
@@ -59,6 +60,8 @@ interface FarmerState {
   setLandmark: (landmark: string) => void; setDeliverySlot: (slot: DeliverySlot) => void;
   addOrder: (o: Order) => void; updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
+  /** Key of the order being sent (#709); kept until the order is in. */
+  orderAttempt: OrderAttempt | null; setOrderAttempt: (a: OrderAttempt | null) => void;
 }
 export const useFarmer = create<FarmerState>((set, get) => ({
   cartShopId: DEMO_MODE ? 's1' : null,
@@ -99,7 +102,7 @@ export const useFarmer = create<FarmerState>((set, get) => ({
     set({ cart, cartShopId: shopId, cartShopName: shopName });
     return true;
   },
-  clearCart: () => set({ cart: [], cartShopId: null, cartShopName: '' }),
+  clearCart: () => set({ cart: [], cartShopId: null, cartShopName: '', orderAttempt: null }),
   setFulfilment: (fulfilment) => set({ fulfilment }),
   setAddress: (address) => set({ address }),
   setLandmark: (landmark) => set({ landmark }),
@@ -109,6 +112,8 @@ export const useFarmer = create<FarmerState>((set, get) => ({
   })),
   updateOrder: (id, patch) => set((s) => ({ orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) })),
   setOrders: (orders) => set({ orders }),
+  orderAttempt: null,
+  setOrderAttempt: (orderAttempt) => set({ orderAttempt }),
 }));
 /**
  * #452: true when adding from `shopId` would silently drop the current
