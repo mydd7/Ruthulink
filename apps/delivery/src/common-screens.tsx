@@ -76,7 +76,6 @@ export function InfoScreen({ kind }: { kind: 'privacy' | 'terms' }) {
 export function SupportScreen() {
   const { t, lang } = useT();
   const goBack = useGoBack('/profile');
-<<<<<<< HEAD
   // #603: a failed tel:/mailto: open (no dialer/mail app) used to be
   // swallowed, so the tap looked dead exactly when the driver needed help.
   const [linkFailed, setLinkFailed] = useState(false);
@@ -84,25 +83,17 @@ export function SupportScreen() {
     setLinkFailed(false);
     Linking.openURL(url).catch(() => setLinkFailed(true));
   };
-=======
-  const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
   // #628: no fake contact — actions render only for configured channels
   // (real values land in SUPPORT under #4); copy says "being set up" until then.
   const phone = SUPPORT.phone?.trim() || null;
   const email = SUPPORT.email?.trim() || null;
->>>>>>> pr/632
   return (
     <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
       <AppHeader title={t('support')} subtitle={t('deliveryHomeSub')} />
       <Card index={1}>
         <Body>{supportCopy(lang, SUPPORT)}</Body>
       </Card>
-<<<<<<< HEAD
       {linkFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
-      <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
-        onPress={() => open(`tel:${SUPPORT.phone}`)} />
-      <SecondaryButton label={SUPPORT.email} icon="email-outline" onPress={() => open(`mailto:${SUPPORT.email}`)} />
-=======
       {phone ? (
         <SecondaryButton label={`${t('call')}: ${phone}`} icon="phone-outline"
           onPress={() => open(`tel:${phone}`)} />
@@ -110,7 +101,6 @@ export function SupportScreen() {
       {email ? (
         <SecondaryButton label={email} icon="email-outline" onPress={() => open(`mailto:${email}`)} />
       ) : null}
->>>>>>> pr/632
     </Screen>
   );
 }
