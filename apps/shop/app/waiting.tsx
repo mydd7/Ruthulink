@@ -5,7 +5,7 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import { ApiError, DEMO_MODE, fetchMyShop, isNetworkError, useSession } from '@rythulink/api';
-import { shopWaitingState, type ShopWaitingState } from '../src/orders';
+import { shopWaitingState, waitingCheckErrorKey, type ShopWaitingState } from '../src/orders';
 
 export default function Waiting() {
   const { t } = useT();
@@ -33,8 +33,15 @@ export default function Waiting() {
       if (next === 'approved') router.replace('/home');
       else if (!quiet) setMessage(next === 'suspended' ? t('shopSuspendedHint') : t('notApprovedYet'));
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) router.replace('/claim');
-      else if (!quiet) setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
+      const status = e instanceof ApiError ? e.status : undefined;
+      if (status === 404) router.replace('/claim');
+      else {
+        // Even the quiet arrival check announces failure (#635): the
+        // default pending copy must not read as confirmed when the
+        // check never completed.
+        const key = waitingCheckErrorKey({ network: isNetworkError(e), status });
+        if (key) setMessage(t(key));
+      }
     } finally {
       setBusy(false);
     }

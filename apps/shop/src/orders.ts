@@ -295,3 +295,19 @@ export function shopWaitingState(profile: { approved: boolean; status?: string }
   if (profile.status === 'suspended') return 'suspended';
   return profile.approved || profile.status === 'approved' ? 'approved' : 'pending';
 }
+
+/**
+ * Error notice for a failed Waiting-screen approval check (#635). The
+ * arrival check used to be quiet, so a network/server failure left the
+ * default "pending approval" copy standing as if confirmed — a suspended
+ * shop was told to keep waiting and nobody knew a re-check was needed.
+ * Every failure is announced now, manual or arrival; 404 (no shop yet)
+ * returns null because the caller routes to claim instead.
+ */
+export function waitingCheckErrorKey(input: {
+  network: boolean;
+  status?: number;
+}): 'networkError' | 'errorGeneric' | null {
+  if (input.status === 404) return null;
+  return input.network ? 'networkError' : 'errorGeneric';
+}

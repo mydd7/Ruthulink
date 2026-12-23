@@ -185,3 +185,13 @@ describe('shopWaitingState (#422)', () => {
     expect(shopWaitingState({ approved: true, status: 'suspended' })).toBe('suspended');
   });
 });
+
+describe('waitingCheckErrorKey (#635)', () => {
+  it('a failed arrival check is announced, not silent pending', () => {
+    const { waitingCheckErrorKey } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(waitingCheckErrorKey({ network: true })).toBe('networkError');
+    expect(waitingCheckErrorKey({ network: false, status: 500 })).toBe('errorGeneric');
+    // No shop yet routes to claim instead of an error notice.
+    expect(waitingCheckErrorKey({ network: false, status: 404 })).toBeNull();
+  });
+});
