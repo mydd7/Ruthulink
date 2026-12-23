@@ -81,6 +81,10 @@ class OrderCreate(BaseModel):
     # Contact mobile for the driver, needed on delivery when the farmer's
     # account has no phone (Google sign-in, #269). Ignored otherwise.
     contact_phone: Optional[str] = Field(default=None, max_length=20)
+    # One key per checkout attempt (#709). The app re-sends it when the reply
+    # was lost, so the repeat returns the same order. Older apps send none.
+    client_key: Optional[str] = Field(default=None, min_length=8, max_length=64,
+                                      pattern=r"^[A-Za-z0-9_-]+$")
 class RejectIn(BaseModel):
     reason: str = Field(default="", max_length=500)
     @field_validator("reason")
