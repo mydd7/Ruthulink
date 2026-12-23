@@ -13,6 +13,7 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
+import { ClaimPin } from '../src/claim-pin';
 import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } from '../src/orders';
 import { claimFieldErrors } from '../src/claim-form';
 import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
@@ -227,12 +228,10 @@ export default function Claim() {
           onChange={setCloseHour} compact />
       </Row>
       <Notice tone="info" icon="map-marker-outline">{`${t('gpsPinTitle')}: ${t('gpsPinReason')} ${t('gpsOptional')}`}</Notice>
-      {pin
-        ? <Notice tone="ok" icon="map-marker-check-outline">{t('locationPinned')}</Notice>
-        : (
-          <SecondaryButton label={locating ? t('loading') : t('useMyLocation')}
-            icon="crosshairs-gps" disabled={locating} onPress={() => { void useGps(); }} />
-        )}
+      {/* A wrong pin stays fixable (#559): re-pin replaces it on success,
+          a failed re-pin keeps the previous pin and shows gpsError. */}
+      <ClaimPin pinned={pin !== null} locating={locating}
+        onPin={() => { void useGps(); }} />
       {gpsError ? <Notice tone="warn" icon="alert-circle-outline">{gpsError}</Notice> : null}
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
       <SecondaryButton label={t('claimTitle')} icon="magnify"
