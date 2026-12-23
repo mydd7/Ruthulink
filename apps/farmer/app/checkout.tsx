@@ -17,6 +17,7 @@ import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '..
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
 import { checkoutActionDisabled } from '../src/checkoutAction';
+import { unitLabelKeys } from '../src/unitLabel';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -255,7 +256,7 @@ export default function Checkout() {
             <Row key={l.productId}>
               <View style={{ flex: 1 }}>
                 <Body>{cartLineDisplayName(l, lang, product?.nameTe)} × {l.qty}</Body>
-                <Caption>₹{rupees(l.pricePaise)} {t('perBag')}</Caption>
+                <Caption>₹{rupees(l.pricePaise)} {t(unitLabelKeys(product?.unit).per)}</Caption>
               </View>
               <Body bold>₹{rupees(l.pricePaise * l.qty)}</Body>
             </Row>

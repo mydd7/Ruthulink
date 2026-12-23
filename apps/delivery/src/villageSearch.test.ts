@@ -20,6 +20,27 @@ describe('driver register village picker (#363)', () => {
     expect(villageMatches(villages, 'no-such-village')).toHaveLength(0);
   });
 
+  it('multi-word queries match across fields in any order (#522)', () => {
+    // Village names repeat across mandals: "village + mandal" is how a
+    // driver disambiguates, in either order, with stray spaces.
+    const rows = [
+      { id: 'a', name: 'Rampur', nameTe: 'రాంపూర్', mandal: 'Suryapet' },
+      { id: 'b', name: 'Rampur', nameTe: 'రాంపూర్', mandal: 'Kodad' },
+      { id: 'c', name: 'Kothapalli', nameTe: 'కొత్తపల్లి', mandal: 'Suryapet' },
+    ];
+    expect(villageMatches(rows, 'Rampur Suryapet').map((v) => v.id)).toEqual(['a']);
+    expect(villageMatches(rows, 'Kodad Rampur').map((v) => v.id)).toEqual(['b']);
+    expect(villageMatches(rows, '  Rampur   Suryapet  ').map((v) => v.id)).toEqual(['a']);
+    // Mixed scripts: Telugu village name + English mandal.
+    expect(villageMatches(rows, 'రాంపూర్ Kodad').map((v) => v.id)).toEqual(['b']);
+    expect(villageMatches(rows, 'కొత్తపల్లి Kodad')).toHaveLength(0);
+  });
+
+  it('a word that matches nothing still yields no results (#522)', () => {
+    expect(villageMatches(villages, 'Rampur NoSuchMandal')).toHaveLength(0);
+    expect(villageMatches(villages, 'NoSuchVillage Suryapet')).toHaveLength(0);
+  });
+
   it('pages 8 at a time and reports how many remain hidden', () => {
     const all = villageMatches(villages, '');
     const first = villagePage(all, VILLAGE_PAGE_SIZE);
