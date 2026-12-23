@@ -7,7 +7,7 @@ import {
   useDirectory, hydrateCatalogue, useCatalogue, type KVAdapter,
 } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
-import { useFarmer, cartLineMaxQty, type CartLine } from './store';
+import { useFarmer, cartLineMaxQty, savedCheckoutDraft, type CartLine } from './store';
 
 const LANG_KEY = 'rythulink.lang.v1';
 const CART_KEY = 'rythulink.farmer.cart.v1';
@@ -37,6 +37,8 @@ function adapter(): KVAdapter {
 interface SavedCart {
   cartShopId: string | null; cartShopName: string; cart: CartLine[];
   fulfilment: 'pickup' | 'delivery'; address: string;
+  // Checkout draft (#557); optional so pre-#557 payloads still load.
+  landmark?: string; deliverySlot?: string;
 }
 
 let started = false;
@@ -100,6 +102,7 @@ export async function initAppPersistence(): Promise<void> {
           cartShopName: cart.length ? (saved.cartShopName ?? '') : '',
           fulfilment: saved.fulfilment === 'delivery' ? 'delivery' : 'pickup',
           address: saved.address ?? '',
+          ...savedCheckoutDraft(saved),
         });
       }
     }
@@ -112,6 +115,7 @@ export async function initAppPersistence(): Promise<void> {
       const payload: SavedCart = {
         cartShopId: s.cartShopId, cartShopName: s.cartShopName, cart: s.cart,
         fulfilment: s.fulfilment, address: s.address,
+        landmark: s.landmark, deliverySlot: s.deliverySlot,
       };
       void kvSetChunked(kv, CART_KEY, JSON.stringify(payload)).catch(() => undefined);
     }, 250);

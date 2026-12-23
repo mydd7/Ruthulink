@@ -13,7 +13,9 @@ import {
 } from '@rythulink/api';
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { ClaimSteps } from '../src/claim-steps';
-import { claimHours, expiryDateState, formatDateInput, hourLabel } from '../src/orders';
+import { ClaimPin } from '../src/claim-pin';
+import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } from '../src/orders';
+import { claimFieldErrors } from '../src/claim-form';
 import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 import { claimPhoneValid, claimSubmitErrorKey } from '../src/claim-validation';
 
@@ -99,7 +101,10 @@ export default function Claim() {
   const expiryValid = expiryState === 'ok';
   const phoneValid = claimPhoneValid(phone);
   const formValid = authorisationNo.trim().length >= 3 && expiryValid && phoneValid
-    && /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim());
+    && UPI_PATTERN.test(upiId.trim());
+  // A disabled submit button gives no reason (#553): name the field that
+  // is wrong, like Register/Profile do. Empty fields stay quiet.
+  const fieldErrors = claimFieldErrors(authorisationNo, upiId);
 
   const submit = async () => {
     if (!selected || busy || !formValid) return;
@@ -182,7 +187,8 @@ export default function Claim() {
       <AppHeader eyebrow={t('welcome')} title={t('claimFormTitle')} subtitle={selected.name} />
       <Body muted>{[selected.address, selected.mandal].filter(Boolean).join(' · ')}</Body>
       <TextField label={t('authorisationNo')} icon="shield-check-outline"
-        value={authorisationNo} onChangeText={setAuthorisationNo} />
+        value={authorisationNo} onChangeText={setAuthorisationNo}
+        error={fieldErrors.authorisationNo ? t(fieldErrors.authorisationNo) : undefined} />
       <TextField label={t('authorisationExpiry')} icon="calendar-outline"
         value={authorisationExpiry}
         onChangeText={(v) => setAuthorisationExpiry(formatDateInput(v))}
@@ -197,7 +203,9 @@ export default function Claim() {
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
       {photo && !photo.url ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
-        onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none" />
+        onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none"
+        keyboardType="email-address"
+        error={fieldErrors.upiId ? t(fieldErrors.upiId) : undefined} />
       <TextField label={t('shopPhone')} icon="cellphone" value={phone}
         onChangeText={(v) => setPhone(v.replace(/[^0-9+]/g, '').slice(0, 13))}
         placeholder={t('phonePlaceholder')} keyboardType="phone-pad" maxLength={13}
@@ -220,12 +228,10 @@ export default function Claim() {
           onChange={setCloseHour} compact />
       </Row>
       <Notice tone="info" icon="map-marker-outline">{`${t('gpsPinTitle')}: ${t('gpsPinReason')} ${t('gpsOptional')}`}</Notice>
-      {pin
-        ? <Notice tone="ok" icon="map-marker-check-outline">{t('locationPinned')}</Notice>
-        : (
-          <SecondaryButton label={locating ? t('loading') : t('useMyLocation')}
-            icon="crosshairs-gps" disabled={locating} onPress={() => { void useGps(); }} />
-        )}
+      {/* A wrong pin stays fixable (#559): re-pin replaces it on success,
+          a failed re-pin keeps the previous pin and shows gpsError. */}
+      <ClaimPin pinned={pin !== null} locating={locating}
+        onPin={() => { void useGps(); }} />
       {gpsError ? <Notice tone="warn" icon="alert-circle-outline">{gpsError}</Notice> : null}
       {submitError ? <Notice tone="warn" icon="alert-circle-outline">{submitError}</Notice> : null}
       <SecondaryButton label={t('claimTitle')} icon="magnify"
