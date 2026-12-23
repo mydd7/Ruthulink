@@ -12,6 +12,7 @@ import { useLiveShopOrders } from '../src/hooks';
 import {
   FILTER_LABEL, allOrdersFallbackCount, filterOrders, sortByUrgency, type OrderFilter,
 } from '../src/orders';
+import { showOrderFilterCounts, showStaleOrdersNotice } from '../src/orders-load-state';
 
 const FILTERS: OrderFilter[] = ['all', 'new', 'payment', 'pack', 'handover'];
 
@@ -20,6 +21,8 @@ export default function Orders() {
   const router = useRouter();
   const active = sortByUrgency(useShop((s) => s.orders)
     .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state)));
+  // All loaded orders, so a stale "No orders" (none active) still warns.
+  const loadedCount = useShop((s) => s.orders.length);
   const query = useLiveShopOrders(true);
   const [refreshing, setRefreshing] = useState(false);
   const params = useLocalSearchParams<{ filter?: string }>();
@@ -31,6 +34,12 @@ export default function Orders() {
   }, [params.filter]);
   const orders = filterOrders(active, filter);
   const fallback = allOrdersFallbackCount(filter, active.length, orders.length);
+  // No "(0)" on the chips until the first fetch settles (#516): above
+  // the skeleton/error state a zero count is a guess, not a fact.
+  const showCounts = showOrderFilterCounts({
+    demo: DEMO_MODE, isLoading: query.isLoading,
+    isError: query.isError, count: active.length,
+  });
   return (
     <Screen
       refreshing={refreshing || query.isRefetching}
@@ -39,6 +48,13 @@ export default function Orders() {
         query.refetch().finally(() => setRefreshing(false));
       } : undefined}>
       <AppHeader title={t('orders')} subtitle={t('shopHomeSub')} />
+      {/* Cached orders stay on screen after a failed poll (#524), but
+          chip counts/list must not read as current. */}
+      {showStaleOrdersNotice({
+        demo: DEMO_MODE, isError: query.isError, count: loadedCount,
+      }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+      ) : null}
       {/* Filter by what the shop has to do: new / waiting payment / pack / hand over. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
@@ -46,7 +62,7 @@ export default function Orders() {
           const count = filterOrders(active, f).length;
           return (
             <Chip key={f} selected={filter === f} onPress={() => setFilter(f)}
-              label={`${t(FILTER_LABEL[f])} (${count})`} />
+              label={showCounts ? `${t(FILTER_LABEL[f])} (${count})` : t(FILTER_LABEL[f])} />
           );
         })}
       </ScrollView>

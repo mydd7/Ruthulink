@@ -1,7 +1,7 @@
 import type { Order } from '@rythulink/api';
 import {
   driverWaitingState, earningsDayLabel, errorKey, farmerMapsUrl, mapsUrl, minutesUntil, otherProblems, queuedRejectionMessage,
-  noOffersKnown, offerBatches, orderActiveStops, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
+  knownOrderWeightKg, noOffersKnown, offerBatches, orderActiveStops, reportLabelKey, returnWaitLeftMin, shopMapsUrl, showEmergency, tripDistanceKm,
 } from './lib';
 import { progressFor, serverStage } from './store';
 
@@ -191,6 +191,36 @@ describe('offer batches (#41)', () => {
 
   it('does not fit when the server says one order alone is too heavy', () => {
     expect(offerBatches([a, { ...b, capacityFits: false }])[0]!.fits).toBe(false);
+  });
+
+  it('unknown item weight: batch weight is null and never fits (#514)', () => {
+    const unknown = { ...a, items: [{ productId: 'p', productName: 'X', qty: 2, pricePaise: 100, weightKg: 0 }] };
+    const batches = offerBatches([unknown, b]);
+    expect(batches[0]!.weightKg).toBeNull();
+    expect(batches[0]!.fits).toBe(false);
+  });
+});
+
+describe('knownOrderWeightKg (#514)', () => {
+  const item = (weightKg: number, qty = 1) => ({ productId: 'p', productName: 'X', qty, pricePaise: 100, weightKg });
+  it('sums when every item weight is known', () => {
+    expect(knownOrderWeightKg({ items: [item(50, 2), item(25)] })).toBe(125);
+  });
+  it('null when weight unknown (0), mixed, non-finite, negative, or empty', () => {
+    expect(knownOrderWeightKg({ items: [item(0, 2)] })).toBeNull();
+    expect(knownOrderWeightKg({ items: [item(50), item(0)] })).toBeNull();
+    expect(knownOrderWeightKg({ items: [item(Number.NaN)] })).toBeNull();
+    expect(knownOrderWeightKg({ items: [item(-5)] })).toBeNull();
+    expect(knownOrderWeightKg({ items: [] })).toBeNull();
+  });
+});
+
+describe('reportLabelKey (#502)', () => {
+  it('labels every confirmable report kind with its existing string', () => {
+    expect(reportLabelKey('damage')).toBe('reportDamage');
+    expect(reportLabelKey('bag_mismatch')).toBe('bagsMismatch');
+    expect(reportLabelKey('breakdown')).toBe('problem_breakdown');
+    expect(reportLabelKey('fee_dispute')).toBe('problem_fee_dispute');
   });
 });
 

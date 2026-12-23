@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -6,7 +6,7 @@ import {
   Screen, AppHeader, Body, Caption, SectionHeader, Badge,
   EmptyState, SearchBar, CategoryTile, ShopCard,
   BottomActionBar, FadeInView, Icon, SkeletonProductGrid, ErrorState, Notice,
-  showToast, tokens, AppText, AnimatedPressable, ProductBag,
+  SecondaryButton, showToast, tokens, AppText, AnimatedPressable, ProductBag,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -14,9 +14,9 @@ import {
   fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
 import {
-  nearbyRealShops, distanceLabel, locationLabel, farmerPoint, farmerPointIsApproximate,
+  nearbyRealShops, locationLabel, farmerPoint, farmerPointIsApproximate, shopMetaLabel,
 } from '../src/location';
-import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
+import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src/shopStatus';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
@@ -24,6 +24,7 @@ import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
 import { useCartSwitchConfirm } from '../src/CartSwitchConfirm';
 import { productMatchesQuery } from '../src/productSearch';
+import { unitLabelKeys } from '../src/unitLabel';
 import {
   buyAgainItems, mostBoughtProducts, popularProducts, reorderOffer, topShops,
   type BuyAgainItem,
@@ -53,6 +54,9 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [reordering, setReordering] = useState<string | null>(null);
+  // Synchronous in-flight guard (#488): state alone lands after re-render,
+  // so a fast second tap could still slip through before disabled applies.
+  const reorderingRef = useRef(false);
 
   // Live catalogue only: on failure show error+retry, never demo products
   // with demo prices that checkout would then try to order for real.
@@ -72,7 +76,9 @@ export default function Home() {
     if (ordersQuery.data) setOrders(ordersQuery.data);
   }, [ordersQuery.data, setOrders]);
   // Live claimed/approved status so an unclaimed directory shop never
-  // looks orderable. Failure just means no status badge, not fake status.
+  // looks orderable. Failure means no status badge (never fake status)
+  // plus a warning notice with retry (#532), so the stale top-10 list
+  // does not look current.
   const directoryQuery = useQuery({
     queryKey: ['directory-shops'],
     enabled: !DEMO_MODE,
@@ -116,10 +122,12 @@ export default function Home() {
    * no longer stocks it, land on the product page to pick another shop.
    */
   const quickReorder = async (item: BuyAgainItem) => {
+    if (reorderingRef.current) return; // double-tap / two-card race guard (#488)
     if (DEMO_MODE || item.product.availabilityOnly) {
       router.push(`/product/${item.product.id}`);
       return;
     }
+    reorderingRef.current = true;
     setReordering(item.product.id);
     try {
       const offers = await fetchProductShops(item.product.id, farmerPoint(session));
@@ -143,6 +151,7 @@ export default function Home() {
     } catch {
       router.push(`/product/${item.product.id}`);
     } finally {
+      reorderingRef.current = false;
       setReordering(null);
     }
   };
@@ -228,22 +237,23 @@ export default function Home() {
                         <View style={{ flex: 1, gap: 2 }}>
                           <Body bold>{lang === 'te' ? item.product.nameTe : item.product.name}</Body>
                           <Caption>{t('boughtFromShop', { shop: item.shopName })}</Caption>
-                          <Caption>{`₹${rupees(item.lastPricePaise)} · ${t('bags', { count: item.lastQty })}`}</Caption>
+                          <Caption>{`₹${rupees(item.lastPricePaise)} · ${t(unitLabelKeys(item.product.unit).count, { count: item.lastQty })}`}</Caption>
                         </View>
                       </View>
                     </AnimatedPressable>
                     <AnimatedPressable
                       accessibilityLabel={`${t('buyAgain')}: ${item.product.name}`}
+                      disabled={reordering !== null}
                       scaleTo={0.97} onPress={() => { void quickReorder(item); }}>
                       <View style={{
                         minHeight: 48, borderRadius: 999, alignItems: 'center',
                         justifyContent: 'center', flexDirection: 'row', gap: 8,
                         backgroundColor: '#0B5D2E',
-                        opacity: reordering === item.product.id ? 0.6 : 1,
+                        opacity: reordering !== null ? 0.6 : 1,
                       }}>
                         <Icon name="repeat" size={20} color="#FFFFFF" />
                         <AppText style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>
-                          {t('buyAgain')}
+                          {reordering === item.product.id ? t('loading') : t('buyAgain')}
                         </AppText>
                       </View>
                     </AnimatedPressable>
@@ -256,11 +266,19 @@ export default function Home() {
           <FadeInView index={2}>
             <SectionHeader title={t('nearbyShops')} actionLabel={t('viewAllShops')}
               onAction={() => router.push('/shops')} />
+            {showDirectoryStaleNotice({ demoMode: DEMO_MODE, isError: directoryQuery.isError }) ? (
+              <View style={{ gap: 8, paddingBottom: 4 }}>
+                <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+                <SecondaryButton label={t('retry')} icon="refresh"
+                  disabled={directoryQuery.isRefetching}
+                  onPress={() => { void directoryQuery.refetch(); }} />
+              </View>
+            ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
               {shopsTop.map(({ shop: s, boughtHere }, i) => (
                 <ShopCard key={s.id} index={i} width={262} name={s.name}
-                  meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s, farmerPointIsApproximate(session))}`}
+                  meta={shopMetaLabel(t, s, farmerPointIsApproximate(session))}
                   pills={(
                     <>
                       {/* Status first (#286): orderable honesty must be in

@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { AppText,
-  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SectionTitle, TextField, Title, useTheme,
+  Badge, Body, Card, Caption, Chip, Icon, Notice, PrimaryButton, PulseDot, Row, SecondaryButton, SectionTitle, TextField, Title, useTheme,
 } from '@rythulink/ui';
 import { useT, localiseTime, type TranslationKey } from '@rythulink/i18n';
-import { orderBags, orderWeightKg, rupees, type Order } from '@rythulink/api';
-import { minutesUntil, stateKey, stateTone, tripDistanceKm, type OfferBatch } from './lib';
+import { orderBags, rupees, type Order } from '@rythulink/api';
+import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
 export function TripCard({ order, onPress, onAccept, index }: {
@@ -19,6 +19,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
   const isOffer = order.state === 'awaiting_driver' || order.state === 'requested';
   // After driver_deadline the farmer is offered pickup or cancel, so the offer may go.
   const offerMin = isOffer && order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
+  const weightKg = knownOrderWeightKg(order);
   return (
     <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
       style={onAccept ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
@@ -39,7 +40,9 @@ export function TripCard({ order, onPress, onAccept, index }: {
       <Row>
         <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
         <Badge label={t('bags', { count: orderBags(order) })} tone="neutral" icon="package-variant-closed" />
-        <Badge label={t('weightKg', { kg: orderWeightKg(order) })} tone="neutral" icon="weight-kilogram" />
+        {weightKg !== null ? (
+          <Badge label={t('weightKg', { kg: weightKg })} tone="neutral" icon="weight-kilogram" />
+        ) : null}
         {offerMin !== null ? (
           <Badge label={offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')}
             tone={offerMin <= 5 ? 'warn' : 'neutral'} icon="timer-sand" />
@@ -51,7 +54,7 @@ export function TripCard({ order, onPress, onAccept, index }: {
       <Row>
         <View style={{ flex: 1 }}>
           <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
-            {t('tripFee', { fee: rupees(order.deliveryFeePaise) })}
+            {t(tripFeeKey(order.state), { fee: rupees(order.deliveryFeePaise) })}
           </AppText>
           <Caption>{t('deliveryFeeNote')}</Caption>
         </View>
@@ -81,20 +84,20 @@ export function BatchCard({ batch, onAcceptAll, index }: {
         <Icon name="package-variant" size={28} color={theme.tintInk} />
         <View style={{ flex: 1 }}>
           <Title>{t('batchTitle', { count: batch.orders.length, shop: batch.shopName || t('shop') })}</Title>
-          {batch.freeKg !== null ? (
+          {batch.weightKg !== null && batch.freeKg !== null ? (
             <Caption>{t('batchLoad', { kg: batch.weightKg, free: Math.round(batch.freeKg) })}</Caption>
-          ) : (
+          ) : batch.weightKg !== null ? (
             <Caption>{t('weightKg', { kg: batch.weightKg })}</Caption>
-          )}
+          ) : null}
         </View>
       </Row>
       <Body>{batch.orders.map((o) => o.villageName).filter(Boolean).join(', ')}</Body>
       {batch.fits ? (
         <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
           icon="check-all" onPress={onAcceptAll} />
-      ) : (
+      ) : batch.weightKg !== null ? (
         <Caption>{t('batchTooHeavy')}</Caption>
-      )}
+      ) : null}
     </Card>
   );
 }
@@ -125,21 +128,61 @@ export function AddressFlagCard({ order, busy, onSave, index }: {
   index?: number;
 }) {
   const { t } = useT();
-  const [kind, setKind] = useState<AddressFlag | null>(null);
-  const [note, setNote] = useState('');
+  // Start from what is already saved (#484): a blank field hid the saved
+  // note, Save stayed disabled behind a visibly-selected chip, and
+  // re-saving blank wiped the note on the server.
+  const savedKind = (ADDRESS_FLAGS as readonly string[]).includes(order.addressFlag ?? '')
+    ? order.addressFlag as AddressFlag : null;
+  const [kind, setKind] = useState<AddressFlag | null>(savedKind);
+  const [note, setNote] = useState(order.addressFlagNote ?? '');
+  const [touched, setTouched] = useState(false);
+  // The saved flag can arrive after mount (trip refetch); adopt it until
+  // the driver starts editing, then never overwrite his typing.
+  useEffect(() => {
+    if (touched) return;
+    setKind(savedKind);
+    setNote(order.addressFlagNote ?? '');
+  }, [touched, savedKind, order.addressFlagNote]);
   return (
     <Card {...(index !== undefined ? { index } : {})}>
       <SectionTitle>{t('addressFlagTitle')}</SectionTitle>
       {order.addressFlag ? <Caption>{t('addressFlagSaved')}</Caption> : null}
-      <Row>
+      {/* Column, not Row: the long "vehicle could not reach" label overflowed
+          the card edge at 360px instead of wrapping (#484 screenshots). */}
+      <View style={{ gap: 10, alignItems: 'flex-start' }}>
         {ADDRESS_FLAGS.map((k) => (
-          <Chip key={k} label={t(flagKey(k))} selected={(kind ?? order.addressFlag) === k} onPress={() => setKind(k)} />
+          <Chip key={k} label={t(flagKey(k))} selected={kind === k}
+            onPress={() => { setTouched(true); setKind(k); }} />
         ))}
-      </Row>
+      </View>
       <TextField label={t('addressFlagNote')} icon="note-text-outline" value={note}
-        onChangeText={setNote} maxLength={200} />
+        onChangeText={(v) => { setTouched(true); setNote(v); }} maxLength={200} />
       <PrimaryButton label={t('addressFlagSend')} icon="content-save-outline"
         disabled={busy || !kind} onPress={() => { if (kind) onSave(kind, note.trim()); }} />
+    </Card>
+  );
+}
+
+/**
+ * #502: a trip report notifies the shop and the farmer at once and cannot be
+ * undone, so choosing a problem only opens this card — nothing is sent until
+ * the driver taps Send report. Cancel returns to the trip untouched.
+ */
+export function ReportConfirmCard({ kind, busy, onConfirm, onCancel, index }: {
+  kind: ReportKind;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t(reportLabelKey(kind))}</SectionTitle>
+      <Caption>{t('reportConfirmHint')}</Caption>
+      <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
+        disabled={busy} onPress={onConfirm} />
+      <SecondaryButton label={t('cancel')} icon="close" disabled={busy} onPress={onCancel} />
     </Card>
   );
 }

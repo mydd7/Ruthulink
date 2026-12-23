@@ -11,6 +11,7 @@ import { BatchCard, TripCard } from '../src/components';
 import { MY_DRIVER, noOffersKnown, offerBatches, orderActiveStops } from '../src/lib';
 import { progressFor, useDelivery } from '../src/store';
 import { useAcceptTrip, useDriverEarnings, useLiveDriverProfile, useLiveTrips } from '../src/hooks';
+import { showStaleTripsNotice } from '../src/trips-load-state';
 import { OnlineCard } from '../src/OnlineCard';
 
 export default function Home() {
@@ -71,6 +72,11 @@ export default function Home() {
       ) : null}
       {!DEMO_MODE && query.isError && orders.length === 0 ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
+      {/* #530: a failed poll with orders already loaded must not leave the
+          stale offers/stats looking current. */}
+      {showStaleTripsNotice({ demo: DEMO_MODE, isError: query.isError, orderCount: orders.length }) ? (
+        <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
       ) : null}
       {/* Mid-trip the next stop is what the driver glances for (#256):
           an active trip comes before the online switch and the stats. */}
