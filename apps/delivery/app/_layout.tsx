@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Stack, usePathname, useRouter } from 'expo-router';
@@ -15,9 +15,9 @@ import {
   api, ApiError, DEMO_MODE, flushQueue, onQueuedActionRejected, openStoreListing, registerOnUnauthorized,
   updateRequired, useSession,
 } from '@rythulink/api';
-import { setupForegroundAlerts } from '../src/alerts';
+import { resetSeenOffers, setupForegroundAlerts } from '../src/alerts';
 import { queuedRejectionMessage } from '../src/lib';
-import { useDelivery } from '../src/store';
+import { isLogoutTransition, useDelivery } from '../src/store';
 import { initAppPersistence } from '../src/persist';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -31,6 +31,27 @@ const queryClient = new QueryClient({
   },
 });
 const TAB_ROUTES = ['/home', '/trips', '/history', '/profile'];
+
+/**
+ * On any logout (Profile, Waiting, delete-account, 401) clear the query
+ * cache, the delivery store and seen-offer state, so the next driver on a
+ * shared phone never sees the previous driver's trips, earnings, profile
+ * or trip progress (#549). Before, only the 401 path cleared the cache and
+ * Profile cleared only orders.
+ */
+function LogoutWatcher() {
+  const loggedIn = useSession((s) => s.loggedIn);
+  const wasLoggedIn = useRef(loggedIn);
+  useEffect(() => {
+    if (isLogoutTransition(wasLoggedIn.current, loggedIn)) {
+      queryClient.clear();
+      useDelivery.getState().reset();
+      resetSeenOffers();
+    }
+    wasLoggedIn.current = loggedIn;
+  }, [loggedIn]);
+  return null;
+}
 
 function AppTabs() {
   const { t } = useT();
@@ -170,6 +191,7 @@ export default function Layout() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider accent="delivery">
         <StatusBar style="dark" />
+        <LogoutWatcher />
         <ForcedUpdateGate>
           <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 260 }} />
         </ForcedUpdateGate>

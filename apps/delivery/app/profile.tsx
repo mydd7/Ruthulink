@@ -12,7 +12,6 @@ import { profileRatingState } from '../src/profile-rating';
 export default function Profile() {
   const { t } = useT();
   const driverName = useDelivery((s) => s.driverName);
-  const setOrders = useDelivery((s) => s.setOrders);
   const sessionName = useSession((s) => s.name);
   const loggedIn = useSession((s) => s.loggedIn);
   const profileQuery = useLiveDriverProfile();
@@ -25,7 +24,6 @@ export default function Profile() {
     <ProfileScreen
       titleKey="appDelivery"
       displayName={driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : t('appDelivery'))}
-      onLogout={() => setOrders([])}
     >
       <OnlineCard index={2} />
       {ratingState !== 'hidden' ? (

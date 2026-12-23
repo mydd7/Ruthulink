@@ -43,15 +43,26 @@ interface DeliveryState {
   updateOrder: (id: string, patch: Partial<Order>) => void;
   setOrders: (orders: Order[]) => void;
   setProgress: (id: string, patch: Partial<TripProgress>) => void;
+  /** Back to launch state; called on any logout so the next driver on a
+   *  shared phone never sees this driver's trips/progress/name (#549). */
+  reset: () => void;
 }
 
-export const useDelivery = create<DeliveryState>((set) => ({
+/** True exactly when a session ends (manual logout, delete, 401). */
+export const isLogoutTransition = (wasLoggedIn: boolean, loggedIn: boolean): boolean =>
+  wasLoggedIn && !loggedIn;
+
+const initialState = () => ({
   isOnline: DEMO_MODE ? MY_DRIVER.isOnline : false,
   driverName: DEMO_MODE ? MY_DRIVER.name : '',
   capacityKg: DEMO_MODE ? MY_DRIVER.capacityKg : 0,
   // Live mode: offers/trips are fetched from the API, never demo-seeded.
   orders: DEMO_MODE ? [...offers, ...pastTrips] : [],
-  progress: {},
+  progress: {} as Record<string, TripProgress>,
+});
+
+export const useDelivery = create<DeliveryState>((set) => ({
+  ...initialState(),
   setOnline: (isOnline) => set({ isOnline }),
   setDriverName: (driverName) => set({ driverName }),
   setCapacityKg: (capacityKg) => set({ capacityKg }),
@@ -59,6 +70,7 @@ export const useDelivery = create<DeliveryState>((set) => ({
   updateOrder: (id, patch) => set((s) => ({
     orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
   })),
+  reset: () => set(initialState()),
   setProgress: (id, patch) => set((s) => ({
     progress: {
       ...s.progress,
