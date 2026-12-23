@@ -5,7 +5,7 @@ import {
   AppHeader, Body, Card, LanguagePicker, Notice, PrimaryButton, Screen,
   SecondaryButton, SectionTitle, Row, Caption, Icon, Title, useTheme, type IconName, GoogleAccountSection,
 } from '@rythulink/ui';
-import { useT, type TranslationKey } from '@rythulink/i18n';
+import { supportCopy, useT, type TranslationKey } from '@rythulink/i18n';
 import { SUPPORT, useGoogleLink, useSession } from '@rythulink/api';
 import { syncAction } from './lib';
 
@@ -75,18 +75,26 @@ export function InfoScreen({ kind }: { kind: 'privacy' | 'terms' }) {
 }
 
 export function SupportScreen() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const goBack = useGoBack('/profile');
   const open = (url: string) => { Linking.openURL(url).catch(() => undefined); };
+  // #628: no fake contact — actions render only for configured channels
+  // (real values land in SUPPORT under #4); copy says "being set up" until then.
+  const phone = SUPPORT.phone?.trim() || null;
+  const email = SUPPORT.email?.trim() || null;
   return (
     <Screen bottom={<PrimaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
       <AppHeader title={t('support')} subtitle={t('promoSub')} />
       <Card index={1}>
-        <Body>{t('supportBody', { phone: SUPPORT.phone, officer: SUPPORT.officer, email: SUPPORT.email })}</Body>
+        <Body>{supportCopy(lang, SUPPORT)}</Body>
       </Card>
-      <SecondaryButton label={`${t('call')}: ${SUPPORT.phone}`} icon="phone-outline"
-        onPress={() => open(`tel:${SUPPORT.phone}`)} />
-      <SecondaryButton label={SUPPORT.email} icon="email-outline" onPress={() => open(`mailto:${SUPPORT.email}`)} />
+      {phone ? (
+        <SecondaryButton label={`${t('call')}: ${phone}`} icon="phone-outline"
+          onPress={() => open(`tel:${phone}`)} />
+      ) : null}
+      {email ? (
+        <SecondaryButton label={email} icon="email-outline" onPress={() => open(`mailto:${email}`)} />
+      ) : null}
     </Screen>
   );
 }

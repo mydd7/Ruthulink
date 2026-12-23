@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AppHeader, Body, Notice, PrimaryButton, Screen, SecondaryButton, Banner,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { ApiError, DEMO_MODE, fetchMyShop, isNetworkError, useSession } from '@rythulink/api';
+import { ApiError, DEMO_MODE, SUPPORT, fetchMyShop, isNetworkError, useSession } from '@rythulink/api';
 import { shopWaitingState, type ShopWaitingState } from '../src/orders';
 
 export default function Waiting() {
@@ -31,7 +32,7 @@ export default function Waiting() {
       const next = shopWaitingState(profile);
       setState(next);
       if (next === 'approved') router.replace('/home');
-      else if (!quiet) setMessage(next === 'suspended' ? t('shopSuspendedHint') : t('notApprovedYet'));
+      else if (!quiet) setMessage(next === 'suspended' ? t(SUPPORT.phone?.trim() ? 'shopSuspendedHint' : 'shopSuspendedHintUnavailable') : t('notApprovedYet'));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) router.replace('/claim');
       else if (!quiet) setMessage(isNetworkError(e) ? t('networkError') : t('errorGeneric'));
@@ -58,8 +59,14 @@ export default function Waiting() {
       <Banner index={1}
         icon={suspended ? 'store-off-outline' : 'card-account-details-outline'}
         title={suspended ? t('shopSuspended') : t('waitingApproval')}
-        subtitle={suspended ? t('shopSuspendedHint') : t('waitingApprovalHint')} />
+        subtitle={suspended ? t(SUPPORT.phone?.trim() ? 'shopSuspendedHint' : 'shopSuspendedHintUnavailable') : t('waitingApprovalHint')} />
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
+      {/* #628: call action only for a configured real phone (#4); otherwise
+          say support details are being set up instead of a fake number. */}
+      {suspended && SUPPORT.phone?.trim() ? (
+        <SecondaryButton label={`${t('call')}: ${SUPPORT.phone.trim()}`} icon="phone-outline"
+          onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
+      ) : null}
       {DEMO_MODE ? <Body muted>{t('demoMode')}</Body> : null}
       <SecondaryButton label={t('logout')} icon="logout"
         onPress={() => { session.logout(); router.replace('/'); }} />

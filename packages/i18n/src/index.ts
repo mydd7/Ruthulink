@@ -92,6 +92,31 @@ export function localiseTime(lang: Lang, value: string | null | undefined): stri
     .replace(/\bPM\b/g, translate(lang, 'pmLabel'));
 }
 
+export interface SupportContactLike {
+  phone?: string | null;
+  officer?: string | null;
+  email?: string | null;
+}
+
+/**
+ * Support/grievance copy for whatever contact is actually configured
+ * (#628). Unconfigured (all null/blank) reads as "being set up" — never a
+ * fake phone/email/officer and never an empty {placeholder}. Partial
+ * config (e.g. email only, once #4 lands) shows only that channel.
+ */
+export function supportCopy(lang: Lang, support: SupportContactLike): string {
+  const phone = support.phone?.trim() || null;
+  const officer = support.officer?.trim() || null;
+  const email = support.email?.trim() || null;
+  if (!phone && !officer && !email) return translate(lang, 'supportUnavailable');
+  const parts: string[] = [];
+  if (phone) parts.push(translate(lang, 'supportCallBody', { phone }));
+  if (officer) parts.push(translate(lang, 'supportOfficerBody', { officer }));
+  if (email) parts.push(translate(lang, 'supportEmailBody', { email }));
+  if (phone || email) parts.push(translate(lang, 'supportReplyBody'));
+  return parts.join(' ');
+}
+
 export function useT() {
   const lang = useLangStore((s) => s.lang);
   return { lang, t: (key: TranslationKey, params?: Record<string, string | number>) => translate(lang, key, params) };

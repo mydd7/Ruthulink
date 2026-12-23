@@ -1,6 +1,6 @@
 import { en } from './en';
 import { te } from './te';
-import { rejectReasonCode, rejectReasonText, translate } from './index';
+import { rejectReasonCode, rejectReasonText, supportCopy, translate } from './index';
 
 describe('i18n', () => {
   it('telugu covers every english key', () => {
@@ -35,5 +35,37 @@ describe('reject reasons (#139)', () => {
     expect(rejectReasonText('te', 'Truck broke down')).toBe('Truck broke down');
     expect(rejectReasonCode('Truck broke down')).toBeNull();
     expect(rejectReasonText('en', undefined)).toBe('');
+  });
+});
+
+describe('supportCopy (#628)', () => {
+  const unconfigured = { phone: null, officer: null, email: null };
+
+  it('unconfigured reads as being set up in EN and TE, with no placeholder', () => {
+    expect(supportCopy('en', unconfigured)).toBe(en.supportUnavailable);
+    expect(supportCopy('te', unconfigured)).toBe(te.supportUnavailable);
+    expect(supportCopy('en', { phone: '  ', officer: '', email: null })).toBe(en.supportUnavailable);
+    expect(supportCopy('te', unconfigured)).not.toMatch(/\{\w+\}/);
+  });
+
+  it('partial config shows only the configured channel', () => {
+    const emailOnly = supportCopy('en', { phone: null, officer: null, email: 'help@example.org' });
+    expect(emailOnly).toContain('help@example.org');
+    expect(emailOnly).not.toContain('Call or WhatsApp');
+    expect(emailOnly).not.toContain('Grievance officer');
+    const phoneOnly = supportCopy('te', { phone: '12345', officer: null, email: null });
+    expect(phoneOnly).toContain('12345');
+    expect(phoneOnly).not.toMatch(/\{\w+\}/);
+  });
+
+  it('full config keeps call, officer, email and reply copy in both locales', () => {
+    const full = { phone: '12345', officer: 'A Person', email: 'help@example.org' };
+    for (const lang of ['en', 'te'] as const) {
+      const copy = supportCopy(lang, full);
+      expect(copy).toContain('12345');
+      expect(copy).toContain('A Person');
+      expect(copy).toContain('help@example.org');
+      expect(copy).not.toMatch(/\{\w+\}/);
+    }
   });
 });
