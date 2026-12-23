@@ -10,7 +10,7 @@ import { useT, localiseTime } from '@rythulink/i18n';
 import {
   DEMO_MODE, demoProducts, demoShops, demoStock, rupees, useSession,
 } from '@rythulink/api';
-import { nearbyRealShops, distanceLabel, farmerPointIsApproximate } from '../../src/location';
+import { nearbyRealShops, distanceLabel, farmerPointIsApproximate, shopPlaceLabel } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 
@@ -52,7 +52,7 @@ export default function ShopPage() {
       onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
       <AppHeader
         eyebrow={real
-          ? `${real.village ? `${real.village} · ` : ''}${real.mandal} · ${distanceLabel(t, real, farmerPointIsApproximate(session))}`
+          ? shopPlaceLabel(real)
           : `${shop.villageName} · ${t('kmAway', { km: shop.distanceKm ?? '' })}`}
         title={real ? real.name : shop.name} subtitle={t('promoSub')}>
         <Row>

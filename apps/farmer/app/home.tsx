@@ -14,7 +14,7 @@ import {
   fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
 import {
-  nearbyRealShops, distanceLabel, locationLabel, farmerPoint, farmerPointIsApproximate,
+  nearbyRealShops, locationLabel, farmerPoint, farmerPointIsApproximate, shopMetaLabel,
 } from '../src/location';
 import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src/shopStatus';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
@@ -278,7 +278,7 @@ export default function Home() {
               contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
               {shopsTop.map(({ shop: s, boughtHere }, i) => (
                 <ShopCard key={s.id} index={i} width={262} name={s.name}
-                  meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s, farmerPointIsApproximate(session))}`}
+                  meta={shopMetaLabel(t, s, farmerPointIsApproximate(session))}
                   pills={(
                     <>
                       {/* Status first (#286): orderable honesty must be in
