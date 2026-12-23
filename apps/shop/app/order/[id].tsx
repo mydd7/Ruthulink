@@ -78,6 +78,7 @@ export default function OrderDetail() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [billPhoto, setBillPhoto] = useState<{ name: string; url: string | null } | null>(null);
+  const [pickFailed, setPickFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [linkError, setLinkError] = useState(false);
@@ -190,8 +191,14 @@ export default function OrderDetail() {
     );
   };
   const addBill = async () => {
-    const photo = await pickPhoto();
-    if (!photo) return;
+    setPickFailed(false);
+    const outcome = await pickPhoto();
+    // Cancel stays quiet; denied permission / picker failure must say so
+    // (#665) instead of looking like a dead tap. A bill already uploaded
+    // stays untouched either way.
+    if (outcome.kind === 'failed') { setPickFailed(true); return; }
+    if (outcome.kind === 'cancelled') return;
+    const photo = outcome.photo;
     setUploading(true);
     const url = await uploadPhoto(photo);
     setUploading(false);
@@ -419,6 +426,9 @@ export default function OrderDetail() {
             onPress={() => { void addBill(); }}
           />
           {billPhoto?.url ? <Body muted>{`${t('billPhoto')}: ${billPhoto.name} ✓`}</Body> : null}
+          {pickFailed ? (
+            <Notice tone="warn" icon="alert-circle-outline">{t('photoPickFailed')}</Notice>
+          ) : null}
           {billPhoto && !billPhoto.url ? (
             <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice>
           ) : null}

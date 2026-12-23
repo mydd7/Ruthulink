@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**733 strings** · **238 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**734 strings** · **239 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -223,6 +223,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
 | `retakeBill` | Shop app — orders, stock & sales | money |
 | `uploadFailed` | Shop app — orders, stock & sales | error |
+| `photoPickFailed` | Other (new strings — please still review) | error |
 | `driverCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `farmerCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `enterDriverCode` | Shop app — orders, stock & sales | code/OTP |
@@ -890,7 +891,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (169)
+## Other (new strings — please still review) (170)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -972,6 +973,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `photoPickFailed` | Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again. | కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి. | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |

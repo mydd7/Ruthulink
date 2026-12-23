@@ -347,6 +347,7 @@ export const en = {
   farmerPaidUpi: 'The farmer says they paid by UPI. Check your UPI app before confirming.',
   retakeBill: 'Retake bill photo',
   uploadFailed: 'Upload failed. Please try again.',
+  photoPickFailed: 'Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again.',
   driverCodeHint: 'Ask the driver for the 4-digit pickup code.',
   farmerCodeHint: 'Ask the farmer for the 4-digit pickup code.',
   enterDriverCode: 'Driver\'s pickup code',
