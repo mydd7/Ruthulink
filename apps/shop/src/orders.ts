@@ -87,6 +87,19 @@ export function allOrdersFallbackCount(
   return filter !== 'all' && filteredCount === 0 && activeCount > 0 ? activeCount : null;
 }
 
+/**
+ * True while the shop may still accept/reject a new order (#442). Past
+ * shopDeadline the backend rejects accept ('accept window expired') and the
+ * worker expires the order, so the actions must not be offered. Unknown or
+ * unparseable deadline keeps today's behaviour (server decides).
+ */
+export function canAccept(o: Order, now = Date.now()): boolean {
+  if (o.state !== 'requested' && o.state !== 'accepted') return false;
+  if (!o.shopDeadline) return true;
+  const at = new Date(o.shopDeadline).getTime();
+  return !Number.isFinite(at) || at > now;
+}
+
 /** Whole minutes left until an ISO deadline; null when unknown, 0 when past. */
 export function minutesLeft(deadline: string | undefined, now = Date.now()): number | null {
   if (!deadline) return null;
