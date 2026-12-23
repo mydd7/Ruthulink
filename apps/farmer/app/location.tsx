@@ -12,12 +12,18 @@ import {
   DEMO_MODE, SURYAPET_MANDALS, fetchVillages, useSession, type MandalInfo,
 } from '@rythulink/api';
 import { useGps } from '../src/useGps';
+import { useGoBack } from '../src/useGoBack';
 import { filterPlaces, visibleMandals } from '../src/locationSearch';
 import { resolveVillageId } from '../src/villageId';
 
 export default function LocationPicker() {
   const { t } = useT();
   const router = useRouter();
+  // #617: no visible Back here — tab bar is hidden on /location and the
+  // only exits (GPS / pick a village) change the saved location. Guarded
+  // go-back like Help (#605); /home fallback, never a dead tap, and
+  // leaving this way keeps the current location untouched.
+  const goBack = useGoBack('/home');
   const session = useSession();
   const [mandalQuery, setMandalQuery] = useState('');
   const [villageQuery, setVillageQuery] = useState('');
@@ -62,7 +68,7 @@ export default function LocationPicker() {
     [mandal, villageQuery]);
 
   return (
-    <Screen>
+    <Screen bottom={<SecondaryButton label={t('back')} icon="arrow-left" onPress={goBack} />}>
       <AppHeader eyebrow={t('deliveringTo')} title={t('locationTitle')} subtitle={t('locationSub')} />
 
       <Card index={1}>
