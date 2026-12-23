@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -16,6 +16,7 @@ import { nearbyRealShops, distanceLabel, farmerPointIsApproximate, shopPlaceLabe
 import { shopLicenceLineKey, shopStatusMap } from '../../src/shopStatus';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
+import { openCallShop } from '../../src/callShop';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,6 +24,7 @@ export default function ShopPage() {
   const theme = useTheme();
   const router = useRouter();
   const session = useSession();
+  const [callFailed, setCallFailed] = useState(false);
   const real = nearbyRealShops(session).find((s) => s.id === id);
   const demoShop = DEMO_MODE ? demoShops.find((s) => s.id === id) : undefined;
   const shop = demoShop ?? demoShops[0]!;
@@ -74,7 +76,11 @@ export default function ShopPage() {
   }
   return (
     <Screen bottom={phone ? <PrimaryButton label={t('callShop')} icon="phone-outline"
-      onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
+      onPress={() => {
+        setCallFailed(false);
+        void openCallShop(phone, (u) => Linking.openURL(u))
+          .then((ok) => { if (!ok) setCallFailed(true); });
+      }} /> : undefined}>
       <AppHeader
         eyebrow={real
           ? shopPlaceLabel(real)
@@ -88,6 +94,7 @@ export default function ShopPage() {
           {!real && shop.rating ? <Badge label={`★ ${shop.rating}`} tone="amber" icon="star" /> : null}
         </Row>
       </AppHeader>
+      {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       <Card index={1}>
         {real ? (
           <>

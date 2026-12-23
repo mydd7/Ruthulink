@@ -19,6 +19,7 @@ import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 import { chooseOffer } from '../../src/productOffers';
+import { openCallShop } from '../../src/callShop';
 
 export default function ProductPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +30,7 @@ export default function ProductPage() {
   const { requestAdd, cartSwitchDialog } = useCartSwitchConfirm();
   const [qty, setQty] = useState(1);
   const [selectedShop, setSelectedShop] = useState<string | null>(null);
+  const [callFailed, setCallFailed] = useState(false);
   const addedRef = useRef(false);
   // #444: this screen stays mounted under /cart in the stack. Reset the
   // double-tap guard on (re)focus so Add works again after going back to
@@ -181,6 +183,7 @@ export default function ProductPage() {
       {!product.availabilityOnly ? (
         <>
           <SectionHeader title={t('comparePrices')} />
+          {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
           {offersQuery.isLoading ? <SkeletonCard /> : null}
           {offersQuery.isError ? (
             <ErrorState message={t('networkError')} onRetry={() => { void offersQuery.refetch(); }} />
@@ -244,7 +247,11 @@ export default function ProductPage() {
                 ) : null}
                 {shop.phone ? (
                   <SecondaryButton label={t('callShop')} icon="phone-outline"
-                    onPress={() => { Linking.openURL(`tel:${shop.phone}`).catch(() => undefined); }} />
+                    onPress={() => {
+                      setCallFailed(false);
+                      void openCallShop(shop.phone!, (u) => Linking.openURL(u))
+                        .then((ok) => { if (!ok) setCallFailed(true); });
+                    }} />
                 ) : null}
               </Card>
             );
