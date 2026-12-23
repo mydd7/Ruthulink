@@ -1,16 +1,19 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import {
   Screen, AppHeader, Card, Title, Body, SectionHeader, Badge, PrimaryButton,
   Row, Caption, Icon, PriceTag, ProductArt, SavingsBadge, StockBar, tokens,
-  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton,
+  useTheme, FadeInView, EmptyState, ErrorState, SecondaryButton, SkeletonCard, Notice,
 } from '@rythulink/ui';
 import { useT, localiseTime } from '@rythulink/i18n';
 import {
-  DEMO_MODE, demoProducts, demoShops, demoStock, rupees, useSession,
+  DEMO_MODE, demoProducts, demoShops, demoStock, fetchShopStock, refreshDirectory,
+  rupees, useSession,
 } from '@rythulink/api';
 import { nearbyRealShops, distanceLabel, farmerPointIsApproximate, shopPlaceLabel } from '../../src/location';
+import { shopLicenceLineKey, shopStatusMap } from '../../src/shopStatus';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 
@@ -23,10 +26,32 @@ export default function ShopPage() {
   const real = nearbyRealShops(session).find((s) => s.id === id);
   const demoShop = DEMO_MODE ? demoShops.find((s) => s.id === id) : undefined;
   const shop = demoShop ?? demoShops[0]!;
-  // Live directory shops have no stock feed until they claim + join; showing
-  // another shop's demo stock/prices under a real shop's name is misleading.
-  const stock = DEMO_MODE && demoShop
-    ? demoStock.filter((st) => st.shopId === demoShop.id) : [];
+  // Live stock (#416): rows only for approved + licence-valid shops; an
+  // unclaimed listing returns none. Never another shop's demo stock/prices
+  // under a real shop's name.
+  const stockQuery = useQuery({
+    queryKey: ['shop-stock', id],
+    enabled: Boolean(real) && !DEMO_MODE,
+    queryFn: () => fetchShopStock(String(id ?? '')),
+  });
+  // Claimed/approved status, same cached query as home/shops (#341).
+  const directoryQuery = useQuery({
+    queryKey: ['directory-shops'],
+    enabled: !DEMO_MODE,
+    queryFn: refreshDirectory,
+    staleTime: 5 * 60 * 1000,
+  });
+  const status = useMemo(
+    () => shopStatusMap(directoryQuery.data).get(String(id ?? '')),
+    [directoryQuery.data, id]);
+  const rows = DEMO_MODE && demoShop
+    ? demoStock.filter((st) => st.shopId === demoShop.id)
+      .flatMap((st) => {
+        const product = demoProducts.find((x) => x.id === st.productId);
+        return product ? [{ product, stock: st }] : [];
+      })
+    : stockQuery.data ?? [];
+  const licenceLine = real ? shopLicenceLineKey(status, rows.length) : null;
   const infoRow = (icon: 'shield-check-outline' | 'clock-outline' | 'cellphone-check', text: string) => (
     <Row>
       <View style={{
@@ -66,7 +91,7 @@ export default function ShopPage() {
       <Card index={1}>
         {real ? (
           <>
-            {infoRow('shield-check-outline', t('licencePending'))}
+            {licenceLine ? infoRow('shield-check-outline', t(licenceLine)) : null}
             {real.hours ? infoRow('clock-outline', t('hours', { hours: real.hours })) : null}
             {infoRow('cellphone-check', real.phone || t('phoneNotListed'))}
           </>
@@ -79,7 +104,15 @@ export default function ShopPage() {
         )}
       </Card>
       <SectionHeader title={t('stock')} />
-      {stock.length === 0 ? (
+      {real && stockQuery.isLoading ? (
+        <>
+          <Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
+          <SkeletonCard /><SkeletonCard />
+        </>
+      ) : real && stockQuery.isError ? (
+        <ErrorState message={t('networkError')}
+          onRetry={() => { void stockQuery.refetch(); }} />
+      ) : rows.length === 0 ? (
         <>
           <EmptyState title={t('noStockYet')} kind="search" />
           {/* Call shop lives in the sticky bottom bar (#386) — no duplicate here. */}
@@ -87,13 +120,11 @@ export default function ShopPage() {
             onPress={() => router.push('/products')} />
         </>
       ) : null}
-      {stock.map((st, i) => {
-        const p = demoProducts.find((x) => x.id === st.productId);
-        if (!p) return null;
+      {rows.map(({ product: p, stock: st }, i) => {
         const out = st.outOfStock || st.qty === 0;
         const pastel = tokens.pastels[pastelFor(p.id)]!;
         return (
-          <Card key={st.productId} index={i + 2} onPress={() => router.push(`/product/${p.id}`)}>
+          <Card key={p.id} index={i + 2} onPress={() => router.push(`/product/${p.id}`)}>
             <Row>
               <View style={{
                 width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
@@ -105,16 +136,22 @@ export default function ShopPage() {
                 <Title>{lang === 'te' ? p.nameTe : p.name}</Title>
                 <Caption>{t('updatedAt', { time: localiseTime(lang, st.updatedAt) })}</Caption>
               </View>
+            </Row>
+            {/* Badge on its own row (#416): beside the title it squeezed
+                long live product names into a narrow column at 360px. */}
+            <Row>
               <Badge label={out ? t('outOfStock') : t(unitLabelKeys(p.unit).inStock, { count: st.qty })}
                 tone={out ? 'danger' : 'ok'} icon="package-variant-closed" />
             </Row>
             <StockBar qty={out ? 0 : st.qty} label={t('stockLevel')} />
-            {p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? (
+            {p.mrpPaise !== null && st.pricePaise > 0 && st.pricePaise < p.mrpPaise ? (
               <SavingsBadge label={t('saveVsMrp', { amount: rupees(p.mrpPaise - st.pricePaise) })} />
             ) : null}
-            <PriceTag price={`₹${rupees(st.pricePaise)}`}
-              {...(p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
-              perLabel={t(unitLabelKeys(p.unit).per)} />
+            {st.pricePaise > 0 ? (
+              <PriceTag price={`₹${rupees(st.pricePaise)}`}
+                {...(p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
+                perLabel={t(unitLabelKeys(p.unit).per)} />
+            ) : <Body muted>{t('priceAtShop')}</Body>}
           </Card>
         );
       })}

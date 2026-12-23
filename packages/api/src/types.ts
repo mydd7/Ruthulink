@@ -43,6 +43,10 @@ export interface ShopStock {
 export interface ProductShopOffer {
   shop: Shop; stock: ShopStock; distanceKm: number;
 }
+/** One row of a shop's public live stock (#416). */
+export interface ShopStockRow {
+  product: Product; stock: ShopStock;
+}
 export interface OrderItem { productId: string; productName: string; qty: number; pricePaise: number; weightKg: number; }
 export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;

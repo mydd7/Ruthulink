@@ -1,4 +1,4 @@
-import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from './shopStatus';
+import { shopLicenceLineKey, shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from './shopStatus';
 
 describe('shop status badge (#341)', () => {
   it('approved shop is orderable', () => {
@@ -42,5 +42,24 @@ describe('directory stale notice (#526 All-shops, #532 Home)', () => {
 
   it('demo mode never fetches, never warns', () => {
     expect(showDirectoryStaleNotice({ demoMode: true, isError: true })).toBe(false);
+  });
+});
+
+describe('shop page licence line (#416)', () => {
+  it('approved shop never reads licence pending', () => {
+    expect(shopLicenceLineKey({ claimed: true, approved: true }, 0)).toBe('orderHere');
+  });
+
+  it('live stock rows prove approval even if directory status is unknown', () => {
+    expect(shopLicenceLineKey(undefined, 3)).toBe('orderHere');
+  });
+
+  it('unapproved shop reads licence pending', () => {
+    expect(shopLicenceLineKey({ claimed: false, approved: false }, 0)).toBe('licencePending');
+    expect(shopLicenceLineKey({ claimed: true, approved: false }, 0)).toBe('licencePending');
+  });
+
+  it('unknown status with no stock shows nothing, never a guess', () => {
+    expect(shopLicenceLineKey(undefined, 0)).toBeNull();
   });
 });
