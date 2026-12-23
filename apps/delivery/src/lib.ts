@@ -301,6 +301,24 @@ export function earningsDayLabel(date: string, isLast: boolean): TranslationKey 
   return WEEKDAY_KEYS[d.getUTCDay()]!;
 }
 
+/**
+ * Was this trip delivered today (local day)? Home's fallback "trips/earned
+ * today" sum (#647) must follow the delivery day — the server summary counts
+ * that way (#44) — not the day the farmer ordered: a trip ordered yesterday
+ * and delivered this morning is today's work and fee. Demo orders carry no
+ * deliveredAt, only a "today …" / "yesterday …" createdAt label, so those
+ * (and any unreadable deliveredAt) keep the createdAt behaviour.
+ */
+export function deliveredToday(
+  order: Pick<Order, 'createdAt' | 'deliveredAt'>, now = new Date(),
+): boolean {
+  const at = order.deliveredAt ? new Date(order.deliveredAt) : null;
+  if (at && Number.isFinite(at.getTime())) return at.toDateString() === now.toDateString();
+  if (order.createdAt.startsWith('today')) return true;
+  const created = new Date(order.createdAt);
+  return Number.isFinite(created.getTime()) && created.toDateString() === now.toDateString();
+}
+
 /** Problems a driver can report on a trip (server REPORT_KINDS, #45). */
 export type ReportKind =
   | 'damage' | 'farmer_unavailable' | 'bag_mismatch'
@@ -448,12 +466,8 @@ export function homeStatsKnown(opts: {
  *  demo mode): delivered trips created today in the seeded store. Live
  *  mode must not use this — see homeStatsKnown. */
 export function localTodayStats(orders: Order[]): { trips: number; earnedPaise: number } {
-  const isToday = (createdAt: string) => {
-    if (createdAt.startsWith('today')) return true;
-    const d = new Date(createdAt);
-    return Number.isFinite(d.getTime()) && d.toDateString() === new Date().toDateString();
-  };
-  const delivered = orders.filter((o) => o.state === 'delivered' && isToday(o.createdAt));
+  // Delivery day, not order day (#647).
+  const delivered = orders.filter((o) => o.state === 'delivered' && deliveredToday(o));
   return {
     trips: delivered.length,
     earnedPaise: delivered.reduce((sum, o) => sum + o.deliveryFeePaise, 0),
