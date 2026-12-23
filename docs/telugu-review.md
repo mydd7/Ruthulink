@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**725 strings** · **233 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**733 strings** · **238 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -77,7 +77,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `deleteConfirm` | Help, legal & support | legal/support |
 | `deleteBlockedLiveOrders` | Help, legal & support | legal/support |
 | `deleteFailed` | Help, legal & support | error |
-| `supportBody` | Help, legal & support | legal/support |
+| `supportUnavailable` | Help, legal & support | legal/support |
+| `supportOfficerBody` | Help, legal & support | legal/support |
 | `privacyBody` | Help, legal & support | legal/support |
 | `termsBody` | Help, legal & support | money; legal/support |
 | `updateRequired` | Help, legal & support | error |
@@ -160,12 +161,14 @@ at a fertiliser shop matter more than textbook Telugu.
 | `nameRequired` | Login, account & guest browsing | error |
 | `forgotPassword` | Other (new strings — please still review) | code/OTP |
 | `resetHelp` | Other (new strings — please still review) | code/OTP; legal/support |
+| `resetHelpUnavailable` | Other (new strings — please still review) | code/OTP; legal/support |
 | `resetCodeLabel` | Other (new strings — please still review) | code/OTP |
 | `resetCodePlaceholder` | Other (new strings — please still review) | code/OTP |
 | `resetCodeFormat` | Other (new strings — please still review) | code/OTP |
 | `newPasswordLabel` | Other (new strings — please still review) | code/OTP |
 | `resetSubmit` | Other (new strings — please still review) | code/OTP |
 | `resetCodeInvalid` | Other (new strings — please still review) | code/OTP; error; legal/support |
+| `resetCodeInvalidUnavailable` | Other (new strings — please still review) | code/OTP; error; legal/support |
 | `tooManyTries` | Other (new strings — please still review) | error |
 | `loginFailed` | Login, account & guest browsing | code/OTP; error |
 | `sessionExpired` | Other (new strings — please still review) | error |
@@ -187,7 +190,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
 | `driverSuspendedHint` | Other (new strings — please still review) | legal/support |
+| `driverSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHint` | Other (new strings — please still review) | legal/support |
+| `shopSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
 | `productNotFound` | Home, search, shops & products | error |
 | `shopNotFound` | Home, search, shops & products | error |
 | `orderNotFound` | Orders, tracking, codes & ratings | error |
@@ -630,7 +635,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `rateDriverTitle` | How was the driver, {name}? | డ్రైవర్ {name} ఎలా చేశారు? |  |  |
 | `rateDriverSubmit` | Rate the driver | డ్రైవర్‌కు రేటింగ్ ఇవ్వండి |  |  |
 
-## Help, legal & support (17)
+## Help, legal & support (21)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -645,7 +650,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `deleteBlockedLiveOrders` | You have a live order. Finish or cancel it first, then delete your account. | మీకు ఒక కొనసాగుతున్న ఆర్డర్ ఉంది. ముందు దాన్ని పూర్తి చేయండి లేదా రద్దు చేయండి, తర్వాత ఖాతాను తొలగించండి. | legal/support |  |
 | `deleteOffline` | No connection. Your account was not deleted. Try again when you are online. | కనెక్షన్ లేదు. మీ ఖాతా తొలగించబడలేదు. ఆన్‌లైన్‌లో ఉన్నప్పుడు మళ్లీ ప్రయత్నించండి. |  |  |
 | `deleteFailed` | Your account was not deleted. Please try again. | మీ ఖాతా తొలగించబడలేదు. దయచేసి మళ్లీ ప్రయత్నించండి. | error |  |
-| `supportBody` | Call or WhatsApp us on {phone} (9am–6pm, Mon–Sat). Grievance officer: {officer}, {email}. We reply within 48 hours. | {phone} కు కాల్ లేదా WhatsApp చేయండి (ఉదయం 9–సాయంత్రం 6, సోమ–శని). ఫిర్యాదు అధికారి: {officer}, {email}. 48 గంటల్లో జవాబిస్తాము. | legal/support |  |
+| `supportUnavailable` | Support contact details are being set up. Please check back soon. | మద్దతు సంప్రదింపు వివరాలు ఏర్పాటు చేస్తున్నాము. దయచేసి త్వరలో మళ్లీ చూడండి. | legal/support |  |
+| `supportCallBody` | Call or WhatsApp us on {phone} (9am–6pm, Mon–Sat). | {phone} కు కాల్ లేదా WhatsApp చేయండి (ఉదయం 9–సాయంత్రం 6, సోమ–శని). |  |  |
+| `supportOfficerBody` | Grievance officer: {officer}. | ఫిర్యాదు అధికారి: {officer}. | legal/support |  |
+| `supportEmailBody` | Email us at {email}. | {email} కు ఇమెయిల్ చేయండి. |  |  |
+| `supportReplyBody` | We reply within 48 hours. | 48 గంటల్లో జవాబిస్తాము. |  |  |
 | `privacyBody` | We collect your name, phone number, village and order details only to run orders. We never collect Aadhaar numbers or biometrics. Document photos are stored privately and seen only for approval. You can delete your account any time in the app. | ఆర్డర్లు నడపడానికి మాత్రమే మీ పేరు, ఫోన్ నంబర్, ఊరు, ఆర్డర్ వివరాలు తీసుకుంటాము. ఆధార్ నంబర్లు లేదా బయోమెట్రిక్స్ ఎప్పుడూ తీసుకోము. పత్రాల ఫోటోలు ప్రైవేట్‌గా ఉంచి ఆమోదం కోసమే చూస్తాము. యాప్‌లో ఎప్పుడైనా ఖాతాను తొలగించవచ్చు. | legal/support |  |
 | `termsBody` | The shop is the seller and issues the bill. RythuLink never owns stock and never holds your money: you pay the shop directly, and the delivery fee directly to the driver. Refunds are made by the shop. Prices must not exceed MRP. Urea is availability-only here. | దుకాణమే అమ్మకందారు, బిల్లు దుకాణమే ఇస్తుంది. రైతులింక్ నిల్వను స్వంతం చేసుకోదు, మీ డబ్బును ఉంచుకోదు: దుకాణానికి నేరుగా, డెలివరీ రుసుము డ్రైవర్‌కు నేరుగా చెల్లిస్తారు. వాపసు దుకాణమే ఇస్తుంది. ధర MRP కంటే ఎక్కువ కాకూడదు. యూరియా ఇక్కడ నిల్వ సమాచారం మాత్రమే. | money; legal/support |  |
 | `updateRequired` | Please update the app to continue. | కొనసాగడానికి దయచేసి యాప్‌ను నవీకరించండి. | error |  |
@@ -881,7 +890,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (165)
+## Other (new strings — please still review) (169)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -933,12 +942,14 @@ at a fertiliser shop matter more than textbook Telugu.
 | `forgotPassword` | Forgot password? | పాస్‌వర్డ్ మర్చిపోయారా? | code/OTP |  |
 | `backToLogin` | Back to log in | లాగిన్‌కు తిరిగి వెళ్ళండి |  |  |
 | `resetHelp` | Call support from your registered mobile number. After checking it is you, they give you an 8-digit reset code. | మీ నమోదైన మొబైల్ నంబర్ నుండి సపోర్ట్‌కు కాల్ చేయండి. మీరేనని నిర్ధారించిన తర్వాత వారు 8 అంకెల రీసెట్ కోడ్ ఇస్తారు. | code/OTP; legal/support |  |
+| `resetHelpUnavailable` | Support contact details are being set up, so password reset help is not available yet. Please check back soon. | మద్దతు సంప్రదింపు వివరాలు ఏర్పాటు చేస్తున్నాము, కాబట్టి పాస్‌వర్డ్ రీసెట్ సహాయం ఇంకా అందుబాటులో లేదు. దయచేసి త్వరలో మళ్లీ చూడండి. | code/OTP; legal/support |  |
 | `resetCodeLabel` | Reset code | రీసెట్ కోడ్ | code/OTP |  |
 | `resetCodePlaceholder` | 8-digit code | 8 అంకెల కోడ్ | code/OTP |  |
 | `resetCodeFormat` | Enter the 8-digit reset code. | 8 అంకెల రీసెట్ కోడ్ ఇవ్వండి. | code/OTP |  |
 | `newPasswordLabel` | New password | కొత్త పాస్‌వర్డ్ | code/OTP |  |
 | `resetSubmit` | Set new password and log in | కొత్త పాస్‌వర్డ్ పెట్టి లాగిన్ అవ్వండి | code/OTP |  |
 | `resetCodeInvalid` | The code is wrong, expired or already used. Ask support for a new code. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. సపోర్ట్‌ను కొత్త కోడ్ అడగండి. | code/OTP; error; legal/support |  |
+| `resetCodeInvalidUnavailable` | The code is wrong, expired or already used. Support contact details are being set up, so a new code cannot be requested yet. | కోడ్ తప్పు, గడువు ముగిసింది లేదా ఇప్పటికే వాడారు. మద్దతు సంప్రదింపు వివరాలు ఏర్పాటు చేస్తున్నాము, కాబట్టి కొత్త కోడ్ ఇంకా అడగలేరు. | code/OTP; error; legal/support |  |
 | `tooManyTries` | Too many tries. Please wait 15 minutes and try again. | చాలా ప్రయత్నాలు జరిగాయి. 15 నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. | error |  |
 | `sessionExpired` | Your session has expired. Please sign in again. | మీ సెషన్ ముగిసింది. దయచేసి మళ్లీ లాగిన్ అవ్వండి. | error |  |
 | `linkGoogle` | Link Google account | Google ఖాతాను లింక్ చేయండి |  |  |
@@ -953,8 +964,10 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiOpenAgain` | Open the UPI app again | UPI యాప్‌ను మళ్ళీ తెరవండి | money |  |
 | `driverSuspended` | Your trips are paused | మీ ట్రిప్‌లు ఆపివేయబడ్డాయి |  |  |
 | `driverSuspendedHint` | RythuLink has paused your driver account, so no new trips will come. This is not a licence check — call support to know why and how to restart. | RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి సపోర్ట్‌కు కాల్ చేయండి. | legal/support |  |
+| `driverSuspendedHintUnavailable` | RythuLink has paused your driver account, so no new trips will come. This is not a licence check. Support contact details are being set up — please check back soon. | RythuLink మీ డ్రైవర్ ఖాతాను ఆపివేసింది, కాబట్టి కొత్త ట్రిప్‌లు రావు. ఇది లైసెన్స్ పరిశీలన కాదు. మద్దతు సంప్రదింపు వివరాలు ఏర్పాటు చేస్తున్నాము — దయచేసి త్వరలో మళ్లీ చూడండి. | legal/support |  |
 | `shopSuspended` | Your shop is paused | మీ దుకాణం ఆపివేయబడింది |  |  |
 | `shopSuspendedHint` | Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart. | మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి. | legal/support |  |
+| `shopSuspendedHintUnavailable` | Orders are stopped for your shop. This is not a licence check. Support contact details are being set up — please check back soon. | మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు. మద్దతు సంప్రదింపు వివరాలు ఏర్పాటు చేస్తున్నాము — దయచేసి త్వరలో మళ్లీ చూడండి. | legal/support |  |
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |

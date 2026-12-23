@@ -52,6 +52,7 @@ describe('farmer info screens wiring (#470)', () => {
     expect(src).not.toContain('onPress={() => router.back()}');
   });
 
+<<<<<<< HEAD
   // Issue #605: Help was the only info screen with no in-app Back at
   // all — tab bar hidden on /help, no hardware back on iPhone.
   it('help offers a guarded Back beside the Support action', () => {
@@ -66,9 +67,20 @@ describe('farmer info screens wiring (#470)', () => {
 
   it('support offers a tappable email action beside Call', () => {
     expect(support).toContain('label={SUPPORT.email}');
+=======
+  it('support actions are conditional on a configured contact (#628)', () => {
+    // No fake demo contact: call/email buttons render only when SUPPORT
+    // has real values (#4); copy comes from supportCopy, which reads as
+    // "being set up" while unconfigured.
+    expect(support).toContain('supportCopy(lang, SUPPORT)');
+    expect(support).toContain('const phone = SUPPORT.phone?.trim() || null;');
+    expect(support).toContain('const email = SUPPORT.email?.trim() || null;');
+    expect(support).toContain('{phone ? (');
+    expect(support).toContain('{email ? (');
+>>>>>>> pr/632
     expect(support).toContain('icon="email-outline"');
-    expect(support).toContain('mailto:${SUPPORT.email}');
-    // Existing Call action stays.
-    expect(support).toContain('tel:${SUPPORT.phone}');
+    expect(support).toContain('mailto:${email}');
+    expect(support).toContain('tel:${phone}');
+    expect(support).not.toContain('supportBody');
   });
 });
