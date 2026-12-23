@@ -1,4 +1,4 @@
-import { shopStatusBadge, shopStatusMap } from './shopStatus';
+import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from './shopStatus';
 
 describe('shop status badge (#341)', () => {
   it('approved shop is orderable', () => {
@@ -28,5 +28,19 @@ describe('shop status badge (#341)', () => {
     expect(map.get('a')).toEqual({ claimed: true, approved: true });
     expect(map.get('b')).toEqual({ claimed: false, approved: false });
     expect(shopStatusMap(undefined).size).toBe(0);
+  });
+});
+
+describe('directory stale notice (#526 All-shops, #532 Home)', () => {
+  it('warns when the live directory refresh failed', () => {
+    expect(showDirectoryStaleNotice({ demoMode: false, isError: true })).toBe(true);
+  });
+
+  it('no notice after a successful refresh', () => {
+    expect(showDirectoryStaleNotice({ demoMode: false, isError: false })).toBe(false);
+  });
+
+  it('demo mode never fetches, never warns', () => {
+    expect(showDirectoryStaleNotice({ demoMode: true, isError: true })).toBe(false);
   });
 });

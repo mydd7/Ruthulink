@@ -17,6 +17,7 @@ import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '..
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
 import { checkoutActionDisabled } from '../src/checkoutAction';
+import { unitLabelKeys } from '../src/unitLabel';
 
 const Dashed = () => (
   <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.borderStrong, marginVertical: 4 }} />
@@ -27,7 +28,7 @@ export default function Checkout() {
   const router = useRouter();
   const session = useSession();
   const catalogue = useCatalogue((s) => s.products);
-  const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, addOrder, clearCart } = useFarmer();
+  const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, landmark, setLandmark, deliverySlot: slot, setDeliverySlot: setSlot, addOrder, clearCart } = useFarmer();
   const realShop = nearbyRealShops(session).find((s) => s.id === cartShopId);
   const demoShop = demoShops.find((s) => s.id === cartShopId);
   // Live orders must go to the cart's real shop id; falling back to a demo
@@ -67,8 +68,9 @@ export default function Checkout() {
   const [placedId, setPlacedId] = useState<string | null>(null);
   const [queuedOrder, setQueuedOrder] = useState(false);
   const [sendError, setSendError] = useState('');
-  const [landmark, setLandmark] = useState('');
-  const [slot, setSlot] = useState<DeliverySlot>('asap');
+  // Landmark + slot come from the store (#557): screen-local state was
+  // lost on the guest login redirect / leaving checkout, silently
+  // resetting the slot to ASAP and blanking the landmark.
   const drop = useDropPoint();
   const fullAddress = orderAddress(address, landmark);
   const [sending, setSending] = useState(false);
@@ -254,7 +256,7 @@ export default function Checkout() {
             <Row key={l.productId}>
               <View style={{ flex: 1 }}>
                 <Body>{cartLineDisplayName(l, lang, product?.nameTe)} × {l.qty}</Body>
-                <Caption>₹{rupees(l.pricePaise)} {t('perBag')}</Caption>
+                <Caption>₹{rupees(l.pricePaise)} {t(unitLabelKeys(product?.unit).per)}</Caption>
               </View>
               <Body bold>₹{rupees(l.pricePaise * l.qty)}</Body>
             </Row>

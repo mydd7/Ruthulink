@@ -10,8 +10,9 @@ import { useT, localiseTime } from '@rythulink/i18n';
 import {
   DEMO_MODE, demoProducts, demoShops, demoStock, rupees, useSession,
 } from '@rythulink/api';
-import { nearbyRealShops, distanceLabel } from '../../src/location';
+import { nearbyRealShops, distanceLabel, farmerPointIsApproximate, shopPlaceLabel } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
+import { unitLabelKeys } from '../../src/unitLabel';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,12 +52,12 @@ export default function ShopPage() {
       onPress={() => { Linking.openURL(`tel:${phone}`).catch(() => undefined); }} /> : undefined}>
       <AppHeader
         eyebrow={real
-          ? `${real.village ? `${real.village} · ` : ''}${real.mandal} · ${distanceLabel(t, real)}`
+          ? shopPlaceLabel(real)
           : `${shop.villageName} · ${t('kmAway', { km: shop.distanceKm ?? '' })}`}
         title={real ? real.name : shop.name} subtitle={t('promoSub')}>
         <Row>
           {real
-            ? <Badge label={distanceLabel(t, real)} tone="ok" icon="map-marker-outline" />
+            ? <Badge label={distanceLabel(t, real, farmerPointIsApproximate(session))} tone="ok" icon="map-marker-outline" />
             : <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
                 tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />}
           {!real && shop.rating ? <Badge label={`★ ${shop.rating}`} tone="amber" icon="star" /> : null}
@@ -104,7 +105,7 @@ export default function ShopPage() {
                 <Title>{lang === 'te' ? p.nameTe : p.name}</Title>
                 <Caption>{t('updatedAt', { time: localiseTime(lang, st.updatedAt) })}</Caption>
               </View>
-              <Badge label={out ? t('outOfStock') : t('inStock', { count: st.qty })}
+              <Badge label={out ? t('outOfStock') : t(unitLabelKeys(p.unit).inStock, { count: st.qty })}
                 tone={out ? 'danger' : 'ok'} icon="package-variant-closed" />
             </Row>
             <StockBar qty={out ? 0 : st.qty} label={t('stockLevel')} />
@@ -113,7 +114,7 @@ export default function ShopPage() {
             ) : null}
             <PriceTag price={`₹${rupees(st.pricePaise)}`}
               {...(p.mrpPaise !== null && st.pricePaise < p.mrpPaise ? { mrp: `₹${rupees(p.mrpPaise)}` } : {})}
-              perLabel={t('perBag')} />
+              perLabel={t(unitLabelKeys(p.unit).per)} />
           </Card>
         );
       })}
