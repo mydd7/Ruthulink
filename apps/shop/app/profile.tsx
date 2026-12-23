@@ -11,7 +11,7 @@ import { ProfileScreen } from '../src/common-screens';
 import { MY_SHOP } from '../src/lib';
 import { useShop } from '../src/store';
 import { useLiveShopProfile } from '../src/hooks';
-import { profileDetailsState, showStaleProfileNotice } from '../src/profile-details';
+import { licenceExpiryLabel, profileDetailsState, showStaleProfileNotice } from '../src/profile-details';
 import {
   daysUntil, hourLabel, openSyncOutcome, openingHoursText, parseOpeningHours, syncErrorKey, UPI_PATTERN,
 } from '../src/orders';
@@ -19,7 +19,7 @@ import { shopPhoneDraft } from '../src/profile-phone';
 import { profileDraftChangedDuringSave, type ProfileDraft } from '../src/profile-save';
 
 export default function Profile() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const isOpen = useShop((s) => s.isOpen);
   const setOpen = useShop((s) => s.setOpen);
   const shopName = useShop((s) => s.shopName);
@@ -169,7 +169,7 @@ export default function Profile() {
           <Title>{t('shopDetails')}</Title>
           {shop.authorisationNo ? <Body>{t('licenceNo', { no: shop.authorisationNo })}</Body> : null}
           {shop.authorisationExpiry ? (
-            <Caption>{`${t('authorisationExpiry')}: ${shop.authorisationExpiry}`}</Caption>
+            <Caption>{`${t('authorisationExpiry')}: ${licenceExpiryLabel(shop.authorisationExpiry, lang)}`}</Caption>
           ) : null}
           {expiryDays !== null && expiryDays < 0 ? (
             <Notice tone="warn" icon="shield-alert-outline">{t('licenceExpiredRenew')}</Notice>
