@@ -1,8 +1,8 @@
 import type { Order } from '@rythulink/api';
 import {
   allOrdersFallbackCount, claimHours, daysUntil, expiryDateState, filterOrders, formatDateInput,
-  minutesLeft, needsShopAction, nextStepKey, openingHoursText, parseOpeningHours, salesByDay,
-  serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
+  knownOrderWeightKg, minutesLeft, needsShopAction, nextStepKey, openingHoursText, parseOpeningHours,
+  salesByDay, serverWeekSales, salesWindowMayBeShort, sortByUrgency, syncErrorKey,
 } from './orders';
 
 const order = (id: string, state: Order['state'], extra: Partial<Order> = {}): Order => ({
@@ -45,6 +45,17 @@ describe('shop order helpers', () => {
     expect(allOrdersFallbackCount('all', 0, 0)).toBeNull();
     expect(allOrdersFallbackCount('new', 0, 0)).toBeNull();
     expect(allOrdersFallbackCount('new', 3, 2)).toBeNull();
+  });
+
+  it('shows total weight only when every item weight is known (#510)', () => {
+    const item = (weightKg: number, qty = 1) => ({
+      productId: 'p', productName: 'DAP', qty, pricePaise: 100, weightKg,
+    });
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(50, 2), item(25)] }))).toBe(125);
+    // Unknown pack weight (backend default 0): never "0 kg", never a partial total.
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(0, 2)] }))).toBeNull();
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [item(50), item(0)] }))).toBeNull();
+    expect(knownOrderWeightKg(order('a', 'paid', { items: [] }))).toBeNull();
   });
 
   it('counts minutes and days to deadlines', () => {
@@ -151,6 +162,15 @@ describe('actionsFirst (#255)', () => {
     const { actionsFirst } = jest.requireActual('./orders') as typeof import('./orders');
     expect(actionsFirst([])).toBe(false);
     expect(actionsFirst([{}])).toBe(true);
+  });
+});
+
+describe('openSyncOutcome (#474)', () => {
+  it('queued offline change is announced, not silently treated as applied', () => {
+    const { openSyncOutcome } = jest.requireActual('./orders') as typeof import('./orders');
+    expect(openSyncOutcome('queued')).toEqual({ revert: false, messageKey: 'queuedAction' });
+    expect(openSyncOutcome('error')).toEqual({ revert: true, messageKey: 'errorGeneric' });
+    expect(openSyncOutcome('ok')).toEqual({ revert: false, messageKey: null });
   });
 });
 

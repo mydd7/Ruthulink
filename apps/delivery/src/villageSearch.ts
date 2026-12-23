@@ -12,11 +12,21 @@ export type VillageRow = {
   mandal: string;
 };
 
-/** Empty query = every village; a query searches name/Telugu name/mandal. */
+/**
+ * Empty query = every village; a query searches name/Telugu name/mandal.
+ * Every query word must match somewhere (#522): village names repeat
+ * across mandals, so "Rampur Suryapet" (or mandal-first, or Telugu name +
+ * English mandal) is how a driver disambiguates — one whole-query
+ * substring test never matches those, since the words are not adjacent
+ * in the haystack. A word matching nothing still yields no results.
+ */
 export function villageMatches<T extends VillageRow>(villages: T[], query: string): T[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return villages;
-  return villages.filter((v) => `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase().includes(q));
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return villages;
+  return villages.filter((v) => {
+    const haystack = `${v.name} ${v.nameTe} ${v.mandal}`.toLowerCase();
+    return words.every((w) => haystack.includes(w));
+  });
 }
 
 /** The visible slice for a "show more" limit, plus how many are still hidden. */
