@@ -211,6 +211,22 @@ export async function pickAndUploadPhoto(): Promise<{ url: string | null; cancel
   return { url: await uploadFile(photo), cancelled: false };
 }
 
+/**
+ * Licence-photo state after a pick/upload attempt on Register (#573).
+ * A failed replacement upload (url null, not cancelled) keeps the photo
+ * already uploaded — clearing it blocked Submit with "licence photo
+ * required" until the driver uploaded again from scratch. Cancelling
+ * likewise keeps the current photo.
+ */
+export function nextLicencePhoto(
+  current: string | null,
+  result: { url: string | null; cancelled: boolean },
+): { photo: string | null; state: '' | 'failed' } {
+  if (result.cancelled) return { photo: current, state: '' };
+  if (result.url) return { photo: result.url, state: '' };
+  return { photo: current, state: 'failed' };
+}
+
 /** Photo pick returning the local uri and type, for upload. */
 export async function pickPhotoAsset(): Promise<PickedPhoto | null> {
   try {
