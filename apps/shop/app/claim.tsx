@@ -217,7 +217,10 @@ export default function Claim() {
           <Caption>{hourLabel(openHour)}</Caption>
         </View>
         <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)}
-          onChange={setOpenHour} compact />
+          onChange={setOpenHour} compact
+          decreaseLabel={`${t('opensAt')}: ${t('decreaseHour')}`}
+          increaseLabel={`${t('opensAt')}: ${t('increaseHour')}`}
+          valueLabel={`${t('opensAt')}: ${hourLabel(openHour)}`} />
       </Row>
       <Row>
         <View style={{ flex: 1 }}>
@@ -225,7 +228,10 @@ export default function Claim() {
           <Caption>{hourLabel(closeHour)}</Caption>
         </View>
         <Stepper value={closeHour} min={openHour + 1} max={24}
-          onChange={setCloseHour} compact />
+          onChange={setCloseHour} compact
+          decreaseLabel={`${t('closesAt')}: ${t('decreaseHour')}`}
+          increaseLabel={`${t('closesAt')}: ${t('increaseHour')}`}
+          valueLabel={`${t('closesAt')}: ${hourLabel(closeHour)}`} />
       </Row>
       <Notice tone="info" icon="map-marker-outline">{`${t('gpsPinTitle')}: ${t('gpsPinReason')} ${t('gpsOptional')}`}</Notice>
       {/* A wrong pin stays fixable (#559): re-pin replaces it on success,

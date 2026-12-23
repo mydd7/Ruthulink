@@ -565,9 +565,14 @@ export function Banner({ title, subtitle, icon, emoji: _emoji, onPress, index }:
   return index === undefined ? wrapped : <FadeInView index={index}>{wrapped}</FadeInView>;
 }
 
-/** Number stepper with bounce on change. Buttons are 48dp circles. */
-export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
+/** Number stepper with bounce on change. Buttons are 48dp circles.
+ *  Defaults announce a quantity; pass decrease/increase/value labels when
+ *  the number is something else (e.g. an opening hour, #601) so screen
+ *  readers hear what is actually being changed. */
+export function Stepper({ value, onChange, min = 0, max = 999, compact,
+  decreaseLabel, increaseLabel, valueLabel }: {
   value: number; onChange: (v: number) => void; min?: number; max?: number; compact?: boolean;
+  decreaseLabel?: string; increaseLabel?: string; valueLabel?: string;
 }) {
   const { t } = useT();
   const theme = useTheme();
@@ -589,13 +594,13 @@ export function Stepper({ value, onChange, min = 0, max = 999, compact }: {
   };
   return (
     <View style={[s.stepper, { backgroundColor: theme.tint }]}>
-      {btn(-1, 'minus', t('decreaseQty'))}
+      {btn(-1, 'minus', decreaseLabel ?? t('decreaseQty'))}
       <Animated.View key={value} entering={reduced ? undefined : ZoomIn.springify().damping(13).stiffness(320)}>
-        <AppText style={[compact ? s.stepValueSm : s.stepValue, { color: theme.tintInk }]} accessibilityLabel={String(value)}>
+        <AppText style={[compact ? s.stepValueSm : s.stepValue, { color: theme.tintInk }]} accessibilityLabel={valueLabel ?? String(value)}>
           {value}
         </AppText>
       </Animated.View>
-      {btn(1, 'plus', t('increaseQty'))}
+      {btn(1, 'plus', increaseLabel ?? t('increaseQty'))}
     </View>
   );
 }

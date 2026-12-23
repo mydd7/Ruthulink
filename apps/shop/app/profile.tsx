@@ -196,7 +196,10 @@ export default function Profile() {
               <Caption>{hourLabel(openHour)}</Caption>
             </View>
             <Stepper value={openHour} min={0} max={Math.min(23, closeHour - 1)}
-              onChange={(v) => { setOpenHour(v); setTouched(true); setSaveMsg(null); }} compact />
+              onChange={(v) => { setOpenHour(v); setTouched(true); setSaveMsg(null); }} compact
+              decreaseLabel={`${t('opensAt')}: ${t('decreaseHour')}`}
+          increaseLabel={`${t('opensAt')}: ${t('increaseHour')}`}
+          valueLabel={`${t('opensAt')}: ${hourLabel(openHour)}`} />
           </Row>
           <Row>
             <View style={{ flex: 1 }}>
@@ -204,7 +207,10 @@ export default function Profile() {
               <Caption>{hourLabel(closeHour)}</Caption>
             </View>
             <Stepper value={closeHour} min={openHour + 1} max={24}
-              onChange={(v) => { setCloseHour(v); setTouched(true); setSaveMsg(null); }} compact />
+              onChange={(v) => { setCloseHour(v); setTouched(true); setSaveMsg(null); }} compact
+              decreaseLabel={`${t('closesAt')}: ${t('decreaseHour')}`}
+          increaseLabel={`${t('closesAt')}: ${t('increaseHour')}`}
+          valueLabel={`${t('closesAt')}: ${hourLabel(closeHour)}`} />
           </Row>
 
           {saveMsg ? (

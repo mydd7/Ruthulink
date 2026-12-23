@@ -279,6 +279,7 @@ export const en = {
   shopNotFound: 'Shop not found.', orderNotFound: 'Order not found.',
   noStockYet: 'No live stock or prices yet. Call the shop to ask.',
   decreaseQty: 'Decrease quantity', increaseQty: 'Increase quantity',
+  decreaseHour: 'Decrease hour', increaseHour: 'Increase hour',
   clearSearch: 'Clear search',
   // Shop app
   filterAll: 'All',

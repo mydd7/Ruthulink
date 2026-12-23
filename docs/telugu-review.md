@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**722 strings** · **232 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**725 strings** · **233 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -229,6 +229,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiInvalid` | Shop app — registration & claim | money; error |
 | `shopLocationRequired` | Shop app — registration & claim | error |
 | `statTotalSales` | Shop app — orders, stock & sales | money |
+| `handBackConfirmHint` | Other (new strings — please still review) | error |
 | `bagCheckTitle` | Other (new strings — please still review) | money |
 | `bagsChecked` | Other (new strings — please still review) | code/OTP |
 | `waitingForShopCode` | Other (new strings — please still review) | code/OTP |
@@ -880,7 +881,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (162)
+## Other (new strings — please still review) (165)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -955,6 +956,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopSuspended` | Your shop is paused | మీ దుకాణం ఆపివేయబడింది |  |  |
 | `shopSuspendedHint` | Orders are stopped for your shop. This is not a licence check — contact RythuLink support to know why and how to restart. | మీ దుకాణానికి ఆర్డర్లు ఆగిపోయాయి. ఇది లైసెన్స్ పరిశీలన కాదు — ఎందుకు, మళ్లీ ఎలా మొదలుపెట్టాలో తెలుసుకోవడానికి RythuLink సపోర్ట్‌ను సంప్రదించండి. | legal/support |  |
 | `olderOrders` | older orders | పాత ఆర్డర్లు |  |  |
+| `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
+| `increaseHour` | Increase hour | గంట పెంచండి |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
@@ -965,6 +968,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `newTripAlertBody` | {count} new trips near you | మీ దగ్గర {count} కొత్త ప్రయాణాలు |  |  |
 | `handBackTrip` | Hand back trip | ప్రయాణం వెనక్కి ఇవ్వండి |  |  |
 | `handBackReason` | Why are you handing it back? | ఎందుకు వెనక్కి ఇస్తున్నారు? |  |  |
+| `handBackConfirmHint` | The trip will go to another driver. Pick a reason, then tap Hand back trip only if you cannot do this trip. | ఈ ప్రయాణం మరో డ్రైవర్‌కు వెళ్తుంది. కారణం ఎంచుకుని, మీరు ఈ ప్రయాణం చేయలేకపోతేనే ‘ప్రయాణం వెనక్కి ఇవ్వండి’ నొక్కండి. | error |  |
 | `reasonBreakdown` | Vehicle broke down | వాహనం పాడైంది |  |  |
 | `reasonTooFar` | Too far | చాలా దూరం |  |  |
 | `reasonShopClosed` | Shop closed | షాపు మూసి ఉంది |  |  |

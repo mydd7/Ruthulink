@@ -279,6 +279,7 @@ export const te: Record<TranslationKey, string> = {
   shopNotFound: 'దుకాణం దొరకలేదు.', orderNotFound: 'ఆర్డర్ దొరకలేదు.',
   noStockYet: 'ఇంకా లైవ్ నిల్వ, ధరలు లేవు. దుకాణానికి ఫోన్ చేసి అడగండి.',
   decreaseQty: 'పరిమాణం తగ్గించండి', increaseQty: 'పరిమాణం పెంచండి',
+  decreaseHour: 'గంట తగ్గించండి', increaseHour: 'గంట పెంచండి',
   clearSearch: 'వెతుకులాట తుడిచేయండి',
   // Shop app
   filterAll: 'అన్నీ',
