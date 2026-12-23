@@ -43,10 +43,13 @@ those inputs land. Pack prepared in issue #629.
   admin build root, so an approved GitHub Pages deploy (#5) serves them
   beside admin. They carry `TODO-SUPPORT-CONTACT` placeholders and draft
   banners — **not publishable** until the real support contact (#4) is
-  filled in and Sathish approves publishing.
+  filled in and Sathish approves publishing. Their deletion wording states
+  current code accurately: login identity is cleared, but past orders are
+  not anonymised and may retain delivery address/drop pin/photos/dispute
+  records; clearing/coarsening those fields is tracked separately in #644.
 
 Verify the pack any time: `python3 scripts/check-play-pack.py` (listing
-counts, graphic dimensions, placeholder/link checks).
+counts, graphic dimensions, placeholder/link and deletion-wording checks).
 
 ## Checklist — Farmer + Shop
 

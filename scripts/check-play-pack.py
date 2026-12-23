@@ -85,6 +85,20 @@ for phrase in ("never holds your money", "Aadhaar", "Cloudflare", "Neon",
                "Delete account", "18+"):
     check(phrase in privacy, f"privacy.html mentions {phrase!r}")
 
+# Account deletion clears login identity but does not anonymise past orders:
+# DELETE /me leaves order address/drop pin/photos/dispute records linked to
+# the internal account ID. Guard the pages against overclaiming otherwise.
+for page in ("privacy.html", "delete-account.html"):
+    html = open(f"apps/admin/public/{page}", encoding="utf-8").read()
+    flat = " ".join(html.split())
+    check("anonymised form" not in flat
+          and "without your name or contact" not in flat,
+          f"{page} does not claim past orders are anonymised")
+    for phrase in ("not anonymised", "internal account ID",
+                   "delivery address and landmark", "drop pin", "handover",
+                   "bill photo", "dispute"):
+        check(phrase in flat, f"{page} deletion wording mentions {phrase!r}")
+
 # --- declarations pack hygiene -------------------------------------------
 for doc in ("console-declarations.md", "app-access-template.md",
             "closed-test-log-template.md",
