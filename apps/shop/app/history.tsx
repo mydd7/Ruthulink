@@ -8,7 +8,7 @@ import {
 import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, ORDERS_PAGE_SIZE, fetchOrders, rupees, type Order } from '@rythulink/api';
 import { OrderCard } from '../src/components';
-import { hasOlderOrders, mergeOrderPages } from '../src/history-paging';
+import { hasOlderOrders, historyEmptyState, mergeOrderPages } from '../src/history-paging';
 import { PAST_STATES, useShop } from '../src/store';
 import { useLiveShopOrders, useShopSales } from '../src/hooks';
 import { ordersLoadState } from '../src/orders-load-state';
@@ -98,7 +98,17 @@ export default function History() {
         <SectionTitle>{t('orderHistory')}</SectionTitle>
       ) : null}
       {past.length === 0 ? (
-        loadState === 'ready' ? <EmptyState title={t('noOrders')} kind="basket" /> : null
+        loadState === 'ready' ? (
+          // Active orders but none past yet (#571): say so and point to
+          // the Orders tab instead of claiming there are no orders.
+          historyEmptyState(allOrders.length, past.length) === 'noPastOrders' ? (
+            <EmptyState title={t('noOrdersInFilter')} kind="basket"
+              actionLabel={t('orders')} actionIcon="receipt-text-outline"
+              onAction={() => router.push('/orders')} />
+          ) : (
+            <EmptyState title={t('noOrders')} kind="basket" />
+          )
+        ) : null
       ) : past.map((order, i) => (
         <OrderCard key={order.id} index={i + 2} order={order}
           onPress={() => router.push(`/order/${order.id}`)} />
