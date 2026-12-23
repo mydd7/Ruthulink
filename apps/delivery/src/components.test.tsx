@@ -56,6 +56,22 @@ describe('delivery TripCard', () => {
     expect(screen.getByText('Delivery fee ₹150')).toBeTruthy();
   });
 
+  it('announces shop, village, state, bags and fee as one labelled button (#579)', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    const onPress = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={offer} onPress={onPress} />
+      </ThemeProvider>,
+    );
+    const card = screen.getByRole('button', {
+      name: `${offer.shopName}, Village: ${offer.villageName}, Finding a driver, `
+        + `${offer.items.reduce((n, i) => n + i.qty, 0)} bags, You earn ₹150`,
+    });
+    fireEvent.press(card);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('says an offer is closing once its deadline has passed', async () => {
     const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
     await render(

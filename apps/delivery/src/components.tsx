@@ -20,8 +20,23 @@ export function TripCard({ order, onPress, onAccept, index }: {
   // After driver_deadline the farmer is offered pickup or cancel, so the offer may go.
   const offerMin = isOffer && order.state === 'awaiting_driver' ? minutesUntil(order.driverDeadline) : null;
   const weightKg = knownOrderWeightKg(order);
+  // #579: the card is one button; announce the decision info already shown
+  // on it (existing EN/TE strings only). Weight stays out: it can be
+  // unknown/partial (#514) and must not be announced as fact.
+  const a11yLabel = [
+    order.shopName || t('shop'),
+    `${t('village')}: ${order.villageName}`,
+    t(stateKey[order.state]),
+    t('bags', { count: orderBags(order) }),
+    offerMin !== null
+      ? (offerMin > 0 ? t('offerOpenFor', { min: offerMin }) : t('offerClosing')) : null,
+    tripDistanceKm(order) > 0 ? t('kmAway', { km: tripDistanceKm(order).toFixed(1) }) : null,
+    onAccept && order.capacityFits === false ? t('tooHeavyForVehicle') : null,
+    t('tripFee', { fee: rupees(order.deliveryFeePaise) }),
+  ].filter(Boolean).join(', ');
   return (
-    <Card onPress={onPress} {...(index !== undefined ? { index } : {})}
+    <Card onPress={onPress} accessibilityLabel={a11yLabel}
+      {...(index !== undefined ? { index } : {})}
       style={onAccept ? { borderColor: theme.accent, borderWidth: 2 } : undefined}>
       <Row>
         <View style={{
