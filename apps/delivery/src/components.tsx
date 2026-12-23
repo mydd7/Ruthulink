@@ -92,6 +92,14 @@ export function BatchCard({ batch, onAcceptAll, index }: {
         </View>
       </Row>
       <Body>{batch.orders.map((o) => o.villageName).filter(Boolean).join(', ')}</Body>
+      {/* The fee is what the driver decides on (#555): show the batch total
+          here, not just on each offer card below. */}
+      <View>
+        <AppText style={{ fontSize: 26, fontWeight: '800', color: theme.accent, lineHeight: 34 }}>
+          {t('tripFee', { fee: rupees(batch.orders.reduce((sum, o) => sum + o.deliveryFeePaise, 0)) })}
+        </AppText>
+        <Caption>{t('deliveryFeeNote')}</Caption>
+      </View>
       {batch.fits ? (
         <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
           icon="check-all" onPress={onAcceptAll} />
