@@ -6,7 +6,7 @@ import {
   Screen, AppHeader, Body, Caption, SectionHeader, Badge,
   EmptyState, SearchBar, CategoryTile, ShopCard,
   BottomActionBar, FadeInView, Icon, SkeletonProductGrid, ErrorState, Notice,
-  showToast, tokens, AppText, AnimatedPressable, ProductBag,
+  SecondaryButton, showToast, tokens, AppText, AnimatedPressable, ProductBag,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
@@ -14,9 +14,9 @@ import {
   fetchOrders, fetchProductShops, DEMO_MODE,
 } from '@rythulink/api';
 import {
-  nearbyRealShops, distanceLabel, locationLabel, farmerPoint, farmerPointIsApproximate,
+  nearbyRealShops, locationLabel, farmerPoint, farmerPointIsApproximate, shopMetaLabel,
 } from '../src/location';
-import { shopStatusBadge, shopStatusMap } from '../src/shopStatus';
+import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src/shopStatus';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
 import { useFarmer, cartTotalPaise } from '../src/store';
@@ -76,7 +76,9 @@ export default function Home() {
     if (ordersQuery.data) setOrders(ordersQuery.data);
   }, [ordersQuery.data, setOrders]);
   // Live claimed/approved status so an unclaimed directory shop never
-  // looks orderable. Failure just means no status badge, not fake status.
+  // looks orderable. Failure means no status badge (never fake status)
+  // plus a warning notice with retry (#532), so the stale top-10 list
+  // does not look current.
   const directoryQuery = useQuery({
     queryKey: ['directory-shops'],
     enabled: !DEMO_MODE,
@@ -264,11 +266,19 @@ export default function Home() {
           <FadeInView index={2}>
             <SectionHeader title={t('nearbyShops')} actionLabel={t('viewAllShops')}
               onAction={() => router.push('/shops')} />
+            {showDirectoryStaleNotice({ demoMode: DEMO_MODE, isError: directoryQuery.isError }) ? (
+              <View style={{ gap: 8, paddingBottom: 4 }}>
+                <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
+                <SecondaryButton label={t('retry')} icon="refresh"
+                  disabled={directoryQuery.isRefetching}
+                  onPress={() => { void directoryQuery.refetch(); }} />
+              </View>
+            ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 4 }}>
               {shopsTop.map(({ shop: s, boughtHere }, i) => (
                 <ShopCard key={s.id} index={i} width={262} name={s.name}
-                  meta={`${s.village ? `${s.village} · ` : ''}${s.mandal} · ${distanceLabel(t, s, farmerPointIsApproximate(session))}`}
+                  meta={shopMetaLabel(t, s, farmerPointIsApproximate(session))}
                   pills={(
                     <>
                       {/* Status first (#286): orderable honesty must be in

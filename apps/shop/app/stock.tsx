@@ -15,9 +15,11 @@ import { syncActionDetailed } from '../src/lib';
 import { syncErrorKey } from '../src/orders';
 import { useShop } from '../src/store';
 import { cleanPriceInput, paiseFromPriceText, priceTextFromPaise } from '../src/price';
-import { matchesStockFilter, qtyPatch, type StockFilter } from '../src/stock-filter';
+import { markSaved, matchesStockFilter, qtyPatch, stockSummaryKind, type StockDraft, type StockFilter } from '../src/stock-filter';
+import { stockLoadState } from '../src/stock-load-state';
 import { stockProductMatchesQuery } from '../src/stock-search';
 import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
+import { inStockLabelKey, isPackUnit, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
 
 interface DraftRow {
   product: Product;
@@ -109,6 +111,10 @@ export default function Stock() {
     setStock(query.data.myStock);
   }, [query.data, setStock]);
 
+  const stockState = stockLoadState({
+    demo: DEMO_MODE, isLoading: query.isLoading,
+    isError: query.isError, rowCount: rows.length,
+  });
   const pricePaise = (row: DraftRow) => paiseFromPriceText(row.priceText);
   const changed = useMemo(() => rows.filter(isDirty), [rows]);
   // Only changed rows need a valid price; untouched zero rows must not
@@ -141,14 +147,23 @@ export default function Stock() {
     }
     savingRef.current = true;
     setSaving(true);
-    const entries: ShopStock[] = changed.map((row) => ({
-      shopId: stock[0]?.shopId ?? '',
-      productId: row.product.id,
-      qty: row.qty,
-      pricePaise: pricePaise(row),
-      outOfStock: row.outOfStock || row.qty === 0,
-      updatedAt: new Date().toISOString(),
-    }));
+    // Capture the drafts being sent now: the owner can keep editing while
+    // the PUTs are in flight, and only these tap-time values may be marked
+    // saved on success (#547).
+    const sent = new Map<string, StockDraft>(changed.map((row) => [row.product.id, {
+      qty: row.qty, priceText: row.priceText, outOfStock: row.outOfStock,
+    }]));
+    const entries: ShopStock[] = changed.map((row) => {
+      const draft = sent.get(row.product.id)!;
+      return {
+        shopId: stock[0]?.shopId ?? '',
+        productId: row.product.id,
+        qty: draft.qty,
+        pricePaise: paiseFromPriceText(draft.priceText),
+        outOfStock: draft.outOfStock || draft.qty === 0,
+        updatedAt: new Date().toISOString(),
+      };
+    });
     const outcomes = await Promise.all(entries.map((entry) => syncActionDetailed(
       `/shops/me/stock/${entry.productId}`,
       'PUT',
@@ -160,12 +175,9 @@ export default function Stock() {
     const savedIds = new Set(entries.filter((_, i) => outcomes[i]!.result !== 'error').map((e) => e.productId));
     const saved = entries.filter((e) => savedIds.has(e.productId));
     setStock([...stock.filter((s) => !savedIds.has(s.productId)), ...saved]);
-    setRows((prev) => prev.map((r) => (savedIds.has(r.product.id) ? {
-      ...r,
-      listed: true,
-      outOfStock: r.outOfStock || r.qty === 0,
-      initial: { qty: r.qty, priceText: r.priceText, outOfStock: r.outOfStock || r.qty === 0 },
-    } : r)));
+    setRows((prev) => prev.map((r) => (savedIds.has(r.product.id)
+      ? markSaved(r, sent.get(r.product.id)!)
+      : r)));
     const failed = outcomes.filter((o) => o.result === 'error');
     if (failed.length > 0) {
       const first = failed[0]!;
@@ -196,12 +208,19 @@ export default function Stock() {
           {message}
         </Notice>
       ) : null}
-      {!DEMO_MODE && query.isLoading ? (
+      {stockState === 'loading' ? (
         <><Notice tone="info" icon="cloud-outline">{t('serverWaking')}</Notice>
         <SkeletonCard /><SkeletonCard /></>
       ) : null}
-      {!DEMO_MODE && query.isError ? (
+      {stockState === 'error' ? (
         <ErrorState message={t('networkError')} onRetry={() => { void query.refetch(); }} />
+      ) : null}
+      {stockState === 'stale' ? (
+        <>
+          <Notice tone="warn" icon="alert-circle-outline">{t('stockStaleNotice')}</Notice>
+          <SecondaryButton label={t('retry')} icon="refresh"
+            onPress={() => { void query.refetch(); }} />
+        </>
       ) : null}
       {rows.length > 0 ? (
         <>
@@ -227,10 +246,16 @@ export default function Stock() {
         const missingPrice = row.priceText === '' && isDirty(row);
         const pastel = tokens.pastels[index % tokens.pastels.length]!;
         const open = expanded.has(row.product.id) || aboveMrp || missingPrice;
-        const inStock = row.qty > 0 && !row.outOfStock;
-        const summary = !row.listed && !isDirty(row)
+        // #540: an unlisted draft (qty typed, not saved) reads Not listed
+        // with its draft bags/price — never "bags in stock" before Save.
+        const kind = stockSummaryKind(row);
+        const summary = kind === 'notListed' && !isDirty(row)
           ? t('filterNotListed')
-          : [inStock ? t('inStock', { count: row.qty }) : t('outOfStock'),
+          : [kind === 'notListed'
+              ? [t('filterNotListed'),
+                  row.qty > 0 ? t(isPackUnit(row.product.unit) ? 'packs' : 'bags', { count: row.qty }) : '']
+                .filter(Boolean).join(' · ')
+              : kind === 'inStock' ? t(inStockLabelKey(row.product.unit), { count: row.qty }) : t('outOfStock'),
             row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
         return (
           <Card key={row.product.id} index={Math.min(index, 5)}
@@ -262,7 +287,7 @@ export default function Stock() {
                 {row.product.mrpPaise !== null ? (
                   <Badge label={t('mrp', { price: rupees(row.product.mrpPaise) })} tone="amber" icon="tag-outline" />
                 ) : (
-                  <Badge label={t('mrpOnBag')} tone="amber" icon="tag-outline" />
+                  <Badge label={t(mrpOnUnitLabelKey(row.product.unit))} tone="amber" icon="tag-outline" />
                 )}
                 <StockBar qty={row.outOfStock ? 0 : row.qty} label={t('stockLevel')} />
                 {row.product.availabilityOnly ? <Body muted>{t('ureaAvailabilityOnly')}</Body> : null}
@@ -285,7 +310,7 @@ export default function Stock() {
                     onChange={(qty) => patch(row.product.id, qtyPatch(row, qty))} compact />
                 </Row>
                 <TextField
-                  label={t('pricePerBag')} icon="currency-inr"
+                  label={t(priceLabelKey(row.product.unit))} icon="currency-inr"
                   value={row.priceText}
                   onChangeText={(priceText) => patch(row.product.id, {
                     priceText: cleanPriceInput(priceText),
