@@ -49,3 +49,35 @@ export const qtyPatch = (
   qty,
   outOfStock: row.qty === 0 && qty > 0 ? false : row.outOfStock,
 });
+
+export interface StockDraft {
+  qty: number;
+  priceText: string;
+  outOfStock: boolean;
+}
+
+/**
+ * After a successful save, the row's `initial` snapshot must be what was
+ * actually PUT (captured at save tap), not the row's current draft: the
+ * owner can keep editing while the request is in flight, and rebuilding
+ * `initial` from the live draft would mark those unsent edits saved
+ * (#547). Current draft fields are preserved, so mid-save edits stay
+ * dirty and Save offers them again. Only an untouched draft is
+ * normalised for the qty-0 forcing (saving qty 0 stores
+ * out_of_stock=true server-side), matching the previous behaviour.
+ */
+export const markSaved = <T extends StockDraft & { listed: boolean; initial: StockDraft }>(
+  row: T,
+  sent: StockDraft,
+): T => {
+  const sentOutOfStock = sent.outOfStock || sent.qty === 0;
+  const untouched = row.qty === sent.qty
+    && row.priceText === sent.priceText
+    && row.outOfStock === sent.outOfStock;
+  return {
+    ...row,
+    listed: true,
+    outOfStock: untouched ? sentOutOfStock : row.outOfStock,
+    initial: { qty: sent.qty, priceText: sent.priceText, outOfStock: sentOutOfStock },
+  };
+};

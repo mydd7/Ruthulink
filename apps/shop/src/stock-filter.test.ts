@@ -1,4 +1,4 @@
-import { LOW_STOCK_MAX, matchesStockFilter, qtyPatch, stockSummaryKind } from './stock-filter';
+import { LOW_STOCK_MAX, markSaved, matchesStockFilter, qtyPatch, stockSummaryKind } from './stock-filter';
 
 const row = (qty: number, listed = true, outOfStock = false) => ({ qty, listed, outOfStock });
 
@@ -88,5 +88,47 @@ describe('qtyPatch restock (#418)', () => {
   it('leaves the flag alone when qty goes to or stays at 0', () => {
     expect(qtyPatch({ qty: 50, outOfStock: false }, 0)).toEqual({ qty: 0, outOfStock: false });
     expect(qtyPatch({ qty: 0, outOfStock: true }, 0)).toEqual({ qty: 0, outOfStock: true });
+  });
+});
+
+describe('markSaved edit-during-save (#547)', () => {
+  const draft = (over: Partial<{ qty: number; priceText: string; outOfStock: boolean; listed: boolean }> = {}) => ({
+    qty: 10, priceText: '1350', outOfStock: false, listed: false,
+    initial: { qty: 5, priceText: '1300', outOfStock: false },
+    ...over,
+  });
+  const dirtyVs = (r: ReturnType<typeof draft>) => r.qty !== r.initial.qty
+    || r.priceText !== r.initial.priceText || r.outOfStock !== r.initial.outOfStock;
+
+  it('keeps edits made while saving dirty against the sent snapshot', () => {
+    // Sent qty 10 / ₹1350 at tap; owner then typed qty 12 / ₹1400 mid-save.
+    const saved = markSaved(draft({ qty: 12, priceText: '1400' }),
+      { qty: 10, priceText: '1350', outOfStock: false });
+    expect(saved.listed).toBe(true);
+    expect(saved.initial).toEqual({ qty: 10, priceText: '1350', outOfStock: false });
+    expect(saved.qty).toBe(12);
+    expect(saved.priceText).toBe('1400');
+    expect(dirtyVs(saved)).toBe(true);
+  });
+
+  it('marks an unedited row clean', () => {
+    const saved = markSaved(draft(), { qty: 10, priceText: '1350', outOfStock: false });
+    expect(saved.listed).toBe(true);
+    expect(dirtyVs(saved)).toBe(false);
+  });
+
+  it('qty 0 sent forces outOfStock in initial and in an unedited draft', () => {
+    const saved = markSaved(draft({ qty: 0 }), { qty: 0, priceText: '1350', outOfStock: false });
+    expect(saved.initial.outOfStock).toBe(true);
+    expect(saved.outOfStock).toBe(true);
+    expect(dirtyVs(saved)).toBe(false);
+  });
+
+  it('keeps a toggle flipped while saving dirty', () => {
+    const saved = markSaved(draft({ outOfStock: true }),
+      { qty: 10, priceText: '1350', outOfStock: false });
+    expect(saved.outOfStock).toBe(true);
+    expect(saved.initial.outOfStock).toBe(false);
+    expect(dirtyVs(saved)).toBe(true);
   });
 });
