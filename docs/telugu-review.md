@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**737 strings** · **240 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**738 strings** · **241 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -257,6 +257,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errWaitMore` | Shop app — orders, stock & sales | error |
 | `licenceNumber` | Other (new strings — please still review) | legal/support |
 | `licenceExpiry` | Other (new strings — please still review) | legal/support |
+| `licenceValidUntil` | Other (new strings — please still review) | legal/support |
 | `photoUploadFailed` | Other (new strings — please still review) | error |
 | `licencePhotoRequired` | Other (new strings — please still review) | error; legal/support |
 | `safetyBill` | Other (new strings — please still review) | money |
@@ -894,7 +895,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (171)
+## Other (new strings — please still review) (172)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1030,6 +1031,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `sharingLocation` | Sharing your location while this trip is on | ఈ ట్రిప్ జరుగుతున్నంత సేపు మీ లొకేషన్ పంచుకుంటున్నాం |  |  |
 | `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
 | `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
+| `licenceValidUntil` | Licence valid until | లైసెన్స్ చెల్లుబాటు తేదీ | legal/support |  |
 | `homeVillage` | Your home village | మీ స్వగ్రామం |  |  |
 | `photoUploading` | Uploading photo… | ఫోటో అప్‌లోడ్ అవుతోంది… |  |  |
 | `photoUploadFailed` | Photo upload failed. Try again. | ఫోటో అప్‌లోడ్ విఫలమైంది. మళ్ళీ ప్రయత్నించండి. | error |  |

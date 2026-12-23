@@ -459,6 +459,7 @@ export const te: Record<TranslationKey, string> = {
   vehicleNumberPlaceholder: 'ఉదా. TS 29 AB 1234',
   licenceNumber: 'డ్రైవింగ్ లైసెన్స్ నంబర్',
   licenceExpiry: 'లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD)',
+  licenceValidUntil: 'లైసెన్స్ చెల్లుబాటు తేదీ',
   homeVillage: 'మీ స్వగ్రామం',
   photoUploading: 'ఫోటో అప్‌లోడ్ అవుతోంది…',
   photoUploadFailed: 'ఫోటో అప్‌లోడ్ విఫలమైంది. మళ్ళీ ప్రయత్నించండి.',
