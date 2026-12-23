@@ -31,3 +31,14 @@ export function showStaleOrderNotice(args: {
 }): boolean {
   return args.loggedIn && !args.demoMode && args.isError && args.hasOrder;
 }
+
+/** Busy state for the stale-order Retry button (#705): while the order
+ * query is fetching, Retry must look busy and ignore repeat taps, like
+ * every other in-flight action on the screen. Existing EN/TE strings. */
+export function staleOrderRetryState(isFetching: boolean): {
+  disabled: boolean; labelKey: 'loading' | 'retry';
+} {
+  return isFetching
+    ? { disabled: true, labelKey: 'loading' }
+    : { disabled: false, labelKey: 'retry' };
+}
