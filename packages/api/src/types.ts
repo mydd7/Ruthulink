@@ -114,10 +114,19 @@ export interface DriverEarnings { from: string; to: string; days: DayEarnings[];
 export interface SalesBucket { orders: number; salesPaise: number }
 export interface DaySales extends SalesBucket { date: string }
 export interface ShopSales { from: string; to: string; days: DaySales[]; totals: SalesBucket }
-/** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
- *  callers that must distinguish "unknown" check for null before calling. */
-export const rupees = (paise: number | null | undefined) =>
-  Math.round((Number.isFinite(paise) ? (paise as number) : 0) / 100).toLocaleString('en-IN');
+/** Paise -> grouped rupees string, paise kept (#716): rounding showed
+ *  urea's ₹266.50 MRP to the farmer as ₹267, above the MRP. Whole rupees
+ *  stay short ("1,350"); a paise remainder renders two decimals
+ *  ("266.50"). Null/NaN (unknown MRP etc.) renders 0; callers that must
+ *  distinguish "unknown" check for null before calling. */
+export const rupees = (paise: number | null | undefined): string => {
+  const total = Number.isFinite(paise) ? Math.round(paise as number) : 0;
+  const abs = Math.abs(total);
+  const whole = Math.floor(abs / 100).toLocaleString('en-IN');
+  const rem = abs % 100;
+  const sign = total < 0 ? '-' : '';
+  return rem ? `${sign}${whole}.${String(rem).padStart(2, '0')}` : `${sign}${whole}`;
+};
 export const orderWeightKg = (o: Pick<Order, 'items'>) =>
   (o.items ?? []).reduce((s, i) => s + (Number.isFinite(i.weightKg) ? i.weightKg : 0) * (i.qty || 0), 0);
 export const orderBags = (o: Pick<Order, 'items'>) =>
