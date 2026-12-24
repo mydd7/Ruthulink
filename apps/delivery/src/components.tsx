@@ -8,11 +8,16 @@ import { orderBags, rupees, type Order } from '@rythulink/api';
 import { knownOrderWeightKg, minutesUntil, reportLabelKey, stateKey, stateTone, tripDistanceKm, tripFeeKey, type OfferBatch, type ReportKind } from './lib';
 
 /** One trip offer / past trip. Pure (no router/native imports) so it is unit-testable. */
-export function TripCard({ order, onPress, onAccept, index }: {
+export function TripCard({ order, onPress, onAccept, index, acceptBusy, accepting }: {
   order: Order;
   onPress?: () => void;
   onAccept?: () => void;
   index?: number;
+  /** #679: an accept (this trip's or another's) is in flight — the button
+   *  must not look tappable while taps would be silently dropped. */
+  acceptBusy?: boolean;
+  /** This trip is the one being accepted: show the loading label. */
+  accepting?: boolean;
 }) {
   const { t, lang } = useT();
   const theme = useTheme();
@@ -78,18 +83,25 @@ export function TripCard({ order, onPress, onAccept, index }: {
         <Badge label={t('tooHeavyForVehicle')} tone="danger" icon="alert-outline" />
       ) : null}
       {onAccept ? (
-        <PrimaryButton label={order.capacityFits === false ? t('tooHeavyForVehicle') : t('acceptTrip')}
-          icon="check-circle-outline" disabled={order.capacityFits === false} onPress={onAccept} />
+        <PrimaryButton
+          label={order.capacityFits === false ? t('tooHeavyForVehicle')
+            : accepting ? t('loading') : t('acceptTrip')}
+          icon="check-circle-outline"
+          disabled={order.capacityFits === false || acceptBusy} onPress={onAccept} />
       ) : null}
     </Card>
   );
 }
 
 /** #41: several offers from one shop, with one button when they fit together. */
-export function BatchCard({ batch, onAcceptAll, index }: {
+export function BatchCard({ batch, onAcceptAll, index, acceptBusy, accepting }: {
   batch: OfferBatch;
   onAcceptAll: () => void;
   index?: number;
+  /** #679: see TripCard — no tappable-looking button while an accept runs. */
+  acceptBusy?: boolean;
+  /** This batch is the one being accepted: show the loading label. */
+  accepting?: boolean;
 }) {
   const { t } = useT();
   const theme = useTheme();
@@ -116,8 +128,9 @@ export function BatchCard({ batch, onAcceptAll, index }: {
         <Caption>{t('deliveryFeeNote')}</Caption>
       </View>
       {batch.fits ? (
-        <PrimaryButton label={t('acceptTogether', { count: batch.orders.length })}
-          icon="check-all" onPress={onAcceptAll} />
+        <PrimaryButton
+          label={accepting ? t('loading') : t('acceptTogether', { count: batch.orders.length })}
+          icon="check-all" disabled={acceptBusy} onPress={onAcceptAll} />
       ) : batch.weightKg === null ? (
         // #661: unknown weight used to render nothing here — no button and
         // no reason. Say what is unknown; one-by-one accept still works.
