@@ -69,7 +69,8 @@ unconfigured/failing provider raises per-request.
 - Confirm product MRPs (currently null) from official lists; set via admin.
 - Custom domain + HTTPS (Render provides HTTPS on its subdomain).
 - Paid DB + backups; Redis optional (in-process fallback works single-instance).
-- Push notifications need dev/production builds (not Expo Go).
+- Push notifications need dev/production builds (not Expo Go) and the
+  Firebase setup in `docs/PUSH_SETUP.md`.
 
 ## Local prod-like run
 `docker compose up` (PostGIS + Redis + backend + admin). Without Docker:

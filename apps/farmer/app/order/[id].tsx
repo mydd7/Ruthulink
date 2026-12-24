@@ -8,17 +8,20 @@ import {
   ProgressStepper, TicketCard, Banner, PulseDot, RouteArt, useTheme,
   SkeletonCard, ErrorState, DriverTrackingCard,
 } from '@rythulink/ui';
-import { useT, localiseTime, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
+import { useT, disputeReasonText, localiseTime, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
   ApiError, DEMO_MODE, api, demoProducts, demoShops, driverMapsUrl, driverTracking, fetchOrder,
-  isNetworkError, rupees, useCatalogue, useSession, type Order, type OrderState,
+  isNetworkError, refundOpen, rupees, useCatalogue, useSession, type Order, type OrderState,
 } from '@rythulink/api';
 import { useFarmer } from '../../src/store';
 import { orderItemDisplayName } from '../../src/orderItemName';
-import { showStaleOrderNotice } from '../../src/orderHistory';
+import { showStaleOrderNotice, staleOrderRetryState } from '../../src/orderHistory';
 import { openDriverMap } from '../../src/driverMap';
 import { isUpiId, upiPayUrl } from '../../src/upi';
-import { canCancel, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES, type CancelStep } from '../../src/orderActions';
+import { canCancel, canCancelNotPaid, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, stopPolling, type CancelStep } from '../../src/orderActions';
+import { RefundCard } from '../../src/RefundCard';
+import { AlertPrompt } from '../../src/AlertPrompt';
+import { openCallShop } from '../../src/callShop';
 
 const FLOW: OrderState[] = ['requested', 'accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready', 'out_for_delivery', 'delivered'];
 
@@ -45,6 +48,7 @@ export default function OrderPage() {
   const [error, setError] = useState('');
   // #655: driver-map tap failure must be visible, not silent.
   const [mapFailed, setMapFailed] = useState(false);
+  const [callFailed, setCallFailed] = useState(false);
   // #424: cancel is two-step; first tap only opens the confirm card.
   const [cancelStep, setCancelStep] = useState<CancelStep>('idle');
   const [busy, setBusy] = useState(false);
@@ -64,7 +68,7 @@ export default function OrderPage() {
     queryKey: ['order', id],
     enabled: isServerOrder,
     queryFn: () => fetchOrder(String(id)),
-    refetchInterval: (q) => (q.state.data && TERMINAL_STATES.includes(q.state.data.state) ? false : 15_000),
+    refetchInterval: (q) => (q.state.data && stopPolling(q.state.data) ? false : 15_000),
   });
   useEffect(() => {
     if (query.data) addOrder(query.data);
@@ -143,32 +147,49 @@ export default function OrderPage() {
   const driverRating = ratingSelection(order.driverRating, driverStars);
   const showDispute = canDispute(order);
   // The awaiting-driver card has its own cancel next to "switch to pickup".
-  const showCancel = canCancel(order) && order.state !== 'awaiting_driver';
+  const showCancel = (canCancel(order) && order.state !== 'awaiting_driver') || canCancelNotPaid(order);
   const payLeft = order.state === 'awaiting_payment' ? payMinutesLeft(order) : null;
   const payOpen = canPay(order);
+  const retryState = staleOrderRetryState(query.isFetching);
   // Farmers don't need the driver's position on the way back to the shop.
   const tracking = order.fulfilment === 'delivery' && order.state !== 'returning' ? driverTracking(order) : null;
 
   // #424: shared by both cancel locations (awaiting-driver card and below
   // the pay card). First tap asks; only the explicit Yes cancels.
+  // After "I have paid", cancelling needs the farmer to say that no money
+  // was sent (#710): it is the one case with nothing to give back.
+  const notPaid = canCancelNotPaid(order);
   const onCancelEvent = (event: 'tap-cancel' | 'keep' | 'confirm') => {
     const next = nextCancelStep(cancelStep, event);
     setCancelStep(next.step);
     if (next.cancel) {
-      void act(`/orders/${order.id}/cancel`, undefined, { state: 'cancelled' });
+      void act(`/orders/${order.id}/cancel`, notPaid ? { not_paid: true } : undefined,
+        { state: 'cancelled', cancelledBy: 'farmer', ...(notPaid ? { paymentDeclared: false } : {}) });
     }
   };
+  const callShop = order.shopPhone ? (
+    <SecondaryButton label={t('callShop')} icon="phone-outline"
+      onPress={() => {
+        setCallFailed(false);
+        void openCallShop(order.shopPhone!, (u) => Linking.openURL(u))
+          .then((ok) => { if (!ok) setCallFailed(true); });
+      }} />
+  ) : null;
+  // The farmer paid and the bags are still in the shop: only the shop can
+  // stop the order, because the shop has the money.
+  const paidInShop = order.state === 'paid' || order.state === 'ready';
+  const showCallShop = paidInShop || order.paymentRefused || refundOpen(order);
   const cancelControl = cancelStep === 'confirming' ? (
     <>
-      <Title>{t('cancelConfirmTitle')}</Title>
-      <Body muted>{t('cancelConfirmHint')}</Body>
+      <Title>{t(notPaid ? 'notPaidConfirmTitle' : 'cancelConfirmTitle')}</Title>
+      <Body muted>{t(notPaid ? 'notPaidConfirmHint' : 'cancelConfirmHint')}</Body>
       <PrimaryButton label={t('keepOrder')} icon="check-circle-outline" disabled={busy}
         onPress={() => onCancelEvent('keep')} />
-      <SecondaryButton label={t('yesCancelOrder')} icon="close-circle-outline" danger disabled={busy}
+      <SecondaryButton label={t(notPaid ? 'notPaidConfirmYes' : 'yesCancelOrder')} icon="close-circle-outline" danger disabled={busy}
         onPress={() => onCancelEvent('confirm')} />
     </>
   ) : (
-    <SecondaryButton label={t('cancelOrder')} icon="close-circle-outline" danger disabled={busy}
+    <SecondaryButton label={t(notPaid ? 'notPaidCancel' : 'cancelOrder')} icon="close-circle-outline" danger disabled={busy}
       onPress={() => onCancelEvent('tap-cancel')} />
   );
 
@@ -188,17 +209,47 @@ export default function OrderPage() {
       }) ? (
         <>
           <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
-          <SecondaryButton label={t('retry')} icon="refresh"
+          <SecondaryButton label={t(retryState.labelKey)} icon="refresh"
+            disabled={retryState.disabled}
             onPress={() => { void query.refetch(); }} />
         </>
       ) : null}
       {error ? <Notice tone="warn" icon="alert-circle-outline">{error}</Notice> : null}
       {notice ? <Notice tone="ok">{notice}</Notice> : null}
 
+      {isServerOrder && !stopPolling(order) ? <AlertPrompt /> : null}
+
       {order.state === 'rejected' && order.rejectReason ? (
         <Notice tone="warn" icon="store-remove-outline">
           {t('farmerRejectReason', { reason: rejectReasonText(lang, order.rejectReason) })}
         </Notice>
+      ) : null}
+
+      {order.state === 'cancelled' && order.cancelledBy === 'shop' && order.cancelReason ? (
+        <Notice tone="warn" icon="store-remove-outline">
+          {t('farmerCancelReason', { reason: rejectReasonText(lang, order.cancelReason) })}
+        </Notice>
+      ) : null}
+      {order.state === 'cancelled' && order.cancelledBy === 'admin' ? (
+        <Notice tone="info" icon="information-outline">{t('cancelledByTeam')}</Notice>
+      ) : null}
+      {order.state === 'disputed' && order.disputeReason ? (
+        <Notice tone="info" icon="information-outline">
+          {`${t('problemReported')}: ${disputeReasonText(lang, order.disputeReason)}`}
+        </Notice>
+      ) : null}
+      {order.state === 'awaiting_payment' && order.paymentRefused && !order.paymentDeclared ? (
+        <Notice tone="warn" icon="cash-remove">{t('paymentRefusedFarmer')}</Notice>
+      ) : null}
+      <RefundCard order={order} busy={busy}
+        onAnswer={(received) => void act(`/orders/${order.id}/refund-received`, { received },
+          { refundStatus: received ? 'received' : 'not_received' })} />
+      {showCallShop && callShop ? (
+        <>
+          {paidInShop ? <Caption>{t('paidStopHint')}</Caption> : null}
+          {callShop}
+          {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
+        </>
       ) : null}
 
       {order.state === 'awaiting_driver' ? (
@@ -370,7 +421,7 @@ export default function OrderPage() {
       {showDispute ? (
         <Card index={5}>
           <SectionTitle>{t('reportProblem')}</SectionTitle>
-          <Body muted>{t('reportHint')}</Body>
+          <Body muted>{t(order.state === 'expired' ? 'paidButExpiredHint' : 'reportHint')}</Body>
           <TextField label={t('reportProblem')} icon="alert-circle-outline" value={report}
             onChangeText={setReport} placeholder={t('details')} />
           <SecondaryButton label={t('reportSubmit')} icon="send-outline" danger
