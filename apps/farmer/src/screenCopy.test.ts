@@ -61,6 +61,14 @@ describe('urea product page (#382)', () => {
     // renders the no-shops empty state and contradicts availability-only.
     expect(productPage).toContain("{!product.availabilityOnly ? (\n        <>\n          <SectionHeader title={t('comparePrices')} />");
   });
+
+  // #740 (#722 part 2): urea page ended at the availability notice with no
+  // onward action. It must offer Nearby shops (directory has call actions)
+  // while staying availability-only — no offers/add-to-cart for urea.
+  it('availability-only page offers a Nearby shops next step', () => {
+    expect(productPage).toContain("{product.availabilityOnly ? (\n        <>\n          <Notice icon=\"information-outline\">{t('ureaAvailabilityOnly')}</Notice>");
+    expect(productPage).toContain("<SecondaryButton label={t('nearbyShops')} icon=\"storefront-outline\"\n            onPress={() => router.push('/shops')} />");
+  });
 });
 
 const cart = readFileSync(join(__dirname, '..', 'app', 'cart.tsx'), 'utf8');

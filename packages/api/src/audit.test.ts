@@ -63,7 +63,16 @@ describe('rules hardening', () => {
   it('rupees tolerates null/NaN', () => {
     expect(rupees(null)).toBe('0');
     expect(rupees(Number.NaN)).toBe('0');
-    expect(rupees(123456)).toBe('1,235');
+  });
+  it('rupees keeps paise so a price never displays above its MRP (#716)', () => {
+    // Urea's verified MRP is ₹266.50 — rounding showed farmer "MRP ₹267".
+    expect(rupees(26650)).toBe('266.50');
+    expect(rupees(123456)).toBe('1,234.56');
+    expect(rupees(5)).toBe('0.05');
+    expect(rupees(-26650)).toBe('-266.50');
+    // Whole rupees stay short, Indian grouping kept.
+    expect(rupees(135000)).toBe('1,350');
+    expect(rupees(0)).toBe('0');
   });
 });
 
