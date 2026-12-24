@@ -21,12 +21,20 @@ export type DeliverySlot = 'asap' | 'morning' | 'evening';
 export type ApprovalStatus = 'pending' | 'approved' | 'suspended';
 
 export interface Village { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
+/** Cheapest in-stock offer from an orderable shop (#750), live list only. */
+export interface ProductBestOffer {
+  pricePaise: number; shopId: string; shopName: string; stockQty: number;
+}
 export interface Product {
   id: string; name: string; nameTe: string; brand?: string; manufacturer?: string;
   grade?: string; category: string; unit: string;
   weightKg: number; mrpPaise: number | null; subsidised: boolean; availabilityOnly: boolean;
   description: string;
   descriptionTe?: string;
+  /** Null/absent = no orderable shop stocks it (never an invented price).
+   *  Stripped from the saved offline catalogue: a stale price must not
+   *  pose as live. */
+  bestOffer?: ProductBestOffer | null;
 }
 export interface Shop {
   id: string; name: string; villageId: string; villageName: string;

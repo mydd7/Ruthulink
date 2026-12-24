@@ -23,13 +23,24 @@ def user_out(u):
 def village_out(v):
     return {"id": v.id, "name": v.name, "name_te": v.name_te, "nameTe": v.name_te, "mandal": v.mandal, "lat": v.lat, "lng": v.lng}
 
-def product_out(p):
+def product_out(p, best=None):
+    # best (#750): cheapest in-stock offer from an orderable shop, computed
+    # by the /products list route; None = no such offer (never invented).
+    # Other callers pass nothing, so the fields stay null there.
+    price = best["price_paise"] if best else None
+    shop_id = best["shop_id"] if best else None
+    shop_name = best["shop_name"] if best else None
+    stock_qty = best["stock_qty"] if best else None
     return {"id": p.id, "name": p.name, "name_te": p.name_te, "nameTe": p.name_te,
             "brand": getattr(p, "brand", "") or "", "manufacturer": getattr(p, "manufacturer", "") or "",
             "grade": getattr(p, "grade", "") or "", "category": p.category,
             "unit": p.unit, "weight_kg": p.weight_kg, "weightKg": p.weight_kg, "mrp_paise": p.mrp_paise,
             "mrpPaise": p.mrp_paise, "subsidised": p.subsidised, "availability_only": p.availability_only,
-            "availabilityOnly": p.availability_only, "description": p.description}
+            "availabilityOnly": p.availability_only, "description": p.description,
+            "best_price_paise": price, "bestPricePaise": price,
+            "best_price_shop_id": shop_id, "bestPriceShopId": shop_id,
+            "best_price_shop_name": shop_name, "bestPriceShopName": shop_name,
+            "best_price_stock_qty": stock_qty, "bestPriceStockQty": stock_qty}
 
 def shop_out(s, distance_km=None):
     d = {"id": s.id, "name": s.name, "village_id": s.village_id, "villageId": s.village_id,
