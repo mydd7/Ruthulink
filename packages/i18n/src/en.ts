@@ -136,6 +136,7 @@ export const en = {
   newOrders: 'New orders', stockReminder: 'Please update today\u2019s stock and prices.',
   updateStock: 'Update stock', stock: 'Stock', pricePerBag: 'Price per bag (₹)', pricePerPack: 'Price per pack (₹)',
   priceAboveMrp: 'Price cannot be above MRP ₹{mrp}.',
+  priceAtMrpNotice: 'This is the maximum price (MRP). Lower it if you sell for less.',
   markOutOfStock: 'Out of stock', shopOpen: 'Shop open', shopClosed: 'Shop closed',
   acceptOrder: 'Accept order', rejectOrder: 'Reject', rejectReason: 'Reason for rejecting',
   confirmPayment: 'Confirm payment received', uploadBill: 'Upload bill photo',
