@@ -50,7 +50,7 @@ jest.mock('../src/lib', () => ({
     name: 'Demo Shop', authorisationNo: 'DEMO123', authorisationExpiry: '2099-01-01',
     upiId: 'demo@okbank', lat: 17.15, lng: 79.62, villageName: 'Suryapet',
   },
-  pickPhoto: jest.fn(async () => null),
+  pickPhoto: jest.fn(async () => ({ kind: 'cancelled' })),
   uploadPhoto: jest.fn(async () => null),
   syncActionDetailed: jest.fn(async () => ({ result: 'queued' })),
 }));

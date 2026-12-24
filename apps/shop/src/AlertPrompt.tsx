@@ -11,8 +11,11 @@ export function shouldShowAlertPrompt(alertsOn: boolean, dismissed: boolean): bo
   return !alertsOn && !dismissed;
 }
 
-export function AlertPrompt({ index, denied, onTurnOn, onDismiss }: {
-  index?: number; denied?: boolean; onTurnOn: () => void; onDismiss: () => void;
+export function AlertPrompt({ index, denied, busy, onTurnOn, onDismiss }: {
+  index?: number; denied?: boolean;
+  /** Permission + push-token flow in flight (#697): both buttons inert. */
+  busy?: boolean;
+  onTurnOn: () => void; onDismiss: () => void;
 }) {
   const { t } = useT();
   const theme = useTheme();
@@ -28,8 +31,9 @@ export function AlertPrompt({ index, denied, onTurnOn, onDismiss }: {
       {denied ? <Notice tone="warn" icon="bell-off-outline">{t('alertsDenied')}</Notice> : null}
       {/* Stacked, not side by side: Telugu labels need the full width at 360px. */}
       <View style={{ gap: 8, marginTop: 12 }}>
-        <SecondaryButton label={t('alertPromptOn')} icon="bell-outline" onPress={onTurnOn} />
-        <SecondaryButton label={t('alertPromptLater')} onPress={onDismiss} />
+        <SecondaryButton label={busy ? t('loading') : t('alertPromptOn')} icon="bell-outline"
+          disabled={busy} onPress={onTurnOn} />
+        <SecondaryButton label={t('alertPromptLater')} disabled={busy} onPress={onDismiss} />
       </View>
     </Card>
   );

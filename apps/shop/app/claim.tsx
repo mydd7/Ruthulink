@@ -14,11 +14,14 @@ import {
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { ClaimSteps } from '../src/claim-steps';
+import { ClaimedShopCard } from '../src/claimed-shop-card';
+import { FreeJoinNotice } from '../src/free-join-notice';
 import { ClaimPin } from '../src/claim-pin';
 import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } from '../src/orders';
 import { claimFieldErrors } from '../src/claim-form';
 import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 import { claimPhoneValid, claimSubmitErrorKey } from '../src/claim-validation';
+import { claimShopA11yLabel } from '../src/claim-shop-a11y';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -47,9 +50,16 @@ export default function Claim() {
   const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadFailed, setUploadFailed] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
   const addDocument = async () => {
-    const picked = await pickPhoto();
-    if (!picked) return;
+    setPickFailed(false);
+    const outcome = await pickPhoto();
+    // Cancel stays quiet; denied permission / picker failure must say so
+    // (#665) instead of looking like a dead tap. Any document already
+    // uploaded stays untouched either way (#653).
+    if (outcome.kind === 'failed') { setPickFailed(true); return; }
+    if (outcome.kind === 'cancelled') return;
+    const picked = outcome.photo;
     setUploading(true);
     const url = await uploadPhoto(picked);
     setUploading(false);
@@ -137,6 +147,7 @@ export default function Claim() {
     return (
       <Screen bottom={<PrimaryButton label={t('shopRegisterTitle')} icon="storefront-outline" onPress={() => router.replace('/register')} />}>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
+        <FreeJoinNotice />
         <Notice tone="ok" icon="flask-outline">{t('demoMode')}</Notice>
         <ClaimSteps />
       </Screen>
@@ -147,6 +158,7 @@ export default function Claim() {
     return (
       <Screen>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
+        <FreeJoinNotice />
         <SearchBar value={query}
           onChangeText={(v) => { setQuery(v); setLimit(CLAIM_PAGE_SIZE); }}
           placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
@@ -163,13 +175,18 @@ export default function Claim() {
         {shops !== null && results.length === 0 ? (
           <Notice tone="info" icon="storefront-outline">{t('claimNoResults')}</Notice>
         ) : null}
-        {results.map((shop) => (
-          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}>
+        {results.map((shop) => shop.claimed ? (
+          // #746: a claimed shop is not a dead end — explain the next
+          // step instead of leaving "register new" as the only path.
+          <ClaimedShopCard key={shop.id} name={shop.name}
+            place={[shop.address, shop.mandal].filter(Boolean).join(' · ')}
+            onSupport={() => router.push('/support')} />
+        ) : (
+          <Card key={shop.id} onPress={() => setSelected(shop)}
+            accessibilityLabel={claimShopA11yLabel(shop, t)}>
             <Title>{shop.name}</Title>
             <Body muted>{[shop.address, shop.mandal].filter(Boolean).join(' · ')}</Body>
-            {shop.claimed
-              ? <Badge label={t('alreadyClaimed')} tone="neutral" icon="check-circle-outline" />
-              : <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />}
+            <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />
           </Card>
         ))}
         {remaining > 0 ? (
@@ -206,6 +223,7 @@ export default function Claim() {
         icon="camera-outline" disabled={uploading}
         onPress={() => { void addDocument(); }} />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
+      {pickFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('photoPickFailed')}</Notice> : null}
       {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
         onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none"

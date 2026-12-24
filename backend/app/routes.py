@@ -27,11 +27,12 @@ FARMER = require("farmer"); SHOP = require("shop"); DRIVER = require("driver"); 
 def now(): return datetime.now(timezone.utc)
 
 # Public catalogue reads (products/villages/mandals) are identical for
-# everyone, carry no PII or live stock, and change only on admin edits, so
-# they may be cached briefly (#171) — the guest-first home screen hits them
-# on every cold start over slow 3G. Everything else stays no-store via the
-# security-headers middleware setdefault. A cached list can show an admin
-# MRP edit ~60s late; checkout re-validates price/MRP cap server-side.
+# everyone and carry no PII, so they may be cached briefly (#171) — the
+# guest-first home screen hits them on every cold start over slow 3G.
+# Everything else stays no-store via the security-headers middleware
+# setdefault. A cached list can show an admin MRP edit, or a shop's best
+# price/stock (#750), ~60s late; checkout re-validates price/MRP cap and
+# stock server-side, and the saved offline catalogue strips best prices.
 CATALOGUE_CACHE = "public, max-age=60, stale-while-revalidate=300"
 
 ADDRESS_FLAGS = ("narrow_road", "hard_to_find", "no_vehicle_access", "other")
@@ -586,7 +587,36 @@ async def products(response: Response, session: AsyncSession = Depends(get_sessi
                          Product.category, Product.name, Product.id)
     rows = (await session.execute(stmt.limit(limit).offset(offset))).scalars().all()
     response.headers["Cache-Control"] = CATALOGUE_CACHE
-    return [product_out(p) for p in rows]
+    # #750: one aggregate query so live product cards can show the honest
+    # best price instead of MRP/'Price at shop' (bestOffer was demo-only).
+    # Only orderable shops count (approved + licence-valid + claimed/owner
+    # + open, mirroring shop_orderable), in stock and priced; urea
+    # (availability-only) and any price above MRP never surface. Unknown
+    # stays null. Checkout still re-validates price/stock server-side.
+    best: dict[str, dict] = {}
+    if rows:
+        offers = (await session.execute(
+            select(ShopStock, Shop).join(Shop, Shop.id == ShopStock.shop_id)
+            .where(ShopStock.product_id.in_([p.id for p in rows]),
+                   ShopStock.qty > 0, ShopStock.out_of_stock == False,  # noqa: E712
+                   ShopStock.price_paise > 0,
+                   Shop.status == "approved",
+                   Shop.authorisation_expiry != None,  # noqa: E711
+                   Shop.authorisation_expiry >= ist_today(),
+                   Shop.owner_id != None, Shop.is_open == True)  # noqa: E711,E712
+        )).all()
+        by_id = {p.id: p for p in rows}
+        for st, shop in offers:
+            p = by_id[st.product_id]
+            if p.availability_only: continue
+            if p.mrp_paise is not None and st.price_paise > p.mrp_paise: continue
+            cand = {"price_paise": st.price_paise, "shop_id": shop.id,
+                    "shop_name": shop.name, "stock_qty": st.qty}
+            cur = best.get(p.id)
+            if cur is None or (cand["price_paise"], cand["shop_name"], cand["shop_id"]) < \
+                    (cur["price_paise"], cur["shop_name"], cur["shop_id"]):
+                best[p.id] = cand
+    return [product_out(p, best.get(p.id)) for p in rows]
 
 @router.get("/products/{product_id}/shops")
 async def product_shops(product_id: str, session: AsyncSession = Depends(get_session),

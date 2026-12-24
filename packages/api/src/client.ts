@@ -320,6 +320,23 @@ export function normaliseProduct(raw: unknown): Product | null {
   const id = str(r.id);
   const name = str(r.name);
   if (!id || !name) return null;
+  const mrpPaise = numOrNull(r.mrpPaise ?? r.mrp_paise);
+  const availabilityOnly = Boolean(r.availabilityOnly ?? r.availability_only);
+  // #750 best live offer: only a complete, sane offer survives — positive
+  // price, named shop, stock on hand, never above MRP, never for urea
+  // (availability-only). Anything else is null, not a guessed price.
+  const bestPrice = numOrNull(r.bestPricePaise ?? r.best_price_paise);
+  const bestShopId = str(r.bestPriceShopId ?? r.best_price_shop_id);
+  const bestStockQty = Math.floor(num(r.bestPriceStockQty ?? r.best_price_stock_qty));
+  const bestOffer = !availabilityOnly && bestPrice !== null && bestPrice > 0
+    && bestShopId && bestStockQty > 0
+    && (mrpPaise === null || bestPrice <= mrpPaise)
+    ? {
+      pricePaise: Math.round(bestPrice), shopId: bestShopId,
+      shopName: str(r.bestPriceShopName ?? r.best_price_shop_name),
+      stockQty: bestStockQty,
+    }
+    : null;
   return {
     id,
     name,
@@ -328,10 +345,11 @@ export function normaliseProduct(raw: unknown): Product | null {
     category: str(r.category) || 'fertiliser',
     unit: str(r.unit) || 'bag',
     weightKg: Math.max(0, num(r.weightKg ?? r.weight_kg)),
-    mrpPaise: numOrNull(r.mrpPaise ?? r.mrp_paise),
+    mrpPaise,
     subsidised: Boolean(r.subsidised),
-    availabilityOnly: Boolean(r.availabilityOnly ?? r.availability_only),
+    availabilityOnly,
     description: str(r.description),
+    bestOffer,
   };
 }
 

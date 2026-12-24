@@ -4,7 +4,7 @@
 import * as SecureStore from 'expo-secure-store';
 import {
   initPersistence, kvGetChunked, kvSetChunked, parseDirectoryOverlay, setDirectoryOverlay,
-  useDirectory, hydrateCatalogue, useCatalogue, type KVAdapter,
+  useDirectory, hydrateCatalogue, useCatalogue, stripBestOffers, type KVAdapter,
 } from '@rythulink/api';
 import { hydrateLang, useLangStore } from '@rythulink/i18n';
 import { useFarmer, cartLineMaxQty, savedCheckoutDraft, type CartLine } from './store';
@@ -81,10 +81,13 @@ export async function initAppPersistence(): Promise<void> {
   let lastSavedJson = '';
   useCatalogue.subscribe((st, prev) => {
     if (!st.products || st.savedAt === null || st.savedAt === prev.savedAt) return;
-    const json = JSON.stringify(st.products);
+    // #750: never persist live best prices — a stale price must not pose
+    // as live after a restart (hydrateCatalogue strips again defensively).
+    const saved = stripBestOffers(st.products);
+    const json = JSON.stringify(saved);
     if (json === lastSavedJson) return;
     lastSavedJson = json;
-    void kvSetChunked(kv, CATALOGUE_KEY, JSON.stringify({ savedAt: st.savedAt, products: st.products }))
+    void kvSetChunked(kv, CATALOGUE_KEY, JSON.stringify({ savedAt: st.savedAt, products: saved }))
       .catch(() => undefined);
   });
   useDirectory.subscribe((st, prev) => {

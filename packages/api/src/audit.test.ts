@@ -21,6 +21,33 @@ describe('live-shape normalisers', () => {
     expect(normaliseProduct({ name: 'No id' })).toBeNull();
   });
 
+  it('#750: best live offer survives only when complete and sane', () => {
+    const good = normaliseProduct({
+      id: 'dap', name: 'DAP 50kg', mrpPaise: 135000,
+      best_price_paise: 120000, best_price_shop_id: 's1',
+      best_price_shop_name: 'Shop One', best_price_stock_qty: 7,
+    });
+    expect(good?.bestOffer).toEqual({
+      pricePaise: 120000, shopId: 's1', shopName: 'Shop One', stockQty: 7,
+    });
+    const bad: Record<string, unknown>[] = [
+      { bestPricePaise: null, bestPriceShopId: null },
+      { bestPricePaise: 135001, bestPriceShopId: 's1', bestPriceStockQty: 1 }, // above MRP
+      { bestPricePaise: 0, bestPriceShopId: 's1', bestPriceStockQty: 1 },
+      { bestPricePaise: 120000, bestPriceShopId: '', bestPriceStockQty: 1 },
+      { bestPricePaise: 120000, bestPriceShopId: 's1', bestPriceStockQty: 0 },
+    ];
+    for (const extra of bad) {
+      expect(normaliseProduct({ id: 'dap', name: 'DAP', mrpPaise: 135000, ...extra })
+        ?.bestOffer).toBeNull();
+    }
+    // Urea never carries a card price, even if a payload claims one.
+    expect(normaliseProduct({
+      id: 'urea', name: 'Urea', mrpPaise: 26650, availabilityOnly: true,
+      bestPricePaise: 26000, bestPriceShopId: 's1', bestPriceStockQty: 9,
+    })?.bestOffer).toBeNull();
+  });
+
   it('pending shop with null licence/phone/rating does not crash', () => {
     const shop = normaliseShop({
       id: 'rl-001', name: 'Real Shop', authorisationExpiry: null,
@@ -63,7 +90,16 @@ describe('rules hardening', () => {
   it('rupees tolerates null/NaN', () => {
     expect(rupees(null)).toBe('0');
     expect(rupees(Number.NaN)).toBe('0');
-    expect(rupees(123456)).toBe('1,235');
+  });
+  it('rupees keeps paise so a price never displays above its MRP (#716)', () => {
+    // Urea's verified MRP is ₹266.50 — rounding showed farmer "MRP ₹267".
+    expect(rupees(26650)).toBe('266.50');
+    expect(rupees(123456)).toBe('1,234.56');
+    expect(rupees(5)).toBe('0.05');
+    expect(rupees(-26650)).toBe('-266.50');
+    // Whole rupees stay short, Indian grouping kept.
+    expect(rupees(135000)).toBe('1,350');
+    expect(rupees(0)).toBe('0');
   });
 });
 

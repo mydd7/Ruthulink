@@ -51,4 +51,24 @@ describe('saved catalogue (#14)', () => {
       expect(useCatalogue.getState().products).toBeNull();
     }
   });
+
+  it('#750: saved/fallback copies never carry live best prices', async () => {
+    const priced = {
+      ...p('a'),
+      bestOffer: { pricePaise: 9000, shopId: 's1', shopName: 'Shop', stockQty: 3 },
+    } as Product;
+    const live = await loadProducts(async () => [priced], () => 1000);
+    expect(live[0]?.bestOffer?.pricePaise).toBe(9000); // live list keeps it
+    const fallback = await loadProducts(async () => { throw new NetworkError(true); });
+    expect(fallback[0]?.bestOffer).toBeNull(); // stale price must not pose as live
+    reset();
+    hydrateCatalogue({
+      savedAt: 500,
+      products: [{
+        id: 'a', name: 'A', mrpPaise: 10000, bestPricePaise: 9000,
+        bestPriceShopId: 's1', bestPriceShopName: 'Shop', bestPriceStockQty: 3,
+      }],
+    });
+    expect(useCatalogue.getState().products?.[0]?.bestOffer).toBeNull();
+  });
 });

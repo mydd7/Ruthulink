@@ -65,7 +65,7 @@ export const demoFarmers = Array.from({ length: 10 }, (_, i) => ({
 export const demoOrders: Order[] = [
   {
     id: 'o1', farmerName: 'Demo Farmer 1', farmerPhone: '9000000020', shopId: 's1',
-    shopName: 'Demo Sri Sai Fertilisers', villageId: 'v1', villageName: 'Demo Rampur',
+    shopName: 'Demo Sri Sai Fertilisers', shopPhone: '9000000000', villageId: 'v1', villageName: 'Demo Rampur',
     fulfilment: 'delivery', state: 'awaiting_driver',
     items: [{ productId: 'p7', productName: 'Neem Cake 25kg', qty: 2, pricePaise: 88000, weightKg: 25 }],
     itemTotalPaise: 176000, deliveryFeePaise: 15000, pickupCode: '4821', deliveryOtp: '7350',
@@ -73,7 +73,7 @@ export const demoOrders: Order[] = [
   },
   {
     id: 'o2', farmerName: 'Demo Farmer 1', farmerPhone: '9000000020', shopId: 's2',
-    shopName: 'Demo Kisan Agro Centre', villageId: 'v1', villageName: 'Demo Rampur',
+    shopName: 'Demo Kisan Agro Centre', shopPhone: '9000000000', villageId: 'v1', villageName: 'Demo Rampur',
     fulfilment: 'pickup', state: 'ready',
     items: [{ productId: 'p2', productName: 'DAP 50kg', qty: 1, pricePaise: 134000, weightKg: 50 }],
     itemTotalPaise: 134000, deliveryFeePaise: 0, pickupCode: '9917', deliveryOtp: '0000',
@@ -81,7 +81,7 @@ export const demoOrders: Order[] = [
   },
   {
     id: 'o3', farmerName: 'Demo Farmer 2', farmerPhone: '9000000021', shopId: 's1',
-    shopName: 'Demo Sri Sai Fertilisers', villageId: 'v2', villageName: 'Demo Kothapalli',
+    shopName: 'Demo Sri Sai Fertilisers', shopPhone: '9000000000', villageId: 'v2', villageName: 'Demo Kothapalli',
     fulfilment: 'delivery', state: 'requested',
     items: [{ productId: 'p8', productName: 'Vermicompost 25kg', qty: 4, pricePaise: 64000, weightKg: 25 }],
     itemTotalPaise: 256000, deliveryFeePaise: 20000, pickupCode: '1234', deliveryOtp: '5678',

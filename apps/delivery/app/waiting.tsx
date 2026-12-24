@@ -14,6 +14,9 @@ export default function Waiting() {
   const session = useSession();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // #667: a failed tel: open (no dialer app) used to be swallowed, so the
+  // Call support tap looked dead for a suspended driver (cf. #603/#637).
+  const [linkFailed, setLinkFailed] = useState(false);
   // Pending licence check vs admin suspension (#472): both are
   // approved=false, so read the profile status on arrival instead of
   // telling a suspended driver approval is a day away, forever.
@@ -65,9 +68,13 @@ export default function Waiting() {
       {message ? <Notice tone="warn" icon="alert-circle-outline">{message}</Notice> : null}
       {/* #628: call action only for a configured real phone (#4); otherwise
           say support details are being set up instead of a fake number. */}
+      {linkFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       {suspended && SUPPORT.phone?.trim() ? (
         <SecondaryButton label={`${t('call')}: ${SUPPORT.phone.trim()}`} icon="phone-outline"
-          onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
+          onPress={() => {
+            setLinkFailed(false);
+            Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => setLinkFailed(true));
+          }} />
       ) : null}
       {DEMO_MODE ? <Body muted>{t('demoMode')}</Body> : null}
       <SecondaryButton label={t('logout')} icon="logout"

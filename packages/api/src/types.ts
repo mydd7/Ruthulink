@@ -21,12 +21,20 @@ export type DeliverySlot = 'asap' | 'morning' | 'evening';
 export type ApprovalStatus = 'pending' | 'approved' | 'suspended';
 
 export interface Village { id: string; name: string; nameTe: string; mandal: string; lat: number; lng: number; }
+/** Cheapest in-stock offer from an orderable shop (#750), live list only. */
+export interface ProductBestOffer {
+  pricePaise: number; shopId: string; shopName: string; stockQty: number;
+}
 export interface Product {
   id: string; name: string; nameTe: string; brand?: string; manufacturer?: string;
   grade?: string; category: string; unit: string;
   weightKg: number; mrpPaise: number | null; subsidised: boolean; availabilityOnly: boolean;
   description: string;
   descriptionTe?: string;
+  /** Null/absent = no orderable shop stocks it (never an invented price).
+   *  Stripped from the saved offline catalogue: a stale price must not
+   *  pose as live. */
+  bestOffer?: ProductBestOffer | null;
 }
 export interface Shop {
   id: string; name: string; villageId: string; villageName: string;
@@ -124,10 +132,19 @@ export interface ShopSales { from: string; to: string; days: DaySales[]; totals:
 /** The shop still has to give the farmer's money back. */
 export const refundOpen = (o: Pick<Order, 'refundStatus'>) =>
   o.refundStatus === 'due' || o.refundStatus === 'not_received';
-/** Paise -> grouped rupees string. Null/NaN (unknown MRP etc.) renders 0;
- *  callers that must distinguish "unknown" check for null before calling. */
-export const rupees = (paise: number | null | undefined) =>
-  Math.round((Number.isFinite(paise) ? (paise as number) : 0) / 100).toLocaleString('en-IN');
+/** Paise -> grouped rupees string, paise kept (#716): rounding showed
+ *  urea's ₹266.50 MRP to the farmer as ₹267, above the MRP. Whole rupees
+ *  stay short ("1,350"); a paise remainder renders two decimals
+ *  ("266.50"). Null/NaN (unknown MRP etc.) renders 0; callers that must
+ *  distinguish "unknown" check for null before calling. */
+export const rupees = (paise: number | null | undefined): string => {
+  const total = Number.isFinite(paise) ? Math.round(paise as number) : 0;
+  const abs = Math.abs(total);
+  const whole = Math.floor(abs / 100).toLocaleString('en-IN');
+  const rem = abs % 100;
+  const sign = total < 0 ? '-' : '';
+  return rem ? `${sign}${whole}.${String(rem).padStart(2, '0')}` : `${sign}${whole}`;
+};
 export const orderWeightKg = (o: Pick<Order, 'items'>) =>
   (o.items ?? []).reduce((s, i) => s + (Number.isFinite(i.weightKg) ? i.weightKg : 0) * (i.qty || 0), 0);
 export const orderBags = (o: Pick<Order, 'items'>) =>
