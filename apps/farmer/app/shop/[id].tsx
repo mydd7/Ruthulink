@@ -17,6 +17,7 @@ import { shopLicenceLineKey, shopStatusMap } from '../../src/shopStatus';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 import { openCallShop } from '../../src/callShop';
+import { shopStockCardLabel } from '../../src/shopStockCardLabel';
 
 export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -130,8 +131,23 @@ export default function ShopPage() {
       {rows.map(({ product: p, stock: st }, i) => {
         const out = st.outOfStock || st.qty === 0;
         const pastel = tokens.pastels[pastelFor(p.id)]!;
+        // #687: compose the screen-reader label from the exact strings
+        // rendered below, so price/stock are announced before the tap.
+        const name = lang === 'te' ? p.nameTe : p.name;
+        const updatedLabel = t('updatedAt', { time: localiseTime(lang, st.updatedAt) });
+        const stockLabel = out ? t('outOfStock') : t(unitLabelKeys(p.unit).inStock, { count: st.qty });
+        const savingsLabel = p.mrpPaise !== null && st.pricePaise > 0 && st.pricePaise < p.mrpPaise
+          ? t('saveVsMrp', { amount: rupees(p.mrpPaise - st.pricePaise) }) : undefined;
         return (
-          <Card key={p.id} index={i + 2} onPress={() => router.push(`/product/${p.id}`)}>
+          <Card key={p.id} index={i + 2} onPress={() => router.push(`/product/${p.id}`)}
+            accessibilityLabel={shopStockCardLabel({
+              name,
+              stockLabel,
+              priceLabel: st.pricePaise > 0 ? `₹${rupees(st.pricePaise)}` : t('priceAtShop'),
+              perLabel: st.pricePaise > 0 ? t(unitLabelKeys(p.unit).per) : undefined,
+              savingsLabel,
+              updatedLabel,
+            })}>
             <Row>
               <View style={{
                 width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
@@ -140,19 +156,19 @@ export default function ShopPage() {
                 <ProductArt category={p.category} seed={seedFor(p)} size={54} />
               </View>
               <View style={{ flex: 1 }}>
-                <Title>{lang === 'te' ? p.nameTe : p.name}</Title>
-                <Caption>{t('updatedAt', { time: localiseTime(lang, st.updatedAt) })}</Caption>
+                <Title>{name}</Title>
+                <Caption>{updatedLabel}</Caption>
               </View>
             </Row>
             {/* Badge on its own row (#416): beside the title it squeezed
                 long live product names into a narrow column at 360px. */}
             <Row>
-              <Badge label={out ? t('outOfStock') : t(unitLabelKeys(p.unit).inStock, { count: st.qty })}
+              <Badge label={stockLabel}
                 tone={out ? 'danger' : 'ok'} icon="package-variant-closed" />
             </Row>
             <StockBar qty={out ? 0 : st.qty} label={t('stockLevel')} />
-            {p.mrpPaise !== null && st.pricePaise > 0 && st.pricePaise < p.mrpPaise ? (
-              <SavingsBadge label={t('saveVsMrp', { amount: rupees(p.mrpPaise - st.pricePaise) })} />
+            {savingsLabel ? (
+              <SavingsBadge label={savingsLabel} />
             ) : null}
             {st.pricePaise > 0 ? (
               <PriceTag price={`₹${rupees(st.pricePaise)}`}
