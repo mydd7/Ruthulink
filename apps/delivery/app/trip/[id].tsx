@@ -15,7 +15,7 @@ import {
   cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
-import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
+import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, ShareLocationCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
@@ -357,7 +357,7 @@ export default function Trip() {
         <Row>
           <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
           {tripDistanceKm(order) > 0 ? (
-            <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
+            <Badge label={t('shopToVillageKm', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
           ) : null}
         </Row>
       </AppHeader>
@@ -369,12 +369,8 @@ export default function Trip() {
         location.sharing ? (
           <Notice tone="ok" icon="crosshairs-gps">{t('sharingLocation')}</Notice>
         ) : (
-          <Card index={2}>
-            <SectionTitle>{t('shareLocationTitle')}</SectionTitle>
-            <Caption>{t('shareLocationHint')}</Caption>
-            <SecondaryButton label={t('shareLocationButton')} icon="crosshairs-gps"
-              onPress={() => { void location.enable(); }} />
-          </Card>
+          <ShareLocationCard index={2} busy={location.asking}
+            onShare={() => { void location.enable(); }} />
         )
       ) : null}
 
@@ -597,7 +593,10 @@ export default function Trip() {
         showUnavailable ? (
           <Card index={6}>
             <SectionTitle>{t('farmerUnavailable')}</SectionTitle>
-            <SecondaryButton label={t('spotPhoto')} icon="camera-outline" onPress={pickPhoto} />
+            {/* #685: no competing second pick while the spot photo uploads,
+                matching the loading/handover photo buttons (#508). */}
+            <SecondaryButton label={t('spotPhoto')} icon="camera-outline"
+              disabled={photoState === 'uploading'} onPress={pickPhoto} />
             {photoLine ? <Caption>{photoLine}</Caption> : null}
             <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
               disabled={busy || photoState === 'uploading'} onPress={() => report('farmer_unavailable')} />

@@ -20,6 +20,7 @@ import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src
 import { shopCardA11yLabel } from '../src/shopCardLabel';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
+import { LanguageToggle } from '../src/LanguageToggle';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
@@ -192,6 +193,7 @@ export default function Home() {
             eyebrowA11yLabel={`${t('changeLocation')}: ${locationLabel(t, session)}`}
             title={t('greeting')}
             subtitle={t('farmerHomeSub')}
+            right={<LanguageToggle />}
           />
           <View style={{ marginTop: -30, marginHorizontal: 12 }}>
             <SearchBar label={t('searchProducts')} value={query} onChangeText={setQuery}

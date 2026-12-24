@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**789 strings** · **277 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**793 strings** · **280 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -91,6 +91,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `cameraReason` | Shop app — registration & claim | money; legal/support |
 | `upiId` | Shop app — registration & claim | money |
 | `submitForApproval` | Shop app — registration & claim | legal/support |
+| `shopFreeJoin` | Other (new strings — please still review) | money |
 | `claimStep2` | Shop app — registration & claim | money; legal/support |
 | `claimStep3` | Shop app — registration & claim | legal/support |
 | `licenceExpired` | Shop app — registration & claim | error; legal/support |
@@ -223,6 +224,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
 | `retakeBill` | Shop app — orders, stock & sales | money |
 | `uploadFailed` | Shop app — orders, stock & sales | error |
+| `photoPickFailed` | Other (new strings — please still review) | error |
 | `driverCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `farmerCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `enterDriverCode` | Shop app — orders, stock & sales | code/OTP |
@@ -257,6 +259,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errWaitMore` | Shop app — orders, stock & sales | error |
 | `licenceNumber` | Other (new strings — please still review) | legal/support |
 | `licenceExpiry` | Other (new strings — please still review) | legal/support |
+| `licenceValidUntil` | Other (new strings — please still review) | legal/support |
 | `photoUploadFailed` | Other (new strings — please still review) | error |
 | `licencePhotoRequired` | Other (new strings — please still review) | error; legal/support |
 | `safetyBill` | Other (new strings — please still review) | money |
@@ -937,7 +940,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (217)
+## Other (new strings — please still review) (221)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -945,6 +948,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `codeIncomplete` | Enter the full 4-digit code. | పూర్తి 4 అంకెల కోడ్ ఇవ్వండి. | code/OTP |  |
 | `mandalsCount` | {count} mandals | {count} మండలాలు |  |  |
 | `packsInStock` | {count} packs in stock | {count} ప్యాక్‌లు నిల్వ ఉన్నాయి |  |  |
+| `shopToVillageKm` | Shop to village: {km} km | దుకాణం నుండి గ్రామానికి: {km} కి.మీ |  |  |
 | `perPack` | per pack | ప్యాకెట్టుకు |  |  |
 | `inStockPack` | {count} packs in stock | {count} ప్యాకెట్లు నిల్వ ఉన్నాయి |  |  |
 | `lowStockPack` | Only {count} packs left | కేవలం {count} ప్యాకెట్లే మిగిలాయి |  |  |
@@ -963,6 +967,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `cancelConfirmHint` | The shop will stop preparing it and you will have to order again. | దుకాణం దీన్ని సిద్ధం చేయడం ఆపేస్తుంది, మీరు మళ్ళీ ఆర్డర్ చేయాలి. |  |  |
 | `yesCancelOrder` | Yes, cancel order | అవును, ఆర్డర్ రద్దు చేయండి |  |  |
 | `keepOrder` | Keep my order | నా ఆర్డర్ ఉంచండి |  |  |
+| `shopFreeJoin` | Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours. | ప్రస్తుతం చేరడం ఉచితం — కమిషన్ లేదు. రైతులు UPI ద్వారా నేరుగా మీ దుకాణానికే చెల్లిస్తారు; RythuLink మీ డబ్బును ఎప్పుడూ తన వద్ద ఉంచుకోదు, బిల్లు మీదే. | money |  |
 | `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
@@ -1019,6 +1024,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `photoPickFailed` | Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again. | కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి. | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
@@ -1073,6 +1079,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `sharingLocation` | Sharing your location while this trip is on | ఈ ట్రిప్ జరుగుతున్నంత సేపు మీ లొకేషన్ పంచుకుంటున్నాం |  |  |
 | `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
 | `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
+| `licenceValidUntil` | Licence valid until | లైసెన్స్ చెల్లుబాటు తేదీ | legal/support |  |
 | `homeVillage` | Your home village | మీ స్వగ్రామం |  |  |
 | `photoUploading` | Uploading photo… | ఫోటో అప్‌లోడ్ అవుతోంది… |  |  |
 | `photoUploadFailed` | Photo upload failed. Try again. | ఫోటో అప్‌లోడ్ విఫలమైంది. మళ్ళీ ప్రయత్నించండి. | error |  |

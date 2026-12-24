@@ -20,11 +20,31 @@ const VEHICLE_LABEL_KEYS: Record<VehicleType, TranslationKey> = {
  * the driver must be able to see what the system has for them. Unknown
  * fields are omitted, never invented; the licence number is not shown.
  */
+/**
+ * #713: the server stores licence expiry as a calendar date (YYYY-MM-DD).
+ * Show it as a readable localised date, parsed as a calendar date so the
+ * timezone never shifts the day; anything else is shown as-is, never
+ * invented or silently dropped.
+ */
+function formatLicenceExpiry(lang: string, value: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return value;
+  const [, y, mo, d] = m;
+  const date = new Date(Number(y), Number(mo) - 1, Number(d));
+  if (date.getFullYear() !== Number(y) || date.getMonth() !== Number(mo) - 1
+    || date.getDate() !== Number(d)) return value;
+  try {
+    return date.toLocaleDateString(lang === 'te' ? 'te-IN' : 'en-IN', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    });
+  } catch { return value; }
+}
+
 export function VehicleCard({ driver, index }: {
   driver: Pick<Driver, 'vehicleType' | 'capacityKg' | 'vehicleNumber' | 'licenceExpiry'>;
   index?: number;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const theme = useTheme();
   const knownType = (VEHICLE_TYPES as readonly string[]).includes(driver.vehicleType);
   return (
@@ -48,7 +68,7 @@ export function VehicleCard({ driver, index }: {
         <Caption>{`${t('vehicleNumber')}: ${driver.vehicleNumber}`}</Caption>
       ) : null}
       {driver.licenceExpiry ? (
-        <Caption>{`${t('licenceExpiry')}: ${driver.licenceExpiry}`}</Caption>
+        <Caption>{`${t('licenceValidUntil')}: ${formatLicenceExpiry(lang, driver.licenceExpiry)}`}</Caption>
       ) : null}
     </Card>
   );
