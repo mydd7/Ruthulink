@@ -92,16 +92,22 @@ export function useAcceptTrip(refetch: () => unknown) {
   const sessionName = useSession((s) => s.name);
   const [acceptError, setAcceptError] = useState('');
   const acceptingRef = useRef<string | null>(null);
+  // #679: mirror of the in-flight accept for rendering — a batch sends one
+  // server call per order, and while that runs the Accept buttons must show
+  // busy/disabled instead of silently dropping taps (acceptingRef guard).
+  const [acceptingIds, setAcceptingIds] = useState<string[]>([]);
   const accept = (order: Order) => {
     if (acceptingRef.current) return;
     if (order.capacityFits === false) { setAcceptError(t('errVehicleTooSmall')); return; }
     acceptingRef.current = order.id;
+    setAcceptingIds([order.id]);
     setAcceptError('');
     // Driver accepts before the farmer is asked to pay.
     const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
     updateOrder(order.id, { state: 'awaiting_payment', driverName: name });
     void syncActionDetailed(`/orders/${order.id}/driver-accept`, 'POST').then((outcome) => {
       acceptingRef.current = null;
+      setAcceptingIds([]);
       if (outcome.result === 'error') {
         updateOrder(order.id, { state: 'awaiting_driver', driverName: undefined });
         setAcceptError(t(outcome.errorKey ?? 'errorGeneric'));
@@ -117,6 +123,7 @@ export function useAcceptTrip(refetch: () => unknown) {
   const acceptBatch = async (orders: Order[]) => {
     if (acceptingRef.current || orders.length === 0) return;
     acceptingRef.current = orders[0]!.id;
+    setAcceptingIds(orders.map((o) => o.id));
     setAcceptError('');
     const name = driverName || sessionName || (DEMO_MODE ? MY_DRIVER.name : '');
     let done = 0;
@@ -133,7 +140,8 @@ export function useAcceptTrip(refetch: () => unknown) {
       done += 1;
     }
     acceptingRef.current = null;
+    setAcceptingIds([]);
     void refetch();
   };
-  return { accept, acceptBatch, acceptError };
+  return { accept, acceptBatch, acceptError, acceptingIds, acceptBusy: acceptingIds.length > 0 };
 }

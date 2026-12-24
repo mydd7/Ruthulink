@@ -22,7 +22,35 @@ describe('delivery VehicleCard (#627)', () => {
     expect(screen.getByText('Mini truck')).toBeTruthy();
     expect(screen.getByText('Load capacity (kg): 750')).toBeTruthy();
     expect(screen.getByText('Vehicle number: TS29AB1234')).toBeTruthy();
-    expect(screen.getByText('Licence valid until (YYYY-MM-DD): 2030-03-31')).toBeTruthy();
+    // #713: read-only card — no Register input-format hint, readable date.
+    expect(screen.getByText('Licence valid until: 31 Mar 2030')).toBeTruthy();
+    expect(screen.queryByText(/YYYY-MM-DD/)).toBeNull();
+    expect(screen.queryByText(/2030-03-31/)).toBeNull();
+  });
+
+  it('shows the Telugu label and a localised date in TE (#713)', async () => {
+    useLangStore.setState({ lang: 'te' });
+    await render(
+      <ThemeProvider accent="delivery">
+        <VehicleCard driver={{
+          vehicleType: 'Mini truck', capacityKg: 750, licenceExpiry: '2030-03-31',
+        }} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText(/లైసెన్స్ చెల్లుబాటు తేదీ:/)).toBeTruthy();
+    expect(screen.queryByText(/YYYY-MM-DD/)).toBeNull();
+    expect(screen.queryByText(/2030-03-31/)).toBeNull();
+  });
+
+  it('falls back to the raw value when the expiry is not a calendar date (#713)', async () => {
+    await render(
+      <ThemeProvider accent="delivery">
+        <VehicleCard driver={{
+          vehicleType: 'Mini truck', capacityKg: 750, licenceExpiry: 'not-a-date',
+        }} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Licence valid until: not-a-date')).toBeTruthy();
   });
 
   it('omits unknown number/expiry instead of inventing them (demo driver)', async () => {

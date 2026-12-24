@@ -23,6 +23,9 @@ export default function Index() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  // #667: a failed tel: open (no dialer app) used to be swallowed, so the
+  // Call support tap looked dead for a locked-out driver (cf. #603/#637).
+  const [linkFailed, setLinkFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
@@ -117,9 +120,13 @@ export default function Index() {
             {/* #628: no fake support number — call action only once a real
                 phone is configured in SUPPORT (#4); honest copy until then. */}
             <Notice tone="info" icon="lock-reset">{t(SUPPORT.phone?.trim() ? 'resetHelp' : 'resetHelpUnavailable')}</Notice>
+            {linkFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
             {SUPPORT.phone?.trim() ? (
               <SecondaryButton label={`${t('call')} ${SUPPORT.phone.trim()}`} icon="phone-outline"
-                onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
+                onPress={() => {
+                  setLinkFailed(false);
+                  Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => setLinkFailed(true));
+                }} />
             ) : null}
             <TextField label={t('resetCodeLabel')} icon="numeric" value={code}
               onChangeText={(v) => setCode(v.replace(/[^0-9 ]/g, '').slice(0, 10))}
@@ -135,10 +142,10 @@ export default function Index() {
         <SecondaryButton
           label={mode === 'register' ? t('alreadyHaveAccount') : mode === 'reset' ? t('backToLogin') : t('newHere')}
           icon={mode === 'login' ? 'account-plus-outline' : 'arrow-left'}
-          onPress={() => { setError(''); setMode(mode === 'login' ? 'register' : 'login'); }} />
+          onPress={() => { setError(''); setLinkFailed(false); setMode(mode === 'login' ? 'register' : 'login'); }} />
         {mode === 'login' ? (
           <SecondaryButton label={t('forgotPassword')} icon="lock-reset"
-            onPress={() => { setError(''); setPassword(''); setMode('reset'); }} />
+            onPress={() => { setError(''); setLinkFailed(false); setPassword(''); setMode('reset'); }} />
         ) : null}
       </FadeInView>
       <Banner index={3} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />

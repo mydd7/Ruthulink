@@ -29,6 +29,9 @@ export default function Profile() {
   const sessionName = useSession((s) => s.name);
   const [openNotice, setOpenNotice] = useState<{ text: string; tone: 'warn' | 'info' } | null>(null);
   const openSyncingRef = useRef(false);
+  // #689: mirror the guard in state so the switch reads disabled while
+  // syncing instead of silently swallowing the next tap.
+  const [openSyncing, setOpenSyncing] = useState(false);
   const profileQuery = useLiveShopProfile();
 
   const shop = profile ?? (DEMO_MODE ? MY_SHOP : null);
@@ -116,15 +119,18 @@ export default function Profile() {
           label={isOpen ? t('openForOrders') : t('closedForOrders')}
           sub={isOpen ? t('shopOpen') : t('shopClosed')}
           value={isOpen}
+          disabled={openSyncing}
           onChange={(open) => {
             // One sync at a time (#474): parallel PATCHes can land out of
             // order and leave the server opposite to the switch.
             if (openSyncingRef.current) return;
             openSyncingRef.current = true;
+            setOpenSyncing(true);
             setOpen(open);
             setOpenNotice(null);
             void syncAction('/shops/me', 'PATCH', { is_open: open }).then((result) => {
               openSyncingRef.current = false;
+              setOpenSyncing(false);
               const outcome = openSyncOutcome(result);
               if (outcome.revert) setOpen(!open); // server rejected: revert the toggle
               if (outcome.messageKey) {
@@ -159,7 +165,8 @@ export default function Profile() {
       }) ? (
         <>
           <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
-          <SecondaryButton label={t('retry')} icon="refresh"
+          <SecondaryButton label={profileQuery.isRefetching ? t('loading') : t('retry')} icon="refresh"
+            disabled={profileQuery.isRefetching}
             onPress={() => { void profileQuery.refetch(); }} />
         </>
       ) : null}
