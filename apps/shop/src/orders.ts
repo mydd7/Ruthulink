@@ -1,7 +1,7 @@
 // Pure order helpers for the shop app: what needs the shop's attention,
 // list filters, deadlines and server-error messages. No React/native
 // imports so they are unit-testable.
-import type { DaySales as ServerDaySales, Order, OrderState } from '@rythulink/api';
+import { refundOpen, type DaySales as ServerDaySales, type Order, type OrderState } from '@rythulink/api';
 import type { TranslationKey } from '@rythulink/i18n';
 
 export type OrderFilter = 'all' | 'new' | 'payment' | 'pack' | 'handover';
@@ -23,6 +23,7 @@ export const FILTER_LABEL: Record<OrderFilter, TranslationKey> = {
 
 /** True when the shop has to do something now (not waiting on others). */
 export function needsShopAction(o: Order): boolean {
+  if (refundOpen(o)) return true; // the farmer's money has to go back (#710)
   if (o.state === 'requested' || o.state === 'paid' || o.state === 'ready' || o.state === 'returning') return true;
   return o.state === 'awaiting_payment' && Boolean(o.paymentDeclared);
 }
@@ -37,7 +38,7 @@ export function nextStepKey(o: Order): TranslationKey | null {
     case 'ready': return o.fulfilment === 'delivery' ? 'stepHandoverDriver' : 'stepHandoverFarmer';
     case 'out_for_delivery': return 'stepWithDriver';
     case 'returning': return 'confirmReturn';
-    default: return null;
+    default: return refundOpen(o) ? 'stepGiveRefund' : null;
   }
 }
 
@@ -75,8 +76,24 @@ export function knownOrderWeightKg(order: Pick<Order, 'items'>): number | null {
 export function filterOrders(orders: Order[], filter: OrderFilter): Order[] {
   if (filter === 'all') return orders;
   const states = FILTER_STATES[filter];
-  return orders.filter((o) => states.includes(o.state));
+  return orders.filter((o) => states.includes(o.state) || (filter === 'payment' && refundOpen(o)));
 }
+
+/** Orders the shop may still call off: accepted, with the bags in the shop. */
+const SHOP_CANCELLABLE: readonly OrderState[] = ['accepted', 'awaiting_driver', 'awaiting_payment', 'paid', 'ready'];
+export const canShopCancel = (o: Pick<Order, 'state'>) => SHOP_CANCELLABLE.includes(o.state);
+
+/** What the shop must know or answer about the money before cancelling
+ *  (#710): `owed` it confirmed the payment, `ask` the farmer says they paid,
+ *  `none` nothing was paid. */
+export function cancelMoneyStep(o: Pick<Order, 'state' | 'paymentDeclared'>): 'owed' | 'ask' | 'none' {
+  if (o.state === 'paid' || o.state === 'ready') return 'owed';
+  return o.paymentDeclared ? 'ask' : 'none';
+}
+
+/** Bags that are gone or damaged do not go back on sale (server rule). */
+export const cancelRestocks = (reasonCode: string | null) =>
+  reasonCode !== 'out_of_stock' && reasonCode !== 'damaged';
 
 /** Count for an "All (n)" escape action, or null when none should show:
  * only when a non-All filter is empty while other active orders exist
