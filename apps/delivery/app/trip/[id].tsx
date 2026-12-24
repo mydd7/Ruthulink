@@ -15,7 +15,7 @@ import {
   cleanHandoverCode, isHandoverCode, knownOrderWeightKg, mapsUrl, minutesUntil, money, otherProblems, showEmergency, type ReportKind, MY_DRIVER, pickAndUploadPhoto, returnWaitLeftMin, stateKey, stateTone,
   syncActionDetailed, tripDistanceKm, tripFeeKey, type SyncOutcome,
 } from '../../src/lib';
-import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, type AddressFlag } from '../../src/components';
+import { AddressFlagCard, HandBackCard, PriorAddressNotice, ReportConfirmCard, ShareLocationCard, type AddressFlag } from '../../src/components';
 import { progressFor, useDelivery } from '../../src/store';
 import { handoverPoint, useShareTripLocation } from '../../src/location';
 
@@ -369,12 +369,8 @@ export default function Trip() {
         location.sharing ? (
           <Notice tone="ok" icon="crosshairs-gps">{t('sharingLocation')}</Notice>
         ) : (
-          <Card index={2}>
-            <SectionTitle>{t('shareLocationTitle')}</SectionTitle>
-            <Caption>{t('shareLocationHint')}</Caption>
-            <SecondaryButton label={t('shareLocationButton')} icon="crosshairs-gps"
-              onPress={() => { void location.enable(); }} />
-          </Card>
+          <ShareLocationCard index={2} busy={location.asking}
+            onShare={() => { void location.enable(); }} />
         )
       ) : null}
 

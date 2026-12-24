@@ -269,3 +269,24 @@ export function HandBackCard({ busy, onConfirm, onCancel, index }: {
     </Card>
   );
 }
+
+/**
+ * #699: while the OS location-permission prompt is in flight the button
+ * must look busy and stop taking taps (repeat taps fired repeat prompts),
+ * matching the Accept/Retry busy states. Existing EN/TE strings only.
+ */
+export function ShareLocationCard({ busy, onShare, index }: {
+  busy?: boolean;
+  onShare: () => void;
+  index?: number;
+}) {
+  const { t } = useT();
+  return (
+    <Card {...(index !== undefined ? { index } : {})}>
+      <SectionTitle>{t('shareLocationTitle')}</SectionTitle>
+      <Caption>{t('shareLocationHint')}</Caption>
+      <SecondaryButton label={busy ? t('loading') : t('shareLocationButton')}
+        icon="crosshairs-gps" disabled={busy} onPress={onShare} />
+    </Card>
+  );
+}
