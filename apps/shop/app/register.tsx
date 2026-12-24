@@ -74,6 +74,7 @@ export default function Register() {
   const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadFailed, setUploadFailed] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [openHour, setOpenHour] = useState(8);
@@ -137,8 +138,14 @@ export default function Register() {
   };
 
   const addDocument = async () => {
-    const picked = await pickPhoto();
-    if (!picked) return;
+    setPickFailed(false);
+    const outcome = await pickPhoto();
+    // Cancel stays quiet; denied permission / picker failure must say so
+    // (#665) instead of looking like a dead tap. Any document already
+    // uploaded stays untouched either way (#653).
+    if (outcome.kind === 'failed') { setPickFailed(true); return; }
+    if (outcome.kind === 'cancelled') return;
+    const picked = outcome.photo;
     setUploading(true);
     const url = await uploadPhoto(picked);
     setUploading(false);
@@ -215,6 +222,7 @@ export default function Register() {
         onPress={() => { void addDocument(); }}
       />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
+      {pickFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('photoPickFailed')}</Notice> : null}
       {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <Field control={control} name="upiId" labelKey="upiId" placeholder="shop@okbank" icon="cellphone-check"
         autoCapitalize="none" keyboardType="email-address" error={err('upiId')} />
