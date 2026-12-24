@@ -597,7 +597,10 @@ export default function Trip() {
         showUnavailable ? (
           <Card index={6}>
             <SectionTitle>{t('farmerUnavailable')}</SectionTitle>
-            <SecondaryButton label={t('spotPhoto')} icon="camera-outline" onPress={pickPhoto} />
+            {/* #685: no competing second pick while the spot photo uploads,
+                matching the loading/handover photo buttons (#508). */}
+            <SecondaryButton label={t('spotPhoto')} icon="camera-outline"
+              disabled={photoState === 'uploading'} onPress={pickPhoto} />
             {photoLine ? <Caption>{photoLine}</Caption> : null}
             <PrimaryButton label={busy ? t('loading') : t('reportSubmit')} icon="send-outline"
               disabled={busy || photoState === 'uploading'} onPress={() => report('farmer_unavailable')} />
