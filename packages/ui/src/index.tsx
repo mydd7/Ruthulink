@@ -248,16 +248,20 @@ export function SecondaryButton({ label, onPress, danger, icon, disabled, fill }
   );
 }
 
-export function Card({ children, onPress, style, index, accessibilityLabel }: {
+export function Card({ children, onPress, style, index, accessibilityLabel, selected }: {
   children: React.ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; index?: number;
   /** Composed label for pressable cards whose children carry the meaning
    *  (e.g. a shop row: name, place/distance, orderable status, #633). */
   accessibilityLabel?: string;
+  /** Chosen-option cards (e.g. a product shop offer, #681): exposed to
+   *  screen readers, not just drawn with a border/tint. */
+  selected?: boolean;
 }) {
   const inner = <View style={[s.card, tokens.shadowSm, style]}>{children}</View>;
   const wrapped = onPress
     ? (
-      <AnimatedPressable onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel}>
+      <AnimatedPressable onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel}
+        selected={selected}>
         {inner}
       </AnimatedPressable>
     )

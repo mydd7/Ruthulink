@@ -21,6 +21,8 @@ class User(Base):
     # number only: never used to log in, not unique, not verified by OTP.
     contact_phone: Mapped[str|None] = mapped_column(String, nullable=True)
     push_token: Mapped[str|None] = mapped_column(String, nullable=True)
+    # Language chosen in the app, for alerts (#711). Older apps never send it.
+    lang: Mapped[str|None] = mapped_column(String, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Bumped on password reset; tokens carrying an older value are rejected
     # (security.current_user), which signs out every other device.
@@ -125,6 +127,9 @@ class Driver(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    # One order per checkout attempt of a farmer (#709). NULL keys (older
+    # apps) never clash.
+    __table_args__ = (Index("uq_orders_farmer_client_key", "farmer_id", "client_key", unique=True),)
     id: Mapped[str] = mapped_column(String, primary_key=True, default=uid)
     farmer_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), index=True)
     shop_id: Mapped[str] = mapped_column(String, ForeignKey("shops.id"), index=True)
@@ -188,6 +193,21 @@ class Order(Base):
     payment_deadline: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    client_key: Mapped[str|None] = mapped_column(String, nullable=True)
+    # Cancelled after the shop accepted, or money to give back (#710). RUTHU
+    # never holds money: the shop gives it back and both sides record it.
+    cancel_reason: Mapped[str|None] = mapped_column(Text, nullable=True)
+    cancelled_by: Mapped[str|None] = mapped_column(String, nullable=True)  # farmer|shop|admin
+    # due -> given (shop) -> received | not_received (farmer). not_due: an
+    # admin closed a complaint without a refund. NULL: nothing to give back.
+    refund_status: Mapped[str|None] = mapped_column(String, nullable=True, index=True)
+    refund_method: Mapped[str|None] = mapped_column(String, nullable=True)  # upi|cash
+    refund_updated_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Shop said the declared payment has not come. Kept so the farmer can
+    # still complain after the order ends.
+    payment_refused_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When the "few minutes left to pay" alert went out (#711).
+    pay_reminded_at: Mapped[datetime|None] = mapped_column(DateTime(timezone=True), nullable=True)
     items = relationship("OrderItem", cascade="all, delete-orphan", lazy="selectin")
 
 class OrderItem(Base):

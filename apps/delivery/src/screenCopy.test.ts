@@ -124,3 +124,22 @@ describe('delivery trip report cards can be cancelled (#609)', () => {
     expect(trip.match(/label=\{t\('cancel'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+// #679: while an accept (single or batch) is in flight, Home and Trips must
+// pass the busy state to the offer cards — before, the buttons stayed
+// tappable-looking and the acceptingRef guard silently dropped every tap.
+describe('delivery accept busy wiring (#679)', () => {
+  const home = readFileSync(join(__dirname, '..', 'app', 'home.tsx'), 'utf8');
+  const hooks = readFileSync(join(__dirname, 'hooks.ts'), 'utf8');
+  it('useAcceptTrip exposes the in-flight ids for rendering', () => {
+    expect(hooks).toContain('acceptingIds');
+    expect(hooks).toContain('acceptBusy: acceptingIds.length > 0');
+  });
+  it('Home and Trips pass acceptBusy/accepting to batch and offer cards', () => {
+    for (const screen of [home, trips]) {
+      expect(screen).toContain('acceptBusy={acceptBusy}');
+      expect(screen).toContain('accepting={batch.orders.some((o) => acceptingIds.includes(o.id))}');
+      expect(screen).toContain('accepting={acceptingIds.includes(order.id)}');
+    }
+  });
+});
