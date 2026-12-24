@@ -20,6 +20,7 @@ import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } 
 import { claimFieldErrors } from '../src/claim-form';
 import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 import { claimPhoneValid, claimSubmitErrorKey } from '../src/claim-validation';
+import { claimShopA11yLabel } from '../src/claim-shop-a11y';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -48,9 +49,16 @@ export default function Claim() {
   const [photo, setPhoto] = useState<DocumentPhoto | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadFailed, setUploadFailed] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
   const addDocument = async () => {
-    const picked = await pickPhoto();
-    if (!picked) return;
+    setPickFailed(false);
+    const outcome = await pickPhoto();
+    // Cancel stays quiet; denied permission / picker failure must say so
+    // (#665) instead of looking like a dead tap. Any document already
+    // uploaded stays untouched either way (#653).
+    if (outcome.kind === 'failed') { setPickFailed(true); return; }
+    if (outcome.kind === 'cancelled') return;
+    const picked = outcome.photo;
     setUploading(true);
     const url = await uploadPhoto(picked);
     setUploading(false);
@@ -167,7 +175,8 @@ export default function Claim() {
           <Notice tone="info" icon="storefront-outline">{t('claimNoResults')}</Notice>
         ) : null}
         {results.map((shop) => (
-          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}>
+          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}
+            accessibilityLabel={claimShopA11yLabel(shop, t)}>
             <Title>{shop.name}</Title>
             <Body muted>{[shop.address, shop.mandal].filter(Boolean).join(' · ')}</Body>
             {shop.claimed
@@ -209,6 +218,7 @@ export default function Claim() {
         icon="camera-outline" disabled={uploading}
         onPress={() => { void addDocument(); }} />
       {photo?.url ? <Body muted>{`${t('documentPhoto')}: ${photo.name} ✓`}</Body> : null}
+      {pickFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('photoPickFailed')}</Notice> : null}
       {uploadFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice> : null}
       <TextField label={t('upiId')} icon="cellphone-check" value={upiId}
         onChangeText={setUpiId} placeholder="shop@okbank" autoCapitalize="none"

@@ -90,11 +90,23 @@ interface ImagePickerModule {
 export interface PickedPhoto { uri: string; name: string; mimeType: string }
 
 /**
+ * Outcome of a photo pick (#665). `cancelled` is a deliberate choice and
+ * stays quiet; `failed` (camera + gallery permission denied, or the picker
+ * itself failing) must be announced — it used to return the same `null` as
+ * a cancel, so the upload tap looked dead and the owner never learned the
+ * licence document / bill was not attached.
+ */
+export type PhotoPickOutcome =
+  | { kind: 'picked'; photo: PickedPhoto }
+  | { kind: 'cancelled' }
+  | { kind: 'failed' };
+
+/**
  * Photo pick, called only from a tap handler after the camera-reason notice
  * has been shown. Lazy-requires expo-image-picker so tests/web never load it
  * at import time. Falls back to the gallery when the camera is refused.
  */
-export async function pickPhoto(): Promise<PickedPhoto | null> {
+export async function pickPhoto(): Promise<PhotoPickOutcome> {
   try {
     const ImagePicker = require('expo-image-picker') as ImagePickerModule;
     let result: PickerResult | null = null;
@@ -104,17 +116,17 @@ export async function pickPhoto(): Promise<PickedPhoto | null> {
     } catch { result = null; }
     if (!result) {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (perm.status !== 'granted') return null;
+      if (perm.status !== 'granted') return { kind: 'failed' };
       result = await ImagePicker.launchImageLibraryAsync({ quality: 0.6 });
     }
-    if (result.canceled) return null;
+    if (result.canceled) return { kind: 'cancelled' };
     const asset = result.assets?.[0];
-    if (!asset) return null;
+    if (!asset) return { kind: 'failed' };
     const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'photo.jpg';
     const mimeType = inferMimeType(name, asset.mimeType);
-    return { uri: asset.uri, name, mimeType };
+    return { kind: 'picked', photo: { uri: asset.uri, name, mimeType } };
   } catch {
-    return null;
+    return { kind: 'failed' };
   }
 }
 

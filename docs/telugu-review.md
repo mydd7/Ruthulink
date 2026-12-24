@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**789 strings** · **277 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**791 strings** · **279 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -223,6 +223,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `farmerPaidUpi` | Shop app — orders, stock & sales | money |
 | `retakeBill` | Shop app — orders, stock & sales | money |
 | `uploadFailed` | Shop app — orders, stock & sales | error |
+| `photoPickFailed` | Other (new strings — please still review) | error |
 | `driverCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `farmerCodeHint` | Shop app — orders, stock & sales | code/OTP |
 | `enterDriverCode` | Shop app — orders, stock & sales | code/OTP |
@@ -257,6 +258,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errWaitMore` | Shop app — orders, stock & sales | error |
 | `licenceNumber` | Other (new strings — please still review) | legal/support |
 | `licenceExpiry` | Other (new strings — please still review) | legal/support |
+| `licenceValidUntil` | Other (new strings — please still review) | legal/support |
 | `photoUploadFailed` | Other (new strings — please still review) | error |
 | `licencePhotoRequired` | Other (new strings — please still review) | error; legal/support |
 | `safetyBill` | Other (new strings — please still review) | money |
@@ -937,7 +939,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (217)
+## Other (new strings — please still review) (219)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1019,6 +1021,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `decreaseHour` | Decrease hour | గంట తగ్గించండి |  |  |
 | `increaseHour` | Increase hour | గంట పెంచండి |  |  |
 | `farmerRejectReason` | The shop could not take this order: {reason} | దుకాణం ఈ ఆర్డర్ తీసుకోలేకపోయింది: {reason} | error |  |
+| `photoPickFailed` | Could not open the camera or photos. Allow camera/photo permission in your phone settings, then try again. | కెమెరా లేదా ఫోటోలు తెరవలేకపోయాం. మీ ఫోన్ సెట్టింగ్స్‌లో కెమెరా/ఫోటో అనుమతి ఇచ్చి, మళ్లీ ప్రయత్నించండి. | error |  |
 | `noMandalMatch` | No mandal matches | సరిపోయే మండలం లేదు |  |  |
 | `noVillageMatch` | No village matches | సరిపోయే ఊరు లేదు |  |  |
 | `navigateToShop` | Navigate to shop | షాపుకు దారి చూపించు |  |  |
@@ -1073,6 +1076,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `sharingLocation` | Sharing your location while this trip is on | ఈ ట్రిప్ జరుగుతున్నంత సేపు మీ లొకేషన్ పంచుకుంటున్నాం |  |  |
 | `licenceNumber` | Driving licence number | డ్రైవింగ్ లైసెన్స్ నంబర్ | legal/support |  |
 | `licenceExpiry` | Licence valid until (YYYY-MM-DD) | లైసెన్స్ చెల్లుబాటు తేదీ (YYYY-MM-DD) | legal/support |  |
+| `licenceValidUntil` | Licence valid until | లైసెన్స్ చెల్లుబాటు తేదీ | legal/support |  |
 | `homeVillage` | Your home village | మీ స్వగ్రామం |  |  |
 | `photoUploading` | Uploading photo… | ఫోటో అప్‌లోడ్ అవుతోంది… |  |  |
 | `photoUploadFailed` | Photo upload failed. Try again. | ఫోటో అప్‌లోడ్ విఫలమైంది. మళ్ళీ ప్రయత్నించండి. | error |  |
