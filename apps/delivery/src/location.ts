@@ -88,8 +88,13 @@ export async function sendTripLocation(
  * driver's position every LOCATION_INTERVAL_MS. Returns whether sharing is
  * on and a tap handler that asks for permission.
  */
-export function useShareTripLocation(order: Order | undefined) {
+export function useShareTripLocation(
+  order: Order | undefined,
+  ask: () => Promise<boolean> = askLocation,
+) {
   const [allowed, setAllowed] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const askingRef = useRef(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   const active = !DEMO_MODE && !!order && shouldShareLocation(order);
   const orderId = order?.id;
@@ -118,6 +123,18 @@ export function useShareTripLocation(order: Order | undefined) {
     return () => clearInterval(id);
   }, [active, allowed, foreground, orderId]);
 
-  const enable = async () => { setAllowed(await askLocation()); };
-  return { active, sharing: active && allowed, enable };
+  // #699: the permission prompt is async; without an in-flight flag the
+  // button looked tappable and repeat taps fired repeat prompts.
+  const enable = async () => {
+    if (askingRef.current) return;
+    askingRef.current = true;
+    setAsking(true);
+    try {
+      setAllowed(await ask());
+    } finally {
+      askingRef.current = false;
+      setAsking(false);
+    }
+  };
+  return { active, sharing: active && allowed, asking, enable };
 }

@@ -5,7 +5,7 @@ import {
   AppHeader, Chip, EmptyState, ErrorState, Notice, Screen, SkeletonCard,
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
-import { DEMO_MODE } from '@rythulink/api';
+import { DEMO_MODE, refundOpen } from '@rythulink/api';
 import { OrderCard } from '../src/components';
 import { ACTIVE_STATES, useShop } from '../src/store';
 import { useLiveShopOrders } from '../src/hooks';
@@ -20,7 +20,7 @@ export default function Orders() {
   const { t } = useT();
   const router = useRouter();
   const active = sortByUrgency(useShop((s) => s.orders)
-    .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state)));
+    .filter((o) => (ACTIVE_STATES as readonly string[]).includes(o.state) || refundOpen(o)));
   // All loaded orders, so a stale "No orders" (none active) still warns.
   const loadedCount = useShop((s) => s.orders.length);
   const query = useLiveShopOrders(true);

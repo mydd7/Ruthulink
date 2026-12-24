@@ -20,6 +20,7 @@ import { stockLoadState } from '../src/stock-load-state';
 import { stockProductMatchesQuery } from '../src/stock-search';
 import { STOCK_PAGE_SIZE, stockPage } from '../src/stock-paging';
 import { inStockLabelKey, isPackUnit, mrpOnUnitLabelKey, priceLabelKey } from '../src/unit-label';
+import { stockStepperLabels } from '../src/stock-stepper-a11y';
 
 interface DraftRow {
   product: Product;
@@ -263,6 +264,9 @@ export default function Stock() {
                 .filter(Boolean).join(' · ')
               : kind === 'inStock' ? t(inStockLabelKey(row.product.unit), { count: row.qty }) : t('outOfStock'),
             row.priceText ? `₹${row.priceText}` : ''].filter(Boolean).join(' · ');
+        // #691: name the product in the stepper's screen-reader labels —
+        // several rows can be open at once.
+        const stepperLabels = stockStepperLabels(productName(row.product), row.qty, t);
         return (
           <Card key={row.product.id} index={Math.min(index, 5)}
             style={isDirty(row) ? { borderColor: tokens.amber, borderWidth: 2 } : undefined}>
@@ -316,7 +320,10 @@ export default function Stock() {
                     />
                   </View>
                   <Stepper value={row.qty} min={0} max={999}
-                    onChange={(qty) => patch(row.product.id, qtyPatch(row, qty))} compact />
+                    onChange={(qty) => patch(row.product.id, qtyPatch(row, qty))} compact
+                    decreaseLabel={stepperLabels.decreaseLabel}
+                    increaseLabel={stepperLabels.increaseLabel}
+                    valueLabel={stepperLabels.valueLabel} />
                 </Row>
                 <TextField
                   label={t(priceLabelKey(row.product.unit))} icon="currency-inr"
