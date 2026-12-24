@@ -5,15 +5,17 @@ export const ORDER_TRANSITIONS: Record<OrderState, OrderState[]> = {
   requested: ['accepted', 'rejected', 'cancelled', 'expired'],
   accepted: ['awaiting_driver', 'awaiting_payment', 'cancelled', 'expired'],
   awaiting_driver: ['awaiting_payment', 'accepted', 'cancelled', 'expired'],
-  awaiting_payment: ['paid', 'cancelled', 'expired'],
-  paid: ['ready', 'disputed'],
-  ready: ['collected', 'out_for_delivery', 'disputed'],
+  awaiting_payment: ['paid', 'cancelled', 'expired', 'disputed'],
+  // The shop can call an order off until the bags leave it (#710).
+  paid: ['ready', 'cancelled', 'disputed'],
+  ready: ['collected', 'out_for_delivery', 'cancelled', 'disputed'],
   collected: ['disputed'],
   out_for_delivery: ['delivered', 'returning', 'disputed'],
   delivered: ['disputed'],
   returning: ['returned', 'disputed'],
   returned: ['disputed'],
-  rejected: [], cancelled: [], expired: [], disputed: [],
+  // An admin decides where a complaint goes next, so it is not listed here.
+  rejected: [], cancelled: ['disputed'], expired: ['disputed'], disputed: [],
 };
 /** Unknown/future server states must not crash the app. */
 export const canTransition = (from: OrderState, to: OrderState) =>

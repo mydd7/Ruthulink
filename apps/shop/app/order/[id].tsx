@@ -7,19 +7,21 @@ import {
   Screen, SecondaryButton, SectionTitle, SkeletonCard, TextField, Title,
   Caption, Banner, PulseDot, showToast, tokens, OtpInput, ProgressStepper, DriverTrackingCard,
 } from '@rythulink/ui';
-import { useT, localiseTime, rejectReasonCode, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
+import { useT, disputeReasonText, localiseTime, rejectReasonCode, rejectReasonText, type TranslationKey } from '@rythulink/i18n';
 import {
   DEMO_MODE, driverMapsUrl, driverTracking, fetchOrder, orderBags, useSession, type OrderState,
 } from '@rythulink/api';
 import {
   money, MY_SHOP, pickPhoto, stateKey, stateTone, syncActionDetailed, uploadPhoto,
 } from '../../src/lib';
-import { canAccept, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
+import { canAccept, canShopCancel, knownOrderWeightKg, minutesLeft, nextStepKey, syncErrorKey } from '../../src/orders';
 import { isCompletePickupCode, PICKUP_CODE_LENGTH } from '../../src/handover-code';
 import { showStaleOrderDetailNotice } from '../../src/orders-load-state';
 import { openOrderLink } from '../../src/order-link';
 import { nextDocumentPhoto, type DocumentPhoto } from '../../src/document-photo';
 import { useShop } from '../../src/store';
+import { CancelOrderCard } from '../../src/CancelOrder';
+import { ShopRefundCard } from '../../src/ShopRefundCard';
 
 const REJECT_REASONS: TranslationKey[] = [
   'rejectReasonOutOfStock', 'rejectReasonClosed', 'rejectReasonNotInTime',
@@ -80,11 +82,14 @@ export default function OrderDetail() {
   const [codeError, setCodeError] = useState('');
   const [billPhoto, setBillPhoto] = useState<DocumentPhoto | null>(null);
   const [billUploadFailed, setBillUploadFailed] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [linkError, setLinkError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showReject, setShowReject] = useState(false);
+  const [showCancel, setShowCancel] = useState(false);
+  const [askNoMoney, setAskNoMoney] = useState(false);
   const busyRef = useRef(false);
   // Re-render every 30s so Accept/Reject disappear when the accept deadline
   // passes on screen, not only on the next refetch (#442).
@@ -130,7 +135,12 @@ export default function OrderDetail() {
     busyRef.current = true;
     setBusy(true);
     setMessage(null);
-    const previous = { state: order.state, rejectReason: order.rejectReason };
+    const previous = {
+      state: order.state, rejectReason: order.rejectReason, cancelReason: order.cancelReason,
+      cancelledBy: order.cancelledBy, paymentDeclared: order.paymentDeclared,
+      paymentRefused: order.paymentRefused, paymentDeadline: order.paymentDeadline,
+      refundStatus: order.refundStatus, refundPaise: order.refundPaise, refundMethod: order.refundMethod,
+    };
     updateOrder(order.id, { state, ...patch });
     void syncActionDetailed(path, 'POST', body).then((outcome) => {
       busyRef.current = false;
@@ -165,6 +175,25 @@ export default function OrderDetail() {
     move('rejected', `/orders/${order.id}/reject`, { reason },
       { rejectReason: reason }, undefined, 'orderRejected');
   };
+  // Shop calls off an accepted order (#710). The refund line is set by the
+  // same rule as the server: owed only when the farmer's money came.
+  const cancelByShop = (body: { reason: string; payment_received?: boolean }) => {
+    const owed = order.state === 'paid' || order.state === 'ready' || body.payment_received === true;
+    setShowCancel(false);
+    move('cancelled', `/orders/${order.id}/shop-cancel`, body, {
+      cancelReason: body.reason, cancelledBy: 'shop',
+      ...(owed ? { refundStatus: 'due', refundPaise: order.itemTotalPaise } : {}),
+    }, undefined, 'shopOrderCancelled');
+  };
+  const moneyNotCome = () => {
+    setAskNoMoney(false);
+    move('awaiting_payment', `/orders/${order.id}/payment-not-received`, undefined,
+      { paymentDeclared: false, paymentRefused: true, paymentDeadline: undefined }, undefined, 'moneyNotComeSent');
+  };
+  const refundGiven = (method: 'upi' | 'cash') => move(
+    order.state, `/orders/${order.id}/refund-given`, { method },
+    { refundStatus: 'given', refundMethod: method },
+  );
   const confirmHandover = () => {
     // Viewer-aware serializer: shops never receive pickup_code, so in live
     // mode the server /collect response is the only code check. Demo
@@ -192,8 +221,14 @@ export default function OrderDetail() {
     );
   };
   const addBill = async () => {
-    const photo = await pickPhoto();
-    if (!photo) return;
+    setPickFailed(false);
+    const outcome = await pickPhoto();
+    // Cancel stays quiet; denied permission / picker failure must say so
+    // (#665) instead of looking like a dead tap. A bill already uploaded
+    // stays untouched either way.
+    if (outcome.kind === 'failed') { setPickFailed(true); return; }
+    if (outcome.kind === 'cancelled') return;
+    const photo = outcome.photo;
     setUploading(true);
     const url = await uploadPhoto(photo);
     setUploading(false);
@@ -226,7 +261,7 @@ export default function OrderDetail() {
       case 'awaiting_payment':
         // The server refuses confirmation until the farmer declares payment;
         // say so up front instead of failing after the tap.
-        return order.paymentDeclared ? (
+        return order.paymentDeclared || order.paymentRefused ? (
           <PrimaryButton
             label={busy ? t('loading') : t('confirmPayment')} icon="cash-check" disabled={busy}
             onPress={() => move('paid', `/orders/${order.id}/confirm-payment`, undefined, undefined, undefined, 'paymentConfirmed')}
@@ -302,6 +337,8 @@ export default function OrderDetail() {
         </Notice>
       ) : null}
 
+      <ShopRefundCard order={order} busy={busy} onGiven={refundGiven} />
+
       <Card index={1}>
         <SectionTitle>{t('billDetails')}</SectionTitle>
         {order.items.map((item, n) => (
@@ -333,8 +370,9 @@ export default function OrderDetail() {
         {order.paymentMethod ? (
           <Caption>{order.paymentMethod === 'upi' ? t('payUpi') : t('payCash')}</Caption>
         ) : null}
+        {order.cancelledBy === 'shop' && order.cancelReason ? <Caption>{`${t('shopOrderCancelled')}: ${rejectReasonText(lang, order.cancelReason)}`}</Caption> : null}
         {order.rejectReason ? <Caption>{`${t('rejectReason')}: ${rejectReasonText(lang, order.rejectReason)}`}</Caption> : null}
-        {order.disputeReason ? <Caption>{`${t('problemReported')}: ${order.disputeReason}`}</Caption> : null}
+        {order.disputeReason ? <Caption>{`${t('problemReported')}: ${disputeReasonText(lang, order.disputeReason)}`}</Caption> : null}
       </Card>
       {order.reportKind && REPORT_LABELS[order.reportKind] ? (
         <Notice tone="warn" icon="alert-circle-outline">
@@ -404,6 +442,8 @@ export default function OrderDetail() {
             <Notice tone="ok" icon="cash-check">
               {order.paymentMethod === 'cash' ? t('farmerPaidCash') : t('farmerPaidUpi')}
             </Notice>
+          ) : order.paymentRefused ? (
+            <Notice tone="warn" icon="cash-remove">{t('moneyNotComeWaiting')}</Notice>
           ) : (
             <Notice icon="clock-outline">
               {payMins !== null
@@ -414,6 +454,17 @@ export default function OrderDetail() {
           {(order.shopUpiId || (DEMO_MODE ? MY_SHOP.upiId : '')) ? (
             <Body muted>{t('shopUpiId', { upi: order.shopUpiId || MY_SHOP.upiId })}</Body>
           ) : null}
+          {/* Two taps (#710): it takes the farmer's "I have paid" back. */}
+          {!order.paymentDeclared ? null : !askNoMoney ? (
+            <SecondaryButton label={t('moneyNotCome')} icon="cash-remove" disabled={busy}
+              onPress={() => setAskNoMoney(true)} />
+          ) : (
+            <>
+              <Body>{t('moneyNotComeHint')}</Body>
+              <SecondaryButton label={t('moneyNotCome')} icon="cash-remove" danger disabled={busy} onPress={moneyNotCome} />
+              <SecondaryButton label={t('back')} icon="arrow-left" disabled={busy} onPress={() => setAskNoMoney(false)} />
+            </>
+          )}
         </Card>
       ) : null}
 
@@ -426,6 +477,9 @@ export default function OrderDetail() {
             onPress={() => { void addBill(); }}
           />
           {billPhoto?.url ? <Body muted>{`${t('billPhoto')}: ${billPhoto.name} ✓`}</Body> : null}
+          {pickFailed ? (
+            <Notice tone="warn" icon="alert-circle-outline">{t('photoPickFailed')}</Notice>
+          ) : null}
           {billUploadFailed ? (
             <Notice tone="warn" icon="alert-circle-outline">{t('uploadFailed')}</Notice>
           ) : null}
@@ -442,6 +496,13 @@ export default function OrderDetail() {
             error={codeError || undefined}
           />
         </Card>
+      ) : null}
+      {canShopCancel(order) && !showCancel ? (
+        <SecondaryButton label={t('shopCancelOrder')} icon="close" danger disabled={busy}
+          onPress={() => setShowCancel(true)} />
+      ) : null}
+      {canShopCancel(order) && showCancel ? (
+        <CancelOrderCard order={order} busy={busy} onCancel={cancelByShop} onBack={() => setShowCancel(false)} />
       ) : null}
       {path.includes(order.state) ? (
         <Card index={3}>

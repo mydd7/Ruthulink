@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone, date
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import select, func, delete, update, or_, case
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from .config import settings
 from .db import get_session
@@ -13,6 +14,7 @@ from .google_auth import verify_google_id_token, GoogleAuthError, configured_cli
 from .serializers import *
 from .services import notify, haversine_km, delivery_fee_paise, vehicle_capacity_error, normalize_vehicle_type, VEHICLE_TYPES, ist_today, driver_licence_expired, shop_visible, shop_orderable, shop_deadline, audit, reserve_stock, release_stock, aware, order_weight, driver_load_kg, same_person, is_own_order, driver_home, within_radius
 from .events import emit, emit_order, emit_trip_offered, note, ORDER_EVENTS, safe_error_text
+from .farmer_alerts import alert_for_change, farmer_note
 from .sms import send_sms_otp, SmsError
 from .storage import upload_urls, save_upload, storage_kind, is_s3_path, read_s3, StorageError, content_disposition
 from .config import log
@@ -149,12 +151,13 @@ async def listing_origin(session, village_id, lat, lng):
         return village.lat, village.lng
     return None, None
 
-async def claim_state(session, o, from_states, to_state):
+async def claim_state(session, o, from_states, to_state, *conditions):
     """Atomic state transition: concurrent accept/driver-accept/cancel races
-    resolve to exactly one winner (conditional UPDATE, rowcount checked)."""
+    resolve to exactly one winner (conditional UPDATE, rowcount checked).
+    Extra conditions are checked in the same UPDATE."""
     t = Order.__table__
     res = await session.execute(
-        update(t).where(t.c.id == o.id, t.c.state.in_(from_states))
+        update(t).where(t.c.id == o.id, t.c.state.in_(from_states), *conditions)
         .values(state=to_state, updated_at=now()))
     if res.rowcount != 1:
         await session.rollback()  # expires o: do not touch its attributes after
@@ -176,6 +179,17 @@ async def my_driver(session, user):
     if not d: raise HTTPException(404, "Driver profile not registered")
     return d
 
+def payment_confirmed(o, state=None):
+    """The shop has said the farmer's money came, and the bags are not handed over yet."""
+    s = state or o.state
+    return s in ("paid", "ready", "out_for_delivery", "returning") or (
+        s == "awaiting_driver" and o.previous_state in ("paid", "ready"))
+
+def set_refund(o, status, method=None):
+    """RUTHU holds no money: this only records what the shop owes or gave."""
+    o.refund_status = status; o.refund_updated_at = now()
+    if method: o.refund_method = method
+
 async def transition(session, o, state, actor, detail="", event_type=None):
     """State change + audit + domain event, all in the caller's
     transaction. Push is NOT sent here: the outbox relay's notifications
@@ -186,8 +200,11 @@ async def transition(session, o, state, actor, detail="", event_type=None):
         # driver's last position in the order row (#39 follow-up).
         o.driver_lat = None; o.driver_lng = None; o.driver_location_at = None
     await audit(session, actor, f"order.{state}", "order", o.id, detail or f"{old}->{state}")
-    notes = [note(o.farmer_id, "Order update", f"Order {state}", o.id)]
     shop = await session.get(Shop, o.shop_id)
+    # Farmer alerts are plain words in the farmer's language (#711), and
+    # never about something the farmer just did.
+    alert = None if actor is not None and actor.id == o.farmer_id else alert_for_change(o, old, state, event_type)
+    notes = [farmer_note(o, alert, shop)] if alert else []
     if shop and shop.owner_id and shop.owner_id != o.farmer_id:
         notes.append(note(shop.owner_id, "Order update", f"Order {state}", o.id))
     if o.driver_id:
@@ -460,6 +477,8 @@ async def me(user: User = Depends(ANY)): return user_out(user)
 # Non-terminal order states: someone is still owed an action on the order.
 LIVE_ORDER_STATES = ("requested", "awaiting_driver", "awaiting_payment", "paid",
                      "ready", "out_for_delivery", "returning", "disputed")
+# The shop still has to give money back (#710).
+REFUND_OPEN = ("due", "not_received")
 
 @router.delete("/me")
 async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
@@ -475,6 +494,11 @@ async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(g
         or_(*parties), Order.state.in_(LIVE_ORDER_STATES)))).scalar()
     if live:
         raise HTTPException(409, "Finish or cancel your live orders before deleting your account")
+    # A shop can't leave while a farmer still waits for money (#710). The
+    # farmer may leave: it is their own money.
+    if shop and (await session.execute(select(func.count()).select_from(Order).where(
+            Order.shop_id == shop.id, Order.refund_status.in_(REFUND_OPEN)))).scalar():
+        raise HTTPException(409, "Give back the money you owe farmers before deleting your account")
     await audit(session, user, "account.delete", "user", user.id)
     # Clear every login identity, else Google/OTP login resurrects the account.
     user.is_active = False; user.name = ""; user.push_token = None
@@ -487,6 +511,10 @@ async def delete_me(user: User = Depends(ANY), session: AsyncSession = Depends(g
 
 @router.post("/me/push-token")
 async def push_token(body: PushToken, user: User = Depends(ANY), session: AsyncSession = Depends(get_session)):
+    if body.lang: user.lang = body.lang
+    if body.off or body.token is None:
+        if body.off: user.push_token = None
+        await session.commit(); return {"ok": True}
     token = body.token.strip()
     if not token: raise HTTPException(422, "Push token is blank")
     # A token identifies one app installation: registering it here means the
@@ -495,6 +523,17 @@ async def push_token(body: PushToken, user: User = Depends(ANY), session: AsyncS
     await session.execute(update(User).where(User.push_token == token, User.id != user.id)
                           .values(push_token=None))
     user.push_token = token; await session.commit(); return {"ok": True}
+
+@router.get("/me/alerts")
+async def my_alerts(user: User = Depends(ANY), session: AsyncSession = Depends(get_session),
+                    limit: int = Query(20, ge=1, le=50)):
+    """Newest alerts of this account (#711). The farmer app rings from this
+    list while it is open, so alerts work before push is set up. `pushed`
+    says that the phone was also sent a push."""
+    rows = (await session.execute(select(Notification).where(Notification.user_id == user.id)
+                                  .order_by(Notification.created_at.desc(), Notification.id).limit(limit))).scalars().all()
+    return [{"id": n.id, "title": n.title, "body": n.body, "order_id": n.order_id,
+             "pushed": n.channel == "expo", "created_at": iso(n.created_at)} for n in rows]
 
 @router.get("/app/version")
 async def app_version():
@@ -624,8 +663,29 @@ async def fee_quote(body: FeeQuote, user: User = Depends(optional_user),
     return {"fee_paise": fee, "feePaise": fee, "distance_km": dist}
 
 # ---- Orders ----
+async def order_for_client_key(session, farmer_id: str, body: OrderCreate):
+    """The order this farmer already placed with this checkout key, or None (#709)."""
+    if not body.client_key: return None
+    o = (await session.execute(select(Order).where(
+        Order.farmer_id == farmer_id, Order.client_key == body.client_key))).scalars().first()
+    if o is None: return None
+    asked: dict[str, int] = {}
+    for it in body.items: asked[it.product_id] = asked.get(it.product_id, 0) + it.qty
+    # The farmer may since have switched to pickup, so only shop and items
+    # decide whether it is the same order.
+    if o.shop_id != body.shop_id or asked != {i.product_id: i.qty for i in o.items}:
+        raise HTTPException(409, "This order key was already used for a different order")
+    return o
+
 @router.post("/orders", status_code=201)
-async def create_order(body: OrderCreate, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+async def create_order(body: OrderCreate, response: Response, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+    # A repeat comes first: the shop may have closed or sold out since, but
+    # this order is already in (#709).
+    farmer_id = user.id
+    existing = await order_for_client_key(session, farmer_id, body)
+    if existing:
+        response.status_code = 200
+        return await enrich(session, existing, viewer="farmer")
     if body.fulfilment not in ("pickup", "delivery"): raise HTTPException(422, "fulfilment must be pickup or delivery")
     if body.delivery_slot is not None and body.delivery_slot not in ("asap", "morning", "evening"):
         raise HTTPException(422, "delivery_slot must be asap, morning or evening")
@@ -700,12 +760,21 @@ async def create_order(body: OrderCreate, user: User = Depends(FARMER), session:
                   state="requested", address=body.address, item_total_paise=total, delivery_fee_paise=fee,
                   pickup_code=f"{secrets.randbelow(9000)+1000}",
                   delivery_otp=f"{secrets.randbelow(9000)+1000}",
-                  shop_deadline=shop_deadline(created, shop.open_hour, shop.close_hour), created_at=created)
+                  shop_deadline=shop_deadline(created, shop.open_hour, shop.close_hour), created_at=created,
+                  client_key=body.client_key)
     if order.delivery_otp == order.pickup_code:
         order.delivery_otp = f"{(int(order.delivery_otp) + 1) % 9000 + 1000}"
     order.items = items
     if contact_phone: user.contact_phone = contact_phone
-    session.add(order); await session.flush()
+    session.add(order)
+    try: await session.flush()
+    except IntegrityError:
+        # Two copies arrived together and the other one won.
+        await session.rollback()
+        existing = await order_for_client_key(session, farmer_id, body)
+        if existing is None: raise
+        response.status_code = 200
+        return await enrich(session, existing, viewer="farmer")
     await audit(session, user, "order.requested", "order", order.id)
     await emit_order(session, order, ORDER_EVENTS["requested"],
                      notifications=[note(shop.owner_id, "New order", "New order request", order.id)]
@@ -808,17 +877,57 @@ async def reject_order(order_id: str, body: RejectIn = Body(default_factory=Reje
     await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/cancel")
-async def cancel_order(order_id: str, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+async def cancel_order(order_id: str, body: CancelIn = Body(default_factory=CancelIn),
+                       user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
+    """Farmer cancels before paying. After "I have paid", only with not_paid:
+    the farmer says no money was sent, so there is nothing to give back."""
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
-    if o.payment_declared:
-        raise HTTPException(409, "Payment already declared; raise a dispute instead of cancelling")
     if o.state not in ("requested", "accepted", "awaiting_driver", "awaiting_payment"):
         raise HTTPException(409, f"Cannot cancel order in state {o.state}")
-    await claim_state(session, o, ("requested", "accepted", "awaiting_driver", "awaiting_payment"), "cancelled")
+    if payment_confirmed(o):
+        raise HTTPException(409, "The shop confirmed your payment; ask the shop to cancel and give your money back")
+    declared = o.payment_declared
+    if declared and not body.not_paid:
+        raise HTTPException(409, "Payment already declared; raise a dispute instead of cancelling")
+    # The state read above and the payment flag must both still hold: a
+    # payment or a confirmation that lands meanwhile wins.
+    await claim_state(session, o, (o.state,), "cancelled", Order.__table__.c.payment_declared == declared)
+    if declared:
+        o.payment_declared = False; o.payment_refused_at = None
+        await audit(session, user, "order.payment_withdrawn", "order", o.id, "farmer says no money was sent")
+    o.cancelled_by = "farmer"; o.previous_state = None
     await release_stock(session, o)
     await transition(session, o, "cancelled", user)
     await session.commit(); return await enrich(session, o, viewer="farmer")
+
+SHOP_CANCELLABLE = ("accepted", "awaiting_driver", "awaiting_payment", "paid", "ready")
+# The bags are not there to sell, so cancelling must not put them back on sale.
+NOT_RESTOCKED_REASONS = ("out_of_stock", "damaged")
+
+@router.post("/orders/{order_id}/shop-cancel")
+async def shop_cancel_order(order_id: str, body: ShopCancelIn, user: User = Depends(SHOP),
+                            session: AsyncSession = Depends(get_session)):
+    """Shop calls off an accepted order while the bags are still in the shop
+    (#710). If the farmer's money came, the shop owes it back."""
+    shop = await my_shop(session, user); o = await get_order(session, order_id)
+    if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if o.state not in SHOP_CANCELLABLE: raise HTTPException(409, f"Cannot cancel order in state {o.state}")
+    confirmed, declared = payment_confirmed(o), o.payment_declared
+    if confirmed and body.payment_received is False:
+        raise HTTPException(409, "You confirmed this payment, so it must be given back")
+    if declared and not confirmed and body.payment_received is None:
+        raise HTTPException(422, "Say whether the farmer's payment has come")
+    owed = confirmed or bool(body.payment_received)
+    await claim_state(session, o, (o.state,), "cancelled", Order.__table__.c.payment_declared == declared)
+    o.cancel_reason = body.reason; o.cancelled_by = "shop"
+    o.previous_state = None; o.driver_timeout_offer = False
+    if owed: set_refund(o, "due")
+    elif declared: o.payment_refused_at = now()
+    if body.reason in NOT_RESTOCKED_REASONS: o.stock_reserved = False
+    else: await release_stock(session, o)
+    await transition(session, o, "cancelled", user, f"by shop: {body.reason}" + ("; refund due" if owed else ""))
+    await session.commit(); return await enrich(session, o, viewer="shop")
 
 @router.post("/orders/{order_id}/switch-to-pickup")
 async def switch_pickup(order_id: str, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
@@ -889,6 +998,10 @@ async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), se
         raise HTTPException(409, "Payment window expired")
     if body.method not in ("upi", "cash"): raise HTTPException(422, "method must be upi or cash")
     if body.method == "cash" and o.fulfilment != "pickup": raise HTTPException(422, "Cash is pickup only")
+    # Atomic: a cancel or expiry that lands meanwhile wins, so a closed order
+    # never ends up marked as paid (#710).
+    t = Order.__table__
+    await claim_state(session, o, ("awaiting_payment",), "awaiting_payment", t.c.payment_declared == False)  # noqa: E712
     o.payment_method = body.method; o.payment_declared = True
     await audit(session, user, "order.payment_declared", "order", o.id, body.method)
     shop = await session.get(Shop, o.shop_id)
@@ -901,11 +1014,70 @@ async def pay_order(order_id: str, body: PayIn, user: User = Depends(FARMER), se
 async def confirm_payment(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
     shop = await my_shop(session, user); o = await get_order(session, order_id)
     if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
-    if o.state != "awaiting_payment" or not o.payment_declared:
+    # After "the money has not come" the shop may still find it and confirm.
+    if o.state != "awaiting_payment" or not (o.payment_declared or o.payment_refused_at):
         raise HTTPException(409, "Farmer has not declared payment yet")
     await claim_state(session, o, ("awaiting_payment",), "paid")
+    o.payment_declared = True; o.payment_refused_at = None
     await transition(session, o, "paid", user)
     await session.commit(); return await enrich(session, o, viewer="shop")
+
+@router.post("/orders/{order_id}/payment-not-received")
+async def payment_not_received(order_id: str, user: User = Depends(SHOP), session: AsyncSession = Depends(get_session)):
+    """The farmer tapped "I have paid" but the money has not come (#710). The
+    farmer gets a fresh 60 minutes to pay, cancel or complain; if nothing
+    happens the order expires and the stock comes back."""
+    shop = await my_shop(session, user); o = await get_order(session, order_id)
+    if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if o.state != "awaiting_payment" or not o.payment_declared:
+        raise HTTPException(409, "Farmer has not declared payment yet")
+    await claim_state(session, o, ("awaiting_payment",), "awaiting_payment",
+                      Order.__table__.c.payment_declared == True)  # noqa: E712
+    o.payment_declared = False; o.payment_refused_at = now()
+    o.payment_deadline = now() + timedelta(minutes=60)
+    await audit(session, user, "order.payment_refused", "order", o.id, o.payment_method or "")
+    await emit_order(session, o, "order.payment_refused.v1", notifications=[farmer_note(o, "payment_refused", shop)])
+    await session.commit(); return await enrich(session, o, viewer="shop")
+
+async def claim_refund(session, o, from_statuses, status, method=None):
+    """Atomic refund step, same pattern as claim_state."""
+    t = Order.__table__
+    res = await session.execute(update(t).where(t.c.id == o.id, t.c.refund_status.in_(from_statuses))
+                                .values(refund_status=status, updated_at=now()))
+    if res.rowcount != 1:
+        await session.rollback(); raise HTTPException(409, "Refund state changed; please refresh")
+    set_refund(o, status, method)
+
+@router.post("/orders/{order_id}/refund-given")
+async def refund_given(order_id: str, body: RefundGivenIn, user: User = Depends(SHOP),
+                       session: AsyncSession = Depends(get_session)):
+    """Shop records that it gave the farmer's money back, outside the app."""
+    shop = await my_shop(session, user); o = await get_order(session, order_id)
+    if o.shop_id != shop.id: raise HTTPException(403, "Not your shop's order")
+    if o.refund_status not in REFUND_OPEN: raise HTTPException(409, "No refund is waiting on this order")
+    await claim_refund(session, o, REFUND_OPEN, "given", body.method)
+    await audit(session, user, "order.refund_given", "order", o.id, body.method)
+    await emit_order(session, o, "order.refund_given.v1", method=body.method,
+                     notifications=[farmer_note(o, "refund_given", shop)])
+    await session.commit(); return await enrich(session, o, viewer="shop")
+
+@router.post("/orders/{order_id}/refund-received")
+async def refund_received(order_id: str, body: RefundReceivedIn, user: User = Depends(FARMER),
+                          session: AsyncSession = Depends(get_session)):
+    """Farmer confirms the money came back, or says it has not."""
+    o = await get_order(session, order_id)
+    if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
+    allowed = ("due", "given", "not_received") if body.received else ("given",)
+    if o.refund_status not in allowed: raise HTTPException(409, "No refund is waiting on this order")
+    status = "received" if body.received else "not_received"
+    await claim_refund(session, o, allowed, status)
+    await audit(session, user, f"order.refund_{status}", "order", o.id)
+    shop = await session.get(Shop, o.shop_id)
+    text = ("Refund confirmed", "The farmer got the money back.") if body.received else (
+        "Refund not received", "The farmer says the money has not come back. Please check.")
+    await emit_order(session, o, f"order.refund_{status}.v1",
+                     notifications=[note(shop.owner_id, *text, o.id)] if shop and shop.owner_id else [])
+    await session.commit(); return await enrich(session, o, viewer="farmer")
 
 @router.post("/orders/{order_id}/ready")
 async def ready_order(order_id: str, body: ReadyIn = Body(default_factory=ReadyIn),
@@ -1025,8 +1197,12 @@ async def flag_address(order_id: str, body: AddressFlagIn, user: User = Depends(
 async def dispute_order(order_id: str, body: DisputeIn, user: User = Depends(FARMER), session: AsyncSession = Depends(get_session)):
     o = await get_order(session, order_id)
     if o.farmer_id != user.id: raise HTTPException(403, "Not your order")
-    if o.state == "awaiting_payment" and o.payment_declared:
+    if o.state == "awaiting_payment" and (o.payment_declared or o.payment_refused_at):
         pass  # paid but shop never confirmed: farmer must have a remedy
+    elif o.state == "expired" and o.payment_deadline:
+        pass  # may have paid just as the time ran out (#710)
+    elif o.state == "cancelled" and (o.payment_refused_at or o.refund_status in REFUND_OPEN + ("given",)):
+        pass  # money is still in question after the order ended (#710)
     elif o.state not in ("paid", "ready", "collected", "out_for_delivery", "delivered", "returning", "returned"):
         raise HTTPException(409, f"Cannot dispute from {o.state}")
     prev = o.state
@@ -1061,7 +1237,8 @@ async def report_order(order_id: str, body: ReportIn, user: User = Depends(DRIVE
     label = REPORT_KINDS[body.kind]
     shop = await session.get(Shop, o.shop_id)
     if shop and shop.owner_id: await notify(session, shop.owner_id, "Driver report", label, o.id)
-    await notify(session, o.farmer_id, "Driver report", label, o.id)
+    alert = farmer_note(o, "driver_waiting" if body.kind == "farmer_unavailable" else "driver_report", shop)
+    await notify(session, **alert)
     if body.kind in URGENT_REPORT_KINDS:
         admins = (await session.execute(select(User.id).where(
             User.role == "admin", User.is_active == True))).scalars().all()  # noqa: E712
@@ -1156,6 +1333,9 @@ async def confirm_return(order_id: str, user: User = Depends(SHOP), session: Asy
     if o.state != "returning": raise HTTPException(409, f"Cannot confirm return from {o.state}")
     await claim_state(session, o, ("returning",), "returned")
     await release_stock(session, o)
+    # The shop now has both the bags and the money (#710). An admin decision
+    # already on the order stands.
+    if o.refund_status is None: set_refund(o, "due")
     await transition(session, o, "returned", user, "goods back at shop")
     await session.commit(); return await enrich(session, o, viewer="shop")
 
@@ -1184,8 +1364,7 @@ async def driver_arriving(order_id: str, user: User = Depends(DRIVER), session: 
         AuditLog.action == "order.arriving", AuditLog.entity_id == o.id))).scalar()
     if already: return {"sent": False, "already_sent": True}
     await audit(session, user, "order.arriving", "order", o.id, "about 10 minutes away")
-    await notify(session, o.farmer_id, "Driver is close",
-                 "Your driver is about 10 minutes away. Please be at the drop point with your code.", o.id)
+    await notify(session, **farmer_note(o, "driver_close"))
     await session.commit()
     return {"sent": True, "already_sent": False}
 
@@ -1965,8 +2144,13 @@ async def admin_release_driver(order_id: str, body: ReleaseIn = Body(default_fac
 async def admin_disputes(user: User = Depends(ADMIN), session: AsyncSession = Depends(get_session),
                          limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0, le=10_000_000)):
     rows = (await session.execute(select(Dispute).order_by(Dispute.created_at.desc()).limit(limit).offset(offset))).scalars().all()
+    ids = {d.order_id for d in rows}
+    found = {o.id: o for o in (await session.execute(select(Order).where(Order.id.in_(ids)))).scalars()} if ids else {}
+    # The state to go back to tells the admin which outcomes make sense (#710).
     return [{"id": d.id, "order_id": d.order_id, "reason": d.reason, "status": d.status,
-             "resolution": d.resolution, "created_at": iso(d.created_at)} for d in rows]
+             "resolution": d.resolution, "created_at": iso(d.created_at),
+             "order_state_before": found[d.order_id].previous_state if d.order_id in found
+             and d.status == "open" else None} for d in rows]
 
 @router.post("/admin/disputes/{dispute_id}/resolve")
 async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_factory=ResolveIn),
@@ -1974,15 +2158,34 @@ async def admin_dispute_resolve(dispute_id: str, body: ResolveIn = Body(default_
     d = await session.get(Dispute, dispute_id)
     if not d: raise HTTPException(404, "Dispute not found")
     if d.status == "resolved": raise HTTPException(409, "Dispute already resolved")
-    d.status = "resolved"; d.resolution = body.resolution
     o = await session.get(Order, d.order_id)
-    if o and o.state == "disputed" and o.previous_state:
+    open_order = o if o and o.state == "disputed" and o.previous_state else None
+    before = open_order.previous_state if open_order else None
+    if body.outcome != "continue" and not open_order:
+        raise HTTPException(409, "This order is no longer waiting on a complaint")
+    if body.outcome == "no_refund" and before in ("paid", "ready", "out_for_delivery", "returning"):
+        # Stopping a paid order without giving the money back would leave the
+        # farmer with neither bags nor money.
+        raise HTTPException(409, "This order is paid: let it continue, or stop it with a refund")
+    d.status = "resolved"; d.resolution = body.resolution
+    if open_order:
         # Restore through transition() like every other state change (#239):
         # direct assignment left the farmer/shop/driver unnotified, emitted
         # no order event, kept a stale updated_at and previous_state.
         target, o.previous_state = o.previous_state, None
+        if body.outcome != "continue":
+            set_refund(o, "due" if body.outcome == "refund" else "not_due")
+            if target in ("awaiting_payment", "paid", "ready"):
+                # Bags are still in the shop.
+                target = "cancelled"; o.cancelled_by = "admin"
+                await release_stock(session, o)
+            elif target == "out_for_delivery":
+                target = "returning"  # driver brings the bags back first
+        elif target == "awaiting_payment":
+            # Time stood still during the complaint: give a fresh window.
+            o.payment_deadline = now() + timedelta(minutes=60)
         await transition(session, o, target, user,
-                         f"dispute resolved: {body.resolution}",
+                         f"dispute resolved ({body.outcome}): {body.resolution}",
                          event_type="order.dispute_resolved.v1")
     await audit(session, user, "admin.dispute_resolve", "dispute", d.id, body.resolution)
     await session.commit()
