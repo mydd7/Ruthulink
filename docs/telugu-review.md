@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**796 strings** · **283 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -102,6 +102,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `pricePerBag` | Shop app — orders, stock & sales | money |
 | `pricePerPack` | Other (new strings — please still review) | money |
 | `priceAboveMrp` | Shop app — orders, stock & sales | money; error |
+| `priceAtMrpNotice` | Other (new strings — please still review) | money |
 | `confirmPayment` | Shop app — orders, stock & sales | money |
 | `uploadBill` | Shop app — orders, stock & sales | money |
 | `enterPickupCode` | Shop app — orders, stock & sales | code/OTP |
@@ -942,7 +943,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (223)
+## Other (new strings — please still review) (224)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -973,6 +974,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `alreadyClaimedHint` | Tap to see what to do | ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి |  |  |
 | `alreadyClaimedHelp` | Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it. | ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము. | legal/support |  |
 | `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
+| `priceAtMrpNotice` | This is the maximum price (MRP). Lower it if you sell for less. | ఇది గరిష్ఠ ధర (MRP). తక్కువకు అమ్మితే ధర తగ్గించండి. | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |

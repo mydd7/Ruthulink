@@ -598,6 +598,7 @@ Other (new strings — please still review),shopFreeJoin,"Free to join right now
 Other (new strings — please still review),alreadyClaimedHint,Tap to see what to do,ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి,,
 Other (new strings — please still review),alreadyClaimedHelp,"Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it.","ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము.",legal/support,
 Other (new strings — please still review),pricePerPack,Price per pack (₹),ప్యాక్ ధర (₹),money,
+Other (new strings — please still review),priceAtMrpNotice,This is the maximum price (MRP). Lower it if you sell for less.,ఇది గరిష్ఠ ధర (MRP). తక్కువకు అమ్మితే ధర తగ్గించండి.,money,
 Other (new strings — please still review),onlineHint,You get trip offers from shops near you.,మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి.,,
 Other (new strings — please still review),goOnlineHint,Go online to get trip offers from shops near you.,దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి.,,
 Other (new strings — please still review),goOnline,Go online,ఆన్‌లైన్‌కు రండి,,

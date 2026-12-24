@@ -137,6 +137,7 @@ export const te: Record<TranslationKey, string> = {
   newOrders: 'కొత్త ఆర్డర్లు', stockReminder: 'దయచేసి ఈరోజు నిల్వ, ధరలు నవీకరించండి.',
   updateStock: 'నిల్వ నవీకరించండి', stock: 'నిల్వ', pricePerBag: 'బస్తా ధర (₹)', pricePerPack: 'ప్యాక్ ధర (₹)',
   priceAboveMrp: 'ధర MRP ₹{mrp} కంటే ఎక్కువ కాకూడదు.',
+  priceAtMrpNotice: 'ఇది గరిష్ఠ ధర (MRP). తక్కువకు అమ్మితే ధర తగ్గించండి.',
   markOutOfStock: 'నిల్వ లేదు', shopOpen: 'దుకాణం తెరిచి ఉంది', shopClosed: 'దుకాణం మూసి ఉంది',
   acceptOrder: 'ఆర్డర్ అంగీకరించండి', rejectOrder: 'తిరస్కరించండి', rejectReason: 'తిరస్కరణ కారణం',
   confirmPayment: 'చెల్లింపు వచ్చిందని నిర్ధారించండి', uploadBill: 'బిల్లు ఫోటో అప్‌లోడ్ చేయండి',
