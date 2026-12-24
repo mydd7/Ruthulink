@@ -460,6 +460,7 @@ export const en = {
   vehicleNumberPlaceholder: 'e.g. TS 29 AB 1234',
   licenceNumber: 'Driving licence number',
   licenceExpiry: 'Licence valid until (YYYY-MM-DD)',
+  licenceValidUntil: 'Licence valid until',
   homeVillage: 'Your home village',
   photoUploading: 'Uploading photo…',
   photoUploadFailed: 'Photo upload failed. Try again.',
