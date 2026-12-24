@@ -290,3 +290,65 @@ describe('hand-back confirmation (#597)', () => {
     expect(onConfirm).toHaveBeenCalledWith('shop closed');
   });
 });
+
+describe('accept in flight (#679)', () => {
+  const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+  const pair = [{ ...offer, id: 'b1', remainingCapacityKg: 1000 }, { ...offer, id: 'b2', remainingCapacityKg: 1000 }];
+
+  it('BatchCard shows loading and cannot be tapped again while its batch is accepting', async () => {
+    const onAcceptAll = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(pair)[0]!} onAcceptAll={onAcceptAll} acceptBusy accepting />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText('Accept all 2')).toBeNull();
+    fireEvent.press(screen.getByText('Loading…'));
+    expect(onAcceptAll).not.toHaveBeenCalled();
+  });
+
+  it('BatchCard accept-all is disabled (not loading) while another accept is in flight', async () => {
+    const onAcceptAll = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <BatchCard batch={offerBatches(pair)[0]!} onAcceptAll={onAcceptAll} acceptBusy />
+      </ThemeProvider>,
+    );
+    fireEvent.press(screen.getByText('Accept all 2'));
+    expect(onAcceptAll).not.toHaveBeenCalled();
+  });
+
+  it('TripCard shows loading and cannot be tapped again while this trip is accepting', async () => {
+    const onAccept = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={offer} onAccept={onAccept} acceptBusy accepting />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByText('Accept trip')).toBeNull();
+    fireEvent.press(screen.getByText('Loading…'));
+    expect(onAccept).not.toHaveBeenCalled();
+  });
+
+  it('TripCard accept is disabled (not loading) while another accept is in flight', async () => {
+    const onAccept = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={offer} onAccept={onAccept} acceptBusy />
+      </ThemeProvider>,
+    );
+    fireEvent.press(screen.getByText('Accept trip'));
+    expect(onAccept).not.toHaveBeenCalled();
+  });
+
+  it('too-heavy label still wins over the loading label', async () => {
+    const onAccept = jest.fn();
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={{ ...offer, capacityFits: false }} onAccept={onAccept} acceptBusy accepting />
+      </ThemeProvider>,
+    );
+    expect(screen.getAllByText(/Too heavy for your vehicle/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
+});
