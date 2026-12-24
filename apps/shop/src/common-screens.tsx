@@ -146,7 +146,7 @@ export function DeleteAccountScreen() {
                 const res = await api<{ deleted?: boolean }>('/me', { method: 'DELETE' });
                 if (!res?.deleted) { setError(t('deleteFailed')); setBusy(false); return; }
               } catch (e) {
-                if (e instanceof ApiError && e.status === 409) setError(t('deleteBlockedLiveOrders'));
+                if (e instanceof ApiError && e.status === 409) setError(t(e.message.includes('money') ? 'deleteBlockedRefund' : 'deleteBlockedLiveOrders'));
                 else if (e instanceof ApiError) setError(t('deleteFailed'));
                 else setError(t('deleteOffline'));
                 setBusy(false); return;

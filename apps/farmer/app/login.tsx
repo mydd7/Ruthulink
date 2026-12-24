@@ -13,6 +13,7 @@ import {
   resetPasswordWithCode, isValidResetCode, SUPPORT,
 } from '@rythulink/api';
 import { loginVillageId } from '../src/villageId';
+import { openSupportLink } from '../src/supportLink';
 
 export default function Login() {
   const { t } = useT();
@@ -25,7 +26,15 @@ export default function Login() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [callFailed, setCallFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // #675: a reset-mode Call tap with no dialer handler must not fail
+  // silently — reuse the Support screen helper + errorGeneric notice.
+  const callSupport = async (phone: string) => {
+    setCallFailed(false);
+    if (!(await openSupportLink(`tel:${phone}`, (u) => Linking.openURL(u)))) setCallFailed(true);
+  };
 
   const busyRef = useRef(false);
   const finish = (r: AuthResult) => {
@@ -112,8 +121,9 @@ export default function Login() {
             <Notice tone="info" icon="lock-reset">{t(SUPPORT.phone?.trim() ? 'resetHelp' : 'resetHelpUnavailable')}</Notice>
             {SUPPORT.phone?.trim() ? (
               <SecondaryButton label={`${t('call')} ${SUPPORT.phone.trim()}`} icon="phone-outline"
-                onPress={() => { Linking.openURL(`tel:${SUPPORT.phone?.trim()}`).catch(() => undefined); }} />
+                onPress={() => { void callSupport(SUPPORT.phone!.trim()); }} />
             ) : null}
+            {callFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
             <TextField label={t('resetCodeLabel')} icon="numeric" value={code}
               onChangeText={(v) => setCode(v.replace(/[^0-9 ]/g, '').slice(0, 10))}
               placeholder={t('resetCodePlaceholder')} keyboardType="numeric" maxLength={10}
@@ -128,10 +138,10 @@ export default function Login() {
         <SecondaryButton
           label={mode === 'register' ? t('alreadyHaveAccount') : mode === 'reset' ? t('backToLogin') : t('newHere')}
           icon={mode === 'login' ? 'account-plus-outline' : 'arrow-left'}
-          onPress={() => { setError(''); setMode(mode === 'login' ? 'register' : 'login'); }} />
+          onPress={() => { setError(''); setCallFailed(false); setMode(mode === 'login' ? 'register' : 'login'); }} />
         {mode === 'login' ? (
           <SecondaryButton label={t('forgotPassword')} icon="lock-reset"
-            onPress={() => { setError(''); setPassword(''); setMode('reset'); }} />
+            onPress={() => { setError(''); setCallFailed(false); setPassword(''); setMode('reset'); }} />
         ) : null}
       </FadeInView>
       {/* Swipeable reassurance slides (#309): the old static banner looked
