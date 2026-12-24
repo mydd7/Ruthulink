@@ -357,7 +357,7 @@ export default function Trip() {
         <Row>
           <Badge label={t(stateKey[order.state])} tone={stateTone(order.state)} icon="clock-outline" />
           {tripDistanceKm(order) > 0 ? (
-            <Badge label={t('kmAway', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
+            <Badge label={t('shopToVillageKm', { km: tripDistanceKm(order).toFixed(1) })} tone="amber" icon="map-marker-distance" />
           ) : null}
         </Row>
       </AppHeader>

@@ -72,6 +72,20 @@ describe('delivery TripCard', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('labels trip distance shop-to-village, not km away from the driver (#734)', async () => {
+    const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
+    await render(
+      <ThemeProvider accent="delivery">
+        <TripCard order={{ ...offer, distanceKm: 6.2 }} onPress={() => {}} />
+      </ThemeProvider>,
+    );
+    // distanceKm is shop -> drop/village centre (backend order_out), so
+    // "6.2 km away" would mislead the driver about the hop to the shop.
+    expect(screen.getByText('Shop to village: 6.2 km')).toBeTruthy();
+    expect(screen.queryByText('6.2 km away')).toBeNull();
+    expect(screen.getByRole('button', { name: /Shop to village: 6\.2 km/ })).toBeTruthy();
+  });
+
   it('says an offer is closing once its deadline has passed', async () => {
     const offer = demoOrders.find((o) => o.state === 'awaiting_driver')!;
     await render(
