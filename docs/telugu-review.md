@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**795 strings** · **281 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**795 strings** · **282 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -191,6 +191,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `upiOpenAgain` | Other (new strings — please still review) | money |
 | `paymentDeclaredNote` | Cart, checkout & payment | money |
 | `checkApproval` | Shop app — registration & claim | legal/support |
+| `notApprovedYet` | Shop app — registration & claim | legal/support |
 | `driverSuspendedHint` | Other (new strings — please still review) | legal/support |
 | `driverSuspendedHintUnavailable` | Other (new strings — please still review) | legal/support |
 | `shopSuspendedHint` | Other (new strings — please still review) | legal/support |
@@ -744,9 +745,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopPhone` | Shop phone number | దుకాణం ఫోన్ నంబర్ |  |  |
 | `loadingShops` | Loading shops… | దుకాణాలు లోడ్ అవుతున్నాయి… |  |  |
 | `waitingApproval` | Waiting for approval | ఆమోదం కోసం వేచి ఉంది | legal/support |  |
-| `waitingApprovalHint` | We are checking your licence. This usually takes one working day. We will notify you. | మీ లైసెన్స్‌ను పరిశీలిస్తున్నాము. సాధారణంగా ఒక పని దినం పడుతుంది. మీకు తెలియజేస్తాము. | legal/support |  |
+| `waitingApprovalHint` | We are checking your licence. This usually takes one working day. Come back here and tap Check approval status to see the result. | మీ లైసెన్స్‌ను పరిశీలిస్తున్నాము. సాధారణంగా ఒక పని దినం పడుతుంది. ఫలితం చూడటానికి మళ్లీ ఇక్కడికి వచ్చి ఆమోదం స్థితి చూడండి నొక్కండి. | legal/support |  |
 | `checkApproval` | Check approval status | ఆమోదం స్థితి చూడండి | legal/support |  |
-| `notApprovedYet` | Not approved yet. We will notify you. | ఇంకా ఆమోదం కాలేదు. మేము తెలియజేస్తాం. |  |  |
+| `notApprovedYet` | Not approved yet. Come back here later and tap Check approval status again. | ఇంకా ఆమోదం కాలేదు. కొంతసేపటి తర్వాత మళ్లీ ఇక్కడికి వచ్చి ఆమోదం స్థితి చూడండి నొక్కండి. | legal/support |  |
 | `expiryInvalid` | Enter the date as YYYY-MM-DD | తేదీని YYYY-MM-DD లాగా నమోదు చేయండి | error |  |
 | `upiInvalid` | Enter a valid UPI ID, like shop@okbank | సరైన UPI ID నమోదు చేయండి, ఉదా. shop@okbank | money; error |  |
 | `opensAt` | Opens at | తెరిచే సమయం |  |  |
