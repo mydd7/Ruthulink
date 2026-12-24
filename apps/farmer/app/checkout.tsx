@@ -8,8 +8,8 @@ import {
 } from '@rythulink/ui';
 import { useT } from '@rythulink/i18n';
 import {
-  ApiError, apiOrQueue, deliveryFeePaise, demoProducts, demoShops, fetchDeliveryFeeQuote,
-  normaliseOrder, rupees,
+  ApiError, deliveryFeePaise, demoProducts, demoShops, fetchDeliveryFeeQuote,
+  rupees,
   useCatalogue, useSession, DEMO_MODE, type DeliverySlot, type Order,
 } from '@rythulink/api';
 import { nearbyRealShops, locationLabel } from '../src/location';
@@ -17,6 +17,7 @@ import { useFarmer, cartLineDisplayName, cartTotalPaise, cartWeightKg } from '..
 import { dropPointFields, orderAddress, useDropPoint } from '../src/dropPoint';
 import { contactPhoneToSend, driverCallNumber, needsContactPhone } from '../src/contactPhone';
 import { checkoutActionDisabled } from '../src/checkoutAction';
+import { attemptFor, placeOrder, type OrderBody } from '../src/placeOrder';
 import { unitLabelKeys } from '../src/unitLabel';
 import { villageIdToSend } from '../src/villageId';
 
@@ -29,7 +30,7 @@ export default function Checkout() {
   const router = useRouter();
   const session = useSession();
   const catalogue = useCatalogue((s) => s.products);
-  const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, landmark, setLandmark, deliverySlot: slot, setDeliverySlot: setSlot, addOrder, clearCart } = useFarmer();
+  const { cart, cartShopId, cartShopName, fulfilment, setFulfilment, address, setAddress, landmark, setLandmark, deliverySlot: slot, setDeliverySlot: setSlot, addOrder, clearCart, setOrderAttempt } = useFarmer();
   const realShop = nearbyRealShops(session).find((s) => s.id === cartShopId);
   const demoShop = demoShops.find((s) => s.id === cartShopId);
   // Live orders must go to the cart's real shop id; falling back to a demo
@@ -123,7 +124,7 @@ export default function Checkout() {
         // Same village ID as the fee quote (#420): live slug IDs
         // (v-<mandal>-<village>) are real; demo 'v1' is dropped by
         // villageIdToSend so the backend falls back instead of FK-failing.
-        const res = await apiOrQueue<Record<string, unknown>>('/orders', {
+        const body: OrderBody = {
           shop_id: shopId,
           fulfilment: effectiveFulfilment,
           village_id: quoteVillageId,
@@ -132,14 +133,18 @@ export default function Checkout() {
           ...(effectiveFulfilment === 'delivery' ? { delivery_slot: slot } : {}),
           ...(askContact && contactToSend ? { contact_phone: contactToSend } : {}),
           items: cart.map((l) => ({ product_id: l.productId, qty: l.qty })),
-        });
+        };
+        // One key per attempt, saved with the cart before sending: a retry
+        // after a lost reply returns the same order, never a second (#709).
+        const attempt = attemptFor(useFarmer.getState().orderAttempt, body);
+        setOrderAttempt(attempt);
+        const serverOrder = await placeOrder(body, attempt);
         // Adopt the server order (real id, pickup code, shop UPI) when we got one.
-        const serverOrder = res.data ? normaliseOrder(res.data) : null;
         if (serverOrder) placed = { ...serverOrder, villageName: order.villageName };
-        else if (res.queued) {
-          // Offline: the order waits in the send queue. The shop doesn't
-          // have it yet, so no local order and no "sent" message (#74); the
-          // real order shows in My orders once it syncs.
+        else {
+          // No reply: the order waits in the send queue. The phone can't
+          // tell whether the shop has it, so no local order and no "sent"
+          // message (#74); the real order shows in My orders once it syncs.
           setSendError('');
           clearCart();
           setQueuedOrder(true);
