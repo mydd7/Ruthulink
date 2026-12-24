@@ -165,7 +165,8 @@ export default function Profile() {
       }) ? (
         <>
           <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
-          <SecondaryButton label={t('retry')} icon="refresh"
+          <SecondaryButton label={profileQuery.isRefetching ? t('loading') : t('retry')} icon="refresh"
+            disabled={profileQuery.isRefetching}
             onPress={() => { void profileQuery.refetch(); }} />
         </>
       ) : null}

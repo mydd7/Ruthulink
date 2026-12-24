@@ -313,7 +313,8 @@ export default function OrderDetail() {
       }) ? (
         <>
           <Notice tone="warn" icon="alert-circle-outline">{t('networkError')}</Notice>
-          <SecondaryButton label={t('retry')} icon="refresh"
+          <SecondaryButton label={query.isRefetching ? t('loading') : t('retry')} icon="refresh"
+            disabled={query.isRefetching}
             onPress={() => { void query.refetch(); }} />
         </>
       ) : null}
