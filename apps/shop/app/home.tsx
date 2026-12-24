@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -36,6 +36,8 @@ export default function Home() {
   const salesQuery = useShopSales();
   const [refreshing, setRefreshing] = useState(false);
   const [alertsDenied, setAlertsDenied] = useState(false);
+  const [alertsBusy, setAlertsBusy] = useState(false);
+  const alertsBusyRef = useRef(false);
   const [opening, setOpening] = useState(false);
   const theme = useTheme();
 
@@ -73,10 +75,19 @@ export default function Home() {
   };
 
   const turnOnAlerts = () => {
+    // Single-flight (#697): the prompt and the alerts toggle both land
+    // here; a second tap while the permission/token flow runs must not
+    // re-fire it. The prompt shows the busy state meanwhile.
+    if (alertsBusyRef.current) return;
+    alertsBusyRef.current = true;
+    setAlertsBusy(true);
     setAlertsDenied(false);
     void enableOrderAlerts().then((granted) => {
       if (granted) { setAlertsOn(true); setAlertPromptDismissed(true); }
       else setAlertsDenied(true);
+    }).finally(() => {
+      alertsBusyRef.current = false;
+      setAlertsBusy(false);
     });
   };
 
@@ -174,7 +185,7 @@ export default function Home() {
 
       {/* Until the owner turns alerts on or says not now (#258). */}
       {showAlertPrompt ? (
-        <AlertPrompt index={1} denied={alertsDenied} onTurnOn={turnOnAlerts}
+        <AlertPrompt index={1} denied={alertsDenied} busy={alertsBusy} onTurnOn={turnOnAlerts}
           onDismiss={() => setAlertPromptDismissed(true)} />
       ) : null}
 

@@ -1,0 +1,787 @@
+{
+  "version": 1,
+  "created": "2026-12-24",
+  "warning": "Virtual personas are hypotheses, not real users. Validate with Sathish interviews before treating findings as evidence.",
+  "personas": [
+    {
+      "id": "F1",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "68, Telugu-only, low literacy",
+      "context": "shared low-end Android, first use, field sunlight",
+      "primary_task": "Find urea near village",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F2",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "45, woman, semi-literate, cash",
+      "context": "own phone, pickup, trust-first",
+      "primary_task": "Order subsidised fertiliser and pay cash",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F3",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "32, literate EN/TE, UPI",
+      "context": "delivery, price comparer",
+      "primary_task": "Compare DAP and order delivery",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F4",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "24, smartphone-fluent, impatient",
+      "context": "3G, search by spoken grade",
+      "primary_task": "Find Gromor 10:26:26 fast",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F5",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "tenant/migrant farmer, new village",
+      "context": "GPS denied, manual location",
+      "primary_task": "Set village and see nearby shops",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F6",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "large farmer, 60 bags, credit expectation",
+      "context": "one trusted shop, bulk",
+      "primary_task": "Place bulk order",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F7",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "72, low vision and tremor",
+      "context": "TalkBack sometimes, sunlight",
+      "primary_task": "Reorder last product",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F8",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "intermittent 2G field user",
+      "context": "offline ordering",
+      "primary_task": "Place delivery order offline",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F9",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "son on shared family phone",
+      "context": "father forgot password",
+      "primary_task": "Recover account",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "F10",
+      "app": "farmer",
+      "virtual": true,
+      "profile": "repeat UPI buyer",
+      "context": "closed/stock-out/refund risk",
+      "primary_task": "Buy again and resolve payment issue",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S1",
+      "app": "shop",
+      "virtual": true,
+      "profile": "small village owner-operator, Telugu-first",
+      "context": "alone at counter, cash/credit book, low trust",
+      "primary_task": "Claim listed shop",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S2",
+      "app": "shop",
+      "virtual": true,
+      "profile": "medium town owner, son helps",
+      "context": "good phone/UPI QR, peak rush",
+      "primary_task": "First stock setup and daily prices",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S3",
+      "app": "shop",
+      "virtual": true,
+      "profile": "large dealer, godown and 3 staff",
+      "context": "owner rarely at counter",
+      "primary_task": "Staff accept/pack/hand over",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S4",
+      "app": "shop",
+      "virtual": true,
+      "profile": "woman owner, shared family phone",
+      "context": "licence/UPI in her name, privacy-conscious",
+      "primary_task": "Claim, upload licence, reset password",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S5",
+      "app": "shop",
+      "virtual": true,
+      "profile": "elderly owner 60+, low vision/tremor",
+      "context": "sunlight shopfront, reading glasses",
+      "primary_task": "Accept order and enter handover code",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S6",
+      "app": "shop",
+      "virtual": true,
+      "profile": "young counter staff, fast thumbs",
+      "context": "walk-in queue, owner UPI, urgent",
+      "primary_task": "Handle order and bill photo",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S7",
+      "app": "shop",
+      "virtual": true,
+      "profile": "credit-heavy owner",
+      "context": "udhaar book, cash-first",
+      "primary_task": "Accept regular farmer credit order",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S8",
+      "app": "shop",
+      "virtual": true,
+      "profile": "UPI-savvy owner burned by fake screenshots",
+      "context": "checks bank app every payment",
+      "primary_task": "Verify UPI and set shop UPI ID",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S9",
+      "app": "shop",
+      "virtual": true,
+      "profile": "poor-network village-edge shop",
+      "context": "2G drops/power cuts",
+      "primary_task": "Accept and update stock during drop",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "S10",
+      "app": "shop",
+      "virtual": true,
+      "profile": "new/unlisted owner or already-claimed",
+      "context": "licence expiring, dispute risk",
+      "primary_task": "Register or resolve claimed shop",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D1",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Raju, 46, tractor trolley full-time",
+      "context": "Telugu-first, cash, noon sun",
+      "primary_task": "Judge and accept offer before pay",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D2",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Imran, 31, mini-truck part-time evenings",
+      "context": "UPI-preferring, good phone",
+      "primary_task": "Go online, collect UPI fee, earnings",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D3",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Srinu, 24, auto, low reading confidence",
+      "context": "Telugu, new smartphone",
+      "primary_task": "Register, village, licence upload",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D4",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Kavya, 27, two-wheeler urgent orders",
+      "context": "data-saver, patchy network",
+      "primary_task": "Accept light trip offline and OTP handover",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D5",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Lakshmi, 38, pickup-van owner-driver",
+      "context": "safety/trust, vibration alerts",
+      "primary_task": "Share location, call, report blocked road",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D6",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Venkat, 58, mini-truck low vision",
+      "context": "gloves/dust, low-cost Android, slow 3G",
+      "primary_task": "Read offer, count bags, enter code",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D7",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Anil, 29, seasonal tractor driver",
+      "context": "working outside home village",
+      "primary_task": "Get offers near current base",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D8",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Mohammed, 41, experienced mini-truck",
+      "context": "multi-trip, accounts-minded",
+      "primary_task": "Batch accept and reconcile money",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D9",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "Deepak, 35, pickup, hearing impairment",
+      "context": "one-handed/noisy yard",
+      "primary_task": "Notice trip and farmer-unavailable flow",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    },
+    {
+      "id": "D10",
+      "app": "delivery",
+      "virtual": true,
+      "profile": "new registrant, 23, part-time auto",
+      "context": "licence photo in gallery, forgot password",
+      "primary_task": "Register, wait approval, reset password",
+      "behaviour_axes": [
+        "language/literacy",
+        "phone/network",
+        "money habit",
+        "trust",
+        "urgency",
+        "accessibility/context"
+      ],
+      "must_report": [
+        "first_feel",
+        "good",
+        "odd",
+        "stuck_point",
+        "severity",
+        "evidence",
+        "suggested_fix",
+        "real_user_validation_question"
+      ]
+    }
+  ]
+}
