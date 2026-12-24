@@ -42,3 +42,32 @@ export const profileDetailsState = ({
 export const showStaleProfileNotice = ({
   demoMode, hasShop, isLoading, isError,
 }: ProfileDetailsInput): boolean => !demoMode && hasShop && !isLoading && isError;
+
+/**
+ * Licence expiry as the owner reads it (#720): the stored value is the
+ * Claim/Register input format (`YYYY-MM-DD`), which is easy to misread
+ * as day/month-swapped and stays a bare ISO string under a Telugu label.
+ * Format the calendar date for the language ("31 Mar 2027" / te-IN).
+ * Parsed as a local calendar date, never a UTC instant, so the day
+ * cannot shift by timezone. Missing expiry stays empty (line hidden);
+ * an unparseable/impossible stored value is shown as-is — licence info
+ * must never vanish or read "Invalid Date".
+ */
+export const licenceExpiryLabel = (
+  value: string | null | undefined, lang: 'en' | 'te',
+): string => {
+  const text = (value ?? '').trim();
+  if (!text) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (!m) return text;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    return text;
+  }
+  try {
+    return date.toLocaleDateString(lang === 'te' ? 'te-IN' : 'en-IN', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    });
+  } catch { return text; }
+};

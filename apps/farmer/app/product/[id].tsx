@@ -19,6 +19,7 @@ import { farmerPoint, farmerPointIsApproximate } from '../../src/location';
 import { pastelFor, seedFor } from '../../src/visuals';
 import { unitLabelKeys } from '../../src/unitLabel';
 import { chooseOffer } from '../../src/productOffers';
+import { productOfferA11yLabel } from '../../src/productOfferLabel';
 import { openCallShop } from '../../src/callShop';
 
 export default function ProductPage() {
@@ -163,7 +164,15 @@ export default function ProductPage() {
         </View>
       </FadeInView>
 
-      {product.availabilityOnly ? <Notice icon="information-outline">{t('ureaAvailabilityOnly')}</Notice> : null}
+      {product.availabilityOnly ? (
+        <>
+          <Notice icon="information-outline">{t('ureaAvailabilityOnly')}</Notice>
+          {/* #740: urea stays availability-only (no offers/cart), but the page
+              must not dead-end — nearby shops directory has call actions. */}
+          <SecondaryButton label={t('nearbyShops')} icon="storefront-outline"
+            onPress={() => router.push('/shops')} />
+        </>
+      ) : null}
       {product.subsidised && !product.availabilityOnly ? <Notice icon="storefront-outline">{t('subsidisedPickupOnly')}</Notice> : null}
 
       {!product.availabilityOnly ? (
@@ -198,8 +207,31 @@ export default function ProductPage() {
             const isChosen = chosen?.shop.id === shop.id;
             const out = stock.outOfStock || stock.qty <= 0 || stock.pricePaise <= 0;
             const updated = localiseTime(lang, stock.updatedAt);
+            // #681: one composed label + selected state — chosen was
+            // border/tint/badge only, invisible to screen readers. The
+            // visible strings below reuse these exact values.
+            const place = [shop.villageName, distanceKm > 0
+              ? t(farmerPointIsApproximate(session) ? 'approxKm' : 'kmAway',
+                { km: distanceKm.toFixed(1) })
+              : '']
+              .filter(Boolean).join(' · ');
+            const openLabel = shop.isOpen ? t('openNow') : t('closedNow');
+            const stockLabel = out ? t('outOfStock')
+              : stock.qty <= 5 ? t(unitKeys.lowStock, { count: stock.qty })
+                : t(unitKeys.inStock, { count: stock.qty });
             return (
               <Card key={shop.id} index={i + 2} onPress={() => setSelectedShop(shop.id)}
+                selected={isChosen}
+                accessibilityLabel={productOfferA11yLabel({
+                  name: shop.name,
+                  place,
+                  priceLabel: stock.pricePaise > 0
+                    ? `₹${rupees(stock.pricePaise)} ${t(unitKeys.per)}`
+                    : t('priceAtShop'),
+                  stockLabel,
+                  openLabel,
+                  selectedLabel: isChosen ? t('selected') : undefined,
+                })}
                 style={isChosen ? { borderColor: theme.accent, borderWidth: 2.5, backgroundColor: theme.tint } : undefined}>
                 <Row>
                   <View style={{
@@ -210,22 +242,16 @@ export default function ProductPage() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Title>{shop.name}</Title>
-                    <Caption>
-                      {[shop.villageName, distanceKm > 0
-                        ? t(farmerPointIsApproximate(session) ? 'approxKm' : 'kmAway',
-                          { km: distanceKm.toFixed(1) })
-                        : '']
-                        .filter(Boolean).join(' · ')}
-                    </Caption>
+                    <Caption>{place}</Caption>
                   </View>
                 </Row>
                 <Row>
                   {isChosen ? <Badge label={t('selected')} tone="ok" icon="check" /> : null}
                   {shop.rating ? <Badge label={String(shop.rating)} tone="amber" icon="star" /> : null}
-                  <Badge label={shop.isOpen ? t('openNow') : t('closedNow')}
+                  <Badge label={openLabel}
                     tone={shop.isOpen ? 'ok' : 'danger'} icon="clock-outline" />
                   <Badge
-                    label={out ? t('outOfStock') : stock.qty <= 5 ? t(unitKeys.lowStock, { count: stock.qty }) : t(unitKeys.inStock, { count: stock.qty })}
+                    label={stockLabel}
                     tone={out ? 'danger' : stock.qty <= 5 ? 'warn' : 'ok'} icon="package-variant-closed" />
                 </Row>
                 <StockBar qty={out ? 0 : stock.qty} label={t('stockLevel')} />
