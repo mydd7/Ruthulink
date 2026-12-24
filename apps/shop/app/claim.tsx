@@ -14,6 +14,7 @@ import {
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { ClaimSteps } from '../src/claim-steps';
+import { ClaimedShopCard } from '../src/claimed-shop-card';
 import { FreeJoinNotice } from '../src/free-join-notice';
 import { ClaimPin } from '../src/claim-pin';
 import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } from '../src/orders';
@@ -174,14 +175,18 @@ export default function Claim() {
         {shops !== null && results.length === 0 ? (
           <Notice tone="info" icon="storefront-outline">{t('claimNoResults')}</Notice>
         ) : null}
-        {results.map((shop) => (
-          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}
+        {results.map((shop) => shop.claimed ? (
+          // #746: a claimed shop is not a dead end — explain the next
+          // step instead of leaving "register new" as the only path.
+          <ClaimedShopCard key={shop.id} name={shop.name}
+            place={[shop.address, shop.mandal].filter(Boolean).join(' · ')}
+            onSupport={() => router.push('/support')} />
+        ) : (
+          <Card key={shop.id} onPress={() => setSelected(shop)}
             accessibilityLabel={claimShopA11yLabel(shop, t)}>
             <Title>{shop.name}</Title>
             <Body muted>{[shop.address, shop.mandal].filter(Boolean).join(' · ')}</Body>
-            {shop.claimed
-              ? <Badge label={t('alreadyClaimed')} tone="neutral" icon="check-circle-outline" />
-              : <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />}
+            <Badge label={t('thisIsMyShop')} tone="ok" icon="storefront-outline" />
           </Card>
         ))}
         {remaining > 0 ? (

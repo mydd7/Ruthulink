@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**793 strings** · **280 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**795 strings** · **281 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -94,6 +94,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopFreeJoin` | Other (new strings — please still review) | money |
 | `claimStep2` | Shop app — registration & claim | money; legal/support |
 | `claimStep3` | Shop app — registration & claim | legal/support |
+| `alreadyClaimedHelp` | Other (new strings — please still review) | legal/support |
 | `licenceExpired` | Shop app — registration & claim | error; legal/support |
 | `waitingApproval` | Shop app — registration & claim | legal/support |
 | `waitingApprovalHint` | Shop app — registration & claim | legal/support |
@@ -940,7 +941,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (221)
+## Other (new strings — please still review) (223)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -968,6 +969,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `yesCancelOrder` | Yes, cancel order | అవును, ఆర్డర్ రద్దు చేయండి |  |  |
 | `keepOrder` | Keep my order | నా ఆర్డర్ ఉంచండి |  |  |
 | `shopFreeJoin` | Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours. | ప్రస్తుతం చేరడం ఉచితం — కమిషన్ లేదు. రైతులు UPI ద్వారా నేరుగా మీ దుకాణానికే చెల్లిస్తారు; RythuLink మీ డబ్బును ఎప్పుడూ తన వద్ద ఉంచుకోదు, బిల్లు మీదే. | money |  |
+| `alreadyClaimedHint` | Tap to see what to do | ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి |  |  |
+| `alreadyClaimedHelp` | Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it. | ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము. | legal/support |  |
 | `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |

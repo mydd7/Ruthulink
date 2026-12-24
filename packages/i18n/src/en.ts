@@ -122,6 +122,8 @@ export const en = {
   claimStep3: 'We check your licence and approve. Then farmers can order from you.',
   thisIsMyShop: 'This is my shop', shopNotListed: 'My shop is not listed — register new',
   alreadyClaimed: 'Already claimed', claimNoResults: 'No unclaimed shop matches. Check the spelling or register as new.',
+  alreadyClaimedHint: 'Tap to see what to do',
+  alreadyClaimedHelp: 'Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it.',
   claimFormTitle: 'Claim your shop', claimSubmit: 'Claim shop',
   claimConflict: 'This shop has already been claimed, or you already own a shop.',
   licenceExpired: 'This licence has expired. Renew it, then claim.',
