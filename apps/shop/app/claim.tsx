@@ -19,6 +19,7 @@ import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } 
 import { claimFieldErrors } from '../src/claim-form';
 import { CLAIM_PAGE_SIZE, claimMatches, claimPage } from '../src/claimSearch';
 import { claimPhoneValid, claimSubmitErrorKey } from '../src/claim-validation';
+import { claimShopA11yLabel } from '../src/claim-shop-a11y';
 
 /**
  * Claim flow: the 272 Suryapet shops are already listed, so onboarding is
@@ -171,7 +172,8 @@ export default function Claim() {
           <Notice tone="info" icon="storefront-outline">{t('claimNoResults')}</Notice>
         ) : null}
         {results.map((shop) => (
-          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}>
+          <Card key={shop.id} onPress={shop.claimed ? undefined : () => setSelected(shop)}
+            accessibilityLabel={claimShopA11yLabel(shop, t)}>
             <Title>{shop.name}</Title>
             <Body muted>{[shop.address, shop.mandal].filter(Boolean).join(' · ')}</Body>
             {shop.claimed
