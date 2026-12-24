@@ -18,6 +18,7 @@ import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { expiryDateError, formatDateInput, hourLabel, openingHoursText } from '../src/orders';
 import { registerLocationPayload, type ShopLocation } from '../src/register-location';
 import { MANDAL_PAGE_SIZE, mandalMatches, mandalPage } from '../src/mandalSearch';
+import { FreeJoinNotice } from '../src/free-join-notice';
 
 const schema = z.object({
   shopName: z.string().trim().min(2),
@@ -203,6 +204,7 @@ export default function Register() {
     )}>
       <AppHeader eyebrow={t('welcome')} title={t('shopRegisterTitle')} subtitle={t('shopHomeSub')} />
       <Banner index={1} icon="storefront-outline" title={t('promoTitle')} subtitle={t('promoSub')} />
+      <FreeJoinNotice />
       <Field control={control} name="shopName" labelKey="shopName" icon="storefront-outline"
         autoCapitalize="words" error={err('shopName')} />
       <Field control={control} name="authorisationNo" labelKey="authorisationNo" icon="shield-check-outline"

@@ -114,6 +114,7 @@ export const en = {
   cameraReason: 'Camera is used only to photograph your licence document or bill.',
   upiId: 'Your UPI ID (farmers pay you directly)', openingHours: 'Opening hours',
   submitForApproval: 'Submit for approval',
+  shopFreeJoin: 'Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours.',
   claimTitle: 'Find your shop', claimSub: 'Your shop may already be listed. Search and claim it — no need to register again.',
   claimSearchPlaceholder: 'Search shop name or mandal',
   claimStep1: 'Search your shop name or mandal in the listed shops.',

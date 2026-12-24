@@ -14,6 +14,7 @@ import {
 import { pickPhoto, uploadPhoto } from '../src/lib';
 import { nextDocumentPhoto, type DocumentPhoto } from '../src/document-photo';
 import { ClaimSteps } from '../src/claim-steps';
+import { FreeJoinNotice } from '../src/free-join-notice';
 import { ClaimPin } from '../src/claim-pin';
 import { claimHours, expiryDateState, formatDateInput, hourLabel, UPI_PATTERN } from '../src/orders';
 import { claimFieldErrors } from '../src/claim-form';
@@ -145,6 +146,7 @@ export default function Claim() {
     return (
       <Screen bottom={<PrimaryButton label={t('shopRegisterTitle')} icon="storefront-outline" onPress={() => router.replace('/register')} />}>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
+        <FreeJoinNotice />
         <Notice tone="ok" icon="flask-outline">{t('demoMode')}</Notice>
         <ClaimSteps />
       </Screen>
@@ -155,6 +157,7 @@ export default function Claim() {
     return (
       <Screen>
         <AppHeader eyebrow={t('welcome')} title={t('claimTitle')} subtitle={t('claimSub')} />
+        <FreeJoinNotice />
         <SearchBar value={query}
           onChangeText={(v) => { setQuery(v); setLimit(CLAIM_PAGE_SIZE); }}
           placeholder={t('claimSearchPlaceholder')} label={t('claimSearchPlaceholder')} />
