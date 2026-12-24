@@ -20,6 +20,7 @@ import { shopStatusBadge, shopStatusMap, showDirectoryStaleNotice } from '../src
 import { shopCardA11yLabel } from '../src/shopCardLabel';
 import { SavedCatalogueNotice } from '../src/SavedCatalogueNotice';
 import { LocationBanner } from '../src/LocationBanner';
+import { LanguageToggle } from '../src/LanguageToggle';
 import { useFarmer, cartTotalPaise } from '../src/store';
 import { CATEGORY_ICONS } from '../src/visuals';
 import { ProductGrid } from '../src/ProductGrid';
@@ -97,9 +98,17 @@ export default function Home() {
     [history, products],
   );
   const directoryShops = useDirectory((st) => st.shops);
+  // #744: rank orderable (approved) shops first using the same live
+  // status as the badges; no live status (demo/fetch failed) = undefined,
+  // which keeps today's bought-then-nearest order.
   const shopsTop = useMemo(
-    () => topShops(nearbyRealShops(session), history, 10),
-    [session, history, directoryShops],
+    () => topShops(
+      nearbyRealShops(session), history, 10,
+      shopStatus.size
+        ? new Set([...shopStatus].filter(([, s]) => s.approved).map(([id]) => id))
+        : undefined,
+    ),
+    [session, history, directoryShops, shopStatus],
   );
   const mostBought = useMemo(
     () => (products ? mostBoughtProducts(history, products, 10) : []),
@@ -192,6 +201,7 @@ export default function Home() {
             eyebrowA11yLabel={`${t('changeLocation')}: ${locationLabel(t, session)}`}
             title={t('greeting')}
             subtitle={t('farmerHomeSub')}
+            right={<LanguageToggle />}
           />
           <View style={{ marginTop: -30, marginHorizontal: 12 }}>
             <SearchBar label={t('searchProducts')} value={query} onChangeText={setQuery}
