@@ -39,7 +39,10 @@ export default function Profile() {
           {ratingState === 'error' ? (
             <>
               <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice>
-              <SecondaryButton label={t('retry')} icon="refresh"
+              {/* #693: while the refetch runs the button reads loading and
+                  is disabled, instead of looking tappable and dead. */}
+              <SecondaryButton label={profileQuery.isFetching ? t('loading') : t('retry')} icon="refresh"
+                disabled={profileQuery.isFetching}
                 onPress={() => { void profileQuery.refetch(); }} />
             </>
           ) : null}

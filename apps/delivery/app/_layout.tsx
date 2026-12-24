@@ -79,6 +79,7 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
   const { t, lang } = useT();
   const router = useRouter();
   const [blocked, setBlocked] = useState(false);
+  const [updateFailed, setUpdateFailed] = useState(false);
   const [offline, setOffline] = useState(false);
   const [rejected, setRejected] = useState<string[]>([]);
 
@@ -155,12 +156,17 @@ function ForcedUpdateGate({ children }: { children: React.ReactNode }) {
       <Screen bottom={(
         <View style={{ gap: 10 }}>
           <PrimaryButton label={t('updateNow')} icon="download-outline"
-            onPress={() => { void openStoreListing('in.rythulink.delivery', Platform.OS, (url) => Linking.openURL(url)); }} />
+            onPress={() => {
+              setUpdateFailed(false);
+              void openStoreListing('in.rythulink.delivery', Platform.OS, (url) => Linking.openURL(url))
+                .then((ok) => { if (!ok) setUpdateFailed(true); });
+            }} />
           <SecondaryButton label={t('retry')} icon="refresh" disabled={checking} onPress={checkVersion} />
         </View>
       )}>
         <AppHeader title={t('appDelivery')} />
         <Body>{t('updateRequired')}</Body>
+        {updateFailed ? <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice> : null}
       </Screen>
     );
   }

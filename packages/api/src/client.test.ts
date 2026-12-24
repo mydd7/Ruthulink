@@ -2,6 +2,7 @@ import {
   ApiError, api, fetchDeliveryFeeQuote, flushQueue, getToken, isQueued, normaliseDriver, normaliseOrder, normaliseShop, onQueuedActionRejected,
   queueAction, queuedCount, registerOnUnauthorized, setToken,
 } from './client';
+import { refundOpen } from './types';
 import { API_PATHS } from './generated';
 
 describe('response mappers (live row shapes)', () => {
@@ -317,5 +318,29 @@ describe('fetchDeliveryFeeQuote (#118)', () => {
       JSON.stringify({ distance_km: 1 }), { status: 200, headers: { 'Content-Type': 'application/json' } },
     )) as unknown as typeof fetch;
     await expect(fetchDeliveryFeeQuote('shop-1')).rejects.toThrow('Unexpected fee quote');
+  });
+});
+
+describe('cancel and refund fields (#710)', () => {
+  const base = { id: 'u1', state: 'cancelled', items: [], item_total_paise: 90000 };
+  it('maps what the shop owes', () => {
+    const o = normaliseOrder({
+      ...base, refund_status: 'due', refund_paise: 90000, refund_method: null,
+      cancel_reason: 'damaged', cancelled_by: 'shop', payment_refused: false, shop_phone: '9876500010',
+    })!;
+    expect(o).toMatchObject({
+      refundStatus: 'due', refundPaise: 90000, cancelReason: 'damaged', cancelledBy: 'shop', shopPhone: '9876500010',
+    });
+    expect(o.refundMethod).toBeUndefined();
+    expect(refundOpen(o)).toBe(true);
+    expect(refundOpen(normaliseOrder({ ...base, refund_status: 'given', refund_method: 'cash' })!)).toBe(false);
+    expect(refundOpen(normaliseOrder({ ...base, refund_status: 'not_received' })!)).toBe(true);
+  });
+  it('an older server without these fields means nothing is owed', () => {
+    const o = normaliseOrder(base)!;
+    expect(o.refundStatus).toBeUndefined();
+    expect(o.paymentRefused).toBe(false);
+    expect(refundOpen(o)).toBe(false);
+    expect(normaliseOrder({ ...base, refund_status: 'something_new' })!.refundStatus).toBeUndefined();
   });
 });

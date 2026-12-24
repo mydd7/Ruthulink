@@ -35,7 +35,7 @@ describe('farmer logout private-cache clearing (#432)', () => {
     expect(clearOrders).not.toHaveBeenCalled();
   });
 
-  it('private keys are exactly the orders list and order detail', () => {
-    expect(PRIVATE_FARMER_QUERY_KEYS).toEqual([['farmer-orders'], ['order']]);
+  it('private keys are exactly the orders list, order detail and alerts', () => {
+    expect(PRIVATE_FARMER_QUERY_KEYS).toEqual([['farmer-orders'], ['order'], ['farmer-alerts']]);
   });
 });

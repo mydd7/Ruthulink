@@ -42,7 +42,18 @@ class OtpVerify(BaseModel):
     role: str = Field(default="farmer", max_length=16)
     name: Optional[str] = Field(default=None, max_length=120)
     village_id: Optional[str] = Field(default=None, max_length=80)
-class PushToken(BaseModel): token: str = Field(min_length=1, max_length=512)
+class PushToken(BaseModel):
+    """token registers this phone. lang (farmer app, #711) picks the language
+    of the alerts and may come alone, when the phone has no token yet. off
+    stops pushes to this account."""
+    token: Optional[str] = Field(default=None, min_length=1, max_length=512)
+    lang: Optional[Literal["en", "te"]] = None
+    off: bool = False
+    @model_validator(mode="after")
+    def _something(self):
+        if self.token is None and self.lang is None and not self.off:
+            raise ValueError("token is required")
+        return self
 class RegisterIn(BaseModel):
     name: str = Field(min_length=1, max_length=120); phone: str = Field(max_length=20)
     password: str = Field(min_length=6, max_length=128)
@@ -81,11 +92,27 @@ class OrderCreate(BaseModel):
     # Contact mobile for the driver, needed on delivery when the farmer's
     # account has no phone (Google sign-in, #269). Ignored otherwise.
     contact_phone: Optional[str] = Field(default=None, max_length=20)
+    # One key per checkout attempt (#709). The app re-sends it when the reply
+    # was lost, so the repeat returns the same order. Older apps send none.
+    client_key: Optional[str] = Field(default=None, min_length=8, max_length=64,
+                                      pattern=r"^[A-Za-z0-9_-]+$")
 class RejectIn(BaseModel):
     reason: str = Field(default="", max_length=500)
     @field_validator("reason")
     @classmethod
     def _strip_reason(cls, v): return v.strip()
+class CancelIn(BaseModel):
+    # Farmer tapped "I have paid" by mistake and says so (#710).
+    not_paid: bool = False
+class ShopCancelIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
+    # Needed when the farmer says they paid and the shop has not confirmed it.
+    payment_received: Optional[bool] = None
+    @field_validator("reason")
+    @classmethod
+    def _reason_not_blank(cls, v): return required_text(1)(v)
+class RefundGivenIn(BaseModel): method: Literal["upi", "cash"]
+class RefundReceivedIn(BaseModel): received: bool
 class PayIn(BaseModel): method: str = Field(max_length=16)
 class ReadyIn(BaseModel):
     bill_photo_url: Optional[str] = Field(default=None, max_length=1024)
@@ -317,6 +344,9 @@ class FeeRulePatch(BaseModel):
     active: Optional[bool] = None
 class ResolveIn(BaseModel):
     resolution: str = Field(default="resolved", min_length=1, max_length=1000)
+    # continue: the order goes on. refund: stop it, the shop gives the money
+    # back. no_refund: stop it, nothing to give back (#710).
+    outcome: Literal["continue", "refund", "no_refund"] = "continue"
     @field_validator("resolution")
     @classmethod
     def _resolution_not_blank(cls, v): return required_text(1)(v)

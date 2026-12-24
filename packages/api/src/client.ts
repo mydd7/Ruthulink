@@ -382,6 +382,22 @@ const ORDER_STATES: OrderState[] = [
   'rejected', 'cancelled', 'expired', 'disputed', 'returning', 'returned',
 ];
 
+/** Cancel and refund fields (#710). Left out when the server sent none, so a
+ *  local patch on an older server is not wiped. */
+function cancelAndRefundOf(r: Row): Partial<Order> {
+  const status = str(r.refund_status);
+  const method = str(r.refund_method);
+  const by = str(r.cancelled_by);
+  return {
+    cancelReason: str(r.cancel_reason) || undefined,
+    ...(by === 'farmer' || by === 'shop' || by === 'admin' ? { cancelledBy: by } : {}),
+    paymentRefused: Boolean(r.payment_refused),
+    ...(status === 'due' || status === 'given' || status === 'received' || status === 'not_received'
+      ? { refundStatus: status, refundPaise: Math.max(0, Math.round(num(r.refund_paise))) } : {}),
+    ...(method === 'upi' || method === 'cash' ? { refundMethod: method } : {}),
+  };
+}
+
 export function normaliseOrder(raw: unknown): Order | null {
   const r = asRow(raw);
   const id = str(r.id);
@@ -422,6 +438,8 @@ export function normaliseOrder(raw: unknown): Order | null {
     createdAt: str(r.createdAt ?? r.created_at),
     billPhotoUrl: str(r.billPhotoUrl ?? r.bill_photo_url) || undefined,
     shopUpiId: str(r.shop_upi_id ?? r.shopUpiId) || undefined,
+    shopPhone: str(r.shop_phone ?? r.shopPhone) || undefined,
+    ...cancelAndRefundOf(r),
     rejectReason: str(r.reject_reason ?? r.rejectReason) || undefined,
     disputeReason: str(r.dispute_reason ?? r.disputeReason) || undefined,
     ...(numOrNull(r.rating) !== null ? { rating: num(r.rating) } : {}),

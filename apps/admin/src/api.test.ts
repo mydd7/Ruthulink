@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   ADMIN_AUDIT_PAGE, API_URL, adminAuditPath, adminGet, feeRuleBody, adminOrdersPath, fetchLiveData, fetchOlderAdminOrders, fileLink, mergeAdminOrders, getAdminToken, issueDeliveryCode, issuePasswordReset, issueResetError, loginAdmin,
-  licenceState, mapAdminOverview, mapDeliveryStats, mapDemandReport, mapDispute, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, mergeAdminAudit, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
+  licenceState, mapAdminOverview, mapDeliveryStats, mapDemandReport, mapDispute, disputeOutcomes, mapFeeRule, mapLiveTrips, mapOutboxEvents, mapOutboxStats, mergeAdminAudit, minutesText, registerAdmin, resetAdminPassword, setAdminToken,
 } from './api';
 import { normaliseDriver } from '@rythulink/api';
 
@@ -22,6 +22,25 @@ describe('admin API defaults', () => {
   it('maps live dispute rows (no farmer/shop names)', () => {
     const d = mapDispute({ id: 'd1', order_id: 'o1', reason: 'torn bag', status: 'open', created_at: '2026-12-17T09:00:00Z' });
     expect(d).toMatchObject({ id: 'd1', orderId: 'o1', status: 'open', farmerName: '' });
+  });
+});
+
+describe('complaint outcomes (#710)', () => {
+  it('knows where the order was when the farmer complained', () => {
+    expect(mapDispute({ id: 'd', order_state_before: 'paid' }).stateBefore).toBe('paid');
+    expect(mapDispute({ id: 'd' }).stateBefore).toBe('');
+  });
+  it('never offers to stop a paid order without giving the money back', () => {
+    for (const s of ['paid', 'ready', 'out_for_delivery', 'returning']) {
+      expect(disputeOutcomes(s)).toEqual(['continue', 'refund']);
+    }
+    expect(disputeOutcomes('awaiting_payment')).toEqual(['continue', 'refund', 'no_refund']);
+    // Nothing left to continue once the order has ended.
+    for (const s of ['delivered', 'collected', 'expired', 'cancelled', 'returned']) {
+      expect(disputeOutcomes(s)).toEqual(['refund', 'no_refund']);
+    }
+    // An older server does not say: keep what the button did before.
+    expect(disputeOutcomes('')).toEqual(['continue']);
   });
 });
 
