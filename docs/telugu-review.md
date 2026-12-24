@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**796 strings** · **283 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**801 strings** · **286 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -215,6 +215,9 @@ at a fertiliser shop matter more than textbook Telugu.
 | `errPriceAboveMrp` | Shop app — orders, stock & sales | money; error |
 | `errOrderChanged` | Shop app — orders, stock & sales | error |
 | `shopClosedBanner` | Shop app — orders, stock & sales | error |
+| `firstStockBody` | Shop app — orders, stock & sales | money |
+| `firstStockStepStock` | Shop app — orders, stock & sales | money |
+| `firstStockAction` | Shop app — orders, stock & sales | money |
 | `licenceExpiredRenew` | Shop app — orders, stock & sales | error; legal/support |
 | `licenceExpiresSoon` | Shop app — orders, stock & sales | legal/support |
 | `alertsDenied` | Shop app — orders, stock & sales | error |
@@ -763,7 +766,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopDetails` | Shop details | దుకాణం వివరాలు |  |  |
 | `saveShopDetails` | Save shop details | దుకాణం వివరాలు సేవ్ చేయండి |  |  |
 
-## Shop app — orders, stock & sales (124)
+## Shop app — orders, stock & sales (129)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -824,6 +827,11 @@ at a fertiliser shop matter more than textbook Telugu.
 | `newOrderAlertBody` | {count} new order(s) waiting for you | మీ కోసం {count} కొత్త ఆర్డర్(లు) వేచి ఉన్నాయి |  |  |
 | `shopClosedBanner` | Your shop is closed. Farmers cannot order from you. | మీ దుకాణం మూసి ఉంది. రైతులు మీ దగ్గర ఆర్డర్ చేయలేరు. | error |  |
 | `openShopNow` | Open shop now | ఇప్పుడు దుకాణం తెరవండి |  |  |
+| `firstStockTitle` | Add your first stock | మీ మొదటి నిల్వను జోడించండి |  |  |
+| `firstStockBody` | Farmers can order only products you list with a price and quantity. | ధర, పరిమాణంతో మీరు పెట్టిన ఉత్పత్తులను మాత్రమే రైతులు ఆర్డర్ చేయగలరు. | money |  |
+| `firstStockStepStock` | Add price and quantity for the products you sell. | మీరు అమ్మే ఉత్పత్తులకు ధర, పరిమాణం పెట్టండి. | money |  |
+| `firstStockStepOpen` | Keep your shop open so farmers can order. | రైతులు ఆర్డర్ చేయడానికి దుకాణం తెరిచి ఉంచండి. |  |  |
+| `firstStockAction` | Add stock and prices | నిల్వ, ధరలు పెట్టండి | money |  |
 | `licenceExpiredRenew` | Your licence has expired. Renew it to keep getting orders. | మీ లైసెన్స్ గడువు ముగిసింది. ఆర్డర్లు రావాలంటే పునరుద్ధరించండి. | error; legal/support |  |
 | `licenceExpiresSoon` | Your licence expires in {days} days. | మీ లైసెన్స్ గడువు {days} రోజుల్లో ముగుస్తుంది. | legal/support |  |
 | `alertsDenied` | Notifications are off for this app. Turn them on in phone settings to hear new orders. | ఈ యాప్‌కు నోటిఫికేషన్లు ఆపి ఉన్నాయి. కొత్త ఆర్డర్లు వినడానికి ఫోన్ సెట్టింగ్స్‌లో ఆన్ చేయండి. | error |  |
