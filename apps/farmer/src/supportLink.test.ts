@@ -31,3 +31,23 @@ describe('farmer Support screen wiring (#611)', () => {
     expect(support).toContain('<Notice tone="warn"');
   });
 });
+
+// #675: the password-reset "Call <support>" button on the login screen
+// still swallowed openURL failures, so a farmer with no dialer handler
+// tapped and nothing happened. It must use the same helper + notice.
+describe('farmer login reset Call wiring (#675)', () => {
+  const login = readFileSync(join(__dirname, '..', 'app', 'login.tsx'), 'utf8');
+
+  it('does not silently swallow openURL failures', () => {
+    expect(login).not.toContain('catch(() => undefined)');
+  });
+
+  it('opens the support link through openSupportLink', () => {
+    expect(login).toContain('openSupportLink');
+  });
+
+  it('shows the existing errorGeneric notice on failure', () => {
+    expect(login).toContain("t('errorGeneric')");
+    expect(login).toContain('<Notice tone="warn"');
+  });
+});

@@ -12,6 +12,12 @@ const tile = ui.slice(
   ui.indexOf('export function CategoryTile'),
   ui.indexOf('export function SearchBar'),
 );
+// Issue #681: pressable Card had no `selected` prop at all, so a chosen
+// product shop offer was border/tint/badge only.
+const card = ui.slice(
+  ui.indexOf('export function Card'),
+  ui.indexOf('export const Display'),
+);
 
 describe('selected state reaches screen readers (#569)', () => {
   it('pressable Chip passes selected to AnimatedPressable', () => {
@@ -22,6 +28,11 @@ describe('selected state reaches screen readers (#569)', () => {
   it('CategoryTile passes selected to AnimatedPressable', () => {
     expect(tile).toContain('<AnimatedPressable');
     expect(tile.slice(tile.indexOf('<AnimatedPressable'))).toContain('selected={selected}');
+  });
+
+  it('pressable Card passes selected to AnimatedPressable (#681)', () => {
+    expect(card.slice(card.indexOf('<AnimatedPressable')))
+      .toContain('selected={selected}');
   });
 
   it('AnimatedPressable still exposes selected via accessibilityState', () => {

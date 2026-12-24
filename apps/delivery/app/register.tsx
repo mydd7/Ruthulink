@@ -185,7 +185,10 @@ export default function Register() {
       {villagesFailed ? (
         <>
           <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice>
-          <SecondaryButton label={t('retry')} icon="refresh"
+          {/* #693: while the refetch runs the button reads loading and
+              is disabled, instead of looking tappable and dead. */}
+          <SecondaryButton label={villagesQuery.isFetching ? t('loading') : t('retry')} icon="refresh"
+            disabled={villagesQuery.isFetching}
             onPress={() => { void villagesQuery.refetch(); }} />
         </>
       ) : null}

@@ -75,6 +75,16 @@ def driver_out(d):
             "licenceExpiry": d.licence_expiry.isoformat() if d.licence_expiry else None,
             "rating": d.rating, "rating_count": d.rating_count or 0, "ratingCount": d.rating_count or 0}
 
+def refund_out(o):
+    """What the shop still owes the farmer and how far it is (#710). The
+    delivery fee is between farmer and driver, so it is never part of it."""
+    status = o.refund_status if o.refund_status != "not_due" else None
+    return {"refund_status": status, "refund_paise": o.item_total_paise if status else 0,
+            "refund_method": o.refund_method if status else None,
+            "refund_updated_at": iso(o.refund_updated_at) if status else None,
+            "cancel_reason": o.cancel_reason, "cancelled_by": o.cancelled_by,
+            "payment_refused": o.payment_refused_at is not None}
+
 def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None):
     """viewer: farmer|shop|driver|driver_offer|admin. Codes are secrets the
     *other* party must present, so they are never serialised to the verifier:
@@ -161,6 +171,7 @@ def order_out(o, farmer=None, shop=None, village=None, driver=None, viewer=None)
             "handoverPhotoUrl": o.handover_photo_url if show_proof else None,
             "handover_location": handover_location(o) if show_proof else None,
             "handoverLocation": handover_location(o) if show_proof else None,
+            **(refund_out(o) if viewer in ("farmer", "shop", "admin") else {}),
             "driver_timeout_offer": o.driver_timeout_offer,
             "offer_pickup_or_cancel": o.driver_timeout_offer,
             "shop_deadline": iso(o.shop_deadline), "driver_deadline": iso(o.driver_deadline),

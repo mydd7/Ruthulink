@@ -1,5 +1,5 @@
 import type { Order } from '@rythulink/api';
-import { canCancel, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from './orderActions';
+import { canCancel, canCancelNotPaid, stopPolling, canDispute, canPay, nextCancelStep, orderStateBadge, payMinutesLeft, ratingSelection, slotLabelKey, TERMINAL_STATES } from './orderActions';
 
 const o = (state: Order['state'], paymentDeclared = false) => ({ state, paymentDeclared });
 
@@ -112,5 +112,29 @@ describe('farmer rating selection (#408)', () => {
   it('picking a different value re-enables submit; re-picking the same does not', () => {
     expect(ratingSelection(2, 4)).toEqual({ selected: 4, unchanged: false });
     expect(ratingSelection(2, 2)).toEqual({ selected: 2, unchanged: true });
+  });
+});
+
+describe('stuck payments (#710)', () => {
+  it('takes back "I have paid" only until the shop confirms the money', () => {
+    expect(canCancelNotPaid(o('awaiting_payment', true))).toBe(true);
+    expect(canCancelNotPaid(o('awaiting_payment'))).toBe(false);
+    expect(canCancelNotPaid(o('paid', true))).toBe(false);
+  });
+  it('can report while money is in question, also after the order ended', () => {
+    expect(canDispute({ ...o('awaiting_payment'), paymentRefused: true })).toBe(true);
+    expect(canDispute({ ...o('expired'), paymentDeadline: '2026-12-20T10:00:00Z' })).toBe(true);
+    expect(canDispute(o('expired'))).toBe(false);
+    expect(canDispute(o('cancelled'))).toBe(false);
+    expect(canDispute({ ...o('cancelled'), refundStatus: 'not_received' })).toBe(true);
+    expect(canDispute({ ...o('cancelled'), refundStatus: 'received' })).toBe(false);
+  });
+  it('keeps checking an ended order while its money can still move', () => {
+    expect(stopPolling({ state: 'cancelled' })).toBe(true);
+    expect(stopPolling({ state: 'cancelled', refundStatus: 'received' })).toBe(true);
+    expect(stopPolling({ state: 'cancelled', refundStatus: 'due' })).toBe(false);
+    expect(stopPolling({ state: 'returned', refundStatus: 'given' })).toBe(false);
+    expect(stopPolling({ state: 'disputed' })).toBe(false);
+    expect(stopPolling({ state: 'paid' })).toBe(false);
   });
 });
