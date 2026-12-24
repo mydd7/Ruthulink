@@ -248,16 +248,20 @@ export function SecondaryButton({ label, onPress, danger, icon, disabled, fill }
   );
 }
 
-export function Card({ children, onPress, style, index, accessibilityLabel }: {
+export function Card({ children, onPress, style, index, accessibilityLabel, selected }: {
   children: React.ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; index?: number;
   /** Composed label for pressable cards whose children carry the meaning
    *  (e.g. a shop row: name, place/distance, orderable status, #633). */
   accessibilityLabel?: string;
+  /** Chosen-option cards (e.g. a product shop offer, #681): exposed to
+   *  screen readers, not just drawn with a border/tint. */
+  selected?: boolean;
 }) {
   const inner = <View style={[s.card, tokens.shadowSm, style]}>{children}</View>;
   const wrapped = onPress
     ? (
-      <AnimatedPressable onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel}>
+      <AnimatedPressable onPress={onPress} scaleTo={0.985} accessibilityLabel={accessibilityLabel}
+        selected={selected}>
         {inner}
       </AnimatedPressable>
     )
@@ -820,8 +824,11 @@ export function SegmentedControl({ options, value, onChange }: {
 }
 
 /** Spring toggle switch with label (shop open / driver online). */
-export function ToggleRow({ label, value, onChange, sub }: {
+export function ToggleRow({ label, value, onChange, sub, disabled }: {
   label: string; value: boolean; onChange: (v: boolean) => void; sub?: string;
+  /** Busy switch (e.g. shop open/closed syncing, #689): inert + dimmed +
+   *  announced disabled, never a tap that silently does nothing. */
+  disabled?: boolean;
 }) {
   const theme = useTheme();
   const reduced = useReducedMotion();
@@ -837,8 +844,10 @@ export function ToggleRow({ label, value, onChange, sub }: {
   const closeIcon = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
   return (
     <Pressable
-      accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}
-      onPress={() => { haptic(); onChange(!value); }} style={s.toggleRow}
+      accessibilityRole="switch" accessibilityState={{ checked: value, disabled: !!disabled }}
+      accessibilityLabel={label} disabled={disabled}
+      onPress={() => { haptic(); onChange(!value); }}
+      style={[s.toggleRow, disabled && { opacity: 0.45 }]}
     >
       <View style={{ flex: 1 }}>
         <AppText style={s.toggleLabel}>{label}</AppText>

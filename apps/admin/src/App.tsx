@@ -34,6 +34,7 @@ import {
   ADMIN_AUDIT_PAGE, ADMIN_ORDERS_PAGE, API_URL, adminPatch, adminPost, feeRuleBody, fetchOlderAdminAudit, mergeAdminAudit, fetchDeadOutboxEvents, fetchDeliveryStats, fetchDemandReport, fetchLiveData, fetchLiveTrips, fetchOlderAdminOrders, mergeAdminOrders, fetchOutboxStats, issueDeliveryCode, fileLink, getAdminToken, replayOutboxEvent,
   licenceState, minutesText,
   issuePasswordReset, issueResetError, loginAdmin, loginAdminWithGoogle, registerAdmin, resetAdminPassword, setAdminToken,
+  disputeOutcomes, type DisputeOutcome,
   type AdminAuditEntry, type AdminDispute, type AdminResult, type IssuedResetCode, type ResetRole,
   type AdminOverview, type DeliveryStats, type DemandReport, type LiveTrip, type LiveTrips as LiveTripsData, type OutboxEventRow, type OutboxStats, type StuckReason,
 } from './api';
@@ -96,6 +97,23 @@ const REPORT_TEXT: Record<string, string> = {
   emergency: 'EMERGENCY: driver pressed the emergency button',
 };
 
+/** What each complaint outcome does, in words the support person can say on
+ *  the phone (#710). RUTHU never moves the money itself. */
+const OUTCOME_LABEL: Record<DisputeOutcome, string> = {
+  continue: 'Let the order go on',
+  refund: 'Shop gives the money back',
+  no_refund: 'Close, no money to give back',
+};
+const DISPUTE_REASON_TEXT: Record<string, string> = {
+  payment_not_checked: 'Opened by the system: the farmer says they paid by UPI and the shop has not answered for a day.',
+};
+const REFUND_TEXT: Record<string, string> = {
+  due: 'Shop has to give the money back',
+  given: 'Shop says it gave the money back, farmer has not confirmed',
+  received: 'Farmer got the money back',
+  not_received: 'Farmer says the money has not come back',
+};
+
 const stateLabel = (s: OrderState) => s.replace(/_/g, ' ');
 
 function stateBadgeClass(s: OrderState): string {
@@ -111,12 +129,12 @@ const seedDisputes: Dispute[] = [
   {
     id: 'dp1', orderId: 'o2', farmerName: 'Demo Farmer 1', shopName: 'Demo Kisan Agro Centre',
     reason: 'Farmer says the DAP bag was torn at pickup (demo). Refund, if any, is by the shop directly.',
-    status: 'open', raisedAt: 'today 8:05 AM',
+    status: 'open', raisedAt: 'today 8:05 AM', stateBefore: 'collected',
   },
   {
     id: 'dp2', orderId: 'o1', farmerName: 'Demo Farmer 1', shopName: 'Demo Sri Sai Fertilisers',
     reason: 'Delivery fee disagreement reported by driver (demo).',
-    status: 'resolved', raisedAt: 'yesterday 6:40 PM',
+    status: 'resolved', raisedAt: 'yesterday 6:40 PM', stateBefore: '',
   },
 ];
 
@@ -519,11 +537,11 @@ export default function App() {
         {tab === 'disputes' && (
           <Disputes
             disputes={disputes}
-            onResolve={(dispute) => {
+            onResolve={(dispute, outcome) => {
               void act(
-                `Resolved dispute on order ${dispute.orderId}`,
+                `Resolved dispute on order ${dispute.orderId}: ${OUTCOME_LABEL[outcome]}`,
                 sources.disputes,
-                () => adminPost(`/admin/disputes/${dispute.id}/resolve`, { resolution: 'resolved' }),
+                () => adminPost(`/admin/disputes/${dispute.id}/resolve`, { resolution: OUTCOME_LABEL[outcome], outcome }),
                 () => {
                   setDisputes((prev) =>
                     prev.map((d) => (d.id === dispute.id ? { ...d, status: 'resolved' } : d)));
@@ -2019,6 +2037,11 @@ function Orders({ orders, onReleaseDriver, live, onOrdersLoaded }: {
               {order.state === 'awaiting_driver' && (
                 <p className="hint">Driver must accept before the farmer is asked to pay.</p>
               )}
+              {order.refundStatus && (
+                <p className="hint">
+                  {REFUND_TEXT[order.refundStatus]}: {formatPaise(order.refundPaise ?? order.itemTotalPaise)}
+                </p>
+              )}
               {order.reportKind && (
                 <p className="hint">
                   {REPORT_TEXT[order.reportKind] ?? order.reportKind}
@@ -2064,11 +2087,14 @@ function Orders({ orders, onReleaseDriver, live, onOrdersLoaded }: {
 
 /* ------------------------------ Disputes ------------------------------ */
 
-function Disputes(props: { disputes: Dispute[]; onResolve: (d: Dispute) => void }) {
+function Disputes(props: { disputes: Dispute[]; onResolve: (d: Dispute, outcome: DisputeOutcome) => void }) {
   return (
     <section aria-labelledby="disputes-heading">
       <h2 id="disputes-heading">Disputes ({props.disputes.length})</h2>
-      <p className="meta">Refunds are made by the shop directly; the platform tracks the dispute here.</p>
+      <p className="meta">
+        Speak to both sides first. Refunds are made by the shop directly; choosing one here only records what the
+        shop has to give back, and both sides see it.
+      </p>
       {props.disputes.length === 0 ? (
         <p className="empty">No disputes. Good news.</p>
       ) : (
@@ -2085,17 +2111,24 @@ function Disputes(props: { disputes: Dispute[]; onResolve: (d: Dispute) => void 
                 {[dispute.farmerName, dispute.shopName].filter(Boolean).join(' · ')}
                 {dispute.raisedAt ? ` · raised ${dispute.raisedAt.replace('T', ' ').slice(0, 16)}` : ''}
               </p>
-              <p>{dispute.reason}</p>
+              <p>{DISPUTE_REASON_TEXT[dispute.reason] ?? dispute.reason}</p>
+              {dispute.stateBefore ? (
+                <p className="meta">Order was: {stateLabel(dispute.stateBefore as OrderState)}</p>
+              ) : null}
               <div className="row">
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={dispute.status === 'resolved'}
-                  aria-label={`Resolve dispute ${dispute.id} on order ${dispute.orderId}`}
-                  onClick={() => props.onResolve(dispute)}
-                >
-                  {dispute.status === 'resolved' ? 'Resolved' : 'Mark resolved'}
-                </button>
+                {dispute.status === 'resolved' ? (
+                  <button type="button" className="primary" disabled>Resolved</button>
+                ) : disputeOutcomes(dispute.stateBefore).map((outcome, i) => (
+                  <button
+                    key={outcome}
+                    type="button"
+                    className={i === 0 ? 'primary' : 'secondary'}
+                    aria-label={`${OUTCOME_LABEL[outcome]}: dispute ${dispute.id} on order ${dispute.orderId}`}
+                    onClick={() => props.onResolve(dispute, outcome)}
+                  >
+                    {OUTCOME_LABEL[outcome]}
+                  </button>
+                ))}
               </div>
             </article>
           ))}

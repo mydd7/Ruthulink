@@ -10,6 +10,8 @@ import { useT } from '@rythulink/i18n';
 import { DEMO_MODE, useGoogleLink, useSession } from '@rythulink/api';
 import { useFarmer } from '../src/store';
 import { locationLabel } from '../src/location';
+import { AlertSwitch } from '../src/AlertPrompt';
+import { stopPushes } from '../src/alerts';
 import { profileGreetingName } from '../src/profileGreeting';
 
 export default function Profile() {
@@ -64,6 +66,7 @@ export default function Profile() {
           onPress={() => router.push('/login?next=/profile' as never)} />
       ) : null}
       <LanguagePicker />
+      {guest ? null : <AlertSwitch />}
       {!guest ? (
         <GoogleAccountSection linked={google.linked} canUnlink={google.canUnlink} busy={google.busy}
           error={google.error ? t(google.error) : ''} notice={google.notice ? t(google.notice) : ''}
@@ -77,6 +80,8 @@ export default function Profile() {
         <SecondaryButton label={t('logout')} icon="logout"
           onPress={() => {
             // Cart is preserved on purpose; the previous user's orders are not.
+            // Stop order alerts for this account first, while still signed in.
+            void stopPushes();
             session.logout();
             setOrders([]);
             router.replace('/home');

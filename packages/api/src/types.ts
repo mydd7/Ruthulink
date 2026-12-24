@@ -48,6 +48,7 @@ export interface ShopStockRow {
   product: Product; stock: ShopStock;
 }
 export interface OrderItem { productId: string; productName: string; qty: number; pricePaise: number; weightKg: number; }
+export type RefundStatus = 'due' | 'given' | 'received' | 'not_received';
 export interface Order {
   id: string; farmerName: string; farmerPhone: string; shopId: string; shopName: string;
   villageId: string; villageName: string; fulfilment: Fulfilment; state: OrderState;
@@ -59,7 +60,13 @@ export interface Order {
   // entry screens must rely on the server response, not local comparison.
   pickupCode: string; deliveryOtp: string;
   driverName?: string; address?: string; createdAt: string; billPhotoUrl?: string;
-  shopUpiId?: string;
+  shopUpiId?: string; shopPhone?: string;
+  /** Who stopped an accepted order and why (#710). */
+  cancelReason?: string; cancelledBy?: 'farmer' | 'shop' | 'admin';
+  /** The shop said the payment the farmer declared has not come. */
+  paymentRefused?: boolean;
+  /** Money the shop has to give back. The app only records it. */
+  refundStatus?: RefundStatus; refundPaise?: number; refundMethod?: 'upi' | 'cash';
   rejectReason?: string; disputeReason?: string; rating?: number;
   /** Driver's phone once a driver is assigned (hidden from offer browsers). */
   driverPhone?: string;
@@ -114,6 +121,9 @@ export interface DriverEarnings { from: string; to: string; days: DayEarnings[];
 export interface SalesBucket { orders: number; salesPaise: number }
 export interface DaySales extends SalesBucket { date: string }
 export interface ShopSales { from: string; to: string; days: DaySales[]; totals: SalesBucket }
+/** The shop still has to give the farmer's money back. */
+export const refundOpen = (o: Pick<Order, 'refundStatus'>) =>
+  o.refundStatus === 'due' || o.refundStatus === 'not_received';
 /** Paise -> grouped rupees string, paise kept (#716): rounding showed
  *  urea's ₹266.50 MRP to the farmer as ₹267, above the MRP. Whole rupees
  *  stay short ("1,350"); a paise remainder renders two decimals

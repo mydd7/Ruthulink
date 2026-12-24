@@ -79,7 +79,10 @@ export default function Register() {
   });
 
   const submit = async (values: Values) => {
-    if (busy) return;
+    // #703: never submit while the licence photo is still uploading — the
+    // first upload would fail as "photo required", a replacement would
+    // silently send the old photo admin then checks.
+    if (busy || photoState === 'uploading') return;
     setExtraError('');
     if (!villageId) { setExtraError(t('homeVillage')); return; }
     if (vehicleType === TWO_WHEELER && Number(values.capacityKg) > TWO_WHEELER_MAX_KG) {
@@ -112,7 +115,7 @@ export default function Register() {
   };
 
   return (
-    <Screen bottom={<PrimaryButton label={busy ? t('loading') : t('submitForApproval')} icon="send-outline" disabled={busy} onPress={handleSubmit(submit)} />}>
+    <Screen bottom={<PrimaryButton label={busy ? t('loading') : photoState === 'uploading' ? t('photoUploading') : t('submitForApproval')} icon="send-outline" disabled={busy || photoState === 'uploading'} onPress={handleSubmit(submit)} />}>
       <AppHeader eyebrow={t('welcome')} title={t('driverRegisterTitle')} subtitle={t('deliveryHomeSub')} />
       <Banner index={1} icon="truck-delivery-outline" title={t('promoTitle')} subtitle={t('deliveryHomeSub')} />
       <Controller control={control} name="name" render={({ field }) => (
@@ -185,7 +188,10 @@ export default function Register() {
       {villagesFailed ? (
         <>
           <Notice tone="warn" icon="alert-circle-outline">{t('errorGeneric')}</Notice>
-          <SecondaryButton label={t('retry')} icon="refresh"
+          {/* #693: while the refetch runs the button reads loading and
+              is disabled, instead of looking tappable and dead. */}
+          <SecondaryButton label={villagesQuery.isFetching ? t('loading') : t('retry')} icon="refresh"
+            disabled={villagesQuery.isFetching}
             onPress={() => { void villagesQuery.refetch(); }} />
         </>
       ) : null}

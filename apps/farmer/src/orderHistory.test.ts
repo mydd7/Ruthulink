@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { hasOlderOrders, mergeOrderPages, showStaleOrderNotice, showStaleOrdersNotice } from './orderHistory';
+import { hasOlderOrders, mergeOrderPages, showStaleOrderNotice, showStaleOrdersNotice, staleOrderRetryState } from './orderHistory';
 
 const o = (id: string) => ({ id }) as never;
 
@@ -45,6 +45,17 @@ describe('stale order detail notice (#623)', () => {
     const screen = readFileSync(join(__dirname, '..', 'app', 'order', '[id].tsx'), 'utf8');
     expect(screen).toContain('showStaleOrderNotice({');
     expect(screen).toContain("t('networkError')");
-    expect(screen).toContain("label={t('retry')}");
+    expect(screen).toContain('staleOrderRetryState(query.isFetching)');
+    expect(screen).toContain('disabled={retryState.disabled}');
+    expect(screen).toContain('label={t(retryState.labelKey)}');
+  });
+});
+
+describe('stale order retry busy state (#705)', () => {
+  it('disables Retry and shows the loading label while refetching', () => {
+    expect(staleOrderRetryState(true)).toEqual({ disabled: true, labelKey: 'loading' });
+  });
+  it('enables Retry with the retry label when idle', () => {
+    expect(staleOrderRetryState(false)).toEqual({ disabled: false, labelKey: 'retry' });
   });
 });

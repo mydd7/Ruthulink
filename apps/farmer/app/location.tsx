@@ -15,6 +15,7 @@ import { useGps } from '../src/useGps';
 import { useGoBack } from '../src/useGoBack';
 import { filterPlaces, visibleMandals } from '../src/locationSearch';
 import { resolveVillageId } from '../src/villageId';
+import { mandalCardLabel } from '../src/mandalCardLabel';
 
 export default function LocationPicker() {
   const { t } = useT();
@@ -118,6 +119,11 @@ export default function LocationPicker() {
           else if (mandal?.name === m.name) setMandalsExpanded((v) => !v);
           else { setMandal(m); setVillageQuery(''); setMandalsExpanded(false); }
         }}
+          accessibilityLabel={mandalCardLabel({
+            name: m.name,
+            villagesLabel: t('villagesCount', { count: m.villages.length }),
+            selectedLabel: mandal?.name === m.name ? t('selected') : undefined,
+          })}
           style={mandal?.name === m.name
             ? { borderWidth: 2, borderColor: tokens.okInk } : undefined}>
           <Row>
