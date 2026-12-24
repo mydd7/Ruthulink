@@ -98,9 +98,17 @@ export default function Home() {
     [history, products],
   );
   const directoryShops = useDirectory((st) => st.shops);
+  // #744: rank orderable (approved) shops first using the same live
+  // status as the badges; no live status (demo/fetch failed) = undefined,
+  // which keeps today's bought-then-nearest order.
   const shopsTop = useMemo(
-    () => topShops(nearbyRealShops(session), history, 10),
-    [session, history, directoryShops],
+    () => topShops(
+      nearbyRealShops(session), history, 10,
+      shopStatus.size
+        ? new Set([...shopStatus].filter(([, s]) => s.approved).map(([id]) => id))
+        : undefined,
+    ),
+    [session, history, directoryShops, shopStatus],
   );
   const mostBought = useMemo(
     () => (products ? mostBoughtProducts(history, products, 10) : []),

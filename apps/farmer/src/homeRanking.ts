@@ -75,27 +75,42 @@ export function recentPurchasedShopIds(orders: Order[]): string[] {
 export interface RankedShop {
   shop: ShopWithDistance;
   boughtHere: boolean;
+  /** Approved in the live directory (same rule as the "Order here" badge). */
+  orderable: boolean;
 }
 
 /**
- * Top shops for home: shops he already bought from first (trust), then
- * nearest. `shops` must already be nearest-first (shopsByDistance order);
- * that order is preserved for the non-purchased tail.
+ * Top shops for home (#744, slice of #723): orderable shops first so the
+ * top-10 is not filled with unclaimed directory shops he cannot order
+ * from, then trust (bought-here, recent first), then nearest. Tiers:
+ * bought+orderable, orderable nearest, bought, nearest — existing order
+ * is preserved inside each tier. `shops` must already be nearest-first
+ * (shopsByDistance order). `orderableIds` comes from the live directory
+ * status home already fetches for badges; undefined/empty (fetch failed,
+ * demo, or no approved shop yet) collapses to bought-then-nearest, so
+ * unknown status never promotes or demotes anyone.
  */
 export function topShops(
   shops: ShopWithDistance[], orders: Order[], limit = 10,
+  orderableIds?: ReadonlySet<string>,
 ): RankedShop[] {
+  const orderable = (id: string) => orderableIds?.has(id) ?? false;
   const recentIds = recentPurchasedShopIds(orders);
   const byId = new Map(shops.map((s) => [s.id, s]));
   const bought: RankedShop[] = recentIds
     .map((id) => byId.get(id))
     .filter((s): s is ShopWithDistance => Boolean(s))
-    .map((shop) => ({ shop, boughtHere: true }));
+    .map((shop) => ({ shop, boughtHere: true, orderable: orderable(shop.id) }));
   const boughtIds = new Set(bought.map((r) => r.shop.id));
   const nearest: RankedShop[] = shops
     .filter((s) => !boughtIds.has(s.id))
-    .map((shop) => ({ shop, boughtHere: false }));
-  return [...bought, ...nearest].slice(0, limit);
+    .map((shop) => ({ shop, boughtHere: false, orderable: orderable(shop.id) }));
+  return [
+    ...bought.filter((r) => r.orderable),
+    ...nearest.filter((r) => r.orderable),
+    ...bought.filter((r) => !r.orderable),
+    ...nearest.filter((r) => !r.orderable),
+  ].slice(0, limit);
 }
 
 /** His most-bought products (frequency, then recency). */
