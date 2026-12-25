@@ -156,6 +156,7 @@ export const en = {
   goOnlineHint: 'Go online to get trip offers from shops near you.',
   online: 'Online — ready for trips', offline: 'Offline', goOnline: 'Go online',
   tripOffers: 'Trip offers', noTrips: 'No trips right now. Stay online.',
+  noTripsOffline: 'You are offline',
   noPastTrips: 'No completed trips yet.',
   noPastTripsHint: 'Trips you complete and the fees you earn will appear here.',
   tripFee: 'You earn ₹{fee}', acceptTrip: 'Accept trip', navigate: 'Navigate (Google Maps)',

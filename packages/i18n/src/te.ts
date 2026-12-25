@@ -157,6 +157,7 @@ export const te: Record<TranslationKey, string> = {
   goOnlineHint: 'దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి.',
   online: 'ఆన్‌లైన్ — ప్రయాణాలకు సిద్ధం', offline: 'ఆఫ్‌లైన్', goOnline: 'ఆన్‌లైన్‌కు రండి',
   tripOffers: 'ప్రయాణ ఆఫర్లు', noTrips: 'ఇప్పుడు ప్రయాణాలు లేవు. ఆన్‌లైన్‌లో ఉండండి.',
+  noTripsOffline: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు',
   noPastTrips: 'ఇంకా పూర్తయిన ప్రయాణాలు లేవు.',
   noPastTripsHint: 'మీరు పూర్తి చేసిన ప్రయాణాలు, మీరు సంపాదించిన రుసుములు ఇక్కడ కనిపిస్తాయి.',
   tripFee: 'మీకు ₹{fee} వస్తుంది', acceptTrip: 'ప్రయాణం అంగీకరించండి', navigate: 'దారి చూపించు (Google Maps)',

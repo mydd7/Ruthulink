@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**835 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**836 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -972,7 +972,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (250)
+## Other (new strings — please still review) (251)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1011,6 +1011,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
 | `goOnlineHint` | Go online to get trip offers from shops near you. | దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు పొందడానికి ఆన్‌లైన్‌కు రండి. |  |  |
 | `goOnline` | Go online | ఆన్‌లైన్‌కు రండి |  |  |
+| `noTripsOffline` | You are offline | మీరు ఆఫ్‌లైన్‌లో ఉన్నారు |  |  |
 | `noPastTrips` | No completed trips yet. | ఇంకా పూర్తయిన ప్రయాణాలు లేవు. |  |  |
 | `noPastTripsHint` | Trips you complete and the fees you earn will appear here. | మీరు పూర్తి చేసిన ప్రయాణాలు, మీరు సంపాదించిన రుసుములు ఇక్కడ కనిపిస్తాయి. | money |  |
 | `landmark` | Landmark (optional) | గుర్తు (ఐచ్ఛికం) |  |  |
