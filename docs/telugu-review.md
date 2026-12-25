@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**834 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**835 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -972,7 +972,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (249)
+## Other (new strings — please still review) (250)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1005,6 +1005,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `shopFreeJoin` | Free to join right now — no commission. Farmers pay your shop directly by UPI; RythuLink never holds your money, and the bill is yours. | ప్రస్తుతం చేరడం ఉచితం — కమిషన్ లేదు. రైతులు UPI ద్వారా నేరుగా మీ దుకాణానికే చెల్లిస్తారు; RythuLink మీ డబ్బును ఎప్పుడూ తన వద్ద ఉంచుకోదు, బిల్లు మీదే. | money |  |
 | `alreadyClaimedHint` | Tap to see what to do | ఏం చేయాలో తెలుసుకోవడానికి నొక్కండి |  |  |
 | `alreadyClaimedHelp` | Someone has already claimed this shop. If this is your shop and you did not claim it, do not register a duplicate — contact support and we will check who claimed it. | ఈ దుకాణాన్ని ఎవరో ఇప్పటికే క్లెయిమ్ చేశారు. ఇది మీ దుకాణమై, మీరు క్లెయిమ్ చేయకపోతే, మళ్లీ కొత్తగా నమోదు చేయకండి — మద్దతును సంప్రదించండి, ఎవరు క్లెయిమ్ చేశారో మేము చూస్తాము. | legal/support |  |
+| `shopPhoneHint` | Farmers call this number to check stock. You can change it later in Profile. | నిల్వ ఉందో లేదో తెలుసుకోవడానికి రైతులు ఈ నంబర్‌కు కాల్ చేస్తారు. తర్వాత ప్రొఫైల్‌లో మార్చుకోవచ్చు. |  |  |
 | `pricePerPack` | Price per pack (₹) | ప్యాక్ ధర (₹) | money |  |
 | `priceAtMrpNotice` | This is the maximum price (MRP). Lower it if you sell for less. | ఇది గరిష్ఠ ధర (MRP). తక్కువకు అమ్మితే ధర తగ్గించండి. | money |  |
 | `onlineHint` | You get trip offers from shops near you. | మీ దగ్గరి దుకాణాల నుండి ట్రిప్ ఆఫర్లు మీకు వస్తాయి. |  |  |
