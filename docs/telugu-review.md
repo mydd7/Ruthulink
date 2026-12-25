@@ -1,6 +1,6 @@
 # Telugu native-speaker review pack
 
-**832 strings** · **298 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
+**834 strings** · **299 flagged high-risk** (money, codes/OTP, errors, legal/support — review these first).
 
 ## Instructions for the reviewer
 
@@ -145,6 +145,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `statEarnedToday` | Delivery app | money |
 | `shopHomeSub` | Shop app — orders, stock & sales | money |
 | `deliveryHomeSub` | Delivery app | money |
+| `driverAcceptBeforePay` | Other (new strings — please still review) | money |
 | `saveVsMrp` | Home, search, shops & products | money |
 | `last7DaysSales` | Shop app — orders, stock & sales | money |
 | `last7DaysEarnings` | Delivery app | money |
@@ -971,7 +972,7 @@ at a fertiliser shop matter more than textbook Telugu.
 | `vehicleNumber` | Vehicle number | వాహన నంబర్ |  |  |
 | `vehicleNumberPlaceholder` | e.g. TS 29 AB 1234 | ఉదా. TS 29 AB 1234 |  |  |
 
-## Other (new strings — please still review) (247)
+## Other (new strings — please still review) (249)
 
 | Key | English | Telugu (current) | Flags | Reviewer correction |
 |---|---|---|---|---|
@@ -1023,6 +1024,8 @@ at a fertiliser shop matter more than textbook Telugu.
 | `noOrderableShop` | No shop here can take this order now | ఇక్కడ ఏ దుకాణం ఇప్పుడు ఈ ఆర్డర్ తీసుకోలేదు |  |  |
 | `noOrderableShort` | Cannot order now | ఇప్పుడు ఆర్డర్ చేయలేరు | error |  |
 | `noOrderableShopHint` | These shops are closed, out of stock, or have not listed a price. Call a shop below to ask, or see nearby shops. | ఈ దుకాణాలు మూసి ఉన్నాయి, నిల్వ లేదు, లేదా ధర పెట్టలేదు. కింద దుకాణానికి ఫోన్ చేసి అడగండి, లేదా దగ్గరలోని దుకాణాలు చూడండి. | money |  |
+| `driverPromoTitle` | Deliver for shops near you | మీ దగ్గరి దుకాణాల కోసం డెలివరీ చేయండి |  |  |
+| `driverAcceptBeforePay` | You accept first. Then the farmer pays the shop. Your delivery fee is paid directly to you. | ముందు మీరు అంగీకరిస్తారు. తర్వాత రైతు దుకాణానికి చెల్లిస్తాడు. మీ డెలివరీ రుసుము నేరుగా మీకే చెల్లిస్తారు. | money |  |
 | `removedFromCart` | {name} removed from cart | {name} కార్ట్ నుంచి తీసేశారు |  |  |
 | `undo` | Undo — put it back | మళ్ళీ వేయండి |  |  |
 | `earningsSplit` | Received ₹{received} · Pending ₹{pending} | అందినది ₹{received} · రావలసినది ₹{pending} | money |  |
